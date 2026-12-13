@@ -27,7 +27,7 @@ Last green local run: API pytest 37 passed, 96.10% branch coverage; web 97.41% l
 
 - The host Node is 22. Web typecheck, lint, and coverage run in `node:24-bookworm-slim`. `rollup@4.71.0` has no tarball, so `web/package.json` overrides Rollup to 4.70.2. Vite is 6.4.6 because 6.4.1 fails `npm audit --audit-level=high`.
 - `web-lint` needs `api-lint`. containerdevops 6.16.0 keys concurrency on `dockerfile`, and both jobs pass `Dockerfile`, so a parallel start cancels the API lint job.
-- Python CI pulls private `ghcr.io/pirlruc/ci-lint` and `ghcr.io/pirlruc/ci-python`. A new repo gets `manifest unknown` until it is added under each package's Manage Actions access with Read. There is no API for that list.
+- Python CI pulls private `ghcr.io/pirlruc/ci-lint` and `ghcr.io/pirlruc/ci-python`. Those packages list this repo under Manage Actions access. `gitleaks detect` scans history, so `.gitleaks.toml` allowlists the synthetic fixture key `test-api-key-0123456789`.
 - Virtualenv console scripts keep the build-stage interpreter path. Compose and the image command use `python -m alembic` and `python -m uvicorn`.
 - `pdfplumber` pulled pdfium, Pillow, and cryptography over the 300 MB image cap. Text extraction uses `pypdf`.
 - The worker reads `job_ticks` and must start after migrations. Compose waits for the API healthcheck.
@@ -42,6 +42,6 @@ Last green local run: API pytest 37 passed, 96.10% branch coverage; web 97.41% l
 
 ## Recent history
 
-- `feature-wave-1` holds the wave 1 calendar: API, web, Compose, and the synced `Wave 1` issues. Pull request 30 is open. GitHub Actions is not green until `pirlruc/sports-scraper` can pull the private `ci-lint` and `ci-python` images.
+- `feature-wave-1` holds the wave 1 calendar. Pull request 30 is open. The private image pull works. Shield was failing on the synthetic API key until `.gitleaks.toml`.
 
-*Last updated: 2026-12-13 — Vite 6.4.6, container lint serialized, Python CI blocked on GHCR Actions access.*
+*Last updated: 2026-12-13 — gitleaks allowlist for the synthetic API key.*
