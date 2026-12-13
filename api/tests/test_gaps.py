@@ -2,10 +2,13 @@
 
 import uuid
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
 import httpx
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import build_registry
@@ -35,19 +38,36 @@ def test_parser_edges() -> None:
     with pytest.raises(Exception):
         registry["lap2go"].results(page)
     empty = b'<script type="application/ld+json"> </script><script type="application/ld+json">{"@type":"Thing"}</script>'
-    assert registry["atrp"].discover(FetchResult("https://example.test", 200, empty, "", False)) == []
+    assert (
+        registry["atrp"].discover(FetchResult("https://example.test", 200, empty, "", False)) == []
+    )
     geo = b'<script type="application/ld+json">{"@type":"SportsEvent","name":"N","startDate":"2026-01-01","location":{"geo":{}}}</script>'
-    assert registry["atrp"].discover(FetchResult("https://example.test", 200, geo, "", False))[0].latitude is None
+    assert (
+        registry["atrp"]
+        .discover(FetchResult("https://example.test", 200, geo, "", False))[0]
+        .latitude
+        is None
+    )
     article = b'<article class="race"><time datetime="2026-01-01"></time></article>'
-    assert registry["atrp"].discover(FetchResult("https://example.test", 200, article, "", False)) == []
+    assert (
+        registry["atrp"].discover(FetchResult("https://example.test", 200, article, "", False))
+        == []
+    )
     body = b'{"events":[{"id":"1","name":"N","date":"2026-01-02","distances":"no"},{"id":"2","name":"M","date":"2026-01-03","distances":[{"name":"x"}]}],"results":[{"bib":"","name":"Z","rank":""}]}'
-    drafts = registry["stopandgo"].discover(FetchResult("https://example.test", 200, body, "", False))
+    drafts = registry["stopandgo"].discover(
+        FetchResult("https://example.test", 200, body, "", False)
+    )
     assert drafts[0].distances == []
     assert drafts[1].distances[0].price_cents is None
-    assert registry["stopandgo"].results(FetchResult("https://example.test", 200, body, "", False))[0].overall_rank is None
+    assert (
+        registry["stopandgo"]
+        .results(FetchResult("https://example.test", 200, body, "", False))[0]
+        .overall_rank
+        is None
+    )
 
 
-def test_http_delay_and_blank_redirect(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: ANN001
+def test_http_delay_and_blank_redirect(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         if str(request.url).endswith("/robots.txt"):
             return httpx.Response(404)
@@ -55,8 +75,15 @@ def test_http_delay_and_blank_redirect(tmp_path, monkeypatch: pytest.MonkeyPatch
             return httpx.Response(302, headers={"location": ""})
         return httpx.Response(200, content=b"ok")
 
-    settings = Settings(api_key="test-api-key-0123456789", http_delay_seconds=0.01, cache_dir=tmp_path, body_limit_bytes=1000)
-    client = SafeClient(settings, transport=httpx.MockTransport(handler), resolver=lambda _host: ["8.8.8.8"])
+    settings = Settings(
+        api_key="test-api-key-0123456789",
+        http_delay_seconds=0.01,
+        cache_dir=tmp_path,
+        body_limit_bytes=1000,
+    )
+    client = SafeClient(
+        settings, transport=httpx.MockTransport(handler), resolver=lambda _host: ["8.8.8.8"]
+    )
     assert client.fetch("https://example.test/a").body == b"ok"
     assert client.fetch("https://example.test/blank").status_code == 302
     client.close()
@@ -90,7 +117,9 @@ def test_queries_and_summary(session: Session, settings: Settings) -> None:
     )
     session.add(event)
     session.flush()
-    distance = RaceDistance(event_id=event.id, name="10", distance_km=10, distance_bucket="10k", elevation_gain_m=10)
+    distance = RaceDistance(
+        event_id=event.id, name="10", distance_km=10, distance_bucket="10k", elevation_gain_m=10
+    )
     session.add(distance)
     session.flush()
     session.add(
@@ -137,7 +166,12 @@ def test_queries_and_summary(session: Session, settings: Settings) -> None:
         assert client.get("/api/v1/events", params={**params, "cursor": cursor}).status_code == 200
     filtered = client.get(
         f"/api/v1/events/{event.id}/results",
-        params={"race_distance_id": str(distance.id), "team": "nope", "category": "M40", "status": "dnf"},
+        params={
+            "race_distance_id": str(distance.id),
+            "team": "nope",
+            "category": "M40",
+            "status": "dnf",
+        },
     )
     assert filtered.json()["items"] == []
     assert client.get("/api/v1/results/search").json()["items"] == []
@@ -147,12 +181,14 @@ def test_queries_and_summary(session: Session, settings: Settings) -> None:
     assert client.get(f"/api/v1/tracked/{missing}/results", headers=headers).status_code == 404
     window = session.query(EnrollmentWindow).one()
     assert _window_dict(window)["race_distance_id"] is None
-    stats = HistoricalEventStats(event_id=event.id, race_distance_id=distance.id, finisher_count=0, dnf_rate_pct=0)
+    stats = HistoricalEventStats(
+        event_id=event.id, race_distance_id=distance.id, finisher_count=0, dnf_rate_pct=0
+    )
     assert _stats_dict(stats)["finisher_count"] == 0
     engine.dispose()
 
 
-def create_app_from(settings: Settings, engine):  # noqa: ANN001, ANN201
+def create_app_from(settings: Settings, engine: Engine) -> FastAPI:
     from sports_api.app import create_app
 
     return create_app(settings, make_session_factory(engine))

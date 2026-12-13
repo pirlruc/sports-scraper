@@ -1,5 +1,6 @@
 """Worker lock, schedule, and one tick."""
 
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
@@ -55,12 +56,16 @@ def test_lock_and_run_once(session: Session, settings: Settings) -> None:
     run_forever(lambda: None, lambda _seconds: None, stop)
     serve(settings, lambda _seconds: None, lambda: True)
 
-    def fake_serve(*_args: object) -> None:
-        return None
+    def fake_serve(
+        settings: Settings,
+        sleep: Callable[[float], None],
+        stop: Callable[[], bool],
+    ) -> None:
+        del settings, sleep, stop
 
     import sports_api.worker as worker
 
-    worker.serve = fake_serve  # type: ignore[method-assign]
+    worker.serve = fake_serve
     main()
 
 
