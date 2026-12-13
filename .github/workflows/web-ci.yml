@@ -1,0 +1,34 @@
+# nodedevops node-quality. Pin is nodedevops 1.3.0 (CI-034).
+
+name: web-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: web-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  node-quality:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      actions: write
+      packages: read
+      pull-requests: write
+    uses: pirlruc/nodedevops/.github/workflows/node-quality.yml@0840bcd1d98663653883c778e6bdde5de34df1d4 # 1.3.0
+    with:
+      devops_ref: 0840bcd1d98663653883c778e6bdde5de34df1d4
+      working_directory: web
+      node_version: "24"
+      lint_command: npm run lint
+      typecheck_command: npm run typecheck
+      test_command: npm run test:coverage
+      statement_coverage: 95
+      branch_coverage: 95

@@ -1,0 +1,73 @@
+"""Settings, logs, prose, PDF rejection, seed, and the process entry."""
+
+import io
+from pathlib import Path
+
+from pypdf import PdfWriter
+import pytest
+
+from sports_api.logging import REDACTED, configure_logging, get_logger, redact
+from sports_api.main import build, serve
+from sports_api.pdftext import PdfRejectedError, extract_pdf_text
+from sports_api.prose import EVAL_CASES, FakeModel, RulesExtractor, loads_fields, model_id_for
+from sports_api.seed import seed_if_requested
+from sports_api.settings import Settings, load_settings, validate_settings
+
+
+def test_settings_refuse(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("API_KEY", raising=False)
+    with pytest.raises(SystemExit):
+        validate_settings(Settings(api_key=""))
+    with pytest.raises(SystemExit):
+        validate_settings(Settings(api_key="change-me"))
+    with pytest.raises(SystemExit):
+        validate_settings(Settings(api_key="real-key", bind_host="0.0.0.0", local_publish=False))
+    validate_settings(Settings(api_key="real-key", bind_host="0.0.0.0", local_publish=True))
+    assert Settings(cors_origins=" http://a , ,http://b ").origin_list() == ["http://a", "http://b"]
+    monkeypatch.setenv("API_KEY", "real-key-from-env")
+    assert load_settings().api_key == "real-key-from-env"
+
+
+def test_redaction_and_prose() -> None:
+    configure_logging()
+    event = redact(None, "info", {"api_key": "secret", "event": "ready"})
+    assert event["api_key"] == REDACTED
+    assert event["event"] == "ready"
+    assert get_logger() is not None
+    sample = EVAL_CASES[0]
+    fields = RulesExtractor().extract(sample["text"])
+    assert "manta" in fields.mandatory_gear_summary
+    assert fields.bib_pickup_info
+    fake = FakeModel({"refund_transfer_policy": "sem reembolso"})
+    assert fake.extract("ignored").refund_transfer_policy == "sem reembolso"
+    assert model_id_for("", "", "") == ""
+    assert model_id_for("http://llm", "demo", "key") == "demo"
+    parsed = loads_fields('{"mandatory_gear_summary":"apito"}')
+    assert parsed.mandatory_gear_summary == "apito"
+
+
+def test_pdf_roundtrip() -> None:
+    document = PdfWriter()
+    document.add_blank_page(width=200, height=200)
+    buffer = io.BytesIO()
+    document.write(buffer)
+    text = extract_pdf_text(buffer.getvalue())
+    assert isinstance(text, str)
+    with pytest.raises(PdfRejectedError):
+        extract_pdf_text(b"not a pdf")
+    with pytest.raises(PdfRejectedError):
+        extract_pdf_text(b"%PDF" + b"x" * 3_000_000)
+
+
+def test_seed_and_build(settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    idle = settings.model_copy(update={"seed_demo": False})
+    seed_if_requested(idle)
+    seeded = settings.model_copy(update={"seed_demo": True, "cache_dir": tmp_path})
+    seed_if_requested(seeded)
+    seed_if_requested(seeded)
+    app = build(seeded)
+    assert app.title == "sports-scraper"
+    monkeypatch.setattr("sports_api.main.uvicorn.run", lambda *_a, **_k: None)
+    monkeypatch.setenv("API_KEY", settings.api_key)
+    monkeypatch.setenv("DATABASE_URL", settings.database_url)
+    serve()

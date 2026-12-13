@@ -1,0 +1,180 @@
+"""Name folding, money, distance buckets, and enrollment status."""
+
+import re
+import unicodedata
+from datetime import datetime, timedelta
+from decimal import Decimal
+
+ROAD_BUCKETS: tuple[tuple[float, str], ...] = (
+    (10, "<10k"),
+    (21, "10k"),
+    (42, "half_marathon"),
+)
+TRAIL_DISCIPLINES = frozenset({"trail", "ultra_trail", "skyrunning"})
+STORED_TERMINAL = frozenset({"cancelled", "completed"})
+OPENING_SOON = timedelta(days=14)
+CLOSING_SOON = timedelta(days=7)
+
+
+def normalize_name(value: str) -> str:
+    """Fold accents, case, and whitespace.
+
+    Args:
+        value: Display name or club text.
+
+    Returns:
+        A comparable token string.
+    """
+    decomposed = unicodedata.normalize("NFD", value)
+    stripped = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
+    return " ".join(stripped.casefold().split())
+
+
+def slug_for(name: str, year: int, municipality: str) -> str:
+    """Build a stable URL slug.
+
+    Args:
+        name: Event name.
+        year: Edition year.
+        municipality: Municipality label.
+
+    Returns:
+        A lowercase slug.
+    """
+    folded = normalize_name(f"{name} {year} {municipality}")
+    return re.sub(r"[^a-z0-9]+", "-", folded).strip("-")
+
+
+def cents_to_eur(cents: int) -> str:
+    """Format integer euro cents as a decimal string.
+
+    Args:
+        cents: Price in euro cents.
+
+    Returns:
+        A two-decimal euro amount.
+    """
+    quantized = (Decimal(cents) / Decimal(100)).quantize(Decimal("0.01"))
+    return f"{quantized:.2f}"
+
+
+def distance_bucket(sub_discipline: str, distance_km: float) -> str:
+    """Map a distance onto a filter bucket.
+
+    Args:
+        sub_discipline: Race sub-discipline.
+        distance_km: Distance in kilometres.
+
+    Returns:
+        A distance bucket code.
+    """
+    if sub_discipline == "vertical_km":
+        return "vertical_km"
+    if sub_discipline in TRAIL_DISCIPLINES:
+        return _trail_bucket(distance_km)
+    return _road_bucket(distance_km)
+
+
+def _trail_bucket(distance_km: float) -> str:
+    if distance_km < 20:
+        return "short_trail"
+    if distance_km < 42:
+        return "long_trail"
+    if distance_km < 100:
+        return "ultra_trail"
+    return "100k_plus"
+
+
+def _road_bucket(distance_km: float) -> str:
+    if distance_km < 10:
+        return "<10k"
+    if distance_km < 21:
+        return "10k"
+    if distance_km < 42:
+        return "half_marathon"
+    return "marathon"
+
+
+def parse_clock(value: str) -> int:
+    """Parse a finish clock into seconds.
+
+    Args:
+        value: `H:MM:SS` or `MM:SS`.
+
+    Returns:
+        Whole seconds.
+
+    Raises:
+        ValueError: The clock is not two or three fields.
+    """
+    parts = value.split(":")
+    if len(parts) == 3:
+        hours, minutes, seconds = (int(part) for part in parts)
+        return hours * 3600 + minutes * 60 + seconds
+    if len(parts) == 2:
+        minutes, seconds = (int(part) for part in parts)
+        return minutes * 60 + seconds
+    raise ValueError(value)
+
+
+def pace_sec_per_km(finish_seconds: int, distance_km: float) -> int | None:
+    """Compute average pace.
+
+    Args:
+        finish_seconds: Finish time in seconds.
+        distance_km: Course distance.
+
+    Returns:
+        Seconds per kilometre, or None when the distance is not positive.
+    """
+    if distance_km <= 0:
+        return None
+    return int(finish_seconds / distance_km)
+
+
+def derive_enrollment_status(
+    stored: str,
+    windows: list[tuple[datetime, datetime]],
+    spots: list[int | None],
+    now: datetime,
+) -> str:
+    """Derive the enrollment filter status.
+
+    Args:
+        stored: Status saved on the event.
+        windows: Open and close instants.
+        spots: Remaining spots per distance. None means unknown.
+        now: Clock used for the comparison.
+
+    Returns:
+        An enrollment status code.
+    """
+    if stored in STORED_TERMINAL:
+        return stored
+    if _sold_out(spots):
+        return "sold_out"
+    open_windows = [pair for pair in windows if pair[0] <= now < pair[1]]
+    if open_windows:
+        return _open_or_closing(open_windows, now)
+    return _upcoming(stored, windows, now)
+
+
+def _sold_out(spots: list[int | None]) -> bool:
+    known = [spot for spot in spots if spot is not None]
+    return bool(known) and all(spot == 0 for spot in known)
+
+
+def _upcoming(stored: str, windows: list[tuple[datetime, datetime]], now: datetime) -> str:
+    horizon = now + OPENING_SOON
+    if any(now < opens <= horizon for opens, _close in windows):
+        return "opening_soon"
+    if stored == "open":
+        return "upcoming"
+    return stored or "upcoming"
+
+
+def _open_or_closing(open_windows: list[tuple[datetime, datetime]], now: datetime) -> str:
+    soon = now + CLOSING_SOON
+    if any(close <= soon for _opens, close in open_windows):
+        return "closing_soon"
+    return "open"

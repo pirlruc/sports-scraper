@@ -1,0 +1,10 @@
+watchers:
+  - name: MIUT
+    url: https://www.miutmadeira.com/
+    region: madeira
+  - name: AARAM
+    url: https://aaram.pt/
+    region: madeira
+  - name: Azores Trail Run
+    url: https://azorestrailrun.com/
+    region: azores

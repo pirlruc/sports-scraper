@@ -1,0 +1,5 @@
+{
+  "entry": ["e2e/**/*.ts"],
+  "project": ["src/**/*.{ts,tsx}", "scripts/**/*.mjs", "e2e/**/*.ts"],
+  "ignoreDependencies": ["tailwindcss"]
+}

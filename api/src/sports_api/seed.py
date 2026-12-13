@@ -1,0 +1,74 @@
+"""Synthetic calendar rows for the local UI. Names are fictional."""
+
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import select
+
+from sports_api.db import session_scope
+from sports_api.models import EnrollmentWindow, Event, RaceDistance
+from sports_api.settings import Settings
+from sports_api.textutil import distance_bucket, normalize_name, slug_for
+
+
+def seed_if_requested(settings: Settings) -> None:
+    """Insert the demo race when SEED_DEMO is set and the slug is absent.
+
+    Args:
+        settings: Process settings.
+    """
+    if not settings.seed_demo:
+        return
+    with session_scope(settings) as session:
+        slug = slug_for("Trail da Serra Ficticia", 2026, "Sintra")
+        existing = session.scalars(select(Event).where(Event.slug == slug)).first()
+        if existing is not None:
+            return
+        event = Event(
+            name="Trail da Serra Ficticia",
+            slug=slug,
+            normalized_name=normalize_name("Trail da Serra Ficticia"),
+            search_text=normalize_name("Trail da Serra Ficticia Sintra"),
+            event_type="trail_running",
+            sub_discipline="trail",
+            region="mainland",
+            district="Lisboa",
+            municipality="Sintra",
+            latitude=38.8,
+            longitude=-9.4,
+            start_date=datetime.now(UTC).date().replace(month=6, day=14),
+            end_date=datetime.now(UTC).date().replace(month=6, day=14),
+            edition_year=2026,
+            official_url="https://example.invalid/serra",
+            regulamento_url="https://example.invalid/serra/regulamento",
+            results_url="https://example.invalid/serra/results",
+            status="upcoming",
+            circuits_and_certifications=["ATRP"],
+            mandatory_gear_summary="Manta e apito.",
+        )
+        session.add(event)
+        session.flush()
+        distance = RaceDistance(
+            event_id=event.id,
+            name="Curto",
+            distance_km=18,
+            distance_bucket=distance_bucket("trail", 18),
+            elevation_gain_m=700,
+            elevation_loss_m=700,
+            gpx_url="https://example.invalid/serra.gpx",
+            itra_points=1,
+            spots_remaining=40,
+        )
+        session.add(distance)
+        session.flush()
+        now = datetime.now(UTC)
+        session.add(
+            EnrollmentWindow(
+                event_id=event.id,
+                race_distance_id=distance.id,
+                phase_name="Regular",
+                opens_at=now - timedelta(days=2),
+                closes_at=now + timedelta(days=3),
+                price_cents=2500,
+            ),
+        )
+        session.commit()

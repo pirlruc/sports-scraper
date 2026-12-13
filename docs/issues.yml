@@ -1,0 +1,362 @@
+# Authored backlog. Schema: https://github.com/pirlruc/github-scaffold/blob/main/docs/issues-schema.md
+
+milestones:
+  - name: Wave 1
+    epics:
+      - id: RACE-001
+        status: open
+        title: Bootstrap the public calendar repo
+        overview:
+          problem: >-
+            A Portugal race calendar needs one public repo whose Python API and
+            Node UI both meet the org gates.
+          goal: >-
+            Scaffold, callers, Compose, and the issue manifest land together.
+        decision: >-
+          In the context of a new Portugal race calendar, facing CI and layout
+          drift across Python and Node, we decided one public GPL-3.0-only repo
+          at sports/sports-scraper with independent api/ and web/ projects pinned
+          to pydevops 3.11.3 and nodedevops 1.3.0, to achieve the org gates on
+          both packages, accepting a symlink so the Python workflow can see the
+          single guardrails pin.
+        acceptance_criteria:
+          - docs/guardrails is pinned and api/docs/guardrails points at it
+          - scripts/check-ci-local.sh runs the API, web, Compose, and Playwright gates
+          - the API image is at or under 300 MB and a Postgres dump restores
+        guardrail_refs:
+          - CI-008
+          - CI-018
+          - CI-034
+          - DOCKER-PERF-001
+          - DOCKER-COMPOSE-008
+        tasks:
+          - id: RACE-001-T1
+            status: open
+            title: Pin scaffold and guardrails
+            instructions:
+              files:
+                - .github/scaffold
+                - docs/guardrails
+            verification:
+              - git submodule status
+          - id: RACE-001-T2
+            status: open
+            title: Add Python and Node callers plus local parity
+            instructions:
+              files:
+                - .github/workflows/ci.yml
+                - .github/workflows/web-ci.yml
+                - scripts/check-ci-local.sh
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - CI-008
+          - id: RACE-001-T3
+            status: open
+            title: Add Compose, Dockerfiles, and a dump restore
+            instructions:
+              files:
+                - docker-compose.yml
+                - api/Dockerfile
+                - web/Dockerfile
+            verification:
+              - docker build -t sports-scraper-api api
+              - docker compose -f api/docker-compose.test.yml up --wait
+            guardrail_refs:
+              - DOCKER-PERF-001
+              - DOCKER-COMPOSE-008
+          - id: RACE-001-T4
+            status: open
+            title: Sync the issue manifest
+            instructions:
+              files:
+                - docs/issues.yml
+            verification:
+              - python3 .github/scaffold/scripts/issues-sync.py --repo pirlruc/sports-scraper --yaml docs/issues.yml --dry-run
+
+      - id: RACE-002
+        status: open
+        title: Store races in a queryable schema
+        overview:
+          problem: >-
+            Events merged from several timing sites cannot be queried if money
+            is a float and payloads stay JSON blobs.
+          goal: >-
+            Alembic migrations, integer cents, and an event_sources table.
+        decision: >-
+          In the context of events merged from several timing sites, facing
+          float money and JSON blobs that cannot be queried, we decided Alembic,
+          integer cents, and an event_sources table, to achieve replayable
+          schema and dedup, accepting a cents-to-decimal conversion at the API
+          edge.
+        acceptance_criteria:
+          - prices are integer cents and the API returns a decimal string
+          - name, status, and distance helpers have property tests
+        guardrail_refs:
+          - APP-DATA-001
+          - APP-SQL-001
+          - PY-TEST-002
+        tasks:
+          - id: RACE-002-T1
+            status: open
+            title: Add migrations and models
+            instructions:
+              files:
+                - api/src/sports_api/models.py
+                - api/alembic
+            verification:
+              - uv run pytest
+          - id: RACE-002-T2
+            status: open
+            title: Test buckets, status, and name normalization
+            instructions:
+              files:
+                - api/src/sports_api/textutil.py
+                - api/tests/test_textutil.py
+            verification:
+              - uv run pytest tests/test_textutil.py
+            guardrail_refs:
+              - PY-TEST-004
+
+      - id: RACE-003
+        status: open
+        title: Ingest two sources without a browser
+        overview:
+          problem: >-
+            Eight race websites can block the client, and a browser would blow
+            the API image cap.
+          goal: >-
+            Two fixture-backed adapters, registered skips, and a locked worker.
+        decision: >-
+          In the context of eight race websites, facing blocked pages and a 300
+          MB image cap, we decided two fixture-backed adapters plus registered
+          skips and no browser in the API image, to achieve a daily sync that
+          survives one source failing, accepting that the other sources return
+          no rows until a later task.
+        acceptance_criteria:
+          - ATRP, StopAndGo, and the islands list produce rows from fixtures
+          - one adapter failure does not abort the others
+          - the worker takes an advisory lock
+        guardrail_refs:
+          - APP-HTTP-001
+          - APP-HTTP-002
+          - APP-PIPE-001
+          - PY-CONC-001
+        tasks:
+          - id: RACE-003-T1
+            status: open
+            title: Add the safe HTTP client
+            instructions:
+              files:
+                - api/src/sports_api/httpclient.py
+            verification:
+              - uv run pytest tests/test_http.py
+          - id: RACE-003-T2
+            status: open
+            title: Add ATRP, StopAndGo, and islands adapters
+            instructions:
+              files:
+                - api/src/sports_api/adapters.py
+            verification:
+              - uv run pytest tests/test_adapters.py
+          - id: RACE-003-T3
+            status: open
+            title: Merge duplicates and store results
+            instructions:
+              files:
+                - api/src/sports_api/pipeline.py
+            verification:
+              - uv run pytest tests/test_pipeline.py
+          - id: RACE-003-T4
+            status: open
+            title: Schedule the worker under an advisory lock
+            instructions:
+              files:
+                - api/src/sports_api/worker.py
+            verification:
+              - uv run pytest tests/test_worker.py
+          - id: RACE-003-T5
+            status: open
+            title: Extract logistics prose
+            instructions:
+              files:
+                - api/src/sports_api/prose.py
+            verification:
+              - uv run pytest tests/test_support.py
+
+      - id: RACE-004
+        status: open
+        title: Publish the calendar API
+        overview:
+          problem: >-
+            A public calendar still needs a private watchlist, so writes cannot
+            be anonymous.
+          goal: >-
+            Public reads, one API key on tracked routes and admin sync, and a
+            generated OpenAPI document.
+        decision: >-
+          In the context of a public race calendar with a private watchlist,
+          facing unauthenticated writes, we decided public reads and one API
+          key on tracked routes and admin sync, to achieve an OpenAPI client
+          the web app can generate, accepting a single-operator key instead of
+          accounts.
+        acceptance_criteria:
+          - reads do not require a key and tracked routes do
+          - admin sync returns 202
+          - api/openapi.json is OpenAPI 3.1 and the diff workflow fails when it is missing
+        guardrail_refs:
+          - PY-API-003
+          - PY-SEC-005
+          - APP-HTTP-004
+        tasks:
+          - id: RACE-004-T1
+            status: open
+            title: Add event and calendar routes
+            instructions:
+              files:
+                - api/src/sports_api/routes.py
+                - api/src/sports_api/icsfeed.py
+            verification:
+              - uv run pytest tests/test_api.py
+          - id: RACE-004-T2
+            status: open
+            title: Add results search
+            instructions:
+              files:
+                - api/src/sports_api/routes.py
+            verification:
+              - uv run pytest tests/test_api.py
+          - id: RACE-004-T3
+            status: open
+            title: Add tracked routes and admin sync
+            instructions:
+              files:
+                - api/src/sports_api/routes.py
+            verification:
+              - uv run pytest tests/test_api.py
+          - id: RACE-004-T4
+            status: open
+            title: Export OpenAPI and diff it
+            instructions:
+              files:
+                - api/openapi.json
+                - .github/workflows/openapi.yml
+            verification:
+              - test -s api/openapi.json
+
+      - id: RACE-005
+        status: open
+        title: Build the explorer UI
+        overview:
+          problem: >-
+            The UI must stay free of the database, and hand-written fetch types
+            drift from the API.
+          goal: >-
+            A generated client and Tailwind screens for list, calendar, and map.
+        decision: >-
+          In the context of a UI that must stay free of the database, facing
+          hand-written fetch types, we decided a generated client from
+          api/openapi.json and Tailwind screens for list, calendar, and map, to
+          achieve deployable separation, accepting a generate step when the
+          spec changes.
+        acceptance_criteria:
+          - the client is generated from api/openapi.json
+          - list, detail, calendar, and map render in Portuguese
+          - Playwright walks filter, detail, calendar, and the tracked form
+        guardrail_refs:
+          - NODE-TEST-002
+          - NODE-TEST-006
+          - APP-I18N-001
+        tasks:
+          - id: RACE-005-T1
+            status: open
+            title: Generate the client
+            instructions:
+              files:
+                - web/src/api/client.ts
+                - web/src/api/schema.d.ts
+            verification:
+              - npm run typecheck
+          - id: RACE-005-T2
+            status: open
+            title: Add explorer filters
+            instructions:
+              files:
+                - web/src/ui/App.tsx
+                - web/src/filters.ts
+            verification:
+              - npm run test:coverage
+          - id: RACE-005-T3
+            status: open
+            title: Add the event detail
+            instructions:
+              files:
+                - web/src/ui/App.tsx
+            verification:
+              - npm run test:coverage
+          - id: RACE-005-T4
+            status: open
+            title: Add the calendar page and map
+            instructions:
+              files:
+                - web/src/ui/App.tsx
+                - web/src/map/leaflet.ts
+            verification:
+              - npm run test:coverage
+          - id: RACE-005-T5
+            status: open
+            title: Add Playwright
+            instructions:
+              files:
+                - web/e2e/explorer.spec.ts
+            verification:
+              - npm run test:e2e
+            guardrail_refs:
+              - NODE-TEST-006
+
+      - id: RACE-006
+        status: open
+        title: Track an athlete across timing sites
+        overview:
+          problem: >-
+            Accent and club-name drift split one runner across result files.
+          goal: >-
+            Exact aliases plus a fuzzy link, and a watchlist summary.
+        decision: >-
+          In the context of following a runner across timing sites, facing
+          accent and club-name drift, we decided exact aliases plus a 90-score
+          fuzzy link, to achieve one history per watchlist entry, accepting
+          that scores from 80 to 89 stay suggestions.
+        acceptance_criteria:
+          - an exact alias scores 100 and a 90-score name links
+          - scores from 80 to 89 stay suggestions
+          - the watchlist UI stores the operator key in session storage
+        guardrail_refs:
+          - PY-SEC-006
+          - APP-I18N-002
+        tasks:
+          - id: RACE-006-T1
+            status: open
+            title: Match aliases
+            instructions:
+              files:
+                - api/src/sports_api/matching.py
+            verification:
+              - uv run pytest tests/test_pipeline.py
+          - id: RACE-006-T2
+            status: open
+            title: Summarize tracked results
+            instructions:
+              files:
+                - api/src/sports_api/present.py
+            verification:
+              - uv run pytest tests/test_api.py
+          - id: RACE-006-T3
+            status: open
+            title: Add the watchlist form
+            instructions:
+              files:
+                - web/src/ui/App.tsx
+                - web/src/session.ts
+            verification:
+              - npm run test:coverage

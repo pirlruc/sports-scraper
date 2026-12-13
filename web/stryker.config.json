@@ -1,0 +1,13 @@
+{
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "npm test"
+  },
+  "coverageAnalysis": "off",
+  "mutate": ["src/filters.ts", "src/session.ts", "src/map/bounds.ts"],
+  "thresholds": {
+    "high": 80,
+    "low": 70,
+    "break": 70
+  }
+}

@@ -1,0 +1,191 @@
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { Link, Route, Routes, useParams, useSearchParams } from "react-router";
+
+import type { Api, EventSummary } from "../api/client.ts";
+import { fromSearchParams, icsHref, toSearchParams, type Filters } from "../filters.ts";
+import { t } from "../i18n/catalog.ts";
+import { placedEvents, regionBounds } from "../map/bounds.ts";
+import { mountLeaflet } from "../map/leaflet.ts";
+import { readApiKey, writeApiKey } from "../session.ts";
+
+export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
+  const client = useMemo(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+    [],
+  );
+  return (
+    <QueryClientProvider client={client}>
+      <header>
+        <Link to="/" data-testid="nav-explorer">{t("title")}</Link>
+        <Link to="/calendar" data-testid="nav-calendar">{t("calendar")}</Link>
+        <Link to="/tracked" data-testid="nav-tracked">{t("tracked")}</Link>
+      </header>
+      <Routes>
+        <Route path="/" element={<Explorer api={api} baseUrl={baseUrl} />} />
+        <Route path="/events/:id" element={<Detail api={api} />} />
+        <Route path="/calendar" element={<CalendarPage api={api} baseUrl={baseUrl} />} />
+        <Route path="/tracked" element={<Tracked api={api} />} />
+        <Route path="/tracked/:id" element={<Tracked api={api} />} />
+      </Routes>
+    </QueryClientProvider>
+  );
+}
+
+function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
+  const [params, setParams] = useSearchParams();
+  const filters = fromSearchParams(params);
+  const query = useQuery({
+    queryKey: ["events", params.toString()],
+    queryFn: () => api.events(Object.fromEntries(toSearchParams(filters))),
+  });
+  const events = query.data ?? [];
+  return (
+    <main>
+      <nav data-testid="tabs">
+        <button type="button" data-testid="tab-road" onClick={() => setFilters(setParams, filters, { eventType: "road_running" })}>{t("tabRoad")}</button>
+        <button type="button" data-testid="tab-trail" onClick={() => setFilters(setParams, filters, { eventType: "trail_running" })}>{t("tabTrail")}</button>
+        <button type="button" data-testid="tab-all" onClick={() => setFilters(setParams, filters, { eventType: "" })}>{t("tabAll")}</button>
+      </nav>
+      <Chips filters={filters} onChange={(patch) => setFilters(setParams, filters, patch)} />
+      <Views filters={filters} onChange={(view) => setFilters(setParams, filters, { view })} />
+      {events.length === 0 ? <p data-testid="empty">{t("empty")}</p> : null}
+      {filters.view === "map" ? <MapView events={events} region={filters.region} /> : <EventList events={events} view={filters.view} />}
+      <a data-testid="ics-link" href={icsHref(baseUrl, filters)}>{t("subscribe")}</a>
+    </main>
+  );
+}
+
+function Chips({ filters, onChange }: { filters: Filters; onChange: (patch: Partial<Filters>) => void }) {
+  const trail = filters.eventType !== "road_running";
+  const buckets = trail
+    ? ["short_trail", "long_trail", "ultra_trail", "100k_plus", "vertical_km"]
+    : ["<10k", "10k", "half_marathon", "marathon"];
+  return (
+    <div data-testid="chips">
+      {buckets.map((bucket) => (
+        <button key={bucket} type="button" data-testid={`bucket-${bucket}`} onClick={() => onChange({ distanceBucket: bucket })}>{bucket}</button>
+      ))}
+      {(["mainland", "madeira", "azores"] as const).map((region) => (
+        <button key={region} type="button" data-testid={`region-${region}`} onClick={() => onChange({ region })}>{region}</button>
+      ))}
+      <input data-testid="min-km" value={filters.minDistanceKm} onChange={(event) => onChange({ minDistanceKm: event.target.value })} />
+      <input data-testid="max-km" value={filters.maxDistanceKm} onChange={(event) => onChange({ maxDistanceKm: event.target.value })} />
+      <input data-testid="min-elev" value={filters.minElevationM} onChange={(event) => onChange({ minElevationM: event.target.value })} />
+    </div>
+  );
+}
+
+function Views({ filters, onChange }: { filters: Filters; onChange: (view: Filters["view"]) => void }) {
+  return (
+    <div>
+      {(["list", "card", "calendar", "map"] as const).map((view) => (
+        <button key={view} type="button" data-testid={`view-${view}`} aria-pressed={filters.view === view} onClick={() => onChange(view)}>{view}</button>
+      ))}
+    </div>
+  );
+}
+
+function EventList({ events, view }: { events: EventSummary[]; view: Filters["view"] }) {
+  return (
+    <ul data-testid={view === "card" ? "cards" : "list"}>
+      {events.map((event) => (
+        <li key={event.id}>
+          <Link to={`/events/${event.slug}`} data-testid={`event-${event.slug}`}>{event.name}</Link>
+          <span>{event.start_date}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function MapView({ events, region }: { events: EventSummary[]; region: string }) {
+  const { placed, missing } = placedEvents(events);
+  return (
+    <section>
+      <p data-testid="map-missing">{t("missingCoords")}: {missing}</p>
+      <div
+        data-testid="map"
+        ref={(node) => {
+          const stop = mountLeaflet(node, placed, regionBounds(region));
+          return () => stop();
+        }}
+      />
+    </section>
+  );
+}
+
+function Detail({ api }: { api: Api }) {
+  const params = useParams();
+  const query = useQuery({
+    queryKey: ["event", params.id],
+    queryFn: () => api.event(params.id ?? ""),
+  });
+  const event = query.data;
+  if (!event) {
+    return <p data-testid="detail-empty">{t("empty")}</p>;
+  }
+  const distance = event.distances[0];
+  return (
+    <article data-testid="detail">
+      <h1>{event.name}</h1>
+      {distance ? (
+        <p data-testid="distance">
+          {distance.distance_km} {t("km")} / {distance.elevation_gain_m ?? 0}
+        </p>
+      ) : null}
+      <a data-testid="regulamento" href={event.regulamento_url}>{t("logistics")}</a>
+      <p data-testid="gear">{event.logistics.mandatory_gear_summary}</p>
+      <p data-testid="stats">{event.historical_stats[0]?.finisher_count ?? 0}</p>
+    </article>
+  );
+}
+
+function CalendarPage({ api, baseUrl }: { api: Api; baseUrl: string }) {
+  const [params] = useSearchParams();
+  const filters = fromSearchParams(params);
+  const query = useQuery({ queryKey: ["enrollments"], queryFn: () => api.enrollments() });
+  return (
+    <main data-testid="calendar-page">
+      <ul>
+        {(query.data ?? []).map((row) => <li key={row.name}>{row.name} {row.closes_at}</li>)}
+      </ul>
+      <a data-testid="calendar-ics" href={icsHref(baseUrl, filters)}>{t("subscribe")}</a>
+    </main>
+  );
+}
+
+function Tracked({ api }: { api: Api }) {
+  const [name, setName] = useState("Ana Ficticia");
+  const [key, setKey] = useState(() => readApiKey(sessionStorage));
+  const [created, setCreated] = useState("");
+  return (
+    <form
+      data-testid="tracked-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        writeApiKey(sessionStorage, key);
+        void api.createTracked(key, name).then((row) => setCreated(row.id));
+      }}
+    >
+      <label>
+        {t("apiKey")}
+        <input data-testid="api-key" value={key} onChange={(event) => setKey(event.target.value)} />
+      </label>
+      <label>
+        {t("addAthlete")}
+        <input data-testid="athlete-name" value={name} onChange={(event) => setName(event.target.value)} />
+      </label>
+      <button type="submit" data-testid="save-athlete">{t("save")}</button>
+      <p data-testid="tracked-id">{created}</p>
+    </form>
+  );
+}
+
+function setFilters(
+  setParams: (next: URLSearchParams) => void,
+  current: Filters,
+  patch: Partial<Filters>,
+) {
+  setParams(toSearchParams({ ...current, ...patch }));
+}
