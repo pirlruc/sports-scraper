@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 
 import type { Api, EventDetail, EventSummary } from "../api/client.ts";
+import { writeApiKey } from "../session.ts";
 import { App } from "./App.tsx";
 
 const event: EventSummary = {
@@ -46,7 +47,15 @@ function fakeApi(events: EventSummary[] = [event]): Api {
   return {
     events: async () => events,
     event: async () => detail,
-    enrollments: async () => [{ name: event.name, phase_name: "Regular", closes_at: "2026-06-10" }],
+    enrollments: async () => [{ name: event.name, phase_name: "Regular", opens_at: "2026-12-20T00:00:00Z", closes_at: "2026-12-16T00:00:00Z" }],
+    results: async () => [{ athlete_name: "Ana Ficticia", finish_time_seconds: 6000 }],
+    trackedSummary: async () => ({
+      races_completed: 2,
+      total_km: 18,
+      total_elevation_gain_m: 700,
+      podiums: 1,
+      average_pace_sec_per_km: 300,
+    }),
     createTracked: async () => ({ id: "tracked-1" }),
   };
 }
@@ -59,7 +68,7 @@ async function render(path: string, api: Api = fakeApi()) {
     root.render(createElement(MemoryRouter, { initialEntries: [path] }, createElement(App, { api, baseUrl: "http://127.0.0.1:8000" })));
   });
   await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => setTimeout(resolve, 50));
   });
   return {
     host,
@@ -80,7 +89,31 @@ test("explorer filters, map, and calendar subscribe link", async () => {
     view.host.querySelector<HTMLButtonElement>("[data-testid=view-card]")?.click();
     view.host.querySelector<HTMLButtonElement>("[data-testid=bucket-10k]")?.click();
     view.host.querySelector<HTMLButtonElement>("[data-testid=region-madeira]")?.click();
-    view.host.querySelector<HTMLInputElement>("[data-testid=min-km]")?.dispatchEvent(new window.Event("input", { bubbles: true }));
+    const slider = view.host.querySelector<HTMLInputElement>("[data-testid=slider-min-km]");
+    if (slider) {
+      slider.value = "12";
+      slider.dispatchEvent(new window.Event("input", { bubbles: true }));
+    }
+    const district = view.host.querySelector<HTMLInputElement>("[data-testid=district]");
+    if (district) {
+      district.value = "Lisboa";
+      district.dispatchEvent(new window.Event("input", { bubbles: true }));
+    }
+    const month = view.host.querySelector<HTMLInputElement>("[data-testid=month]");
+    if (month) {
+      month.value = "2026-06";
+      month.dispatchEvent(new window.Event("input", { bubbles: true }));
+    }
+    for (const id of ["slider-max-km", "slider-min-elev", "max-km", "min-elev"] as const) {
+      const field = view.host.querySelector<HTMLInputElement>(`[data-testid=${id}]`);
+      if (field) {
+        field.value = "8";
+        field.dispatchEvent(new window.Event("input", { bubbles: true }));
+      }
+    }
+    for (const id of ["enrollment", "certification"] as const) {
+      view.host.querySelector<HTMLSelectElement>(`[data-testid=${id}]`)?.dispatchEvent(new window.Event("change", { bubbles: true }));
+    }
     view.host.querySelector<HTMLButtonElement>("[data-testid=view-map]")?.click();
   });
   assert.ok(view.host.querySelector("[data-testid=map]"));
@@ -94,6 +127,11 @@ test("explorer filters, map, and calendar subscribe link", async () => {
 test("detail, calendar, and tracked athlete", async () => {
   const detailView = await render("/events/serra");
   assert.match(detailView.host.querySelector("[data-testid=distance]")?.textContent ?? "", /18/);
+  await act(async () => {
+    detailView.host.querySelector<HTMLButtonElement>("[data-testid=tab-results]")?.click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  assert.ok(detailView.host.querySelector("[data-testid=results-panel]"));
   detailView.unmount();
   const sparse = await render("/events/serra", {
     ...fakeApi(),
@@ -124,6 +162,79 @@ test("detail, calendar, and tracked athlete", async () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
   assert.equal(tracked.host.querySelector("[data-testid=tracked-id]")?.textContent, "tracked-1");
+  tracked.unmount();
+  writeApiKey(sessionStorage, "test-api-key-0123456789");
+  const dashboard = await render("/tracked/tracked-1");
+  assert.ok(dashboard.host.querySelector("[data-testid=tracked-dashboard]"));
+  dashboard.unmount();
+});
+
+test("gpx preview draws the elevation samples", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => new Response("<ele>10</ele><ele>40</ele>");
+  const view = await render("/events/serra", {
+    ...fakeApi(),
+    event: async () => ({
+      ...detail,
+      distances: [{ ...detail.distances[0], gpx_url: "https://example.invalid/serra.gpx" }],
+    }),
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+  assert.ok(view.host.querySelector("[data-testid=elevation-preview]"));
+  view.unmount();
+  globalThis.fetch = original;
+});
+
+test("sparse distance fields and an empty calendar still render", async () => {
+  const view = await render("/events/serra", {
+    ...fakeApi(),
+    event: async () => ({
+      ...detail,
+      distances: [
+        {
+          ...detail.distances[0],
+          id: "a",
+          elevation_loss_m: null,
+          cutoff_minutes: 90,
+          aid_stations_count: null,
+          itra_points: null,
+          gpx_url: "https://example.invalid/empty.gpx",
+        },
+        { ...detail.distances[0], id: "b", name: "Longo" },
+      ],
+      historical_stats: [],
+    }),
+  });
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => new Response("no elevation");
+  await act(async () => {
+    const select = view.host.querySelector<HTMLSelectElement>("[data-testid=distance-select]");
+    if (select) {
+      select.value = "b";
+      select.dispatchEvent(new window.Event("change", { bubbles: true }));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+  assert.match(view.host.querySelector("[data-testid=distance]")?.textContent ?? "", /Longo|18/);
+  view.unmount();
+  globalThis.fetch = original;
+  const calendar = await render("/calendar", { ...fakeApi(), enrollments: async () => [] });
+  assert.equal(calendar.host.querySelectorAll("[data-testid=opening-soon] li").length, 0);
+  calendar.unmount();
+  writeApiKey(sessionStorage, "test-api-key-0123456789");
+  const tracked = await render("/tracked/tracked-1", {
+    ...fakeApi(),
+    trackedSummary: async () => ({
+      races_completed: 0,
+      total_km: 0,
+      total_elevation_gain_m: 0,
+      podiums: 0,
+      average_pace_sec_per_km: null,
+    }),
+  });
+  assert.match(tracked.host.querySelector("[data-testid=pace]")?.textContent ?? "", /0/);
   tracked.unmount();
 });
 

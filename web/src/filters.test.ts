@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import fc from "fast-check";
 
-import { emptyFilters, fromSearchParams, icsHref, toSearchParams, type Filters } from "./filters.ts";
+import { emptyFilters, fromSearchParams, icsHref, monthBounds, toSearchParams, type Filters } from "./filters.ts";
 
 test("filter serializer keeps the fields the API understands", () => {
   const arbitrary = fc.record({
@@ -34,4 +34,7 @@ test("ics link keeps the filters and drops the default view", () => {
   const href = icsHref("http://127.0.0.1:8000", { ...emptyFilters, region: "madeira" });
   assert.equal(href, "http://127.0.0.1:8000/api/v1/calendar/events.ics?region=madeira");
   assert.equal(icsHref("http://127.0.0.1:8000", emptyFilters), "http://127.0.0.1:8000/api/v1/calendar/events.ics");
+  assert.deepEqual(monthBounds(""), { dateFrom: "", dateTo: "" });
+  assert.equal(monthBounds("2026-06").dateFrom, "2026-06-01");
+  assert.equal(monthBounds("2026-06").dateTo, "2026-06-30");
 });

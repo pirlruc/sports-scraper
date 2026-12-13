@@ -70,6 +70,21 @@ export function fromSearchParams(params: URLSearchParams): Filters {
   return next;
 }
 
+export function monthBounds(value: string): { dateFrom: string; dateTo: string } {
+  if (!value) {
+    return { dateFrom: "", dateTo: "" };
+  }
+  const [yearText, monthText] = value.split("-");
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const monthPad = String(month).padStart(2, "0");
+  return {
+    dateFrom: `${year}-${monthPad}-01`,
+    dateTo: `${year}-${monthPad}-${String(last).padStart(2, "0")}`,
+  };
+}
+
 export function icsHref(baseUrl: string, filters: Filters): string {
   const params = toSearchParams({ ...filters, view: "list" });
   const query = params.toString();

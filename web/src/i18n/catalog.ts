@@ -30,6 +30,22 @@ export const catalog = {
   open: "Abertas",
   closing: "A fechar",
   opening: "A abrir",
+  district: "Distrito",
+  month: "Mês",
+  certification: "Certificação",
+  cutoff: "Tempo limite",
+  aid: "Abastecimentos",
+  itra: "ITRA",
+  utmb: "UTMB",
+  gpx: "GPX",
+  timeline: "Janelas de inscrição",
+  openingSoon: "A abrir em breve",
+  closingWeek: "A fechar esta semana",
+  races: "Provas",
+  totalKm: "Quilómetros",
+  podiums: "Pódios",
+  pace: "Ritmo",
+  minutes: "min",
 } as const;
 
 type MessageKey = keyof typeof catalog;

@@ -10,11 +10,17 @@ function jsonResponse(body: unknown, status = 200): Response {
 test("client reads events and rejects an error response", async () => {
   const api = createApi("http://127.0.0.1:8000", async (input) => {
     const url = input instanceof Request ? input.url : String(input);
+    if (url.endsWith("/results") && !url.includes("/tracked/")) {
+      return jsonResponse({ items: [] });
+    }
     if (url.includes("/events/serra")) {
       return jsonResponse({ name: "Serra", distances: [], logistics: {}, historical_stats: [] });
     }
     if (url.endsWith("/enrollments")) {
       return jsonResponse({ items: [] });
+    }
+    if (url.endsWith("/results") && url.includes("/tracked/")) {
+      return jsonResponse({ races_completed: 1, total_km: 10, total_elevation_gain_m: 1, podiums: 0, average_pace_sec_per_km: null });
     }
     if (url.endsWith("/tracked")) {
       return jsonResponse({ id: "1" }, 201);
@@ -24,10 +30,14 @@ test("client reads events and rejects an error response", async () => {
   assert.equal((await api.events({ region: "mainland" }))[0]?.name, "Serra");
   assert.equal((await api.event("serra")).name, "Serra");
   assert.deepEqual(await api.enrollments(), []);
+  assert.deepEqual(await api.results("serra"), []);
+  assert.equal((await api.trackedSummary("key", "1")).races_completed, 1);
   assert.equal((await api.createTracked("key", "Ana")).id, "1");
   const failing = createApi("http://127.0.0.1:8000", async () => jsonResponse({ code: "no" }, 500));
   await assert.rejects(() => failing.events({}));
   await assert.rejects(() => failing.event("x"));
   await assert.rejects(() => failing.enrollments());
+  await assert.rejects(() => failing.results("x"));
+  await assert.rejects(() => failing.trackedSummary("k", "1"));
   await assert.rejects(() => failing.createTracked("k", "n"));
 });
