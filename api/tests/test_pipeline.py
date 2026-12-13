@@ -11,6 +11,7 @@ from sports_api.pipeline import results_are_stable, run_adapter, store_results, 
 
 
 def _draft(source: str, municipality: str = "Sintra", certs: list[str] | None = None) -> EventDraft:
+    """Draft."""
     return EventDraft(
         source_id=source,
         external_id=f"{source}-1",
@@ -39,6 +40,7 @@ def _draft(source: str, municipality: str = "Sintra", certs: list[str] | None = 
 
 
 def test_missing_municipality_does_not_merge(session: Session) -> None:
+    """Test missing municipality does not merge."""
     first = upsert_event(session, _draft("atrp", ""))
     second = upsert_event(session, _draft("stopandgo", ""))
     session.commit()
@@ -46,6 +48,7 @@ def test_missing_municipality_does_not_merge(session: Session) -> None:
 
 
 def test_merge_precedence_and_stats(session: Session) -> None:
+    """Test merge precedence and stats."""
     original = upsert_event(session, _draft("other"))
     session.commit()
     merged = upsert_event(session, _draft("atrp", certs=["ATRP", "ITRA"]))
@@ -59,7 +62,13 @@ def test_merge_precedence_and_stats(session: Session) -> None:
         merged,
         distance,
         [
-            ResultDraft(bib_number="1", athlete_name="Ana Ficticia", status="finished", finish_clock="1:00:00", overall_rank=1),
+            ResultDraft(
+                bib_number="1",
+                athlete_name="Ana Ficticia",
+                status="finished",
+                finish_clock="1:00:00",
+                overall_rank=1,
+            ),
             ResultDraft(bib_number="2", athlete_name="Bruno Ficticio", status="dnf"),
         ],
         "https://example.test/results",
@@ -68,15 +77,37 @@ def test_merge_precedence_and_stats(session: Session) -> None:
         session,
         merged,
         distance,
-        [ResultDraft(bib_number="1", athlete_name="Ana Ficticia", status="finished", finish_clock="1:00:00")],
+        [
+            ResultDraft(
+                bib_number="1",
+                athlete_name="Ana Ficticia",
+                status="finished",
+                finish_clock="1:00:00",
+            )
+        ],
         "https://example.test/results",
     )
     assert again != checksum
+    session.commit()
+
+
+def test_result_stats_become_stable(session: Session) -> None:
+    """Test result stats become stable."""
+    merged = upsert_event(session, _draft("stopandgo"))
+    session.commit()
+    distance = session.query(RaceDistance).filter_by(event_id=merged.id).one()
     stable = store_results(
         session,
         merged,
         distance,
-        [ResultDraft(bib_number="1", athlete_name="Ana Ficticia", status="finished", finish_clock="1:00:00")],
+        [
+            ResultDraft(
+                bib_number="1",
+                athlete_name="Ana Ficticia",
+                status="finished",
+                finish_clock="1:00:00",
+            )
+        ],
         "https://example.test/results",
     )
     session.commit()
@@ -91,7 +122,10 @@ def test_merge_precedence_and_stats(session: Session) -> None:
 
 
 def test_adapter_failure_is_isolated(session: Session) -> None:
-    page = FetchResult(url="https://example.test", status_code=200, body=b"{}", etag="", from_cache=False)
+    """Test adapter failure is isolated."""
+    page = FetchResult(
+        url="https://example.test", status_code=200, body=b"{}", etag="", from_cache=False
+    )
     skipped = run_adapter(session, SkipAdapter("lap2go"), page, None)
     failed = run_adapter(session, SkipAdapter("acorrer"), None, RuntimeError("boom"))
     missing = run_adapter(session, SkipAdapter("xistarca"), None, None)

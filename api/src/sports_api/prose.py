@@ -98,6 +98,7 @@ def model_id_for(base_url: str, model: str, api_key: str) -> str:
 
 
 def _fold(text: str) -> str:
+    """Fold."""
     return normalize_name(text)
 
 

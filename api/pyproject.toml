@@ -79,6 +79,7 @@ show_missing = true
 py-version = "3.13"
 source-roots = ["src", "tests"]
 ignore-paths = ["^alembic/.*$", "^tests/.*$"]
+extension-pkg-allow-list = ["selectolax.lexbor"]
 
 [tool.pylint.format]
 max-line-length = 100

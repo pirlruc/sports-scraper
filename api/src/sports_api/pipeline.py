@@ -69,6 +69,7 @@ def upsert_event(session: Session, draft: EventDraft) -> Event:
 
 
 def _find_existing(session: Session, draft: EventDraft) -> Event | None:
+    """Find existing."""
     if not draft.municipality:
         return None
     folded = normalize_name(draft.name)
@@ -81,6 +82,7 @@ def _find_existing(session: Session, draft: EventDraft) -> Event | None:
 
 
 def _insert_event(session: Session, draft: EventDraft) -> Event:
+    """Insert event."""
     event = Event(
         name=draft.name,
         slug=_unique_slug(session, draft),
@@ -112,6 +114,7 @@ def _insert_event(session: Session, draft: EventDraft) -> Event:
 
 
 def _unique_slug(session: Session, draft: EventDraft) -> str:
+    """Unique slug."""
     base = slug_for(draft.name, draft.start_date.year, draft.municipality)
     slug = base
     suffix = 2
@@ -122,10 +125,12 @@ def _unique_slug(session: Session, draft: EventDraft) -> str:
 
 
 def _search_text(draft: EventDraft) -> str:
+    """Search text."""
     return normalize_name(" ".join([draft.name, draft.municipality, draft.organizer_name]))
 
 
 def _merge(event: Event, draft: EventDraft) -> None:
+    """Merge."""
     if draft.source_id == "atrp" and draft.certifications:
         event.circuits_and_certifications = sorted(
             set(event.circuits_and_certifications) | set(draft.certifications),
@@ -140,6 +145,7 @@ def _merge(event: Event, draft: EventDraft) -> None:
 
 
 def _copy_timing(event: Event, draft: EventDraft) -> None:
+    """Copy timing."""
     if draft.registration_url:
         event.registration_url = draft.registration_url
     if draft.results_url:
@@ -147,6 +153,7 @@ def _copy_timing(event: Event, draft: EventDraft) -> None:
 
 
 def _ensure_source(session: Session, event: Event, draft: EventDraft) -> None:
+    """Ensure source."""
     stmt = select(EventSource).where(
         EventSource.source_id == draft.source_id,
         EventSource.external_id == draft.external_id,
@@ -164,6 +171,7 @@ def _ensure_source(session: Session, event: Event, draft: EventDraft) -> None:
 
 
 def _replace_children(session: Session, event: Event, draft: EventDraft) -> None:
+    """Replace children."""
     if not draft.distances:
         return
     session.query(EnrollmentWindow).filter(EnrollmentWindow.event_id == event.id).delete()
@@ -173,6 +181,7 @@ def _replace_children(session: Session, event: Event, draft: EventDraft) -> None
 
 
 def _add_distance(session: Session, event: Event, item: DistanceDraft) -> None:
+    """Add distance."""
     distance = RaceDistance(
         event_id=event.id,
         name=item.name,
@@ -256,6 +265,7 @@ def results_are_stable(event: Event, now: datetime) -> bool:
 def _result_row(
     event: Event, distance: RaceDistance, row: ResultDraft, source_url: str
 ) -> RaceResult:
+    """Result row."""
     finish = parse_clock(row.finish_clock) if row.finish_clock else None
     pace = None
     if finish is not None:
@@ -282,6 +292,7 @@ def _result_row(
 
 
 def _recompute_stats(session: Session, event_id: uuid.UUID, distance: RaceDistance) -> None:
+    """Recompute stats."""
     rows = session.scalars(
         select(RaceResult).where(RaceResult.race_distance_id == distance.id)
     ).all()
@@ -301,6 +312,7 @@ def _recompute_stats(session: Session, event_id: uuid.UUID, distance: RaceDistan
 
 
 def _finish_times(rows: Sequence[RaceResult]) -> list[int]:
+    """Finish times."""
     found: list[int] = []
     for row in rows:
         if row.status == "finished" and row.finish_time_seconds:
@@ -343,6 +355,7 @@ def run_adapter(
 
 
 def _fail(session: Session, run: ScrapeRun, message: str) -> ScrapeRun:
+    """Fail."""
     run.status = "failed"
     run.error_summary = message
     session.add(ScrapeRunError(scrape_run_id=run.id, message=message))

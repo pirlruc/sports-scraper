@@ -3,8 +3,8 @@
 import io
 from pathlib import Path
 
-from pypdf import PdfWriter
 import pytest
+from pypdf import PdfWriter
 
 from sports_api.logging import REDACTED, configure_logging, get_logger, redact
 from sports_api.main import build, serve
@@ -15,6 +15,7 @@ from sports_api.settings import Settings, load_settings, validate_settings
 
 
 def test_settings_refuse(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Test settings refuse."""
     monkeypatch.delenv("API_KEY", raising=False)
     with pytest.raises(SystemExit):
         validate_settings(Settings(api_key=""))
@@ -29,6 +30,7 @@ def test_settings_refuse(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_redaction_and_prose() -> None:
+    """Test redaction and prose."""
     configure_logging()
     event = redact(None, "info", {"api_key": "secret", "event": "ready"})
     assert event["api_key"] == REDACTED
@@ -38,6 +40,10 @@ def test_redaction_and_prose() -> None:
     fields = RulesExtractor().extract(sample["text"])
     assert "manta" in fields.mandatory_gear_summary
     assert fields.bib_pickup_info
+
+
+def test_model_client_labels() -> None:
+    """Test model client labels."""
     fake = FakeModel({"refund_transfer_policy": "sem reembolso"})
     assert fake.extract("ignored").refund_transfer_policy == "sem reembolso"
     assert model_id_for("", "", "") == ""
@@ -47,6 +53,7 @@ def test_redaction_and_prose() -> None:
 
 
 def test_pdf_roundtrip() -> None:
+    """Test pdf roundtrip."""
     document = PdfWriter()
     document.add_blank_page(width=200, height=200)
     buffer = io.BytesIO()
@@ -59,7 +66,10 @@ def test_pdf_roundtrip() -> None:
         extract_pdf_text(b"%PDF" + b"x" * 3_000_000)
 
 
-def test_seed_and_build(settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_seed_and_build(
+    settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test seed and build."""
     idle = settings.model_copy(update={"seed_demo": False})
     seed_if_requested(idle)
     seeded = settings.model_copy(update={"seed_demo": True, "cache_dir": tmp_path})

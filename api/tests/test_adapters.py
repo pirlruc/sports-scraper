@@ -8,10 +8,12 @@ from sports_api.httpclient import FetchResult as Page
 
 
 def _page(body: bytes, url: str = "https://example.test/races") -> Page:
+    """Page."""
     return Page(url=url, status_code=200, body=body, etag="", from_cache=False)
 
 
 def test_registry_has_eight_sources() -> None:
+    """Test registry has eight sources."""
     registry = build_registry(Path(__file__).parents[1] / "src/sports_api/islands.yml")
     assert set(registry) == set(SOURCE_IDS)
     islands = registry["islands"]
@@ -19,11 +21,13 @@ def test_registry_has_eight_sources() -> None:
 
 
 def test_atrp_jsonld_and_html() -> None:
+    """Test atrp jsonld and html."""
     registry = build_registry(Path("src/sports_api/islands.yml"))
     html = b"""
     <script type="application/ld+json">
     {"@type":"SportsEvent","name":"MIUT","startDate":"2026-04-25","sport":"trail",
-     "location":{"address":{"addressLocality":"Santana"},"geo":{"latitude":"32.8","longitude":"-16.9"}}}
+     "location":{"address":{"addressLocality":"Santana"},
+     "geo":{"latitude":"32.8","longitude":"-16.9"}}}
     </script>
     """
     drafts = registry["atrp"].discover(_page(html))
@@ -31,13 +35,17 @@ def test_atrp_jsonld_and_html() -> None:
     assert drafts[0].region == "madeira"
     assert drafts[0].certifications == ["ATRP"]
     assert drafts[0].latitude == 32.8
-    article = b'<article class="race"><h2>Serra</h2><time datetime="2026-05-01"></time><span class="municipality">Ponta Delgada</span></article>'
+    article = (
+        b'<article class="race"><h2>Serra</h2><time datetime="2026-05-01"></time>'
+        b'<span class="municipality">Ponta Delgada</span></article>'
+    )
     parsed = registry["atrp"].discover(_page(article))
     assert parsed[0].region == "azores"
-    assert registry["atrp"].results(_page(b"{}")) == []
+    assert not registry["atrp"].results(_page(b"{}"))
 
 
 def test_stopandgo_and_islands_and_skip() -> None:
+    """Test stopandgo and islands and skip."""
     registry = build_registry(Path("src/sports_api/islands.yml"))
     body = json.dumps(
         {
@@ -59,16 +67,22 @@ def test_stopandgo_and_islands_and_skip() -> None:
                     ],
                 },
             ],
-            "results": [{"bib": "4", "name": "Ana Ficticia", "time": "1:40:00", "rank": 1, "team": "Clube"}],
+            "results": [
+                {"bib": "4", "name": "Ana Ficticia", "time": "1:40:00", "rank": 1, "team": "Clube"}
+            ],
         },
     ).encode()
     drafts = registry["stopandgo"].discover(_page(body))
     assert drafts[0].distances[0].price_cents == 2000
     rows = registry["stopandgo"].results(_page(body))
     assert rows[0].athlete_name == "Ana Ficticia"
-    island = b'<script type="application/ld+json">[{"@type":"SportsEvent","name":"Lisboa","startDate":"2026-07-01"}]</script>'
+    island = (
+        b'<script type="application/ld+json">'
+        b'[{"@type":"SportsEvent","name":"Lisboa","startDate":"2026-07-01"}]'
+        b"</script>"
+    )
     assert registry["islands"].discover(_page(island))[0].region == "mainland"
-    assert registry["islands"].results(_page(b"")) == []
+    assert not registry["islands"].results(_page(b""))
     try:
         registry["lap2go"].discover(_page(b""))
     except Exception as exc:

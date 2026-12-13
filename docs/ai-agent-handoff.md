@@ -21,13 +21,15 @@ sh scripts/check-ci-local.sh
 
 That script starts `api/docker-compose.test.yml`, runs the API gates, then the web gates inside the Node 24 image, builds both images, checks the API image is at or under 300 MiB, starts the root Compose stack, dumps and restores Postgres, and runs Playwright. Weekly mutation workflows are `.github/workflows/mutation-python.yml` and `.github/workflows/mutation-node.yml`. They are not pull-request gates.
 
-Last green local run: API pytest 37 passed, 96.10% branch coverage; web 97.41% lines and 98.06% branches; API image `275362565` bytes; `pg_dump`/`pg_restore` `27126` bytes; Playwright 1 passed.
+Last green local API run: pytest 51 passed, 98.52% statements, 95.33% branches. GitHub CI runs pytest inside the pydevops container, so tests probe `127.0.0.1` and then `host.docker.internal`. `api/docker-compose.test.yml` publishes `54330` on every interface for that path. The root Compose file still binds `127.0.0.1` only. Web gates were not re-run in this pass.
 
 ## Known pitfalls
 
 - The host Node is 22. Web typecheck, lint, and coverage run in `node:24-bookworm-slim`. `rollup@4.71.0` has no tarball, so `web/package.json` overrides Rollup to 4.70.2. Vite is 6.4.6 because 6.4.1 fails `npm audit --audit-level=high`.
 - `web-lint` needs `api-lint`. containerdevops 6.16.0 keys concurrency on `dockerfile`, and both jobs pass `Dockerfile`, so a parallel start cancels the API lint job.
 - Python CI pulls private `ghcr.io/pirlruc/ci-lint` and `ghcr.io/pirlruc/ci-python`. Those packages list this repo under Manage Actions access. `gitleaks detect` scans history, so `.gitleaks.toml` allowlists the synthetic fixture key `test-api-key-0123456789`.
+- pydevops `pip-audit` scans its own virtualenv before the app lock. `filelock` advisories there are not in `api/uv.lock`. A Job 5 failure that names only `filelock` needs a pydevops bump, not a change in this repo.
+- Local `scripts/check-ci-local.sh` typechecks `src` only. GitHub mypy, pylint, and radon include `tests` and `alembic`. Reproduce mypy with `uv run mypy . --exclude '(\.devops|\.venv|docs/guardrails)'` from `api/`.
 - Virtualenv console scripts keep the build-stage interpreter path. Compose and the image command use `python -m alembic` and `python -m uvicorn`.
 - `pdfplumber` pulled pdfium, Pillow, and cryptography over the 300 MB image cap. Text extraction uses `pypdf`.
 - The worker reads `job_ticks` and must start after migrations. Compose waits for the API healthcheck.
@@ -42,6 +44,6 @@ Last green local run: API pytest 37 passed, 96.10% branch coverage; web 97.41% l
 
 ## Recent history
 
-- `feature-wave-1` holds the wave 1 calendar. Pull request 30 is open. The private image pull works. Shield was failing on the synthetic API key until `.gitleaks.toml`.
+- `feature-wave-1` holds the wave 1 calendar. Pull request 30 is open. Schema modules are split so the maintainability index stays at or above 40, and tests reach Postgres through `host.docker.internal`.
 
-*Last updated: 2026-12-13 — gitleaks allowlist for the synthetic API key.*
+*Last updated: 2026-12-13 — API CI gates for Postgres, complexity, and pylint.*

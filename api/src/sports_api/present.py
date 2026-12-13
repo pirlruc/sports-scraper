@@ -16,12 +16,9 @@ from sports_api.models import (
     Event,
     HistoricalEventStats,
     RaceDistance,
-    RaceResult,
-    ResultLink,
-    TrackedEntity,
 )
 from sports_api.queries import EventFilters
-from sports_api.textutil import cents_to_eur, derive_enrollment_status, normalize_name
+from sports_api.textutil import cents_to_eur, derive_enrollment_status
 
 
 class ApiError(Exception):
@@ -59,6 +56,7 @@ class SyncBody(BaseModel):
 
 
 def _api_error(_request: object, exc: Exception) -> JSONResponse:
+    """Api error."""
     error = exc if isinstance(exc, ApiError) else ApiError(500, "error", "error")
     payload = {"code": error.code, "message": error.message}
     return JSONResponse(status_code=error.status_code, content=payload)
@@ -84,6 +82,7 @@ def _filters(
     cursor: str = "",
     limit: int = Query(default=50, le=200),
 ) -> EventFilters:
+    """Filters."""
     return EventFilters(
         event_type=event_type,
         sub_discipline=sub_discipline,
@@ -107,6 +106,7 @@ def _filters(
 
 
 def _require_key(app: FastAPI, presented: str) -> None:
+    """Require key."""
     expected = app.state.settings.api_key
     left = hashlib.sha256(presented.encode()).digest()
     right = hashlib.sha256(expected.encode()).digest()
@@ -115,6 +115,7 @@ def _require_key(app: FastAPI, presented: str) -> None:
 
 
 def _event_or_404(session: Session, event_id: str) -> Event:
+    """Event or 404."""
     event = _by_slug_or_id(session, event_id)
     if event is None:
         raise ApiError(404, "not_found", "event was not found")
@@ -122,6 +123,7 @@ def _event_or_404(session: Session, event_id: str) -> Event:
 
 
 def _by_slug_or_id(session: Session, event_id: str) -> Event | None:
+    """By slug or id."""
     try:
         ident = uuid.UUID(event_id)
     except ValueError:
@@ -134,6 +136,7 @@ def _by_slug_or_id(session: Session, event_id: str) -> Event | None:
 
 
 def _event_summary(session: Session, event: Event) -> dict[str, object]:
+    """Event summary."""
     distances = session.scalars(select(RaceDistance).where(RaceDistance.event_id == event.id)).all()
     windows = session.scalars(
         select(EnrollmentWindow).where(EnrollmentWindow.event_id == event.id)
@@ -161,6 +164,7 @@ def _event_summary(session: Session, event: Event) -> dict[str, object]:
 
 
 def _event_detail(session: Session, event: Event) -> dict[str, object]:
+    """Event detail."""
     summary = _event_summary(session, event)
     distances = session.scalars(select(RaceDistance).where(RaceDistance.event_id == event.id)).all()
     windows = session.scalars(
@@ -189,6 +193,7 @@ def _event_detail(session: Session, event: Event) -> dict[str, object]:
 
 
 def _distance_dict(row: RaceDistance) -> dict[str, object]:
+    """Distance dict."""
     return {
         "id": str(row.id),
         "name": row.name,
@@ -206,6 +211,7 @@ def _distance_dict(row: RaceDistance) -> dict[str, object]:
 
 
 def _window_dict(row: EnrollmentWindow) -> dict[str, object]:
+    """Window dict."""
     return {
         "id": str(row.id),
         "race_distance_id": str(row.race_distance_id) if row.race_distance_id else None,
@@ -217,6 +223,7 @@ def _window_dict(row: EnrollmentWindow) -> dict[str, object]:
 
 
 def _stats_dict(row: HistoricalEventStats) -> dict[str, object]:
+    """Stats dict."""
     return {
         "race_distance_id": str(row.race_distance_id),
         "finisher_count": row.finisher_count,
@@ -224,148 +231,3 @@ def _stats_dict(row: HistoricalEventStats) -> dict[str, object]:
         "winning_time_seconds": row.winning_time_seconds,
         "median_time_seconds": row.median_time_seconds,
     }
-
-
-def _result_dict(row: RaceResult) -> dict[str, object]:
-    return {
-        "id": str(row.id),
-        "event_id": str(row.event_id),
-        "race_distance_id": str(row.race_distance_id),
-        "bib_number": row.bib_number,
-        "athlete_name": row.athlete_name,
-        "team_name": row.team_name,
-        "gender": row.gender,
-        "age_category": row.age_category,
-        "overall_rank": row.overall_rank,
-        "gender_rank": row.gender_rank,
-        "category_rank": row.category_rank,
-        "finish_time_seconds": row.finish_time_seconds,
-        "pace_sec_per_km": row.pace_sec_per_km,
-        "status": row.status,
-    }
-
-
-def _filter_results(
-    session: Session,
-    event_id: uuid.UUID,
-    race_distance_id: uuid.UUID | None,
-    athlete: str,
-    team: str,
-    gender: str,
-    category: str,
-    status: str,
-) -> list[RaceResult]:
-    stmt = select(RaceResult).where(RaceResult.event_id == event_id)
-    if race_distance_id is not None:
-        stmt = stmt.where(RaceResult.race_distance_id == race_distance_id)
-    rows = list(session.scalars(stmt))
-    return [row for row in rows if _result_matches(row, athlete, team, gender, category, status)]
-
-
-def _result_matches(
-    row: RaceResult, athlete: str, team: str, gender: str, category: str, status: str
-) -> bool:
-    return _names_match(row, athlete, team) and _codes_match(row, gender, category, status)
-
-
-def _names_match(row: RaceResult, athlete: str, team: str) -> bool:
-    if athlete and normalize_name(athlete) not in row.normalized_athlete_name:
-        return False
-    return not (team and normalize_name(team) not in row.normalized_team_name)
-
-
-def _codes_match(row: RaceResult, gender: str, category: str, status: str) -> bool:
-    if gender and row.gender != gender:
-        return False
-    if category and row.age_category != category:
-        return False
-    return not (status and row.status != status)
-
-
-def _search_results(session: Session, athlete_name: str, team_name: str) -> list[RaceResult]:
-    rows = list(session.scalars(select(RaceResult)))
-    athlete = normalize_name(athlete_name)
-    team = normalize_name(team_name)
-    found = []
-    for row in rows:
-        if athlete and athlete not in row.normalized_athlete_name:
-            continue
-        if team and team not in row.normalized_team_name:
-            continue
-        if athlete or team:
-            found.append(row)
-    return found
-
-
-def _tracked_dict(row: TrackedEntity) -> dict[str, object]:
-    return {
-        "id": str(row.id),
-        "entity_type": row.entity_type,
-        "display_name": row.display_name,
-        "aliases": row.aliases,
-        "notes": row.notes,
-    }
-
-
-def _tracked_summary(session: Session, entity: TrackedEntity) -> dict[str, object]:
-    links = session.scalars(
-        select(ResultLink).where(
-            ResultLink.tracked_entity_id == entity.id, ResultLink.kind == "link"
-        ),
-    ).all()
-    totals = _Totals()
-    results = []
-    for link in links:
-        result = session.get(RaceResult, link.race_result_id)
-        if result is None or result.status != "finished":
-            continue
-        results.append(_result_dict(result))
-        _add_result_totals(session, result, totals)
-    average = int(sum(totals.paces) / len(totals.paces)) if totals.paces else None
-    return {
-        "entity": _tracked_dict(entity),
-        "results": results,
-        "races_completed": len(results),
-        "total_km": totals.km,
-        "total_elevation_gain_m": totals.elevation,
-        "podiums": totals.podiums,
-        "average_pace_sec_per_km": average,
-    }
-
-
-class _Totals:
-    """Running totals for one watchlist entity."""
-
-    def __init__(self) -> None:
-        """Start every total at zero."""
-        self.km = 0.0
-        self.elevation = 0
-        self.podiums = 0
-        self.paces: list[int] = []
-
-
-def _add_result_totals(session: Session, result: RaceResult, totals: _Totals) -> None:
-    distance = session.get(RaceDistance, result.race_distance_id)
-    if distance is not None:
-        totals.km += distance.distance_km
-        totals.elevation += distance.elevation_gain_m or 0
-    if result.overall_rank is not None and result.overall_rank <= 3:
-        totals.podiums += 1
-    if result.pace_sec_per_km is not None:
-        totals.paces.append(result.pace_sec_per_km)
-
-
-def _enrollment_rows(session: Session) -> list[dict[str, object]]:
-    return [
-        {"event_id": str(event.id), "name": event.name, **_window_dict(window)}
-        for event, window in _enrollment_pairs(session)
-    ]
-
-
-def _enrollment_pairs(session: Session) -> list[tuple[Event, EnrollmentWindow]]:
-    rows = session.execute(
-        select(Event, EnrollmentWindow).join(
-            EnrollmentWindow, EnrollmentWindow.event_id == Event.id
-        )
-    ).all()
-    return list(rows)

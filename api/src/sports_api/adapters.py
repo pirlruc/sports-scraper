@@ -294,6 +294,7 @@ def build_registry(islands_config: Path) -> dict[str, Adapter]:
 
 
 def _jsonld_events(body: bytes, source_id: str, page_url: str) -> list[EventDraft]:
+    """Jsonld events."""
     parser = HTMLParser(body)
     drafts: list[EventDraft] = []
     for node in parser.css('script[type="application/ld+json"]'):
@@ -305,6 +306,7 @@ def _jsonld_events(body: bytes, source_id: str, page_url: str) -> list[EventDraf
 
 
 def _events_from_json(payload: object, source_id: str, page_url: str) -> list[EventDraft]:
+    """Events from json."""
     items = payload if isinstance(payload, list) else [payload]
     drafts: list[EventDraft] = []
     for item in items:
@@ -314,6 +316,7 @@ def _events_from_json(payload: object, source_id: str, page_url: str) -> list[Ev
 
 
 def _sports_event(item: dict[str, object], source_id: str, page_url: str) -> EventDraft:
+    """Sports event."""
     location = item.get("location") if isinstance(item.get("location"), dict) else {}
     address = location.get("address") if isinstance(location, dict) else {}
     municipality = ""
@@ -348,6 +351,7 @@ def _sports_event(item: dict[str, object], source_id: str, page_url: str) -> Eve
 
 
 def _geo(geo: object) -> tuple[float | None, float | None]:
+    """Geo."""
     if not isinstance(geo, dict):
         return None, None
     lat = geo.get("latitude")
@@ -358,6 +362,7 @@ def _geo(geo: object) -> tuple[float | None, float | None]:
 
 
 def _region_from_text(value: str) -> str:
+    """Region from text."""
     folded = value.casefold()
     if "madeira" in folded or "santana" in folded or "porto moniz" in folded:
         return "madeira"
@@ -367,6 +372,7 @@ def _region_from_text(value: str) -> str:
 
 
 def _article_events(body: bytes, source_id: str, page_url: str) -> list[EventDraft]:
+    """Article events."""
     parser = HTMLParser(body)
     drafts: list[EventDraft] = []
     for node in parser.css("article.race"):
@@ -398,6 +404,7 @@ def _article_events(body: bytes, source_id: str, page_url: str) -> list[EventDra
 
 
 def _stopandgo_event(item: dict[str, object], page_url: str) -> EventDraft:
+    """Stopandgo event."""
     raw_distances = item.get("distances", [])
     distances = []
     if isinstance(raw_distances, list):
@@ -426,6 +433,7 @@ def _stopandgo_event(item: dict[str, object], page_url: str) -> EventDraft:
 
 
 def _stopandgo_distance(raw: dict[str, object]) -> DistanceDraft:
+    """Stopandgo distance."""
     return DistanceDraft(
         name=str(raw.get("name", "")),
         distance_km=float(str(raw.get("km", 0))),
@@ -441,18 +449,21 @@ def _stopandgo_distance(raw: dict[str, object]) -> DistanceDraft:
 
 
 def _optional_int(value: object) -> int | None:
+    """Optional int."""
     if value is None or value == "":
         return None
     return int(str(value))
 
 
 def _optional_datetime(value: object) -> datetime | None:
+    """Optional datetime."""
     if value is None or value == "":
         return None
     return datetime.fromisoformat(str(value))
 
 
 def _stopandgo_result(item: dict[str, object]) -> ResultDraft:
+    """Stopandgo result."""
     return ResultDraft(
         bib_number=str(item.get("bib", "")),
         athlete_name=str(item.get("name", "")),

@@ -55,6 +55,7 @@ def enqueue_if_due(session: Session, now: datetime) -> None:
 
 
 def _enqueue_due(session: Session, kind: str, now: datetime, interval: timedelta) -> None:
+    """Enqueue due."""
     tick = session.get(JobTick, kind)
     if tick is None:
         tick = JobTick(name=kind, last_started_at=None)
@@ -96,6 +97,7 @@ def _run_job(
     fetcher: Fetcher,
     now: datetime,
 ) -> None:
+    """Run job."""
     chosen = (
         [registry[job.source_id]]
         if job.source_id and job.source_id in registry
@@ -108,6 +110,7 @@ def _run_job(
 def _run_one(
     session: Session, adapter: Adapter, fetcher: Fetcher, now: datetime, kind: str
 ) -> None:
+    """Run one."""
     if kind == "results" and _results_idle(session, now):
         return
     for url in _urls(adapter):
@@ -116,6 +119,7 @@ def _run_one(
 
 
 def _results_idle(session: Session, now: datetime) -> bool:
+    """Results idle."""
     events = session.scalars(select(Event)).all()
     if not events:
         return False
@@ -123,6 +127,7 @@ def _results_idle(session: Session, now: datetime) -> bool:
 
 
 def _urls(adapter: Adapter) -> list[str]:
+    """Urls."""
     if adapter.source_id == "islands" and hasattr(adapter, "urls"):
         return list(adapter.urls())
     known = {
@@ -133,6 +138,7 @@ def _urls(adapter: Adapter) -> list[str]:
 
 
 def _fetch(fetcher: Fetcher, url: str) -> tuple[FetchResult | None, Exception | None]:
+    """Fetch."""
     try:
         return fetcher(url), None
     except Exception as exc:
@@ -192,12 +198,14 @@ def client_fetcher(client: SafeClient) -> Fetcher:
     """
 
     def fetch(url: str) -> FetchResult:
+        """Fetch."""
         return client.fetch(url)
 
     return fetch
 
 
 def _islands_path() -> Path:
+    """Islands path."""
     return Path(__file__).with_name("islands.yml")
 
 
@@ -216,6 +224,7 @@ def serve(
     client = SafeClient(settings)
 
     def tick() -> None:
+        """Tick."""
         with session_scope(settings) as session:
             run_once(session, settings, client_fetcher(client))
             session.commit()

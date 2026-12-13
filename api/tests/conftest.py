@@ -3,6 +3,7 @@
 import os
 from collections.abc import Iterator
 
+import psycopg
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -12,12 +13,33 @@ from sqlalchemy.orm import Session
 from sports_api.db import make_engine, make_session_factory
 from sports_api.settings import Settings
 
+
+def _database_url() -> str:
+    """Use DATABASE_URL, or the first host that accepts the test database.
+
+    GitHub Actions runs pytest inside a container. Compose publishes Postgres on
+    the runner, which that container reaches as host.docker.internal.
+    """
+    configured = os.environ.get("DATABASE_URL")
+    if configured:
+        return configured
+    for host in ("127.0.0.1", "host.docker.internal"):
+        target = f"postgresql://sports:sports@{host}:54330/sports"
+        try:
+            with psycopg.connect(target, connect_timeout=2):
+                return f"postgresql+psycopg://sports:sports@{host}:54330/sports"
+        except psycopg.Error:
+            continue
+    return "postgresql+psycopg://sports:sports@127.0.0.1:54330/sports"
+
+
 os.environ.setdefault("API_KEY", "test-api-key-0123456789")
-os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://sports:sports@127.0.0.1:54330/sports")
+os.environ.setdefault("DATABASE_URL", _database_url())
 
 
 @pytest.fixture(scope="session")
 def settings() -> Settings:
+    """Settings."""
     return Settings(
         database_url=os.environ["DATABASE_URL"],
         api_key=os.environ["API_KEY"],
@@ -28,13 +50,15 @@ def settings() -> Settings:
 
 
 @pytest.fixture(scope="session", autouse=True)
-def migrated(settings: Settings) -> None:
+def migrated(settings: Settings) -> None:  # pylint: disable=redefined-outer-name
+    """Migrated."""
     os.environ["DATABASE_URL"] = settings.database_url
     command.upgrade(Config("alembic.ini"), "head")
 
 
 @pytest.fixture
-def session(settings: Settings) -> Iterator[Session]:
+def session(settings: Settings) -> Iterator[Session]:  # pylint: disable=redefined-outer-name
+    """Session."""
     engine = make_engine(settings)
     factory = make_session_factory(engine)
     db = factory()

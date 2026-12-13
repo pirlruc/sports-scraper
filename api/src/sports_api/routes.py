@@ -15,16 +15,20 @@ from sports_api.present import (
     ApiError,
     SyncBody,
     TrackedBody,
-    _enrollment_pairs,
-    _enrollment_rows,
     _event_detail,
     _event_or_404,
     _event_summary,
-    _filter_results,
     _filters,
     _require_key,
+)
+from sports_api.present_results import (
+    _filter_results,
     _result_dict,
     _search_results,
+)
+from sports_api.present_tracked import (
+    _enrollment_pairs,
+    _enrollment_rows,
     _tracked_dict,
     _tracked_summary,
 )
@@ -50,6 +54,7 @@ def open_session(request: Request) -> Iterator[Session]:
 
 
 def _guard(request: Request, api_key: str = Header(alias="X-API-Key")) -> None:
+    """Guard."""
     _require_key(request.app, api_key)
 
 

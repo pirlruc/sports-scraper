@@ -76,6 +76,7 @@ def distance_bucket(sub_discipline: str, distance_km: float) -> str:
 
 
 def _trail_bucket(distance_km: float) -> str:
+    """Trail bucket."""
     if distance_km < 20:
         return "short_trail"
     if distance_km < 42:
@@ -86,6 +87,7 @@ def _trail_bucket(distance_km: float) -> str:
 
 
 def _road_bucket(distance_km: float) -> str:
+    """Road bucket."""
     if distance_km < 10:
         return "<10k"
     if distance_km < 21:
@@ -160,11 +162,13 @@ def derive_enrollment_status(
 
 
 def _sold_out(spots: list[int | None]) -> bool:
+    """Sold out."""
     known = [spot for spot in spots if spot is not None]
     return bool(known) and all(spot == 0 for spot in known)
 
 
 def _upcoming(stored: str, windows: list[tuple[datetime, datetime]], now: datetime) -> str:
+    """Upcoming."""
     horizon = now + OPENING_SOON
     if any(now < opens <= horizon for opens, _close in windows):
         return "opening_soon"
@@ -174,6 +178,7 @@ def _upcoming(stored: str, windows: list[tuple[datetime, datetime]], now: dateti
 
 
 def _open_or_closing(open_windows: list[tuple[datetime, datetime]], now: datetime) -> str:
+    """Open or closing."""
     soon = now + CLOSING_SOON
     if any(close <= soon for _opens, close in open_windows):
         return "closing_soon"

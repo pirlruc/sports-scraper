@@ -79,6 +79,7 @@ def resolve_global(host: str) -> list[str]:
 
 
 def _literal_ip(host: str) -> str | None:
+    """Literal ip."""
     try:
         ipaddress.ip_address(host)
     except ValueError:
@@ -87,6 +88,7 @@ def _literal_ip(host: str) -> str | None:
 
 
 def _lookup(host: str) -> list[str]:
+    """Lookup."""
     found: list[str] = []
     for info in socket.getaddrinfo(host, None):
         address = str(info[4][0])
@@ -142,6 +144,7 @@ class SafeClient:
         return self._follow(url, response, 0)
 
     def _guard(self, url: str) -> None:
+        """Guard."""
         parsed = urlparse(url)
         host = parsed.hostname or ""
         addresses = self._resolver(host)
@@ -151,6 +154,7 @@ class SafeClient:
             raise RobotsDeniedError(url)
 
     def _allowed(self, url: str) -> bool:
+        """Allowed."""
         parsed = urlparse(url)
         origin = f"{parsed.scheme}://{parsed.netloc}"
         parser = self._robots.get(origin)
@@ -163,6 +167,7 @@ class SafeClient:
         return bool(parser.can_fetch("sports-scraper", url))
 
     def _load_robots(self, origin: str) -> RobotFileParser | None:
+        """Load robots."""
         parser = RobotFileParser()
         try:
             self._resolver(urlparse(origin).hostname or "")
@@ -175,6 +180,7 @@ class SafeClient:
         return parser
 
     def _delay(self, url: str) -> None:
+        """Delay."""
         host = urlparse(url).netloc
         wait = self._settings.http_delay_seconds
         previous = self._last_fetch.get(host, 0)
@@ -184,12 +190,14 @@ class SafeClient:
         self._last_fetch[host] = time.monotonic()
 
     def _send(self, url: str, headers: dict[str, str]) -> httpx.Response:
+        """Send."""
         request = httpx.Request("GET", url, headers=headers)
         response = self._client.send(request)
         _read_capped(response, self._settings.body_limit_bytes)
         return response
 
     def _follow(self, url: str, response: httpx.Response, hops: int) -> FetchResult:
+        """Follow."""
         if response.status_code in {301, 302, 303, 307, 308} and hops < 3:
             target = str(response.headers.get("location", ""))
             if not target:
@@ -202,6 +210,7 @@ class SafeClient:
         return _result(url, response, response.status_code == 304)
 
     def _send_stripped(self, url: str) -> FetchResult:
+        """Send stripped."""
         self._guard(url)
         response = self._send(url, {})
         return _result(url, response, False)
@@ -220,12 +229,14 @@ class SafeClient:
 
 
 def _read_capped(response: httpx.Response, limit: int) -> None:
+    """Read capped."""
     body = response.read()
     if len(body) > limit:
         raise httpx.HTTPError("response body exceeds the cap")
 
 
 def _result(url: str, response: httpx.Response, from_cache: bool) -> FetchResult:
+    """Result."""
     body = b"" if from_cache else response.content
     return FetchResult(
         url=url,

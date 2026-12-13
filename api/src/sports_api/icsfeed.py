@@ -45,6 +45,7 @@ def enrollment_ics(windows: list[tuple[Event, EnrollmentWindow]]) -> bytes:
 
 
 def _calendar(name: str) -> Calendar:
+    """Calendar."""
     calendar = Calendar()
     calendar.add("prodid", "-//pirlruc//sports-scraper//EN")
     calendar.add("version", "2.0")
@@ -59,6 +60,7 @@ def _add_deadline(
     moment: datetime,
     label: str,
 ) -> None:
+    """Add deadline."""
     item = CalEvent()
     item.add("uid", f"{window.id}-{label}@sports-scraper")
     item.add("summary", f"{event.name} {window.phase_name} {label}")

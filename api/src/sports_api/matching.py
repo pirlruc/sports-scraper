@@ -72,6 +72,7 @@ def _link_entity(
     results: list[RaceResult],
     settings: Settings,
 ) -> int:
+    """Link entity."""
     written = 0
     for result in results:
         candidate = (

@@ -70,6 +70,7 @@ Stmt = Select[Event]
 
 
 def _filtered(filters: EventFilters, now: datetime) -> Stmt:
+    """Filtered."""
     stmt = select(Event)
     stmt = _equals(stmt, filters)
     stmt = _dates(stmt, filters)
@@ -79,6 +80,7 @@ def _filtered(filters: EventFilters, now: datetime) -> Stmt:
 
 
 def _equals(stmt: Stmt, filters: EventFilters) -> Stmt:
+    """Equals."""
     pairs = (
         (Event.event_type, filters.event_type),
         (Event.sub_discipline, filters.sub_discipline),
@@ -96,6 +98,7 @@ def _equals(stmt: Stmt, filters: EventFilters) -> Stmt:
 
 
 def _dates(stmt: Stmt, filters: EventFilters) -> Stmt:
+    """Dates."""
     if filters.date_from is not None:
         stmt = stmt.where(Event.start_date >= filters.date_from)
     if filters.date_to is not None:
@@ -104,6 +107,7 @@ def _dates(stmt: Stmt, filters: EventFilters) -> Stmt:
 
 
 def _distance(stmt: Stmt, filters: EventFilters) -> Stmt:
+    """Distance."""
     if filters.distance_bucket:
         stmt = stmt.where(_distance_exists(RaceDistance.distance_bucket == filters.distance_bucket))
     if filters.min_distance_km is not None:
@@ -118,6 +122,7 @@ def _distance(stmt: Stmt, filters: EventFilters) -> Stmt:
 
 
 def _flags(stmt: Stmt, filters: EventFilters) -> Stmt:
+    """Flags."""
     if filters.has_gpx:
         stmt = stmt.where(_distance_exists(RaceDistance.gpx_url != ""))
     if filters.has_regulamento:
@@ -128,6 +133,7 @@ def _flags(stmt: Stmt, filters: EventFilters) -> Stmt:
 
 
 def _enrollment(stmt: Stmt, status: str, now: datetime) -> Stmt:
+    """Enrollment."""
     if status == "open":
         return stmt.where(_open_window(now, None))
     if status == "closing_soon":
@@ -140,14 +146,17 @@ def _enrollment(stmt: Stmt, status: str, now: datetime) -> Stmt:
 
 
 def _distance_exists(predicate: ColumnElement[bool]) -> ColumnElement[bool]:
+    """Distance exists."""
     return exists().where(RaceDistance.event_id == Event.id, predicate)
 
 
 def _result_exists() -> ColumnElement[bool]:
+    """Result exists."""
     return exists().where(RaceResult.event_id == Event.id)
 
 
 def _open_window(now: datetime, closes_before: datetime | None) -> ColumnElement[bool]:
+    """Open window."""
     clauses = [
         EnrollmentWindow.event_id == Event.id,
         EnrollmentWindow.opens_at <= now,
@@ -159,6 +168,7 @@ def _open_window(now: datetime, closes_before: datetime | None) -> ColumnElement
 
 
 def _opens_soon(now: datetime) -> ColumnElement[bool]:
+    """Opens soon."""
     horizon = now + OPENING_SOON
     return exists().where(
         EnrollmentWindow.event_id == Event.id,
