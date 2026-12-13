@@ -71,7 +71,6 @@ class Event(Base):
     sources: Mapped[list["EventSource"]] = relationship(back_populates="event")
 
 
-
 __all__ = [
     "Base",
     "EnrollmentWindow",

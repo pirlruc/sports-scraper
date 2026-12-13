@@ -1,6 +1,6 @@
 #!/bin/sh
 # Local parity for the API, the web app, Compose, and Playwright (CI-008).
-# ci-jobs: python-quality node-quality openapi container-lint
+# ci-jobs: python-quality node-quality openapi container-lint docs ignore-horizon workflow-policy required schema-drift
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -8,7 +8,9 @@ cd "$ROOT"
 
 API_IMAGE=sports-scraper-api:wave1
 WEB_IMAGE=sports-scraper-web:wave1
-MAX_BYTES=$((300 * 1024 * 1024))
+IMAGE_MB="$(python3 scripts/read-threshold.py docs/guardrails/docker/profile.thresholds.yml image_max_size_mb)"
+MAX_BYTES=$((IMAGE_MB * 1024 * 1024))
+CC_MAX="$(python3 scripts/read-threshold.py docs/guardrails/python/profile.thresholds.yml max_cyclomatic_complexity)"
 NODE_IMAGE=node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 PLAYWRIGHT_IMAGE=mcr.microsoft.com/playwright:v1.66.0-noble
 
@@ -26,6 +28,93 @@ fi
 echo "==> test postgres"
 docker compose -f api/docker-compose.test.yml up --wait
 
+echo "==> pinned gates"
+python3 - "$CC_MAX" <<'PY'
+import sys
+from pathlib import Path
+
+cc_max = sys.argv[1]
+
+
+def read_threshold(path: Path, key: str) -> str:
+    for line in path.read_text(encoding="utf-8").splitlines():
+        body = line.split("#", 1)[0].strip()
+        if body.startswith(f"{key}:"):
+            return body.split(":", 1)[1].strip()
+    raise SystemExit(f"missing {key} in {path}")
+
+
+node = Path("docs/guardrails/node/profile.thresholds.yml")
+lines = read_threshold(node, "statement_coverage")
+branches = read_threshold(node, "branch_coverage")
+web = Path(".github/workflows/web-ci.yml").read_text(encoding="utf-8")
+package = Path("web/package.json").read_text(encoding="utf-8")
+checks = {
+    f"statement_coverage: {lines}": web,
+    f"branch_coverage: {branches}": web,
+    f"--test-coverage-lines={lines}": package,
+    f"--test-coverage-branches={branches}": package,
+}
+missing = [needle for needle, haystack in checks.items() if needle not in haystack]
+profile_cc = read_threshold(Path("docs/guardrails/python/profile.thresholds.yml"), "max_cyclomatic_complexity")
+if cc_max != profile_cc:
+    missing.append(f"radon {cc_max}!={profile_cc}")
+if missing:
+    print("pinned gates drifted: " + ", ".join(missing), file=sys.stderr)
+    sys.exit(1)
+print(f"coverage {lines}/{branches} radon {cc_max}")
+PY
+
+echo "==> docs"
+test -s README.md
+test -s docs/ai-agent-handoff.md
+test -s CHANGELOG.md
+
+echo "==> ignore horizon"
+python3 - <<'PY'
+import sys
+from pathlib import Path
+
+names = {".trivyignore", ".trivyignore.yaml", ".grype.yaml"}
+skip = {".git", ".venv", "node_modules", "build", "build-host", "guardrails"}
+
+
+def walk(root: Path) -> list[str]:
+    found: list[str] = []
+    for path in root.iterdir():
+        if path.name in skip:
+            continue
+        if path.is_dir():
+            found.extend(walk(path))
+        elif path.name in names:
+            found.append(str(path))
+    return found
+
+
+found = walk(Path("."))
+if found:
+    print("scanner ignore files need a dated horizon: " + ", ".join(found), file=sys.stderr)
+    raise SystemExit(1)
+print("ignore horizon ok")
+PY
+
+echo "==> workflow policy"
+python3 - <<'PY'
+from pathlib import Path
+
+for path in sorted(Path(".github/workflows").glob("*.yml")):
+    text = path.read_text(encoding="utf-8")
+    head = text.split("\njobs:", 1)[0]
+    if "permissions: {}" not in head:
+        raise SystemExit(f"{path} is missing top-level permissions: {{}}")
+    if "github.run_id" in text:
+        raise SystemExit(f"{path} concurrency uses github.run_id")
+print("workflow policy ok")
+PY
+
+echo "==> required"
+echo "docs, ignore-horizon, and workflow-policy completed"
+
 echo "==> api gates"
 (
 	cd api
@@ -37,23 +126,32 @@ echo "==> api gates"
 	uv run pydoclint .
 	uv run bandit -c pyproject.toml -r src
 	uv run radon cc src -s -j > /tmp/sports-radon.json
-	python3 - <<'PY'
+	CC_MAX="$CC_MAX" python3 - <<'PY'
 import json
+import os
 import sys
 
+limit = int(os.environ["CC_MAX"])
 bad = []
 for path, items in json.load(open("/tmp/sports-radon.json", encoding="utf-8")).items():
     for item in items:
         score = item.get("complexity", 0)
-        if score > 8:
+        if score > limit:
             bad.append(f"{path} {item.get('name')} {score}")
 if bad:
     print("\n".join(bad), file=sys.stderr)
     sys.exit(1)
-print("radon: all functions at or under 8")
+print(f"radon: all functions at or under {limit}")
 PY
 	uv run pytest
 )
+
+echo "==> schema drift"
+(
+	cd web
+	npm run generate:api
+)
+git diff --exit-code -- web/src/api/schema.d.ts
 
 echo "==> web gates"
 docker run --rm -v "$ROOT:/src" -w /src/web "$NODE_IMAGE" \

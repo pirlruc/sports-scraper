@@ -45,11 +45,12 @@ jobs:
           uv sync --group dev
           uv run mutmut run
           uv run mutmut results | tee /tmp/mutmut.txt
-          python3 -c 'import pathlib,sys; text=pathlib.Path("/tmp/mutmut.txt").read_text(); killed=survived=0
+          floor="$(python3 ../scripts/read-threshold.py ../docs/guardrails/python/profile.thresholds.yml mutation_score_min)"
+          MUTATION_FLOOR="$floor" python3 -c 'import os,pathlib,sys; text=pathlib.Path("/tmp/mutmut.txt").read_text(); killed=survived=0
           for line in text.splitlines():
            parts=line.replace(":", " ").split()
-           if len(parts)>=2 and parts[1] in {"killed","survived"}: 
+           if len(parts)>=2 and parts[1] in {"killed","survived"}:
             value=int(parts[0]); killed=value if parts[1]=="killed" else killed; survived=value if parts[1]=="survived" else survived
            elif len(parts)>=2 and parts[0] in {"killed","survived"}:
             value=int(parts[1]); killed=value if parts[0]=="killed" else killed; survived=value if parts[0]=="survived" else survived
-          total=killed+survived; score=0 if total==0 else round(100*killed/total); print("mutation score", score); sys.exit(total==0 or score<70)'
+          total=killed+survived; score=0 if total==0 else round(100*killed/total); floor=float(os.environ["MUTATION_FLOOR"]); print("mutation score", score, "floor", floor); sys.exit(total==0 or score<floor)'

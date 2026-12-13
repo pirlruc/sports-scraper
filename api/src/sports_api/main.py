@@ -1,7 +1,5 @@
 """Process entry for the HTTP API."""
 
-from typing import Any
-
 import uvicorn
 from fastapi import FastAPI
 
@@ -34,7 +32,7 @@ def serve() -> None:
     uvicorn.run(application, host=settings.bind_host, port=8000)
 
 
-def __getattr__(name: str) -> Any:
+def __getattr__(name: str) -> FastAPI:
     """Build the ASGI app on first access so imports do not require a key.
 
     Args:
@@ -44,7 +42,7 @@ def __getattr__(name: str) -> Any:
         The application when `name` is `app`.
 
     Raises:
-        AttributeError: Any other name.
+        AttributeError: Any name other than `app`.
     """
     if name == "app":
         return build()

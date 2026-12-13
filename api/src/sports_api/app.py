@@ -1,9 +1,10 @@
 """Versioned HTTP API. Reads are public. Writes require the operator key."""
 
-from typing import Any
+from collections.abc import Callable
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
 
 from sports_api.db import make_engine, make_session_factory
 from sports_api.present import ApiError, _api_error
@@ -11,7 +12,7 @@ from sports_api.routes import router
 from sports_api.settings import Settings
 
 
-def create_app(settings: Settings, factory: Any | None = None) -> FastAPI:
+def create_app(settings: Settings, factory: Callable[[], Session] | None = None) -> FastAPI:
     """Build the API.
 
     Args:
