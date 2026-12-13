@@ -28,7 +28,8 @@ Last green local API run: pytest 53 passed, 99.20% statements, 98.00% branches. 
 - The host Node is 22. Web typecheck, lint, and coverage run in `node:24-bookworm-slim`. `rollup@4.71.0` has no tarball, so `web/package.json` overrides Rollup to 4.70.2. Vite is 6.4.6 because 6.4.1 fails `npm audit --audit-level=high`.
 - `web-lint` needs `api-lint`. containerdevops 6.16.0 keys concurrency on `dockerfile`, and both jobs pass `Dockerfile`, so a parallel start cancels the API lint job.
 - Python CI pulls private `ghcr.io/pirlruc/ci-lint` and `ghcr.io/pirlruc/ci-python`. Those packages list this repo under Manage Actions access. `gitleaks detect` scans history, so `.gitleaks.toml` allowlists the synthetic fixture key `test-api-key-0123456789`.
-- pydevops `pip-audit` scans its own virtualenv before the app lock. `filelock` advisories there are not in `api/uv.lock`. A Job 5 failure that names only `filelock` needs a pydevops bump, not a change in this repo.
+- pydevops `pip-audit` scans its own virtualenv before the app lock. `filelock` 4.2.1 advisories there are not in `api/uv.lock`. Job 5 on run 49109451003 still reports 4 high and 26 medium. That needs a pydevops bump, not a change in this repo.
+- The High any-expression gate is under 1 per 1k SLOC. Run 49109451003 measured 143 Any expressions (40.2 per 1k), mostly inferred from SQLAlchemy and FastAPI. Clearing it needs a guardrails change or a recorded deviation. Do not suppress it in this repo.
 - Local `scripts/check-ci-local.sh` typechecks `src` only. GitHub mypy, pylint, and radon include `tests` and `alembic`. Reproduce mypy with `uv run mypy . --exclude '(\.devops|\.venv|docs/guardrails)'` from `api/`.
 - Virtualenv console scripts keep the build-stage interpreter path. Compose and the image command use `python -m alembic` and `python -m uvicorn`.
 - `pdfplumber` pulled pdfium, Pillow, and cryptography over the 300 MB image cap. Text extraction uses `pypdf`.
