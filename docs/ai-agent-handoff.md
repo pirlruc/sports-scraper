@@ -21,7 +21,7 @@ sh scripts/check-ci-local.sh
 
 That script starts `api/docker-compose.test.yml`, runs the API gates, then the web gates inside the Node 24 image, builds both images, checks the API image is at or under 300 MiB, starts the root Compose stack, dumps and restores Postgres, and runs Playwright. Weekly mutation workflows are `.github/workflows/mutation-python.yml` and `.github/workflows/mutation-node.yml`. They are not pull-request gates.
 
-Last green local API run: pytest 51 passed, 98.52% statements, 95.33% branches. GitHub CI runs pytest inside the pydevops container, so tests probe `127.0.0.1` and then `host.docker.internal`. `api/docker-compose.test.yml` publishes `54330` on every interface for that path. The root Compose file still binds `127.0.0.1` only. Web gates were not re-run in this pass.
+Last green local API run: pytest 53 passed, 99.20% statements, 98.00% branches. GitHub CI runs pytest inside the pydevops container, so tests probe `127.0.0.1` and then `host.docker.internal`. `api/docker-compose.test.yml` publishes `54330` on every interface for that path. The root Compose file still binds `127.0.0.1` only. Web gates were not re-run in this pass.
 
 ## Known pitfalls
 
