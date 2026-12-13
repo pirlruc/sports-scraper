@@ -63,7 +63,8 @@ def test_matcher_and_merge(session: Session, settings: Settings) -> None:
 def test_lock_busy_and_idle(session: Session, settings: Settings) -> None:
     """Test lock busy and idle."""
     other = make_session_factory(make_engine(settings))()
-    assert try_lock(other)
+    assert try_lock(other, "events")
+    assert try_lock(other, "results")
     assert run_once(session, settings, lambda url: FetchResult(url, 200, b"", "", False)) == 0
     other.close()
     with pytest.raises(AttributeError):

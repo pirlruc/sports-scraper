@@ -1,66 +1,68 @@
-"""Scheduled ingestion. One advisory lock covers a process tick."""
+"""Scheduled ingestion. Each job name takes its own advisory lock."""
 
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from sports_api.adapters import Adapter, build_registry
+from sports_api.adapters import Adapter, AdapterNotImplementedError, ResultDraft, build_registry
 from sports_api.db import session_scope
 from sports_api.httpclient import FetchResult, SafeClient
-from sports_api.models import Event, JobTick, SyncJob
-from sports_api.pipeline import results_are_stable, run_adapter
+from sports_api.models import Event, JobTick, RaceDistance, SyncJob
+from sports_api.pipeline import run_adapter, store_results
+from sports_api.schedule import event_needs_results, kind_is_due, lock_key
 from sports_api.settings import Settings, load_settings, validate_settings
 
-LOCK_KEY = 814001
 Fetcher = Callable[[str], FetchResult]
-EVENTS_EVERY = timedelta(hours=20)
-RESULTS_EVERY = timedelta(minutes=50)
 
 
-def try_lock(session: Session) -> bool:
-    """Take the worker lock when no other session holds it.
+def try_lock(session: Session, kind: str) -> bool:
+    """Take the advisory lock for one job name.
 
     Args:
         session: Open database session.
+        kind: ``events`` or ``results``.
 
     Returns:
         True when this session acquired the lock.
     """
-    locked = session.execute(text("SELECT pg_try_advisory_lock(:key)"), {"key": LOCK_KEY}).scalar()
+    locked = session.execute(
+        text("SELECT pg_try_advisory_lock(:key)"), {"key": lock_key(kind)}
+    ).scalar()
     return bool(locked)
 
 
-def unlock(session: Session) -> None:
-    """Release the worker lock.
+def unlock(session: Session, kind: str) -> None:
+    """Release the advisory lock for one job name.
 
     Args:
         session: The session that acquired the lock.
+        kind: ``events`` or ``results``.
     """
-    session.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": LOCK_KEY})
+    session.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": lock_key(kind)})
 
 
 def enqueue_if_due(session: Session, now: datetime) -> None:
-    """Queue event and result syncs when their interval has elapsed.
+    """Queue event and result syncs when their schedule has elapsed.
 
     Args:
         session: Open database session.
         now: Current clock.
     """
-    _enqueue_due(session, "events", now, EVENTS_EVERY)
-    _enqueue_due(session, "results", now, RESULTS_EVERY)
+    _enqueue_due(session, "events", now)
+    _enqueue_due(session, "results", now)
 
 
-def _enqueue_due(session: Session, kind: str, now: datetime, interval: timedelta) -> None:
+def _enqueue_due(session: Session, kind: str, now: datetime) -> None:
     """Enqueue due."""
     tick = session.get(JobTick, kind)
     if tick is None:
         tick = JobTick(name=kind, last_started_at=None)
         session.add(tick)
-    if tick.last_started_at is not None and now - tick.last_started_at < interval:
+    if not kind_is_due(kind, now, tick.last_started_at):
         return
     session.add(SyncJob(kind=kind, status="queued"))
     tick.last_started_at = now
@@ -111,19 +113,58 @@ def _run_one(
     session: Session, adapter: Adapter, fetcher: Fetcher, now: datetime, kind: str
 ) -> None:
     """Run one."""
-    if kind == "results" and _results_idle(session, now):
+    if kind == "results":
+        _run_results(session, adapter, fetcher, now)
         return
     for url in _urls(adapter):
         page, error = _fetch(fetcher, url)
         run_adapter(session, adapter, page, error)
 
 
-def _results_idle(session: Session, now: datetime) -> bool:
-    """Results idle."""
-    events = session.scalars(select(Event)).all()
-    if not events:
+def _run_results(session: Session, adapter: Adapter, fetcher: Fetcher, now: datetime) -> None:
+    """Run results."""
+    for event in _result_targets(session, adapter, now):
+        _store_event_results(session, adapter, fetcher, event)
+
+
+def _result_targets(session: Session, adapter: Adapter, now: datetime) -> list[Event]:
+    """Result targets."""
+    chosen: list[Event] = []
+    for event in session.scalars(select(Event)).all():
+        if _wants_results(event, adapter, now):
+            chosen.append(event)
+    return chosen
+
+
+def _wants_results(event: Event, adapter: Adapter, now: datetime) -> bool:
+    """Wants results."""
+    if not event.results_url or not event_needs_results(event, now):
         return False
-    return all(results_are_stable(event, now) for event in events)
+    return any(source.source_id == adapter.source_id for source in event.sources)
+
+
+def _store_event_results(
+    session: Session, adapter: Adapter, fetcher: Fetcher, event: Event
+) -> None:
+    """Store event results."""
+    page, error = _fetch(fetcher, event.results_url)
+    if error is not None or page is None:
+        return
+    rows = _parse_results(adapter, page)
+    distance = session.scalars(
+        select(RaceDistance).where(RaceDistance.event_id == event.id)
+    ).first()
+    if rows is None or distance is None:
+        return
+    store_results(session, event, distance, rows, event.results_url)
+
+
+def _parse_results(adapter: Adapter, page: FetchResult) -> list[ResultDraft] | None:
+    """Parse results."""
+    try:
+        return adapter.results(page)
+    except (AdapterNotImplementedError, ValueError):
+        return None
 
 
 def _urls(adapter: Adapter) -> list[str]:
@@ -160,16 +201,47 @@ def run_once(
         Jobs finished. Zero when the lock is held elsewhere.
     """
     clock = now or datetime.now(UTC)
-    if not try_lock(session):
+    if not settings.database_url:
+        return 0
+    registry = build_registry(_islands_path())
+    finished = 0
+    for kind in ("events", "results"):
+        finished += _run_kind(session, fetcher, clock, registry, kind)
+    return finished
+
+
+def _run_kind(
+    session: Session,
+    fetcher: Fetcher,
+    now: datetime,
+    registry: dict[str, Adapter],
+    kind: str,
+) -> int:
+    """Run kind."""
+    if not try_lock(session, kind):
         return 0
     try:
-        enqueue_if_due(session, clock)
-        if not settings.database_url:
-            return 0
-        registry = build_registry(_islands_path())
-        return process_queue(session, registry, fetcher, clock)
+        _enqueue_due(session, kind, now)
+        return _process_kind(session, registry, fetcher, now, kind)
     finally:
-        unlock(session)
+        unlock(session, kind)
+
+
+def _process_kind(
+    session: Session,
+    registry: dict[str, Adapter],
+    fetcher: Fetcher,
+    now: datetime,
+    kind: str,
+) -> int:
+    """Process kind."""
+    jobs = session.scalars(
+        select(SyncJob).where(SyncJob.status == "queued", SyncJob.kind == kind)
+    ).all()
+    for job in jobs:
+        _run_job(session, job, registry, fetcher, now)
+        job.status = "done"
+    return len(jobs)
 
 
 def run_forever(
