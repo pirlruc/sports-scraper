@@ -37,6 +37,7 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 - `API_KEY=change-me` makes the API exit. The local script exports a test key. Do not commit a `.env`.
 - Leaflet under jsdom leaves timers. The web test script passes `--test-force-exit` after the coverage report.
 - The demo seeder refreshes its enrollment window on startup. A persisted Compose volume otherwise keeps a close date outside the calendar's seven-day window, and Playwright treats the empty list as hidden.
+- The OpenAPI breaking check runs `scripts/openapi-diff.sh` from this repo. commondevops does not check out `scripts_ref`. The first pull request against a `main` that already has `api/openapi.json` fails with exit 127 until that script is present.
 - nginx runs as user `nginx` with its pid and temp paths under `/tmp`.
 
 ## Suggested next work
