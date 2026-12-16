@@ -46,15 +46,40 @@ def test_slug_and_money() -> None:
         ("ultra_trail", 30, "long_trail"),
         ("skyrunning", 50, "ultra_trail"),
         ("trail", 120, "100k_plus"),
-        ("road", 5, "<10k"),
-        ("road", 10, "10k"),
+        ("road", 4.5, "5k"),
+        ("road", 5.5, "5k"),
+        ("road", 4.49, "under_10k"),
+        ("road", 8, "under_10k"),
+        ("road", 9.5, "10k"),
+        ("road", 10.5, "10k"),
+        ("road", 12, "other_road"),
+        ("road", 14.5, "15k"),
+        ("road", 15.5, "15k"),
         ("road", 21, "half_marathon"),
+        ("road", 21.3, "half_marathon"),
+        ("road", 21.4, "other_road"),
         ("road", 42, "marathon"),
+        ("road", 42.4, "marathon"),
+        ("road", 43, "other_road"),
+        ("walk", 10, "walk"),
     ],
 )
 def test_buckets(discipline: str, km: float, bucket: str) -> None:
     """Test buckets."""
     assert distance_bucket(discipline, km) == bucket
+
+
+_ROAD_CODES = frozenset(
+    {"5k", "under_10k", "10k", "15k", "half_marathon", "marathon", "other_road"}
+)
+
+
+@given(st.floats(min_value=0, max_value=300, allow_nan=False, allow_infinity=False))
+@settings(derandomize=True, max_examples=40)
+def test_road_and_walk_buckets_stay_in_their_sets(km: float) -> None:
+    """Every finite distance maps to a published road code, and a walk stays a walk."""
+    assert distance_bucket("road", km) in _ROAD_CODES
+    assert distance_bucket("walk", km) == "walk"
 
 
 def test_clock_and_pace() -> None:

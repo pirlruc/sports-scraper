@@ -62,7 +62,7 @@ function Chips({ filters, onChange }: { filters: Filters; onChange: (patch: Part
   const trail = filters.eventType !== "road_running";
   const buckets = trail
     ? ["short_trail", "long_trail", "ultra_trail", "100k_plus", "vertical_km"]
-    : ["<10k", "10k", "half_marathon", "marathon"];
+    : ["5k", "under_10k", "10k", "15k", "half_marathon", "marathon", "other_road"];
   return (
     <div data-testid="chips">
       {buckets.map((bucket) => (
