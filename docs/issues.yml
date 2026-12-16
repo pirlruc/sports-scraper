@@ -31,7 +31,7 @@ milestones:
           - DOCKER-COMPOSE-008
         tasks:
           - id: RACE-001-T1
-            status: open
+            status: done
             title: Pin scaffold and guardrails
             instructions:
               files:
@@ -40,7 +40,7 @@ milestones:
             verification:
               - git submodule status
           - id: RACE-001-T2
-            status: open
+            status: done
             title: Add Python and Node callers plus local parity
             instructions:
               files:
@@ -52,7 +52,7 @@ milestones:
             guardrail_refs:
               - CI-008
           - id: RACE-001-T3
-            status: open
+            status: done
             title: Add Compose, Dockerfiles, and a dump restore
             instructions:
               files:
@@ -66,7 +66,7 @@ milestones:
               - DOCKER-PERF-001
               - DOCKER-COMPOSE-008
           - id: RACE-001-T4
-            status: open
+            status: done
             title: Sync the issue manifest
             instructions:
               files:
@@ -98,7 +98,7 @@ milestones:
           - PY-TEST-002
         tasks:
           - id: RACE-002-T1
-            status: open
+            status: done
             title: Add migrations and models
             instructions:
               files:
@@ -107,7 +107,7 @@ milestones:
             verification:
               - uv run pytest
           - id: RACE-002-T2
-            status: open
+            status: done
             title: Test buckets, status, and name normalization
             instructions:
               files:
@@ -144,7 +144,7 @@ milestones:
           - PY-CONC-001
         tasks:
           - id: RACE-003-T1
-            status: open
+            status: done
             title: Add the safe HTTP client
             instructions:
               files:
@@ -152,7 +152,7 @@ milestones:
             verification:
               - uv run pytest tests/test_http.py
           - id: RACE-003-T2
-            status: open
+            status: done
             title: Add ATRP, StopAndGo, and islands adapters
             instructions:
               files:
@@ -160,7 +160,7 @@ milestones:
             verification:
               - uv run pytest tests/test_adapters.py
           - id: RACE-003-T3
-            status: open
+            status: done
             title: Merge duplicates and store results
             instructions:
               files:
@@ -168,7 +168,7 @@ milestones:
             verification:
               - uv run pytest tests/test_pipeline.py
           - id: RACE-003-T4
-            status: open
+            status: done
             title: Schedule the worker under an advisory lock
             instructions:
               files:
@@ -176,7 +176,7 @@ milestones:
             verification:
               - uv run pytest tests/test_worker.py
           - id: RACE-003-T5
-            status: open
+            status: done
             title: Extract logistics prose
             instructions:
               files:
@@ -210,7 +210,7 @@ milestones:
           - APP-HTTP-004
         tasks:
           - id: RACE-004-T1
-            status: open
+            status: done
             title: Add event and calendar routes
             instructions:
               files:
@@ -219,7 +219,7 @@ milestones:
             verification:
               - uv run pytest tests/test_api.py
           - id: RACE-004-T2
-            status: open
+            status: done
             title: Add results search
             instructions:
               files:
@@ -227,7 +227,7 @@ milestones:
             verification:
               - uv run pytest tests/test_api.py
           - id: RACE-004-T3
-            status: open
+            status: done
             title: Add tracked routes and admin sync
             instructions:
               files:
@@ -235,7 +235,7 @@ milestones:
             verification:
               - uv run pytest tests/test_api.py
           - id: RACE-004-T4
-            status: open
+            status: done
             title: Export OpenAPI and diff it
             instructions:
               files:
@@ -269,7 +269,7 @@ milestones:
           - APP-I18N-001
         tasks:
           - id: RACE-005-T1
-            status: open
+            status: done
             title: Generate the client
             instructions:
               files:
@@ -304,7 +304,7 @@ milestones:
             verification:
               - npm run test:coverage
           - id: RACE-005-T5
-            status: open
+            status: done
             title: Add Playwright
             instructions:
               files:
@@ -336,7 +336,7 @@ milestones:
           - APP-I18N-002
         tasks:
           - id: RACE-006-T1
-            status: open
+            status: done
             title: Match aliases
             instructions:
               files:
@@ -344,7 +344,7 @@ milestones:
             verification:
               - uv run pytest tests/test_pipeline.py
           - id: RACE-006-T2
-            status: open
+            status: done
             title: Summarize tracked results
             instructions:
               files:
@@ -352,7 +352,7 @@ milestones:
             verification:
               - uv run pytest tests/test_api.py
           - id: RACE-006-T3
-            status: open
+            status: done
             title: Add the watchlist form
             instructions:
               files:
