@@ -1,4 +1,4 @@
-# pydevops python-quality. Pin is the peeled commit of annotated tag 3.11.3
+# pydevops python-quality. Pin is the peeled commit of annotated tag 3.11.4
 # (CI-018 / CI-034): uses: and devops_ref are the same SHA.
 
 name: ci
@@ -23,7 +23,7 @@ jobs:
       actions: write
       packages: read
       pull-requests: write
-    uses: pirlruc/pydevops/.github/workflows/python-quality.yml@8b0d7d083c04057c9bc04d3f93db44561925fe59 # 3.11.3
+    uses: pirlruc/pydevops/.github/workflows/python-quality.yml@7fa606a1fea58cd82dd221a0befe37925bac22a5 # 3.11.4
     with:
       strictness_level: High
       docstring_format: Google
@@ -34,7 +34,7 @@ jobs:
       working_directory: api
       python_version: "3.13"
       devops_repository: pirlruc/pydevops
-      devops_ref: 8b0d7d083c04057c9bc04d3f93db44561925fe59 # 3.11.3
+      devops_ref: 7fa606a1fea58cd82dd221a0befe37925bac22a5 # 3.11.4
       license_deny_list: '["AGPL-3.0", "SSPL-1.0", "BUSL-1.1", "Commons-Clause", "CC-BY-NC"]'
       test_compose_file: docker-compose.test.yml
       test_compose_services: postgres

@@ -120,7 +120,7 @@ echo "==> api gates"
 	cd api
 	uv run ruff check src tests
 	uv run ruff format --check src tests
-	# Same tree CI typechecks. pydevops 3.11.3 High mypy_any_per_kloc_lt is 1.0.
+	# Same tree CI typechecks. pydevops 3.11.4 High mypy_any_per_kloc_lt is 1.0.
 	uv run mypy . --exclude '(\.devops|\.venv|docs/guardrails)' --any-exprs-report /tmp/sports-mypy
 	uv run pylint src
 	uv run interrogate src
@@ -135,7 +135,7 @@ import sys
 from pathlib import Path
 
 limit = int(os.environ["CC_MAX"])
-# pydevops 3.11.3 scripts/quality_gates/config.py High tier.
+# pydevops 3.11.4 scripts/quality_gates/config.py High tier.
 any_per_kloc = 1.0
 mi_min = 40.0
 bad = []
