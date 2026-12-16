@@ -33,8 +33,7 @@ def test_redaction_and_prose() -> None:
     """Test redaction and prose."""
     configure_logging()
     event = redact(None, "info", {"api_key": "secret", "event": "ready"})
-    assert event["api_key"] == REDACTED
-    assert event["event"] == "ready"
+    assert event == {"api_key": REDACTED, "event": "ready"}
     assert get_logger() is not None
     sample = EVAL_CASES[0]
     fields = RulesExtractor().extract(sample["text"])

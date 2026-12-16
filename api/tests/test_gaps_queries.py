@@ -17,9 +17,12 @@ from sports_api.models import (
     RaceDistance,
     RaceResult,
 )
-from sports_api.present import _stats_dict, _window_dict
+from sports_api.present import _stats_out, _window_out
+from sports_api.schemas import EventPageOut, ResultPageOut
 from sports_api.settings import Settings
 from sports_api.textutil import normalize_name, slug_for
+from tests.callapi import call
+from tests.readjson import read_model
 
 
 def test_queries_and_summary(session: Session, settings: Settings) -> None:
@@ -68,7 +71,7 @@ def test_queries_and_summary(session: Session, settings: Settings) -> None:
     session.commit()
     engine = make_engine(settings)
     client = TestClient(create_app_from(settings, engine))
-    params = {
+    params: dict[str, str | int | float | bool | None] = {
         "event_type": "road_running",
         "sub_discipline": "road",
         "district": "Ilha",
@@ -83,12 +86,17 @@ def test_queries_and_summary(session: Session, settings: Settings) -> None:
         "has_regulamento": False,
         "limit": 1,
     }
-    page = client.get("/api/v1/events", params=params)
+    page = call(client, "GET", "/api/v1/events", params=params)
     assert page.status_code == 200
-    cursor = page.json()["next_cursor"]
+    cursor = read_model(page, EventPageOut).next_cursor
     if cursor:
-        assert client.get("/api/v1/events", params={**params, "cursor": cursor}).status_code == 200
-    filtered = client.get(
+        assert (
+            call(client, "GET", "/api/v1/events", params={**params, "cursor": cursor}).status_code
+            == 200
+        )
+    filtered = call(
+        client,
+        "GET",
         f"/api/v1/events/{event.id}/results",
         params={
             "race_distance_id": str(distance.id),
@@ -97,7 +105,7 @@ def test_queries_and_summary(session: Session, settings: Settings) -> None:
             "status": "dnf",
         },
     )
-    assert filtered.json()["items"] == []
+    assert read_model(filtered, ResultPageOut).items == []
     engine.dispose()
 
 
@@ -136,17 +144,20 @@ def test_missing_tracked_and_empty_stats(session: Session, settings: Settings) -
     session.commit()
     engine = make_engine(settings)
     client = TestClient(create_app_from(settings, engine))
-    assert client.get("/api/v1/results/search").json()["items"] == []
+    assert read_model(call(client, "GET", "/api/v1/results/search"), ResultPageOut).items == []
     missing = uuid.uuid4()
     headers = {"X-API-Key": settings.api_key}
-    assert client.delete(f"/api/v1/tracked/{missing}", headers=headers).status_code == 404
-    assert client.get(f"/api/v1/tracked/{missing}/results", headers=headers).status_code == 404
+    assert call(client, "DELETE", f"/api/v1/tracked/{missing}", headers=headers).status_code == 404
+    assert (
+        call(client, "GET", f"/api/v1/tracked/{missing}/results", headers=headers).status_code
+        == 404
+    )
     window = session.query(EnrollmentWindow).one()
-    assert _window_dict(window)["race_distance_id"] is None
+    assert _window_out(window).race_distance_id is None
     stats = HistoricalEventStats(
         event_id=event.id, race_distance_id=distance.id, finisher_count=0, dnf_rate_pct=0
     )
-    assert _stats_dict(stats)["finisher_count"] == 0
+    assert _stats_out(stats).finisher_count == 0
     engine.dispose()
 
 

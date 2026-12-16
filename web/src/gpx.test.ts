@@ -17,17 +17,17 @@ test("enrollment lists split opening soon and closing this week", () => {
   const now = Date.parse("2026-12-13T00:00:00Z");
   const rows = partitionEnrollments(
     [
-      { name: "Abre", phase_name: "A", opens_at: "2026-12-20T00:00:00Z", closes_at: "2027-01-01T00:00:00Z" },
-      { name: "Fecha", phase_name: "B", opens_at: "2026-12-01T00:00:00Z", closes_at: "2026-12-16T00:00:00Z" },
-      { name: "Longe", phase_name: "C", opens_at: "2027-06-01T00:00:00Z", closes_at: "2027-06-02T00:00:00Z" },
+      { id: "a", event_id: "1", name: "Abre", phase_name: "A", opens_at: "2026-12-20T00:00:00Z", closes_at: "2027-01-01T00:00:00Z", price_eur: "0.00" },
+      { id: "b", event_id: "1", name: "Fecha", phase_name: "B", opens_at: "2026-12-01T00:00:00Z", closes_at: "2026-12-16T00:00:00Z", price_eur: "0.00" },
+      { id: "c", event_id: "1", name: "Longe", phase_name: "C", opens_at: "2027-06-01T00:00:00Z", closes_at: "2027-06-02T00:00:00Z", price_eur: "0.00" },
     ],
     now,
   );
   assert.deepEqual(rows.opening.map((row) => row.name), ["Abre"]);
   assert.deepEqual(rows.closing.map((row) => row.name), ["Fecha"]);
   const edges = partitionEnrollments([
-    { name: "Passado", phase_name: "D", closes_at: "2026-01-01T00:00:00Z" },
-    { name: "Aberto", phase_name: "E", opens_at: "2026-12-01T00:00:00Z", closes_at: "2026-12-20T00:00:00Z" },
+    { id: "d", event_id: "1", name: "Passado", phase_name: "D", opens_at: "2026-01-01T00:00:00Z", closes_at: "2026-01-01T00:00:00Z", price_eur: "0.00" },
+    { id: "e", event_id: "1", name: "Aberto", phase_name: "E", opens_at: "2026-12-01T00:00:00Z", closes_at: "2026-12-20T00:00:00Z", price_eur: "0.00" },
   ]);
   assert.deepEqual(edges.opening, []);
   assert.equal(edges.closing.length, 1);

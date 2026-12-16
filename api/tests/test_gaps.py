@@ -12,7 +12,7 @@ from sports_api.settings import Settings
 
 def test_parser_edges() -> None:
     """Test parser edges."""
-    registry = build_registry(__import__("pathlib").Path("src/sports_api/islands.yml"))
+    registry = build_registry(Path("src/sports_api/islands.yml"))
     page = FetchResult("https://example.test", 200, b"", "", False)
     with pytest.raises(Exception):
         registry["lap2go"].results(page)

@@ -13,6 +13,7 @@ from sports_api.models import Event, ScrapeRun, SyncJob
 from sports_api.pdftext import PdfRejectedError, extract_pdf_text
 from sports_api.settings import Settings
 from sports_api.worker import process_queue, run_once
+from tests.callapi import call
 from tests.test_api import _client
 
 
@@ -24,7 +25,7 @@ def test_odd_distance_and_failed_run(session: Session, settings: Settings) -> No
     assert registry["stopandgo"].discover(page)[0].distances == []
     session.add(ScrapeRun(source_id="atrp", status="failed"))
     session.commit()
-    assert _client(settings).get("/api/v1/health").status_code == 200
+    assert call(_client(settings), "GET", "/api/v1/health").status_code == 200
 
 
 def test_worker_edges(session: Session, settings: Settings) -> None:
@@ -76,7 +77,7 @@ def test_stable_results_skip_the_fetch(session: Session) -> None:
 
 def test_bad_pdf_and_app_attribute(settings: Settings) -> None:
     """Reject a truncated PDF and load the ASGI app attribute."""
-    del settings
+    _ = settings.api_key
     with pytest.raises(PdfRejectedError):
         extract_pdf_text(b"%PDF-1.4 not a real document")
     assert load_attr("app") is not None

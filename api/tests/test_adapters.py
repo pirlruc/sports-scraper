@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from sports_api.adapters import SOURCE_IDS, build_registry
+from sports_api.adapters import SOURCE_IDS, IslandsAdapter, build_registry
 from sports_api.httpclient import FetchResult as Page
 
 
@@ -17,7 +17,8 @@ def test_registry_has_eight_sources() -> None:
     registry = build_registry(Path(__file__).parents[1] / "src/sports_api/islands.yml")
     assert set(registry) == set(SOURCE_IDS)
     islands = registry["islands"]
-    assert len(islands.urls()) == 3  # type: ignore[attr-defined]
+    assert isinstance(islands, IslandsAdapter)
+    assert len(islands.urls()) == 3
 
 
 def test_atrp_jsonld_and_html() -> None:

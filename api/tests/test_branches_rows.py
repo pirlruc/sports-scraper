@@ -8,7 +8,10 @@ from sports_api.adapters import DistanceDraft, build_registry
 from sports_api.httpclient import FetchResult
 from sports_api.models import RaceResult, ResultLink, TrackedEntity
 from sports_api.pipeline import run_adapter, store_results, upsert_event
+from sports_api.schemas import TrackedSummaryOut
 from sports_api.settings import Settings
+from tests.callapi import call
+from tests.readjson import read_model
 from tests.test_api import _client, _event
 from tests.test_pipeline import _draft
 
@@ -45,10 +48,13 @@ def test_unfinished_link_skips_totals(session: Session, settings: Settings) -> N
     )
     session.commit()
     client = _client(settings)
-    summary = client.get(
-        f"/api/v1/tracked/{entity.id}/results", headers={"X-API-Key": settings.api_key}
+    summary = call(
+        client,
+        "GET",
+        f"/api/v1/tracked/{entity.id}/results",
+        headers={"X-API-Key": settings.api_key},
     )
-    assert summary.json()["average_pace_sec_per_km"] is None
+    assert read_model(summary, TrackedSummaryOut).average_pace_sec_per_km is None
 
 
 def test_merge_fill_and_empty_results(session: Session) -> None:

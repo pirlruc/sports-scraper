@@ -13,12 +13,14 @@ const event: EventSummary = {
   slug: "serra",
   name: "Trail da Serra Ficticia",
   event_type: "trail_running",
+  sub_discipline: "trail",
   region: "mainland",
   district: "Lisboa",
   municipality: "Sintra",
   latitude: 38.8,
   longitude: -9.4,
   start_date: "2026-06-14",
+  status: "upcoming",
   enrollment_status: "closing_soon",
   certifications: ["ATRP"],
 };
@@ -36,27 +38,64 @@ const detail: EventDetail = {
     itra_points: 1,
     utmb_index_category: "",
     gpx_url: "",
+    distance_bucket: "short_trail",
   }],
   enrollment_windows: [],
-  logistics: { mandatory_gear_summary: "Manta e apito." },
+  logistics: {
+    bib_pickup_info: "",
+    mandatory_gear_summary: "Manta e apito.",
+    has_bag_drop: false,
+    has_showers: false,
+    has_shuttle: false,
+    includes_post_race_meal: false,
+    includes_tshirt: false,
+    includes_medal: false,
+    refund_transfer_policy: "",
+  },
   regulamento_url: "https://example.invalid/regulamento",
-  historical_stats: [{ finisher_count: 3 }],
+  historical_stats: [{ race_distance_id: "d", finisher_count: 3, dnf_rate_pct: 0 }],
 };
 
 function fakeApi(events: EventSummary[] = [event]): Api {
   return {
     events: async () => events,
     event: async () => detail,
-    enrollments: async () => [{ name: event.name, phase_name: "Regular", opens_at: "2026-12-20T00:00:00Z", closes_at: "2026-12-16T00:00:00Z" }],
-    results: async () => [{ athlete_name: "Ana Ficticia", finish_time_seconds: 6000 }],
+    enrollments: async () => [{
+      id: "w",
+      event_id: event.id,
+      name: event.name,
+      phase_name: "Regular",
+      opens_at: "2026-12-20T00:00:00Z",
+      closes_at: "2026-12-16T00:00:00Z",
+      price_eur: "25.00",
+    }],
+    results: async () => [{
+      id: "r",
+      event_id: event.id,
+      race_distance_id: "d",
+      bib_number: "",
+      athlete_name: "Ana Ficticia",
+      team_name: "",
+      gender: "",
+      age_category: "",
+      finish_time_seconds: 6000,
+      status: "finished",
+    }],
     trackedSummary: async () => ({
+      entity: { id: "tracked-1", entity_type: "athlete", display_name: "Ana", notes: "" },
+      results: [],
       races_completed: 2,
       total_km: 18,
       total_elevation_gain_m: 700,
       podiums: 1,
       average_pace_sec_per_km: 300,
     }),
-    createTracked: async () => ({ id: "tracked-1" }),
+    createTracked: async () => ({
+      id: "tracked-1",
+      entity_type: "athlete",
+      display_name: "Ana",
+      notes: "",
+    }),
   };
 }
 
@@ -227,6 +266,8 @@ test("sparse distance fields and an empty calendar still render", async () => {
   const tracked = await render("/tracked/tracked-1", {
     ...fakeApi(),
     trackedSummary: async () => ({
+      entity: { id: "tracked-1", entity_type: "athlete", display_name: "Ana", notes: "" },
+      results: [],
       races_completed: 0,
       total_km: 0,
       total_elevation_gain_m: 0,

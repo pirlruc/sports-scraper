@@ -118,30 +118,62 @@ echo "docs, ignore-horizon, and workflow-policy completed"
 echo "==> api gates"
 (
 	cd api
-	uv run ruff check src
-	uv run ruff format --check src
-	uv run mypy src
+	uv run ruff check src tests
+	uv run ruff format --check src tests
+	# Same tree CI typechecks. pydevops 3.11.3 High mypy_any_per_kloc_lt is 1.0.
+	uv run mypy . --exclude '(\.devops|\.venv|docs/guardrails)' --any-exprs-report /tmp/sports-mypy
 	uv run pylint src
 	uv run interrogate src
 	uv run pydoclint .
 	uv run bandit -c pyproject.toml -r src
-	uv run radon cc src -s -j > /tmp/sports-radon.json
+	uv run radon cc . -s -j -e '.venv/*,.devops/*,docs/*' > /tmp/sports-radon.json
+	uv run radon mi . -s -j -e '.venv/*,.devops/*,docs/*' > /tmp/sports-mi.json
 	CC_MAX="$CC_MAX" python3 - <<'PY'
 import json
 import os
 import sys
+from pathlib import Path
 
 limit = int(os.environ["CC_MAX"])
+# pydevops 3.11.3 scripts/quality_gates/config.py High tier.
+any_per_kloc = 1.0
+mi_min = 40.0
 bad = []
 for path, items in json.load(open("/tmp/sports-radon.json", encoding="utf-8")).items():
     for item in items:
         score = item.get("complexity", 0)
         if score > limit:
-            bad.append(f"{path} {item.get('name')} {score}")
+            bad.append(f"cc {path} {item.get('name')} {score}")
+for path, info in json.load(open("/tmp/sports-mi.json", encoding="utf-8")).items():
+    score = info["mi"] if isinstance(info, dict) else info
+    if score < mi_min:
+        bad.append(f"mi {path} {score:.2f}")
+report = Path("/tmp/sports-mypy/any-exprs.txt").read_text(encoding="utf-8")
+anys = None
+for line in report.splitlines():
+    if line.strip().startswith("Total"):
+        anys = int(line.split()[1])
+if anys is None:
+    bad.append("any-exprs report has no Total row")
+else:
+    sloc = 0
+    root = Path(".")
+    for path in root.rglob("*.py"):
+        rel = path.as_posix()
+        if rel.startswith((".venv/", ".devops/", "docs/")) or "/.venv/" in rel:
+            continue
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            body = raw.strip()
+            if body and not body.startswith("#"):
+                sloc += 1
+    density = (anys * 1000.0) / sloc if sloc else 999.0
+    print(f"any-exprs: {anys} / {sloc} SLOC = {density:.3f} per 1k (limit < {any_per_kloc})")
+    if density >= any_per_kloc:
+        bad.append(f"any density {density:.3f}")
 if bad:
     print("\n".join(bad), file=sys.stderr)
     sys.exit(1)
-print(f"radon: all functions at or under {limit}")
+print(f"radon: all functions at or under {limit} and MI at or above {mi_min:.0f}")
 PY
 	uv run pytest
 )

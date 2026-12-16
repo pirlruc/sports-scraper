@@ -4,8 +4,9 @@ import hashlib
 import hmac
 import uuid
 from datetime import UTC, date, datetime
+from typing import Annotated
 
-from fastapi import FastAPI, Query
+from fastapi import Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -18,6 +19,15 @@ from sports_api.models import (
     RaceDistance,
 )
 from sports_api.queries import EventFilters
+from sports_api.runtime import current_settings
+from sports_api.schemas import (
+    DistanceOut,
+    EventDetailOut,
+    EventSummaryOut,
+    LogisticsOut,
+    StatsOut,
+    WindowOut,
+)
 from sports_api.textutil import cents_to_eur, derive_enrollment_status
 
 
@@ -55,7 +65,7 @@ class SyncBody(BaseModel):
     event_id: uuid.UUID | None = None
 
 
-def _api_error(_request: object, exc: Exception) -> JSONResponse:
+def _api_error(_request: Request, exc: Exception) -> JSONResponse:
     """Api error."""
     error = exc if isinstance(exc, ApiError) else ApiError(500, "error", "error")
     payload = {"code": error.code, "message": error.message}
@@ -80,7 +90,7 @@ def _filters(
     has_results: bool | None = None,
     q: str = "",
     cursor: str = "",
-    limit: int = Query(default=50, le=200),
+    limit: Annotated[int, Query(le=200)] = 50,
 ) -> EventFilters:
     """Filters."""
     return EventFilters(
@@ -105,9 +115,9 @@ def _filters(
     )
 
 
-def _require_key(app: FastAPI, presented: str) -> None:
+def _require_key(presented: str) -> None:
     """Require key."""
-    expected = app.state.settings.api_key
+    expected = current_settings().api_key
     left = hashlib.sha256(presented.encode()).digest()
     right = hashlib.sha256(expected.encode()).digest()
     if not hmac.compare_digest(left, right):
@@ -135,7 +145,7 @@ def _by_slug_or_id(session: Session, event_id: str) -> Event | None:
     return session.scalars(select(Event).where(Event.slug == event_id)).first()
 
 
-def _event_summary(session: Session, event: Event) -> dict[str, object]:
+def _event_summary(session: Session, event: Event) -> EventSummaryOut:
     """Event summary."""
     distances = session.scalars(select(RaceDistance).where(RaceDistance.event_id == event.id)).all()
     windows = session.scalars(
@@ -143,27 +153,25 @@ def _event_summary(session: Session, event: Event) -> dict[str, object]:
     ).all()
     spots = [row.spots_remaining for row in distances]
     pairs = [(row.opens_at, row.closes_at) for row in windows]
-    return {
-        "id": str(event.id),
-        "slug": event.slug,
-        "name": event.name,
-        "event_type": event.event_type,
-        "sub_discipline": event.sub_discipline,
-        "region": event.region,
-        "district": event.district,
-        "municipality": event.municipality,
-        "latitude": event.latitude,
-        "longitude": event.longitude,
-        "start_date": event.start_date.isoformat(),
-        "status": event.status,
-        "enrollment_status": derive_enrollment_status(
-            event.status, pairs, spots, datetime.now(UTC)
-        ),
-        "certifications": event.circuits_and_certifications,
-    }
+    return EventSummaryOut(
+        id=str(event.id),
+        slug=event.slug,
+        name=event.name,
+        event_type=event.event_type,
+        sub_discipline=event.sub_discipline,
+        region=event.region,
+        district=event.district,
+        municipality=event.municipality,
+        latitude=event.latitude,
+        longitude=event.longitude,
+        start_date=event.start_date.isoformat(),
+        status=event.status,
+        enrollment_status=derive_enrollment_status(event.status, pairs, spots, datetime.now(UTC)),
+        certifications=list(event.circuits_and_certifications),
+    )
 
 
-def _event_detail(session: Session, event: Event) -> dict[str, object]:
+def _event_detail(session: Session, event: Event) -> EventDetailOut:
     """Event detail."""
     summary = _event_summary(session, event)
     distances = session.scalars(select(RaceDistance).where(RaceDistance.event_id == event.id)).all()
@@ -173,61 +181,99 @@ def _event_detail(session: Session, event: Event) -> dict[str, object]:
     stats = session.scalars(
         select(HistoricalEventStats).where(HistoricalEventStats.event_id == event.id)
     ).all()
-    summary["distances"] = [_distance_dict(row) for row in distances]
-    summary["enrollment_windows"] = [_window_dict(row) for row in windows]
-    summary["historical_stats"] = [_stats_dict(row) for row in stats]
-    summary["regulamento_url"] = event.regulamento_url
-    summary["results_url"] = event.results_url
-    summary["logistics"] = {
-        "bib_pickup_info": event.bib_pickup_info,
-        "mandatory_gear_summary": event.mandatory_gear_summary,
-        "has_bag_drop": event.has_bag_drop,
-        "has_showers": event.has_showers,
-        "has_shuttle": event.has_shuttle,
-        "includes_post_race_meal": event.includes_post_race_meal,
-        "includes_tshirt": event.includes_tshirt,
-        "includes_medal": event.includes_medal,
-        "refund_transfer_policy": event.refund_transfer_policy,
-    }
-    return summary
+    return _detail_from_summary(
+        summary,
+        event,
+        [_distance_out(row) for row in distances],
+        [_window_out(row) for row in windows],
+        [_stats_out(row) for row in stats],
+    )
 
 
-def _distance_dict(row: RaceDistance) -> dict[str, object]:
-    """Distance dict."""
-    return {
-        "id": str(row.id),
-        "name": row.name,
-        "distance_km": row.distance_km,
-        "distance_bucket": row.distance_bucket,
-        "elevation_gain_m": row.elevation_gain_m,
-        "elevation_loss_m": row.elevation_loss_m,
-        "gpx_url": row.gpx_url,
-        "itra_points": row.itra_points,
-        "utmb_index_category": row.utmb_index_category,
-        "spots_remaining": row.spots_remaining,
-        "cutoff_minutes": row.cutoff_minutes,
-        "aid_stations_count": row.aid_stations_count,
-    }
+def _detail_from_summary(
+    summary: EventSummaryOut,
+    event: Event,
+    distances: list[DistanceOut],
+    windows: list[WindowOut],
+    stats: list[StatsOut],
+) -> EventDetailOut:
+    """Detail from summary."""
+    return EventDetailOut(
+        id=summary.id,
+        slug=summary.slug,
+        name=summary.name,
+        event_type=summary.event_type,
+        sub_discipline=summary.sub_discipline,
+        region=summary.region,
+        district=summary.district,
+        municipality=summary.municipality,
+        latitude=summary.latitude,
+        longitude=summary.longitude,
+        start_date=summary.start_date,
+        status=summary.status,
+        enrollment_status=summary.enrollment_status,
+        certifications=summary.certifications,
+        distances=distances,
+        enrollment_windows=windows,
+        historical_stats=stats,
+        regulamento_url=event.regulamento_url,
+        results_url=event.results_url,
+        logistics=_logistics(event),
+    )
 
 
-def _window_dict(row: EnrollmentWindow) -> dict[str, object]:
-    """Window dict."""
-    return {
-        "id": str(row.id),
-        "race_distance_id": str(row.race_distance_id) if row.race_distance_id else None,
-        "phase_name": row.phase_name,
-        "opens_at": row.opens_at.isoformat(),
-        "closes_at": row.closes_at.isoformat(),
-        "price_eur": cents_to_eur(row.price_cents),
-    }
+def _logistics(event: Event) -> LogisticsOut:
+    """Logistics."""
+    return LogisticsOut(
+        bib_pickup_info=event.bib_pickup_info,
+        mandatory_gear_summary=event.mandatory_gear_summary,
+        has_bag_drop=event.has_bag_drop,
+        has_showers=event.has_showers,
+        has_shuttle=event.has_shuttle,
+        includes_post_race_meal=event.includes_post_race_meal,
+        includes_tshirt=event.includes_tshirt,
+        includes_medal=event.includes_medal,
+        refund_transfer_policy=event.refund_transfer_policy,
+    )
 
 
-def _stats_dict(row: HistoricalEventStats) -> dict[str, object]:
-    """Stats dict."""
-    return {
-        "race_distance_id": str(row.race_distance_id),
-        "finisher_count": row.finisher_count,
-        "dnf_rate_pct": row.dnf_rate_pct,
-        "winning_time_seconds": row.winning_time_seconds,
-        "median_time_seconds": row.median_time_seconds,
-    }
+def _distance_out(row: RaceDistance) -> DistanceOut:
+    """Distance out."""
+    return DistanceOut(
+        id=str(row.id),
+        name=row.name,
+        distance_km=row.distance_km,
+        distance_bucket=row.distance_bucket,
+        elevation_gain_m=row.elevation_gain_m,
+        elevation_loss_m=row.elevation_loss_m,
+        gpx_url=row.gpx_url,
+        itra_points=row.itra_points,
+        utmb_index_category=row.utmb_index_category,
+        spots_remaining=row.spots_remaining,
+        cutoff_minutes=row.cutoff_minutes,
+        aid_stations_count=row.aid_stations_count,
+    )
+
+
+def _window_out(row: EnrollmentWindow) -> WindowOut:
+    """Window out."""
+    distance_id = str(row.race_distance_id) if row.race_distance_id else None
+    return WindowOut(
+        id=str(row.id),
+        race_distance_id=distance_id,
+        phase_name=row.phase_name,
+        opens_at=row.opens_at.isoformat(),
+        closes_at=row.closes_at.isoformat(),
+        price_eur=cents_to_eur(row.price_cents),
+    )
+
+
+def _stats_out(row: HistoricalEventStats) -> StatsOut:
+    """Stats out."""
+    return StatsOut(
+        race_distance_id=str(row.race_distance_id),
+        finisher_count=row.finisher_count,
+        dnf_rate_pct=row.dnf_rate_pct,
+        winning_time_seconds=row.winning_time_seconds,
+        median_time_seconds=row.median_time_seconds,
+    )

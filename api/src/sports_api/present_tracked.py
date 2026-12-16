@@ -11,22 +11,23 @@ from sports_api.models import (
     ResultLink,
     TrackedEntity,
 )
-from sports_api.present import _window_dict
-from sports_api.present_results import _result_dict
+from sports_api.present import _window_out
+from sports_api.present_results import _result_out
+from sports_api.schemas import EnrollmentRowOut, ResultOut, TrackedOut, TrackedSummaryOut
 
 
-def _tracked_dict(row: TrackedEntity) -> dict[str, object]:
-    """Tracked dict."""
-    return {
-        "id": str(row.id),
-        "entity_type": row.entity_type,
-        "display_name": row.display_name,
-        "aliases": row.aliases,
-        "notes": row.notes,
-    }
+def _tracked_out(row: TrackedEntity) -> TrackedOut:
+    """Tracked out."""
+    return TrackedOut(
+        id=str(row.id),
+        entity_type=row.entity_type,
+        display_name=row.display_name,
+        aliases=list(row.aliases),
+        notes=row.notes,
+    )
 
 
-def _tracked_summary(session: Session, entity: TrackedEntity) -> dict[str, object]:
+def _tracked_summary(session: Session, entity: TrackedEntity) -> TrackedSummaryOut:
     """Tracked summary."""
     links = session.scalars(
         select(ResultLink).where(
@@ -34,23 +35,23 @@ def _tracked_summary(session: Session, entity: TrackedEntity) -> dict[str, objec
         ),
     ).all()
     totals = _Totals()
-    results = []
+    results: list[ResultOut] = []
     for link in links:
         result = session.get(RaceResult, link.race_result_id)
         if result is None or result.status != "finished":
             continue
-        results.append(_result_dict(result))
+        results.append(_result_out(result))
         _add_result_totals(session, result, totals)
     average = int(sum(totals.paces) / len(totals.paces)) if totals.paces else None
-    return {
-        "entity": _tracked_dict(entity),
-        "results": results,
-        "races_completed": len(results),
-        "total_km": totals.km,
-        "total_elevation_gain_m": totals.elevation,
-        "podiums": totals.podiums,
-        "average_pace_sec_per_km": average,
-    }
+    return TrackedSummaryOut(
+        entity=_tracked_out(entity),
+        results=results,
+        races_completed=len(results),
+        total_km=totals.km,
+        total_elevation_gain_m=totals.elevation,
+        podiums=totals.podiums,
+        average_pace_sec_per_km=average,
+    )
 
 
 class _Totals:
@@ -76,12 +77,24 @@ def _add_result_totals(session: Session, result: RaceResult, totals: _Totals) ->
         totals.paces.append(result.pace_sec_per_km)
 
 
-def _enrollment_rows(session: Session) -> list[dict[str, object]]:
+def _enrollment_rows(session: Session) -> list[EnrollmentRowOut]:
     """Enrollment rows."""
-    return [
-        {"event_id": str(event.id), "name": event.name, **_window_dict(window)}
-        for event, window in _enrollment_pairs(session)
-    ]
+    rows: list[EnrollmentRowOut] = []
+    for event, window in _enrollment_pairs(session):
+        phase = _window_out(window)
+        rows.append(
+            EnrollmentRowOut(
+                event_id=str(event.id),
+                name=event.name,
+                id=phase.id,
+                race_distance_id=phase.race_distance_id,
+                phase_name=phase.phase_name,
+                opens_at=phase.opens_at,
+                closes_at=phase.closes_at,
+                price_eur=phase.price_eur,
+            ),
+        )
+    return rows
 
 
 def _enrollment_pairs(session: Session) -> list[tuple[Event, EnrollmentWindow]]:

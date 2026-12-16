@@ -1,15 +1,22 @@
 """Source adapters. JSON and JSON-LD are preferred over HTML."""
 
-import json
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 from typing import Protocol
 
-import yaml
+from pydantic import ValidationError
 from selectolax import lexbor
 
 from sports_api.httpclient import FetchResult
+from sports_api.sourcedocs_ld import _LD, SportsEventLd
+from sports_api.sourcedocs_sg import (
+    _STOPANDGO_EVENTS,
+    _STOPANDGO_RESULTS,
+    StopAndGoDistanceDoc,
+    StopAndGoEventDoc,
+    StopAndGoResultDoc,
+)
 
 HTMLParser = lexbor.LexborHTMLParser
 
@@ -159,7 +166,7 @@ class SkipAdapter:
         Returns:
             This method does not return.
         """
-        raise AdapterNotImplementedError(self.source_id)
+        raise AdapterNotImplementedError(page.url)
 
 
 class AtrpAdapter:
@@ -190,7 +197,7 @@ class AtrpAdapter:
         Returns:
             An empty list.
         """
-        del page
+        _ = page.url
         return []
 
 
@@ -208,11 +215,8 @@ class StopAndGoAdapter:
         Returns:
             Draft events.
         """
-        payload = json.loads(page.body)
-        drafts: list[EventDraft] = []
-        for item in payload.get("events", []):
-            drafts.append(_stopandgo_event(item, page.url))
-        return drafts
+        payload = _STOPANDGO_EVENTS.validate_json(page.body)
+        return [_stopandgo_event(item, page.url) for item in payload.events]
 
     def results(self, page: FetchResult) -> list[ResultDraft]:
         """Parse a StopAndGo leaderboard JSON document.
@@ -223,8 +227,8 @@ class StopAndGoAdapter:
         Returns:
             Result rows.
         """
-        payload = json.loads(page.body)
-        return [_stopandgo_result(item) for item in payload.get("results", [])]
+        payload = _STOPANDGO_RESULTS.validate_json(page.body)
+        return [_stopandgo_result(item) for item in payload.results]
 
 
 class IslandsAdapter:
@@ -246,8 +250,7 @@ class IslandsAdapter:
         Returns:
             Absolute URLs.
         """
-        document = yaml.safe_load(self.config_path.read_text(encoding="utf-8"))
-        return [str(item["url"]) for item in document.get("watchers", [])]
+        return _watcher_urls(self.config_path.read_text(encoding="utf-8"))
 
     def discover(self, page: FetchResult) -> list[EventDraft]:
         """Parse JSON-LD from a regional calendar page.
@@ -269,7 +272,7 @@ class IslandsAdapter:
         Returns:
             An empty list.
         """
-        del page
+        _ = page.url
         return []
 
 
@@ -301,64 +304,74 @@ def _jsonld_events(body: bytes, source_id: str, page_url: str) -> list[EventDraf
         text = node.text(strip=True)
         if not text:
             continue
-        drafts.extend(_events_from_json(json.loads(text), source_id, page_url))
+        drafts.extend(_events_from_ld(_parse_ld(text), source_id, page_url))
     return drafts
 
 
-def _events_from_json(payload: object, source_id: str, page_url: str) -> list[EventDraft]:
-    """Events from json."""
-    items = payload if isinstance(payload, list) else [payload]
-    drafts: list[EventDraft] = []
-    for item in items:
-        if isinstance(item, dict) and item.get("@type") == "SportsEvent":
-            drafts.append(_sports_event(item, source_id, page_url))
-    return drafts
+def _parse_ld(text: str) -> list[SportsEventLd]:
+    """Parse ld."""
+    try:
+        parsed = _LD.validate_json(text)
+    except ValidationError:
+        return []
+    if isinstance(parsed, list):
+        return parsed
+    return [parsed]
 
 
-def _sports_event(item: dict[str, object], source_id: str, page_url: str) -> EventDraft:
+def _events_from_ld(items: list[SportsEventLd], source_id: str, page_url: str) -> list[EventDraft]:
+    """Events from ld."""
+    return [
+        _sports_event(item, source_id, page_url)
+        for item in items
+        if item.type_name == "SportsEvent"
+    ]
+
+
+def _sports_event(item: SportsEventLd, source_id: str, page_url: str) -> EventDraft:
     """Sports event."""
-    location = item.get("location") if isinstance(item.get("location"), dict) else {}
-    address = location.get("address") if isinstance(location, dict) else {}
-    municipality = ""
-    if isinstance(address, dict):
-        municipality = str(address.get("addressLocality", ""))
-    start = date.fromisoformat(str(item.get("startDate", ""))[:10])
-    discipline = str(item.get("sport", "trail"))
+    municipality = _locality(item)
+    start = date.fromisoformat(item.startDate[:10])
+    discipline = item.sport or "trail"
     event_type = "trail_running" if "trail" in discipline.casefold() else "road_running"
     sub = "trail" if event_type == "trail_running" else "road"
-    region = _region_from_text(municipality + str(item.get("name", "")))
-    geo = location.get("geo") if isinstance(location, dict) else None
-    latitude, longitude = _geo(geo)
+    region = _region_from_text(municipality + item.name)
+    latitude, longitude = _coordinates(item)
+    external = item.external_id or item.name
     return EventDraft(
         source_id=source_id,
-        external_id=str(item.get("@id", item.get("name", ""))),
+        external_id=external,
         source_url=page_url,
-        name=str(item.get("name", "")),
+        name=item.name,
         start_date=start,
         event_type=event_type,
         sub_discipline=sub,
         region=region,
         municipality=municipality,
-        official_url=str(item.get("url", page_url)),
+        official_url=item.url or page_url,
         certifications=["ATRP"] if source_id == "atrp" else [],
-        distances=[
-            DistanceDraft(name=str(item.get("name", "")), distance_km=10, sub_discipline=sub)
-        ],
+        distances=[DistanceDraft(name=item.name, distance_km=10, sub_discipline=sub)],
         latitude=latitude,
         longitude=longitude,
-        description=str(item.get("description", "")),
+        description=item.description,
     )
 
 
-def _geo(geo: object) -> tuple[float | None, float | None]:
-    """Geo."""
-    if not isinstance(geo, dict):
+def _locality(item: SportsEventLd) -> str:
+    """Locality."""
+    if item.location is None or item.location.address is None:
+        return ""
+    return item.location.address.addressLocality
+
+
+def _coordinates(item: SportsEventLd) -> tuple[float | None, float | None]:
+    """Coordinates."""
+    if item.location is None or item.location.geo is None:
         return None, None
-    lat = geo.get("latitude")
-    lon = geo.get("longitude")
-    if lat is None or lon is None:
+    geo = item.location.geo
+    if geo.latitude is None or geo.longitude is None:
         return None, None
-    return float(str(lat)), float(str(lon))
+    return float(geo.latitude), float(geo.longitude)
 
 
 def _region_from_text(value: str) -> str:
@@ -403,75 +416,82 @@ def _article_events(body: bytes, source_id: str, page_url: str) -> list[EventDra
     return drafts
 
 
-def _stopandgo_event(item: dict[str, object], page_url: str) -> EventDraft:
+def _watcher_urls(text: str) -> list[str]:
+    """Read watcher URLs from the islands file without a YAML loader."""
+    found: list[str] = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line.startswith("url:"):
+            found.append(line.split(":", 1)[1].strip())
+    return found
+
+
+def _stopandgo_event(item: StopAndGoEventDoc, page_url: str) -> EventDraft:
     """Stopandgo event."""
-    raw_distances = item.get("distances", [])
-    distances = []
-    if isinstance(raw_distances, list):
-        for raw in raw_distances:
-            if isinstance(raw, dict):
-                distances.append(_stopandgo_distance(raw))
-    sub = str(item.get("sub_discipline", "road"))
     return EventDraft(
         source_id="stopandgo",
-        external_id=str(item.get("id", "")),
-        source_url=str(item.get("url", page_url)),
-        name=str(item.get("name", "")),
-        start_date=date.fromisoformat(str(item.get("date", ""))[:10]),
-        event_type=str(item.get("event_type", "road_running")),
-        sub_discipline=sub,
-        region=str(item.get("region", "mainland")),
-        municipality=str(item.get("municipality", "")),
-        district=str(item.get("district", "")),
-        registration_url=str(item.get("registration_url", "")),
-        regulamento_url=str(item.get("regulamento_url", "")),
-        results_url=str(item.get("results_url", "")),
-        organizer_name=str(item.get("organizer_name", "")),
-        distances=distances,
-        description=str(item.get("description", "")),
+        external_id=item.id,
+        source_url=item.url or page_url,
+        name=item.name,
+        start_date=date.fromisoformat(item.date[:10]),
+        event_type=item.event_type,
+        sub_discipline=item.sub_discipline,
+        region=item.region,
+        municipality=item.municipality,
+        district=item.district,
+        registration_url=item.registration_url,
+        regulamento_url=item.regulamento_url,
+        results_url=item.results_url,
+        organizer_name=item.organizer_name,
+        distances=_stopandgo_distances(item.distances),
+        description=item.description,
     )
 
 
-def _stopandgo_distance(raw: dict[str, object]) -> DistanceDraft:
+def _stopandgo_distances(
+    raw: list[StopAndGoDistanceDoc | int | str] | str | None,
+) -> list[DistanceDraft]:
+    """Stopandgo distances."""
+    if not isinstance(raw, list):
+        return []
+    return [_stopandgo_distance(item) for item in raw if isinstance(item, StopAndGoDistanceDoc)]
+
+
+def _stopandgo_distance(raw: StopAndGoDistanceDoc) -> DistanceDraft:
     """Stopandgo distance."""
     return DistanceDraft(
-        name=str(raw.get("name", "")),
-        distance_km=float(str(raw.get("km", 0))),
-        sub_discipline=str(raw.get("sub_discipline", "road")),
-        elevation_gain_m=_optional_int(raw.get("elevation_gain_m")),
-        gpx_url=str(raw.get("gpx_url", "")),
-        spots_remaining=_optional_int(raw.get("spots_remaining")),
-        price_cents=_optional_int(raw.get("price_cents")),
-        opens_at=_optional_datetime(raw.get("opens_at")),
-        closes_at=_optional_datetime(raw.get("closes_at")),
-        phase_name=str(raw.get("phase_name", "Regular")),
+        name=raw.name,
+        distance_km=raw.km,
+        sub_discipline=raw.sub_discipline,
+        elevation_gain_m=raw.elevation_gain_m,
+        gpx_url=raw.gpx_url,
+        spots_remaining=raw.spots_remaining,
+        price_cents=raw.price_cents,
+        opens_at=raw.opens_at,
+        closes_at=raw.closes_at,
+        phase_name=raw.phase_name,
     )
 
 
-def _optional_int(value: object) -> int | None:
-    """Optional int."""
+def _blank_int(value: int | str | None) -> int | None:
+    """Blank int."""
+    if isinstance(value, int):
+        return value
     if value is None or value == "":
         return None
-    return int(str(value))
+    return int(value)
 
 
-def _optional_datetime(value: object) -> datetime | None:
-    """Optional datetime."""
-    if value is None or value == "":
-        return None
-    return datetime.fromisoformat(str(value))
-
-
-def _stopandgo_result(item: dict[str, object]) -> ResultDraft:
+def _stopandgo_result(item: StopAndGoResultDoc) -> ResultDraft:
     """Stopandgo result."""
     return ResultDraft(
-        bib_number=str(item.get("bib", "")),
-        athlete_name=str(item.get("name", "")),
-        status=str(item.get("status", "finished")),
-        team_name=str(item.get("team", "")),
-        gender=str(item.get("gender", "")),
-        age_category=str(item.get("category", "")),
-        overall_rank=_optional_int(item.get("rank")),
-        finish_clock=str(item.get("time", "")),
-        distance_name=str(item.get("distance", "")),
+        bib_number=item.bib,
+        athlete_name=item.name,
+        status=item.status,
+        team_name=item.team,
+        gender=item.gender,
+        age_category=item.category,
+        overall_rank=_blank_int(item.rank),
+        finish_clock=item.time,
+        distance_name=item.distance,
     )

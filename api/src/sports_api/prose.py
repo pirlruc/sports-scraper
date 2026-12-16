@@ -1,8 +1,8 @@
 """Extract logistics prose from a regulamento. The live model is optional."""
 
-import json
-import re
 from dataclasses import dataclass
+
+from pydantic import BaseModel, ConfigDict
 
 from sports_api.textutil import normalize_name
 
@@ -47,9 +47,9 @@ class RulesExtractor:
         folded = _fold(text)
         found = ProseFields()
         for heading, attr in HEADINGS:
-            match = re.search(rf"{heading}:\s*(.+?)(?:\.|$)", folded)
-            if match and not getattr(found, attr):
-                setattr(found, attr, match.group(1).strip())
+            clause = _clause(folded, heading)
+            if clause:
+                _store(found, attr, clause)
         return found
 
 
@@ -73,7 +73,7 @@ class FakeModel:
         Returns:
             Fields from the recorded payload.
         """
-        del text
+        _ = text
         return ProseFields(
             mandatory_gear_summary=self.payload.get("mandatory_gear_summary", ""),
             bib_pickup_info=self.payload.get("bib_pickup_info", ""),
@@ -102,6 +102,29 @@ def _fold(text: str) -> str:
     return normalize_name(text)
 
 
+def _clause(text: str, heading: str) -> str:
+    """Clause."""
+    needle = f"{heading}:"
+    start = text.find(needle)
+    if start < 0:
+        return ""
+    rest = text[start + len(needle) :].lstrip()
+    dot = rest.find(".")
+    if dot < 0:
+        return rest.strip()
+    return rest[:dot].strip()
+
+
+class _ProseDoc(BaseModel):
+    """JSON object of prose fields."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    mandatory_gear_summary: str = ""
+    bib_pickup_info: str = ""
+    refund_transfer_policy: str = ""
+
+
 def loads_fields(raw: str) -> ProseFields:
     """Parse a JSON object of prose fields.
 
@@ -111,9 +134,37 @@ def loads_fields(raw: str) -> ProseFields:
     Returns:
         The parsed fields.
     """
-    payload = json.loads(raw)
+    payload = _ProseDoc.model_validate_json(raw)
     return ProseFields(
-        mandatory_gear_summary=str(payload.get("mandatory_gear_summary", "")),
-        bib_pickup_info=str(payload.get("bib_pickup_info", "")),
-        refund_transfer_policy=str(payload.get("refund_transfer_policy", "")),
+        mandatory_gear_summary=payload.mandatory_gear_summary,
+        bib_pickup_info=payload.bib_pickup_info,
+        refund_transfer_policy=payload.refund_transfer_policy,
     )
+
+
+def _store(found: ProseFields, attr: str, value: str) -> None:
+    """Store."""
+    if attr == "mandatory_gear_summary":
+        _fill_gear(found, value)
+    elif attr == "bib_pickup_info":
+        _fill_bib(found, value)
+    elif attr == "refund_transfer_policy":
+        _fill_refund(found, value)
+
+
+def _fill_gear(found: ProseFields, value: str) -> None:
+    """Fill gear."""
+    if not found.mandatory_gear_summary:
+        found.mandatory_gear_summary = value
+
+
+def _fill_bib(found: ProseFields, value: str) -> None:
+    """Fill bib."""
+    if not found.bib_pickup_info:
+        found.bib_pickup_info = value
+
+
+def _fill_refund(found: ProseFields, value: str) -> None:
+    """Fill refund."""
+    if not found.refund_transfer_policy:
+        found.refund_transfer_policy = value

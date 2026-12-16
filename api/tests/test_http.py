@@ -10,6 +10,7 @@ from sports_api.httpclient import (
     SafeClient,
     UnsafeAddressError,
     address_is_global,
+    header_value,
     resolve_global,
 )
 from sports_api.settings import Settings
@@ -47,7 +48,7 @@ def test_fetch_robots_redirect_and_cache(tmp_path: Path) -> None:
             return httpx.Response(302, headers={"location": "https://other.test/land"})
         if request.url.host == "other.test":
             return httpx.Response(200, content=b"other")
-        if request.headers.get("if-none-match") == "abc":
+        if header_value(request.headers, "if-none-match") == "abc":
             return httpx.Response(304)
         return httpx.Response(200, content=b"hello", headers={"etag": "abc"})
 

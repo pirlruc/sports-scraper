@@ -1,7 +1,7 @@
 # Copied from .github/scaffold/templates/ci-ops.yml at scaffold 1.20.0.
 # Pin is commondevops v6.19.0. scripts_ref must equal that SHA (CI-034).
 # Named ops so it does not share the ci workflow name or concurrency group.
-# Guardrails is public, so the ignore-horizon checkout omits GUARDRAILS_READ_TOKEN.
+# Guardrails is PRIVATE; the token is required.
 # Secrets and supply-chain stay on python-quality. Do not add those callers here.
 # GS-VENDOR-002: workflow-policy (CI-025, CI-058) and ignore-horizon (DOCKER-SEC-001).
 
@@ -53,6 +53,7 @@ jobs:
         with:
           repository: pirlruc/guardrails
           ref: ${{ steps.guardrails.outputs.sha }}
+          token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
           path: caller/docs/guardrails
           persist-credentials: false
           sparse-checkout: docker/profile.thresholds.yml

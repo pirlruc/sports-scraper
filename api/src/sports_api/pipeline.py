@@ -36,17 +36,6 @@ from sports_api.textutil import (
 )
 
 TIMING_SOURCES = frozenset({"stopandgo", "lap2go", "acorrer", "xistarca"})
-FILL_FIELDS = (
-    "official_url",
-    "registration_url",
-    "regulamento_url",
-    "results_url",
-    "organizer_name",
-    "district",
-    "bib_pickup_info",
-    "mandatory_gear_summary",
-    "refund_transfer_policy",
-)
 
 
 def upsert_event(session: Session, draft: EventDraft) -> Event:
@@ -137,11 +126,20 @@ def _merge(event: Event, draft: EventDraft) -> None:
         )
     if draft.source_id in TIMING_SOURCES:
         _copy_timing(event, draft)
-    for name in FILL_FIELDS:
-        incoming = getattr(draft, name, "")
-        if not getattr(event, name) and incoming:
-            setattr(event, name, incoming)
+    event.official_url = _keep(event.official_url, draft.official_url)
+    event.registration_url = _keep(event.registration_url, draft.registration_url)
+    event.regulamento_url = _keep(event.regulamento_url, draft.regulamento_url)
+    event.results_url = _keep(event.results_url, draft.results_url)
+    event.organizer_name = _keep(event.organizer_name, draft.organizer_name)
+    event.district = _keep(event.district, draft.district)
     event.search_text = _search_text(draft)
+
+
+def _keep(current: str, incoming: str) -> str:
+    """Keep."""
+    if current:
+        return current
+    return incoming
 
 
 def _copy_timing(event: Event, draft: EventDraft) -> None:

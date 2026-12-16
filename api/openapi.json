@@ -16,9 +16,37 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Health Api V1 Health Get"
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -270,12 +298,40 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Events Api V1 Events Get"
+                  "$ref": "#/components/schemas/EventPageOut"
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "description": "Validation Error",
@@ -312,12 +368,40 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Event Detail Api V1 Events  Event Id  Get"
+                  "$ref": "#/components/schemas/EventDetailOut"
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "description": "Validation Error",
@@ -343,9 +427,37 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Enrollments Api V1 Calendar Enrollments Get"
+                  "$ref": "#/components/schemas/EnrollmentPageOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -364,6 +476,36 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
               }
             }
           }
@@ -617,6 +759,36 @@
               }
             }
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -718,6 +890,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 200,
               "default": 50,
               "title": "Limit"
             }
@@ -729,12 +902,40 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Event Results Api V1 Events  Event Id  Results Get"
+                  "$ref": "#/components/schemas/ResultPageOut"
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "description": "Validation Error",
@@ -781,6 +982,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 200,
               "default": 50,
               "title": "Limit"
             }
@@ -792,12 +994,40 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Search Results Api V1 Results Search Get"
+                  "$ref": "#/components/schemas/ResultPageOut"
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "description": "Validation Error",
@@ -815,15 +1045,16 @@
     "/api/v1/tracked": {
       "get": {
         "summary": "List Tracked",
-        "description": "List watchlist entities.\n\nArgs:\n    session: Database session.\n\nReturns:\n    Tracked entities.",
+        "description": "List watchlist entities.\n\nArgs:\n    session: Database session.\n    api_key: Operator key.\n\nReturns:\n    Tracked entities.",
         "operationId": "list_tracked_api_v1_tracked_get",
         "parameters": [
           {
             "name": "X-API-Key",
             "in": "header",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
+              "default": "",
               "title": "X-Api-Key"
             }
           }
@@ -834,12 +1065,40 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Tracked Api V1 Tracked Get"
+                  "$ref": "#/components/schemas/TrackedPageOut"
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "description": "Validation Error",
@@ -855,15 +1114,16 @@
       },
       "post": {
         "summary": "Create Tracked",
-        "description": "Add a watchlist entity and rebuild links.\n\nArgs:\n    body: Entity fields.\n    request: Used to read settings.\n    session: Database session.\n\nReturns:\n    The stored entity.",
+        "description": "Add a watchlist entity and rebuild links.\n\nArgs:\n    body: Entity fields.\n    session: Database session.\n    api_key: Operator key.\n\nReturns:\n    The stored entity.",
         "operationId": "create_tracked_api_v1_tracked_post",
         "parameters": [
           {
             "name": "X-API-Key",
             "in": "header",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
+              "default": "",
               "title": "X-Api-Key"
             }
           }
@@ -884,12 +1144,40 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Create Tracked Api V1 Tracked Post"
+                  "$ref": "#/components/schemas/TrackedOut"
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "description": "Validation Error",
@@ -907,7 +1195,7 @@
     "/api/v1/tracked/{entity_id}": {
       "patch": {
         "summary": "Update Tracked",
-        "description": "Replace a watchlist entity and rebuild links.\n\nArgs:\n    entity_id: Entity UUID.\n    body: Replacement fields.\n    request: Used to read settings.\n    session: Database session.\n\nReturns:\n    The updated entity.",
+        "description": "Replace a watchlist entity and rebuild links.\n\nArgs:\n    entity_id: Entity UUID.\n    body: Replacement fields.\n    session: Database session.\n    api_key: Operator key.\n\nReturns:\n    The updated entity.",
         "operationId": "update_tracked_api_v1_tracked__entity_id__patch",
         "parameters": [
           {
@@ -923,9 +1211,10 @@
           {
             "name": "X-API-Key",
             "in": "header",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
+              "default": "",
               "title": "X-Api-Key"
             }
           }
@@ -946,12 +1235,40 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Update Tracked Api V1 Tracked  Entity Id  Patch"
+                  "$ref": "#/components/schemas/TrackedOut"
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "description": "Validation Error",
@@ -967,7 +1284,7 @@
       },
       "delete": {
         "summary": "Delete Tracked",
-        "description": "Delete a watchlist entity.\n\nArgs:\n    entity_id: Entity UUID.\n    session: Database session.\n\nReturns:\n    An empty response.",
+        "description": "Delete a watchlist entity.\n\nArgs:\n    entity_id: Entity UUID.\n    session: Database session.\n    api_key: Operator key.\n\nReturns:\n    An empty response.",
         "operationId": "delete_tracked_api_v1_tracked__entity_id__delete",
         "parameters": [
           {
@@ -983,9 +1300,10 @@
           {
             "name": "X-API-Key",
             "in": "header",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
+              "default": "",
               "title": "X-Api-Key"
             }
           }
@@ -993,6 +1311,36 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "description": "Validation Error",
@@ -1010,7 +1358,7 @@
     "/api/v1/tracked/{entity_id}/results": {
       "get": {
         "summary": "Tracked Results",
-        "description": "Return linked results and the cross-event summary.\n\nArgs:\n    entity_id: Entity UUID.\n    session: Database session.\n\nReturns:\n    Summary payload.",
+        "description": "Return linked results and the cross-event summary.\n\nArgs:\n    entity_id: Entity UUID.\n    session: Database session.\n    api_key: Operator key.\n\nReturns:\n    Summary payload.",
         "operationId": "tracked_results_api_v1_tracked__entity_id__results_get",
         "parameters": [
           {
@@ -1026,9 +1374,10 @@
           {
             "name": "X-API-Key",
             "in": "header",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
+              "default": "",
               "title": "X-Api-Key"
             }
           }
@@ -1039,12 +1388,40 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Tracked Results Api V1 Tracked  Entity Id  Results Get"
+                  "$ref": "#/components/schemas/TrackedSummaryOut"
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "description": "Validation Error",
@@ -1062,15 +1439,16 @@
     "/api/v1/admin/sync": {
       "post": {
         "summary": "Admin Sync",
-        "description": "Queue a sync job.\n\nArgs:\n    body: Job kind and optional source or event.\n    session: Database session.\n\nReturns:\n    The queued job id.",
+        "description": "Queue a sync job.\n\nArgs:\n    body: Job kind and optional source or event.\n    session: Database session.\n    api_key: Operator key.\n\nReturns:\n    The queued job id.",
         "operationId": "admin_sync_api_v1_admin_sync_post",
         "parameters": [
           {
             "name": "X-API-Key",
             "in": "header",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
+              "default": "",
               "title": "X-Api-Key"
             }
           }
@@ -1091,14 +1469,40 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Admin Sync Api V1 Admin Sync Post"
+                  "$ref": "#/components/schemas/JobOut"
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "description": "Validation Error",
@@ -1116,6 +1520,711 @@
   },
   "components": {
     "schemas": {
+      "DistanceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km"
+          },
+          "distance_bucket": {
+            "type": "string",
+            "title": "Distance Bucket"
+          },
+          "elevation_gain_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Gain M"
+          },
+          "elevation_loss_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Loss M"
+          },
+          "gpx_url": {
+            "type": "string",
+            "title": "Gpx Url",
+            "default": ""
+          },
+          "itra_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Itra Points"
+          },
+          "utmb_index_category": {
+            "type": "string",
+            "title": "Utmb Index Category",
+            "default": ""
+          },
+          "spots_remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spots Remaining"
+          },
+          "cutoff_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoff Minutes"
+          },
+          "aid_stations_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aid Stations Count"
+          },
+          "sub_discipline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub Discipline"
+          },
+          "results_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Results Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "distance_km",
+          "distance_bucket"
+        ],
+        "title": "DistanceOut",
+        "description": "One distance on an event card or detail page."
+      },
+      "EnrollmentPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentRowOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "EnrollmentPageOut",
+        "description": "Enrollment windows for the calendar page."
+      },
+      "EnrollmentRowOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "race_distance_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Race Distance Id"
+          },
+          "phase_name": {
+            "type": "string",
+            "title": "Phase Name"
+          },
+          "opens_at": {
+            "type": "string",
+            "title": "Opens At"
+          },
+          "closes_at": {
+            "type": "string",
+            "title": "Closes At"
+          },
+          "price_eur": {
+            "type": "string",
+            "title": "Price Eur"
+          },
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "phase_name",
+          "opens_at",
+          "closes_at",
+          "price_eur",
+          "event_id",
+          "name"
+        ],
+        "title": "EnrollmentRowOut",
+        "description": "An enrollment window joined to its event name."
+      },
+      "ErrorOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorOut",
+        "description": "A stable error body."
+      },
+      "EventDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "sub_discipline": {
+            "type": "string",
+            "title": "Sub Discipline"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "municipality": {
+            "type": "string",
+            "title": "Municipality"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "start_date": {
+            "type": "string",
+            "title": "Start Date"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "enrollment_status": {
+            "type": "string",
+            "title": "Enrollment Status"
+          },
+          "certifications": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Certifications"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "price_min_eur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min Eur"
+          },
+          "price_max_eur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max Eur"
+          },
+          "registration_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Url"
+          },
+          "official_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Url"
+          },
+          "results_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Results Url"
+          },
+          "poster_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poster Image Url"
+          },
+          "distance_from_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance From Km"
+          },
+          "distances": {
+            "items": {
+              "$ref": "#/components/schemas/DistanceOut"
+            },
+            "type": "array",
+            "title": "Distances"
+          },
+          "enrollment_windows": {
+            "items": {
+              "$ref": "#/components/schemas/WindowOut"
+            },
+            "type": "array",
+            "title": "Enrollment Windows"
+          },
+          "historical_stats": {
+            "items": {
+              "$ref": "#/components/schemas/StatsOut"
+            },
+            "type": "array",
+            "title": "Historical Stats"
+          },
+          "regulamento_url": {
+            "type": "string",
+            "title": "Regulamento Url"
+          },
+          "logistics": {
+            "$ref": "#/components/schemas/LogisticsOut"
+          },
+          "series": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series"
+          },
+          "sources": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sources"
+          },
+          "ics_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ics Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "event_type",
+          "sub_discipline",
+          "region",
+          "district",
+          "municipality",
+          "start_date",
+          "status",
+          "enrollment_status",
+          "distances",
+          "enrollment_windows",
+          "historical_stats",
+          "regulamento_url",
+          "logistics"
+        ],
+        "title": "EventDetailOut",
+        "description": "An event with distances, windows, and logistics."
+      },
+      "EventPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EventSummaryOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "EventPageOut",
+        "description": "A keyset page of events."
+      },
+      "EventSummaryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "sub_discipline": {
+            "type": "string",
+            "title": "Sub Discipline"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "municipality": {
+            "type": "string",
+            "title": "Municipality"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "start_date": {
+            "type": "string",
+            "title": "Start Date"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "enrollment_status": {
+            "type": "string",
+            "title": "Enrollment Status"
+          },
+          "certifications": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Certifications"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "price_min_eur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min Eur"
+          },
+          "price_max_eur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max Eur"
+          },
+          "registration_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Url"
+          },
+          "official_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Url"
+          },
+          "results_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Results Url"
+          },
+          "poster_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poster Image Url"
+          },
+          "distance_from_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance From Km"
+          },
+          "distances": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DistanceOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distances"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "event_type",
+          "sub_discipline",
+          "region",
+          "district",
+          "municipality",
+          "start_date",
+          "status",
+          "enrollment_status"
+        ],
+        "title": "EventSummaryOut",
+        "description": "One row in the event list."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1128,6 +2237,312 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HealthOut": {
+        "properties": {
+          "database": {
+            "type": "string",
+            "title": "Database"
+          },
+          "adapters": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Adapters"
+          },
+          "events_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Events Total"
+          },
+          "last_full_sync": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Full Sync"
+          }
+        },
+        "type": "object",
+        "required": [
+          "database",
+          "adapters"
+        ],
+        "title": "HealthOut",
+        "description": "Database reachability and the latest successful scrape per source."
+      },
+      "JobOut": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id"
+        ],
+        "title": "JobOut",
+        "description": "A queued sync job."
+      },
+      "LogisticsOut": {
+        "properties": {
+          "bib_pickup_info": {
+            "type": "string",
+            "title": "Bib Pickup Info"
+          },
+          "mandatory_gear_summary": {
+            "type": "string",
+            "title": "Mandatory Gear Summary"
+          },
+          "has_bag_drop": {
+            "type": "boolean",
+            "title": "Has Bag Drop"
+          },
+          "has_showers": {
+            "type": "boolean",
+            "title": "Has Showers"
+          },
+          "has_shuttle": {
+            "type": "boolean",
+            "title": "Has Shuttle"
+          },
+          "includes_post_race_meal": {
+            "type": "boolean",
+            "title": "Includes Post Race Meal"
+          },
+          "includes_tshirt": {
+            "type": "boolean",
+            "title": "Includes Tshirt"
+          },
+          "includes_medal": {
+            "type": "boolean",
+            "title": "Includes Medal"
+          },
+          "refund_transfer_policy": {
+            "type": "string",
+            "title": "Refund Transfer Policy"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bib_pickup_info",
+          "mandatory_gear_summary",
+          "has_bag_drop",
+          "has_showers",
+          "has_shuttle",
+          "includes_post_race_meal",
+          "includes_tshirt",
+          "includes_medal",
+          "refund_transfer_policy"
+        ],
+        "title": "LogisticsOut",
+        "description": "Organiser logistics copied onto the event."
+      },
+      "ResultOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "race_distance_id": {
+            "type": "string",
+            "title": "Race Distance Id"
+          },
+          "bib_number": {
+            "type": "string",
+            "title": "Bib Number"
+          },
+          "athlete_name": {
+            "type": "string",
+            "title": "Athlete Name"
+          },
+          "team_name": {
+            "type": "string",
+            "title": "Team Name"
+          },
+          "gender": {
+            "type": "string",
+            "title": "Gender"
+          },
+          "age_category": {
+            "type": "string",
+            "title": "Age Category"
+          },
+          "overall_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Rank"
+          },
+          "gender_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gender Rank"
+          },
+          "category_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Rank"
+          },
+          "finish_time_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finish Time Seconds"
+          },
+          "pace_sec_per_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pace Sec Per Km"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "event_id",
+          "race_distance_id",
+          "bib_number",
+          "athlete_name",
+          "team_name",
+          "gender",
+          "age_category",
+          "status"
+        ],
+        "title": "ResultOut",
+        "description": "One stored result row. Written by the future athlete component."
+      },
+      "ResultPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ResultOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ResultPageOut",
+        "description": "A page of result rows."
+      },
+      "StatsOut": {
+        "properties": {
+          "race_distance_id": {
+            "type": "string",
+            "title": "Race Distance Id"
+          },
+          "finisher_count": {
+            "type": "integer",
+            "title": "Finisher Count"
+          },
+          "dnf_rate_pct": {
+            "type": "number",
+            "title": "Dnf Rate Pct"
+          },
+          "winning_time_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winning Time Seconds"
+          },
+          "median_time_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Time Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "race_distance_id",
+          "finisher_count",
+          "dnf_rate_pct"
+        ],
+        "title": "StatsOut",
+        "description": "Aggregates stored for a later athlete component."
       },
       "SyncBody": {
         "properties": {
@@ -1191,6 +2606,111 @@
         "title": "TrackedBody",
         "description": "Watchlist create or update body."
       },
+      "TrackedOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "entity_type": {
+            "type": "string",
+            "title": "Entity Type"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Aliases"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "entity_type",
+          "display_name"
+        ],
+        "title": "TrackedOut",
+        "description": "A watchlist entity."
+      },
+      "TrackedPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TrackedOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "TrackedPageOut",
+        "description": "Watchlist entities."
+      },
+      "TrackedSummaryOut": {
+        "properties": {
+          "entity": {
+            "$ref": "#/components/schemas/TrackedOut"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ResultOut"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "races_completed": {
+            "type": "integer",
+            "title": "Races Completed"
+          },
+          "total_km": {
+            "type": "number",
+            "title": "Total Km"
+          },
+          "total_elevation_gain_m": {
+            "type": "integer",
+            "title": "Total Elevation Gain M"
+          },
+          "podiums": {
+            "type": "integer",
+            "title": "Podiums"
+          },
+          "average_pace_sec_per_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Pace Sec Per Km"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entity",
+          "results",
+          "races_completed",
+          "total_km",
+          "total_elevation_gain_m",
+          "podiums"
+        ],
+        "title": "TrackedSummaryOut",
+        "description": "Linked results and totals for one watchlist entity."
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -1230,6 +2750,51 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WindowOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "race_distance_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Race Distance Id"
+          },
+          "phase_name": {
+            "type": "string",
+            "title": "Phase Name"
+          },
+          "opens_at": {
+            "type": "string",
+            "title": "Opens At"
+          },
+          "closes_at": {
+            "type": "string",
+            "title": "Closes At"
+          },
+          "price_eur": {
+            "type": "string",
+            "title": "Price Eur"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "phase_name",
+          "opens_at",
+          "closes_at",
+          "price_eur"
+        ],
+        "title": "WindowOut",
+        "description": "One priced registration phase."
       }
     }
   }

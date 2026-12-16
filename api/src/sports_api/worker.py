@@ -8,7 +8,13 @@ from pathlib import Path
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from sports_api.adapters import Adapter, AdapterNotImplementedError, ResultDraft, build_registry
+from sports_api.adapters import (
+    Adapter,
+    AdapterNotImplementedError,
+    IslandsAdapter,
+    ResultDraft,
+    build_registry,
+)
 from sports_api.db import session_scope
 from sports_api.httpclient import FetchResult, SafeClient
 from sports_api.models import Event, JobTick, RaceDistance, SyncJob
@@ -169,13 +175,16 @@ def _parse_results(adapter: Adapter, page: FetchResult) -> list[ResultDraft] | N
 
 def _urls(adapter: Adapter) -> list[str]:
     """Urls."""
-    if adapter.source_id == "islands" and hasattr(adapter, "urls"):
-        return list(adapter.urls())
+    if isinstance(adapter, IslandsAdapter):
+        return adapter.urls()
     known = {
         "atrp": "https://atrp.pt/",
         "stopandgo": "https://www.stopandgo.net/",
     }
-    return [known.get(adapter.source_id, f"https://example.invalid/{adapter.source_id}")]
+    found = known.get(adapter.source_id)
+    if found is None:
+        return [f"https://example.invalid/{adapter.source_id}"]
+    return [found]
 
 
 def _fetch(fetcher: Fetcher, url: str) -> tuple[FetchResult | None, Exception | None]:

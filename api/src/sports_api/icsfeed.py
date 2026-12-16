@@ -1,9 +1,6 @@
 """iCalendar documents for race dates and enrollment deadlines."""
 
-from datetime import datetime
-
-from icalendar import Calendar
-from icalendar import Event as CalEvent
+from datetime import UTC, date, datetime
 
 from sports_api.models import EnrollmentWindow, Event
 
@@ -17,15 +14,18 @@ def events_ics(events: list[Event]) -> bytes:
     Returns:
         A serialized calendar.
     """
-    calendar = _calendar("Portugal races")
+    body = _calendar("Portugal races")
     for event in events:
-        item = CalEvent()
-        item.add("uid", f"{event.id}@sports-scraper")
-        item.add("summary", event.name)
-        item.add("dtstart", event.start_date)
-        item.add("dtend", event.end_date or event.start_date)
-        calendar.add_component(item)
-    return bytes(calendar.to_ical())
+        body.extend(
+            _event(
+                f"{event.id}@sports-scraper",
+                event.name,
+                _day(event.start_date),
+                _day(event.end_date or event.start_date),
+            ),
+        )
+    body.append("END:VCALENDAR")
+    return _bytes(body)
 
 
 def enrollment_ics(windows: list[tuple[Event, EnrollmentWindow]]) -> bytes:
@@ -37,32 +37,69 @@ def enrollment_ics(windows: list[tuple[Event, EnrollmentWindow]]) -> bytes:
     Returns:
         A serialized calendar.
     """
-    calendar = _calendar("Portugal enrollment deadlines")
+    body = _calendar("Portugal enrollment deadlines")
     for event, window in windows:
-        _add_deadline(calendar, event, window, window.opens_at, "opens")
-        _add_deadline(calendar, event, window, window.closes_at, "closes")
-    return bytes(calendar.to_ical())
+        _deadline(body, event, window, window.opens_at, "opens")
+        _deadline(body, event, window, window.closes_at, "closes")
+    body.append("END:VCALENDAR")
+    return _bytes(body)
 
 
-def _calendar(name: str) -> Calendar:
+def _calendar(name: str) -> list[str]:
     """Calendar."""
-    calendar = Calendar()
-    calendar.add("prodid", "-//pirlruc//sports-scraper//EN")
-    calendar.add("version", "2.0")
-    calendar.add("x-wr-calname", name)
-    return calendar
+    return [
+        "BEGIN:VCALENDAR",
+        "PRODID:-//pirlruc//sports-scraper//EN",
+        "VERSION:2.0",
+        f"X-WR-CALNAME:{_escape(name)}",
+    ]
 
 
-def _add_deadline(
-    calendar: Calendar,
+def _deadline(
+    body: list[str],
     event: Event,
     window: EnrollmentWindow,
     moment: datetime,
     label: str,
 ) -> None:
-    """Add deadline."""
-    item = CalEvent()
-    item.add("uid", f"{window.id}-{label}@sports-scraper")
-    item.add("summary", f"{event.name} {window.phase_name} {label}")
-    item.add("dtstart", moment)
-    calendar.add_component(item)
+    """Deadline."""
+    body.extend(
+        _event(
+            f"{window.id}-{label}@sports-scraper",
+            f"{event.name} {window.phase_name} {label}",
+            _stamp(moment),
+            _stamp(moment),
+        ),
+    )
+
+
+def _event(uid: str, summary: str, start: str, end: str) -> list[str]:
+    """Event."""
+    return [
+        "BEGIN:VEVENT",
+        f"UID:{_escape(uid)}",
+        f"SUMMARY:{_escape(summary)}",
+        f"DTSTART:{start}",
+        f"DTEND:{end}",
+        "END:VEVENT",
+    ]
+
+
+def _day(value: date) -> str:
+    """Day."""
+    return value.strftime("%Y%m%d")
+
+
+def _stamp(moment: datetime) -> str:
+    """Stamp."""
+    return moment.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
+
+
+def _escape(value: str) -> str:
+    """Escape."""
+    return value.replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
+
+
+def _bytes(lines: list[str]) -> bytes:
+    """Bytes."""
+    return ("\r\n".join(lines) + "\r\n").encode()

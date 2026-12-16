@@ -1,10 +1,10 @@
 """HTTP routes for the versioned API."""
 
 import uuid
-from collections.abc import Iterator
 from datetime import UTC, datetime
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Request, Response
+from fastapi import APIRouter, Depends, Header, Query, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -23,43 +23,51 @@ from sports_api.present import (
 )
 from sports_api.present_results import (
     _filter_results,
-    _result_dict,
+    _result_out,
     _search_results,
 )
 from sports_api.present_tracked import (
     _enrollment_pairs,
     _enrollment_rows,
-    _tracked_dict,
+    _tracked_out,
     _tracked_summary,
 )
 from sports_api.queries import EventFilters, list_events
+from sports_api.runtime import current_settings, open_session
+from sports_api.schemas import (
+    EnrollmentPageOut,
+    ErrorOut,
+    EventDetailOut,
+    EventPageOut,
+    HealthOut,
+    JobOut,
+    ResultPageOut,
+    TrackedOut,
+    TrackedPageOut,
+    TrackedSummaryOut,
+)
 
-router = APIRouter()
+router = APIRouter(
+    responses={
+        400: {"model": ErrorOut},
+        401: {"model": ErrorOut},
+        404: {"model": ErrorOut},
+    },
+)
+
+SessionDep = Annotated[Session, Depends(open_session)]
+FiltersDep = Annotated[EventFilters, Depends(_filters)]
+ApiKey = Annotated[str, Header(alias="X-API-Key")]
+LimitQuery = Annotated[int, Query(le=200)]
 
 
-def open_session(request: Request) -> Iterator[Session]:
-    """Yield a database session for one request.
-
-    Args:
-        request: Incoming request. The app stores the session factory.
-
-    Yields:
-        An open session.
-    """
-    session = request.app.state.sessions()
-    try:
-        yield session
-    finally:
-        session.close()
-
-
-def _guard(request: Request, api_key: str = Header(alias="X-API-Key")) -> None:
+def _guard(api_key: ApiKey = "") -> None:
     """Guard."""
-    _require_key(request.app, api_key)
+    _require_key(api_key)
 
 
-@router.get("/api/v1/health")
-def health(session: Session = Depends(open_session)) -> dict[str, object]:
+@router.get("/api/v1/health", response_model=HealthOut, response_model_exclude_unset=True)
+def health(session: SessionDep) -> HealthOut:
     """Report database reachability and the last successful scrape per source.
 
     Args:
@@ -75,14 +83,11 @@ def health(session: Session = Depends(open_session)) -> dict[str, object]:
         if run.source_id not in latest and run.status == "success":
             finished = run.finished_at.isoformat() if run.finished_at else ""
             latest[run.source_id] = finished
-    return {"database": "ok", "adapters": latest}
+    return HealthOut(database="ok", adapters=latest)
 
 
-@router.get("/api/v1/events")
-def events(
-    session: Session = Depends(open_session),
-    filters: EventFilters = Depends(_filters),
-) -> dict[str, object]:
+@router.get("/api/v1/events", response_model=EventPageOut, response_model_exclude_unset=True)
+def events(session: SessionDep, filters: FiltersDep) -> EventPageOut:
     """List events that match the filters.
 
     Args:
@@ -96,12 +101,15 @@ def events(
         rows, cursor = list_events(session, filters, datetime.now(UTC))
     except ValueError as exc:
         raise ApiError(400, "bad_cursor", "cursor is invalid") from exc
-    items = [_event_summary(session, row) for row in rows]
-    return {"items": items, "next_cursor": cursor}
+    return EventPageOut(items=[_event_summary(session, row) for row in rows], next_cursor=cursor)
 
 
-@router.get("/api/v1/events/{event_id}")
-def event_detail(event_id: str, session: Session = Depends(open_session)) -> dict[str, object]:
+@router.get(
+    "/api/v1/events/{event_id}",
+    response_model=EventDetailOut,
+    response_model_exclude_unset=True,
+)
+def event_detail(event_id: str, session: SessionDep) -> EventDetailOut:
     """Return one event with distances, windows, and stats.
 
     Args:
@@ -114,8 +122,12 @@ def event_detail(event_id: str, session: Session = Depends(open_session)) -> dic
     return _event_detail(session, _event_or_404(session, event_id))
 
 
-@router.get("/api/v1/calendar/enrollments")
-def enrollments(session: Session = Depends(open_session)) -> dict[str, object]:
+@router.get(
+    "/api/v1/calendar/enrollments",
+    response_model=EnrollmentPageOut,
+    response_model_exclude_unset=True,
+)
+def enrollments(session: SessionDep) -> EnrollmentPageOut:
     """List enrollment windows.
 
     Args:
@@ -124,11 +136,11 @@ def enrollments(session: Session = Depends(open_session)) -> dict[str, object]:
     Returns:
         Enrollment rows.
     """
-    return {"items": _enrollment_rows(session)}
+    return EnrollmentPageOut(items=_enrollment_rows(session))
 
 
 @router.get("/api/v1/calendar/enrollments.ics")
-def enrollments_ics(session: Session = Depends(open_session)) -> Response:
+def enrollments_ics(session: SessionDep) -> Response:
     """Return enrollment deadlines as an iCalendar document.
 
     Args:
@@ -142,10 +154,7 @@ def enrollments_ics(session: Session = Depends(open_session)) -> Response:
 
 
 @router.get("/api/v1/calendar/events.ics")
-def events_feed(
-    session: Session = Depends(open_session),
-    filters: EventFilters = Depends(_filters),
-) -> Response:
+def events_feed(session: SessionDep, filters: FiltersDep) -> Response:
     """Return race dates as an iCalendar document.
 
     Args:
@@ -159,18 +168,22 @@ def events_feed(
     return Response(content=events_ics(rows), media_type="text/calendar")
 
 
-@router.get("/api/v1/events/{event_id}/results")
+@router.get(
+    "/api/v1/events/{event_id}/results",
+    response_model=ResultPageOut,
+    response_model_exclude_unset=True,
+)
 def event_results(
     event_id: str,
-    session: Session = Depends(open_session),
+    session: SessionDep,
     race_distance_id: uuid.UUID | None = None,
     athlete: str = "",
     team: str = "",
     gender: str = "",
     category: str = "",
     status: str = "",
-    limit: int = 50,
-) -> dict[str, object]:
+    limit: LimitQuery = 50,
+) -> ResultPageOut:
     """List results for one event.
 
     Args:
@@ -198,16 +211,20 @@ def event_results(
         category,
         status,
     )
-    return {"items": [_result_dict(row) for row in rows[: min(limit, 200)]]}
+    return ResultPageOut(items=[_result_out(row) for row in rows[:limit]])
 
 
-@router.get("/api/v1/results/search")
+@router.get(
+    "/api/v1/results/search",
+    response_model=ResultPageOut,
+    response_model_exclude_unset=True,
+)
 def search_results(
-    session: Session = Depends(open_session),
+    session: SessionDep,
     athlete_name: str = "",
     team_name: str = "",
-    limit: int = 50,
-) -> dict[str, object]:
+    limit: LimitQuery = 50,
+) -> ResultPageOut:
     """Search results by athlete or team.
 
     Args:
@@ -220,40 +237,43 @@ def search_results(
         Matching result rows.
     """
     rows = _search_results(session, athlete_name, team_name)
-    capped = rows[: min(limit, 200)]
-    return {"items": [_result_dict(row) for row in capped]}
+    return ResultPageOut(items=[_result_out(row) for row in rows[:limit]])
 
 
-@router.get("/api/v1/tracked", dependencies=[Depends(_guard)])
-def list_tracked(session: Session = Depends(open_session)) -> dict[str, object]:
+@router.get("/api/v1/tracked", response_model=TrackedPageOut, response_model_exclude_unset=True)
+def list_tracked(session: SessionDep, api_key: ApiKey = "") -> TrackedPageOut:
     """List watchlist entities.
 
     Args:
         session: Database session.
+        api_key: Operator key.
 
     Returns:
         Tracked entities.
     """
+    _guard(api_key)
     rows = session.scalars(select(TrackedEntity).order_by(TrackedEntity.created_at)).all()
-    return {"items": [_tracked_dict(row) for row in rows]}
+    return TrackedPageOut(items=[_tracked_out(row) for row in rows])
 
 
-@router.post("/api/v1/tracked", status_code=201, dependencies=[Depends(_guard)])
-def create_tracked(
-    body: TrackedBody,
-    request: Request,
-    session: Session = Depends(open_session),
-) -> dict[str, object]:
+@router.post(
+    "/api/v1/tracked",
+    status_code=201,
+    response_model=TrackedOut,
+    response_model_exclude_unset=True,
+)
+def create_tracked(body: TrackedBody, session: SessionDep, api_key: ApiKey = "") -> TrackedOut:
     """Add a watchlist entity and rebuild links.
 
     Args:
         body: Entity fields.
-        request: Used to read settings.
         session: Database session.
+        api_key: Operator key.
 
     Returns:
         The stored entity.
     """
+    _guard(api_key)
     row = TrackedEntity(
         entity_type=body.entity_type,
         display_name=body.display_name,
@@ -262,29 +282,34 @@ def create_tracked(
     )
     session.add(row)
     session.commit()
-    refresh_links(session, request.app.state.settings)
+    refresh_links(session, current_settings())
     session.commit()
-    return _tracked_dict(row)
+    return _tracked_out(row)
 
 
-@router.patch("/api/v1/tracked/{entity_id}", dependencies=[Depends(_guard)])
+@router.patch(
+    "/api/v1/tracked/{entity_id}",
+    response_model=TrackedOut,
+    response_model_exclude_unset=True,
+)
 def update_tracked(
     entity_id: uuid.UUID,
     body: TrackedBody,
-    request: Request,
-    session: Session = Depends(open_session),
-) -> dict[str, object]:
+    session: SessionDep,
+    api_key: ApiKey = "",
+) -> TrackedOut:
     """Replace a watchlist entity and rebuild links.
 
     Args:
         entity_id: Entity UUID.
         body: Replacement fields.
-        request: Used to read settings.
         session: Database session.
+        api_key: Operator key.
 
     Returns:
         The updated entity.
     """
+    _guard(api_key)
     row = session.get(TrackedEntity, entity_id)
     if row is None:
         raise ApiError(404, "not_found", "tracked entity was not found")
@@ -293,25 +318,24 @@ def update_tracked(
     row.aliases = body.aliases
     row.notes = body.notes
     session.commit()
-    refresh_links(session, request.app.state.settings)
+    refresh_links(session, current_settings())
     session.commit()
-    return _tracked_dict(row)
+    return _tracked_out(row)
 
 
-@router.delete("/api/v1/tracked/{entity_id}", status_code=204, dependencies=[Depends(_guard)])
-def delete_tracked(
-    entity_id: uuid.UUID,
-    session: Session = Depends(open_session),
-) -> Response:
+@router.delete("/api/v1/tracked/{entity_id}", status_code=204)
+def delete_tracked(entity_id: uuid.UUID, session: SessionDep, api_key: ApiKey = "") -> Response:
     """Delete a watchlist entity.
 
     Args:
         entity_id: Entity UUID.
         session: Database session.
+        api_key: Operator key.
 
     Returns:
         An empty response.
     """
+    _guard(api_key)
     row = session.get(TrackedEntity, entity_id)
     if row is None:
         raise ApiError(404, "not_found", "tracked entity was not found")
@@ -320,37 +344,46 @@ def delete_tracked(
     return Response(status_code=204)
 
 
-@router.get("/api/v1/tracked/{entity_id}/results", dependencies=[Depends(_guard)])
+@router.get(
+    "/api/v1/tracked/{entity_id}/results",
+    response_model=TrackedSummaryOut,
+    response_model_exclude_unset=True,
+)
 def tracked_results(
     entity_id: uuid.UUID,
-    session: Session = Depends(open_session),
-) -> dict[str, object]:
+    session: SessionDep,
+    api_key: ApiKey = "",
+) -> TrackedSummaryOut:
     """Return linked results and the cross-event summary.
 
     Args:
         entity_id: Entity UUID.
         session: Database session.
+        api_key: Operator key.
 
     Returns:
         Summary payload.
     """
+    _guard(api_key)
     row = session.get(TrackedEntity, entity_id)
     if row is None:
         raise ApiError(404, "not_found", "tracked entity was not found")
     return _tracked_summary(session, row)
 
 
-@router.post("/api/v1/admin/sync", status_code=202, dependencies=[Depends(_guard)])
-def admin_sync(body: SyncBody, session: Session = Depends(open_session)) -> dict[str, str]:
+@router.post("/api/v1/admin/sync", status_code=202, response_model=JobOut)
+def admin_sync(body: SyncBody, session: SessionDep, api_key: ApiKey = "") -> JobOut:
     """Queue a sync job.
 
     Args:
         body: Job kind and optional source or event.
         session: Database session.
+        api_key: Operator key.
 
     Returns:
         The queued job id.
     """
+    _guard(api_key)
     job = SyncJob(
         kind=body.kind,
         source_id=body.source_id,
@@ -359,4 +392,4 @@ def admin_sync(body: SyncBody, session: Session = Depends(open_session)) -> dict
     )
     session.add(job)
     session.commit()
-    return {"job_id": str(job.id)}
+    return JobOut(job_id=str(job.id))

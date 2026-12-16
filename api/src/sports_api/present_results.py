@@ -8,27 +8,28 @@ from sqlalchemy.orm import Session
 from sports_api.models import (
     RaceResult,
 )
+from sports_api.schemas import ResultOut
 from sports_api.textutil import normalize_name
 
 
-def _result_dict(row: RaceResult) -> dict[str, object]:
-    """Result dict."""
-    return {
-        "id": str(row.id),
-        "event_id": str(row.event_id),
-        "race_distance_id": str(row.race_distance_id),
-        "bib_number": row.bib_number,
-        "athlete_name": row.athlete_name,
-        "team_name": row.team_name,
-        "gender": row.gender,
-        "age_category": row.age_category,
-        "overall_rank": row.overall_rank,
-        "gender_rank": row.gender_rank,
-        "category_rank": row.category_rank,
-        "finish_time_seconds": row.finish_time_seconds,
-        "pace_sec_per_km": row.pace_sec_per_km,
-        "status": row.status,
-    }
+def _result_out(row: RaceResult) -> ResultOut:
+    """Result out."""
+    return ResultOut(
+        id=str(row.id),
+        event_id=str(row.event_id),
+        race_distance_id=str(row.race_distance_id),
+        bib_number=row.bib_number,
+        athlete_name=row.athlete_name,
+        team_name=row.team_name,
+        age_category=row.age_category,
+        gender=row.gender,
+        category_rank=row.category_rank,
+        overall_rank=row.overall_rank,
+        gender_rank=row.gender_rank,
+        finish_time_seconds=row.finish_time_seconds,
+        pace_sec_per_km=row.pace_sec_per_km,
+        status=row.status,
+    )
 
 
 def _filter_results(

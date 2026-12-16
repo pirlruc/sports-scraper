@@ -239,6 +239,7 @@ export interface paths {
          *
          *     Args:
          *         session: Database session.
+         *         api_key: Operator key.
          *
          *     Returns:
          *         Tracked entities.
@@ -251,8 +252,8 @@ export interface paths {
          *
          *     Args:
          *         body: Entity fields.
-         *         request: Used to read settings.
          *         session: Database session.
+         *         api_key: Operator key.
          *
          *     Returns:
          *         The stored entity.
@@ -281,6 +282,7 @@ export interface paths {
          *     Args:
          *         entity_id: Entity UUID.
          *         session: Database session.
+         *         api_key: Operator key.
          *
          *     Returns:
          *         An empty response.
@@ -295,8 +297,8 @@ export interface paths {
          *     Args:
          *         entity_id: Entity UUID.
          *         body: Replacement fields.
-         *         request: Used to read settings.
          *         session: Database session.
+         *         api_key: Operator key.
          *
          *     Returns:
          *         The updated entity.
@@ -318,6 +320,7 @@ export interface paths {
          *     Args:
          *         entity_id: Entity UUID.
          *         session: Database session.
+         *         api_key: Operator key.
          *
          *     Returns:
          *         Summary payload.
@@ -347,6 +350,7 @@ export interface paths {
          *     Args:
          *         body: Job kind and optional source or event.
          *         session: Database session.
+         *         api_key: Operator key.
          *
          *     Returns:
          *         The queued job id.
@@ -362,10 +366,329 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * DistanceOut
+         * @description One distance on an event card or detail page.
+         */
+        DistanceOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Distance Km */
+            distance_km: number;
+            /** Distance Bucket */
+            distance_bucket: string;
+            /** Elevation Gain M */
+            elevation_gain_m?: number | null;
+            /** Elevation Loss M */
+            elevation_loss_m?: number | null;
+            /**
+             * Gpx Url
+             * @default
+             */
+            gpx_url: string;
+            /** Itra Points */
+            itra_points?: number | null;
+            /**
+             * Utmb Index Category
+             * @default
+             */
+            utmb_index_category: string;
+            /** Spots Remaining */
+            spots_remaining?: number | null;
+            /** Cutoff Minutes */
+            cutoff_minutes?: number | null;
+            /** Aid Stations Count */
+            aid_stations_count?: number | null;
+            /** Sub Discipline */
+            sub_discipline?: string | null;
+            /** Results Url */
+            results_url?: string | null;
+        };
+        /**
+         * EnrollmentPageOut
+         * @description Enrollment windows for the calendar page.
+         */
+        EnrollmentPageOut: {
+            /** Items */
+            items: components["schemas"]["EnrollmentRowOut"][];
+        };
+        /**
+         * EnrollmentRowOut
+         * @description An enrollment window joined to its event name.
+         */
+        EnrollmentRowOut: {
+            /** Id */
+            id: string;
+            /** Race Distance Id */
+            race_distance_id?: string | null;
+            /** Phase Name */
+            phase_name: string;
+            /** Opens At */
+            opens_at: string;
+            /** Closes At */
+            closes_at: string;
+            /** Price Eur */
+            price_eur: string;
+            /** Event Id */
+            event_id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * ErrorOut
+         * @description A stable error body.
+         */
+        ErrorOut: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /**
+         * EventDetailOut
+         * @description An event with distances, windows, and logistics.
+         */
+        EventDetailOut: {
+            /** Id */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Event Type */
+            event_type: string;
+            /** Sub Discipline */
+            sub_discipline: string;
+            /** Region */
+            region: string;
+            /** District */
+            district: string;
+            /** Municipality */
+            municipality: string;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Start Date */
+            start_date: string;
+            /** Status */
+            status: string;
+            /** Enrollment Status */
+            enrollment_status: string;
+            /** Certifications */
+            certifications?: string[];
+            /** Start Time */
+            start_time?: string | null;
+            /** Price Min Eur */
+            price_min_eur?: string | null;
+            /** Price Max Eur */
+            price_max_eur?: string | null;
+            /** Registration Url */
+            registration_url?: string | null;
+            /** Official Url */
+            official_url?: string | null;
+            /** Results Url */
+            results_url?: string | null;
+            /** Poster Image Url */
+            poster_image_url?: string | null;
+            /** Distance From Km */
+            distance_from_km?: number | null;
+            /** Distances */
+            distances: components["schemas"]["DistanceOut"][];
+            /** Enrollment Windows */
+            enrollment_windows: components["schemas"]["WindowOut"][];
+            /** Historical Stats */
+            historical_stats: components["schemas"]["StatsOut"][];
+            /** Regulamento Url */
+            regulamento_url: string;
+            logistics: components["schemas"]["LogisticsOut"];
+            /** Series */
+            series?: string[] | null;
+            /** Sources */
+            sources?: string[] | null;
+            /** Ics Url */
+            ics_url?: string | null;
+        };
+        /**
+         * EventPageOut
+         * @description A keyset page of events.
+         */
+        EventPageOut: {
+            /** Items */
+            items: components["schemas"]["EventSummaryOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Total */
+            total?: number | null;
+        };
+        /**
+         * EventSummaryOut
+         * @description One row in the event list.
+         */
+        EventSummaryOut: {
+            /** Id */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Event Type */
+            event_type: string;
+            /** Sub Discipline */
+            sub_discipline: string;
+            /** Region */
+            region: string;
+            /** District */
+            district: string;
+            /** Municipality */
+            municipality: string;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Start Date */
+            start_date: string;
+            /** Status */
+            status: string;
+            /** Enrollment Status */
+            enrollment_status: string;
+            /** Certifications */
+            certifications?: string[];
+            /** Start Time */
+            start_time?: string | null;
+            /** Price Min Eur */
+            price_min_eur?: string | null;
+            /** Price Max Eur */
+            price_max_eur?: string | null;
+            /** Registration Url */
+            registration_url?: string | null;
+            /** Official Url */
+            official_url?: string | null;
+            /** Results Url */
+            results_url?: string | null;
+            /** Poster Image Url */
+            poster_image_url?: string | null;
+            /** Distance From Km */
+            distance_from_km?: number | null;
+            /** Distances */
+            distances?: components["schemas"]["DistanceOut"][] | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HealthOut
+         * @description Database reachability and the latest successful scrape per source.
+         */
+        HealthOut: {
+            /** Database */
+            database: string;
+            /** Adapters */
+            adapters: {
+                [key: string]: string;
+            };
+            /** Events Total */
+            events_total?: number | null;
+            /** Last Full Sync */
+            last_full_sync?: string | null;
+        };
+        /**
+         * JobOut
+         * @description A queued sync job.
+         */
+        JobOut: {
+            /** Job Id */
+            job_id: string;
+        };
+        /**
+         * LogisticsOut
+         * @description Organiser logistics copied onto the event.
+         */
+        LogisticsOut: {
+            /** Bib Pickup Info */
+            bib_pickup_info: string;
+            /** Mandatory Gear Summary */
+            mandatory_gear_summary: string;
+            /** Has Bag Drop */
+            has_bag_drop: boolean;
+            /** Has Showers */
+            has_showers: boolean;
+            /** Has Shuttle */
+            has_shuttle: boolean;
+            /** Includes Post Race Meal */
+            includes_post_race_meal: boolean;
+            /** Includes Tshirt */
+            includes_tshirt: boolean;
+            /** Includes Medal */
+            includes_medal: boolean;
+            /** Refund Transfer Policy */
+            refund_transfer_policy: string;
+        };
+        /**
+         * ResultOut
+         * @description One stored result row. Written by the future athlete component.
+         */
+        ResultOut: {
+            /** Id */
+            id: string;
+            /** Event Id */
+            event_id: string;
+            /** Race Distance Id */
+            race_distance_id: string;
+            /** Bib Number */
+            bib_number: string;
+            /** Athlete Name */
+            athlete_name: string;
+            /** Team Name */
+            team_name: string;
+            /** Gender */
+            gender: string;
+            /** Age Category */
+            age_category: string;
+            /** Overall Rank */
+            overall_rank?: number | null;
+            /** Gender Rank */
+            gender_rank?: number | null;
+            /** Category Rank */
+            category_rank?: number | null;
+            /** Finish Time Seconds */
+            finish_time_seconds?: number | null;
+            /** Pace Sec Per Km */
+            pace_sec_per_km?: number | null;
+            /** Status */
+            status: string;
+        };
+        /**
+         * ResultPageOut
+         * @description A page of result rows.
+         */
+        ResultPageOut: {
+            /** Items */
+            items: components["schemas"]["ResultOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Total */
+            total?: number | null;
+        };
+        /**
+         * StatsOut
+         * @description Aggregates stored for a later athlete component.
+         */
+        StatsOut: {
+            /** Race Distance Id */
+            race_distance_id: string;
+            /** Finisher Count */
+            finisher_count: number;
+            /** Dnf Rate Pct */
+            dnf_rate_pct: number;
+            /** Winning Time Seconds */
+            winning_time_seconds?: number | null;
+            /** Median Time Seconds */
+            median_time_seconds?: number | null;
         };
         /**
          * SyncBody
@@ -399,6 +722,52 @@ export interface components {
              */
             notes: string;
         };
+        /**
+         * TrackedOut
+         * @description A watchlist entity.
+         */
+        TrackedOut: {
+            /** Id */
+            id: string;
+            /** Entity Type */
+            entity_type: string;
+            /** Display Name */
+            display_name: string;
+            /** Aliases */
+            aliases?: string[];
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /**
+         * TrackedPageOut
+         * @description Watchlist entities.
+         */
+        TrackedPageOut: {
+            /** Items */
+            items: components["schemas"]["TrackedOut"][];
+        };
+        /**
+         * TrackedSummaryOut
+         * @description Linked results and totals for one watchlist entity.
+         */
+        TrackedSummaryOut: {
+            entity: components["schemas"]["TrackedOut"];
+            /** Results */
+            results: components["schemas"]["ResultOut"][];
+            /** Races Completed */
+            races_completed: number;
+            /** Total Km */
+            total_km: number;
+            /** Total Elevation Gain M */
+            total_elevation_gain_m: number;
+            /** Podiums */
+            podiums: number;
+            /** Average Pace Sec Per Km */
+            average_pace_sec_per_km?: number | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -411,6 +780,24 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * WindowOut
+         * @description One priced registration phase.
+         */
+        WindowOut: {
+            /** Id */
+            id: string;
+            /** Race Distance Id */
+            race_distance_id?: string | null;
+            /** Phase Name */
+            phase_name: string;
+            /** Opens At */
+            opens_at: string;
+            /** Closes At */
+            closes_at: string;
+            /** Price Eur */
+            price_eur: string;
         };
     };
     responses: never;
@@ -436,9 +823,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -477,9 +889,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["EventPageOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Validation Error */
@@ -510,9 +947,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["EventDetailOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Validation Error */
@@ -541,9 +1003,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["EnrollmentPageOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -564,6 +1051,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -605,6 +1119,33 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -641,9 +1182,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ResultPageOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Validation Error */
@@ -676,9 +1242,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ResultPageOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Validation Error */
@@ -695,8 +1286,8 @@ export interface operations {
     list_tracked_api_v1_tracked_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-API-Key": string;
+            header?: {
+                "X-API-Key"?: string;
             };
             path?: never;
             cookie?: never;
@@ -709,9 +1300,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TrackedPageOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Validation Error */
@@ -728,8 +1344,8 @@ export interface operations {
     create_tracked_api_v1_tracked_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-API-Key": string;
+            header?: {
+                "X-API-Key"?: string;
             };
             path?: never;
             cookie?: never;
@@ -746,9 +1362,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TrackedOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Validation Error */
@@ -765,8 +1406,8 @@ export interface operations {
     delete_tracked_api_v1_tracked__entity_id__delete: {
         parameters: {
             query?: never;
-            header: {
-                "X-API-Key": string;
+            header?: {
+                "X-API-Key"?: string;
             };
             path: {
                 entity_id: string;
@@ -782,6 +1423,33 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -796,8 +1464,8 @@ export interface operations {
     update_tracked_api_v1_tracked__entity_id__patch: {
         parameters: {
             query?: never;
-            header: {
-                "X-API-Key": string;
+            header?: {
+                "X-API-Key"?: string;
             };
             path: {
                 entity_id: string;
@@ -816,9 +1484,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TrackedOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Validation Error */
@@ -835,8 +1528,8 @@ export interface operations {
     tracked_results_api_v1_tracked__entity_id__results_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-API-Key": string;
+            header?: {
+                "X-API-Key"?: string;
             };
             path: {
                 entity_id: string;
@@ -851,9 +1544,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TrackedSummaryOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Validation Error */
@@ -870,8 +1588,8 @@ export interface operations {
     admin_sync_api_v1_admin_sync_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-API-Key": string;
+            header?: {
+                "X-API-Key"?: string;
             };
             path?: never;
             cookie?: never;
@@ -888,9 +1606,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Validation Error */

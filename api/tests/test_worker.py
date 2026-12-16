@@ -37,7 +37,7 @@ def test_schedule_and_queue(session: Session) -> None:
     enqueue_if_due(session, now + timedelta(hours=1))
     session.commit()
     assert session.query(SyncJob).count() == 3
-    registry = build_registry(__import__("pathlib").Path("src/sports_api/islands.yml"))
+    registry = build_registry(Path("src/sports_api/islands.yml"))
     finished = process_queue(session, registry, _page, now)
     assert finished == 3
     later = now + timedelta(hours=21)
@@ -69,7 +69,7 @@ def test_lock_and_run_once(session: Session, settings: Settings) -> None:
         stop: Callable[[], bool],
     ) -> None:
         """Fake serve."""
-        del settings, sleep, stop
+        _ = (settings.api_key, sleep, stop)
 
     worker.serve = fake_serve
     main()
@@ -89,96 +89,50 @@ def test_client_fetcher() -> None:
     assert fetched.status_code == 200
 
 
-def test_lisbon_slot_and_results_window() -> None:
-    """Events wait for 06:00 Lisbon, and results stay inside 14 days."""
+def test_lisbon_slot_moves_after_six() -> None:
+    """Events wait for 06:00 Lisbon."""
     before = datetime(2026, 6, 1, 4, 0, tzinfo=UTC)
     after = datetime(2026, 6, 1, 5, 30, tzinfo=UTC)
     assert lisbon_slot(before) < lisbon_slot(after)
+
+
+def test_events_are_due_after_the_slot() -> None:
+    """A later clock can open the daily slot."""
+    before = datetime(2026, 6, 1, 4, 0, tzinfo=UTC)
+    after = datetime(2026, 6, 1, 5, 30, tzinfo=UTC)
     assert events_are_due(after, before) is True
     assert events_are_due(before, after) is False
+
+
+def test_results_are_due_once_an_hour() -> None:
+    """Results wait an hour between runs."""
+    before = datetime(2026, 6, 1, 4, 0, tzinfo=UTC)
+    after = datetime(2026, 6, 1, 5, 30, tzinfo=UTC)
     assert results_are_due(after, before) is True
     assert results_are_due(before + timedelta(minutes=30), before) is False
-    fresh = _event(datetime(2026, 6, 1, tzinfo=UTC).date())
-    assert event_needs_results(fresh, datetime(2026, 6, 1, tzinfo=UTC)) is True
-    assert event_needs_results(_event(None), datetime(2026, 6, 1, tzinfo=UTC)) is False
-    future = _event(datetime(2026, 6, 2, tzinfo=UTC).date())
-    assert event_needs_results(future, datetime(2026, 6, 1, tzinfo=UTC)) is False
-    old = _event(datetime(2026, 5, 1, tzinfo=UTC).date())
-    assert event_needs_results(old, datetime(2026, 6, 1, tzinfo=UTC)) is False
+
+
+def test_event_needs_results_inside_the_window() -> None:
+    """A race that ended today still needs results."""
+    now = datetime(2026, 6, 1, tzinfo=UTC)
+    assert event_needs_results(_event(now.date()), now) is True
+    assert event_needs_results(_event(None), now) is False
+
+
+def test_event_needs_results_outside_the_window() -> None:
+    """Future and old races are outside the results window."""
+    now = datetime(2026, 6, 1, tzinfo=UTC)
+    assert event_needs_results(_event(datetime(2026, 6, 2, tzinfo=UTC).date()), now) is False
+    assert event_needs_results(_event(datetime(2026, 5, 1, tzinfo=UTC).date()), now) is False
+
+
+def test_stable_results_are_not_due() -> None:
+    """An unchanged checksum stops the results job."""
+    now = datetime(2026, 6, 1, tzinfo=UTC)
+    fresh = _event(now.date())
     fresh.results_checksum = "abc"
     fresh.results_stable_at = datetime(2026, 5, 30, tzinfo=UTC)
-    assert event_needs_results(fresh, datetime(2026, 6, 1, tzinfo=UTC)) is False
-
-
-def test_results_fetch_skips_a_stable_sibling(session: Session) -> None:
-    """Only the in-window event is downloaded."""
-    now = datetime(2026, 6, 10, tzinfo=UTC)
-    live = _stored(session, "live", now.date(), "https://example.test/live")
-    _stored(session, "old", datetime(2026, 5, 1, tzinfo=UTC).date(), "https://example.test/old")
-    session.add(SyncJob(kind="results", source_id="stopandgo", status="queued"))
-    session.commit()
-    seen: list[str] = []
-
-    def fetch(url: str) -> FetchResult:
-        """Record the URL and return one leaderboard row."""
-        seen.append(url)
-        body = b'{"results":[{"name":"Ana Ficticia","time":"1:40:00"}]}'
-        return FetchResult(url, 200, body, "", False)
-
-    registry = build_registry(Path("src/sports_api/islands.yml"))
-    assert process_queue(session, registry, fetch, now) == 1
-    assert seen == ["https://example.test/live"]
-    assert live.results_checksum
-    assert lisbon_slot(datetime(2026, 6, 1, 12, 0)) == lisbon_slot(
-        datetime(2026, 6, 1, 12, 0, tzinfo=UTC)
-    )
-
-
-def test_results_fetch_errors(session: Session) -> None:
-    """A failed download and a bad leaderboard do not abort the job."""
-    now = datetime(2026, 6, 10, tzinfo=UTC)
-    _stored(session, "boom", now.date(), "https://example.test/boom")
-    bare = _stored(session, "bare", now.date(), "")
-    bare.results_url = ""
-    nodist = _event(now.date())
-    nodist.slug = "nodist"
-    nodist.results_url = "https://example.test/nodist"
-    session.add(nodist)
-    session.flush()
-    session.add(EventSource(event_id=nodist.id, source_id="stopandgo", external_id="nodist"))
-    session.add(SyncJob(kind="results", source_id="stopandgo", status="queued"))
-    session.commit()
-    registry = build_registry(Path("src/sports_api/islands.yml"))
-
-    def boom(url: str) -> FetchResult:
-        """Fail the download."""
-        raise RuntimeError(url)
-
-    assert process_queue(session, registry, boom, now) == 1
-    session.add(SyncJob(kind="results", source_id="stopandgo", status="queued"))
-    session.commit()
-
-    def bad(url: str) -> FetchResult:
-        """Return a document the parser rejects."""
-        return FetchResult(url, 200, b"not-json", "", False)
-
-    assert process_queue(session, registry, bad, now) == 1
-    session.add(SyncJob(kind="results", source_id="stopandgo", status="queued"))
-    session.add(SyncJob(kind="results", source_id="lap2go", status="queued"))
-    skipped = _event(now.date())
-    skipped.slug = "skip"
-    skipped.results_url = "https://example.test/skip"
-    session.add(skipped)
-    session.flush()
-    session.add(EventSource(event_id=skipped.id, source_id="lap2go", external_id="skip"))
-    session.commit()
-
-    def board(url: str) -> FetchResult:
-        """Return one leaderboard row."""
-        body = b'{"results":[{"name":"Ana Ficticia","time":"1:40:00"}]}'
-        return FetchResult(url, 200, body, "", False)
-
-    assert process_queue(session, registry, board, now) == 2
+    assert event_needs_results(fresh, now) is False
 
 
 def _event(end: date | None) -> Event:

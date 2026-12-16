@@ -9,7 +9,7 @@ export function regionBounds(region: string): [[number, number], [number, number
   return [[36.9, -9.5], [42.2, -6.2]];
 }
 
-export function placedEvents<T extends { latitude: number | null; longitude: number | null }>(
+export function placedEvents<T extends { latitude?: number | null; longitude?: number | null }>(
   events: T[],
 ): { placed: T[]; missing: number } {
   const placed = events.filter((event) => event.latitude != null && event.longitude != null);

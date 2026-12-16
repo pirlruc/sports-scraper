@@ -8,8 +8,17 @@ from sqlalchemy.orm import Session
 from sports_api.app import create_app
 from sports_api.db import make_engine, make_session_factory
 from sports_api.models import EnrollmentWindow, Event, RaceDistance, RaceResult, ScrapeRun
+from sports_api.schemas import (
+    EnrollmentPageOut,
+    EventDetailOut,
+    EventPageOut,
+    HealthOut,
+    ResultPageOut,
+)
 from sports_api.settings import Settings
 from sports_api.textutil import normalize_name, slug_for
+from tests.callapi import call
+from tests.readjson import read_model
 
 
 def _client(settings: Settings) -> TestClient:
@@ -86,34 +95,46 @@ def _event(session: Session, name: str = "Trail Ficticio", region: str = "mainla
 
 def test_public_reads_and_key(session: Session, settings: Settings) -> None:
     """Test public reads and key."""
+    _event(session)
+    client = _client(settings)
+    health = call(client, "GET", "/api/v1/health")
+    assert health.status_code == 200
+    assert read_model(health, HealthOut).adapters["atrp"]
+    listed = call(
+        client,
+        "GET",
+        "/api/v1/events",
+        params={"region": "mainland", "q": "ficticio", "has_gpx": True},
+    )
+    assert read_model(listed, EventPageOut).items[0].enrollment_status == "closing_soon"
+
+
+def test_event_detail_by_slug_and_id(session: Session, settings: Settings) -> None:
+    """A slug and an id return the same event, and a missing slug is 404."""
     event = _event(session)
     client = _client(settings)
-    health = client.get("/api/v1/health")
-    assert health.status_code == 200
-    assert health.json()["adapters"]["atrp"]
-    listed = client.get(
-        "/api/v1/events", params={"region": "mainland", "q": "ficticio", "has_gpx": True}
-    )
-    assert listed.json()["items"][0]["enrollment_status"] == "closing_soon"
-    detail = client.get(f"/api/v1/events/{event.slug}")
-    assert detail.json()["distances"][0]["distance_km"] == 18
-    assert detail.json()["enrollment_windows"][0]["price_eur"] == "25.00"
-    by_id = client.get(f"/api/v1/events/{event.id}")
-    assert by_id.status_code == 200
-    missing = client.get("/api/v1/events/missing")
-    assert missing.status_code == 404
+    detail = call(client, "GET", f"/api/v1/events/{event.slug}")
+    document = read_model(detail, EventDetailOut)
+    assert document.distances is not None
+    assert document.distances[0].distance_km == 18
+    assert document.enrollment_windows[0].price_eur == "25.00"
+    assert call(client, "GET", f"/api/v1/events/{event.id}").status_code == 200
+    assert call(client, "GET", "/api/v1/events/missing").status_code == 404
 
 
 def test_calendars_and_results(session: Session, settings: Settings) -> None:
     """Test calendars and results."""
     event = _event(session)
     client = _client(settings)
-    assert client.get("/api/v1/calendar/enrollments").json()["items"]
-    assert b"BEGIN:VCALENDAR" in client.get("/api/v1/calendar/enrollments.ics").content
-    assert b"BEGIN:VCALENDAR" in client.get("/api/v1/calendar/events.ics").content
-    results = client.get(
-        f"/api/v1/events/{event.id}/results", params={"athlete": "Ana", "gender": "F"}
+    assert read_model(call(client, "GET", "/api/v1/calendar/enrollments"), EnrollmentPageOut).items
+    assert b"BEGIN:VCALENDAR" in call(client, "GET", "/api/v1/calendar/enrollments.ics").content
+    assert b"BEGIN:VCALENDAR" in call(client, "GET", "/api/v1/calendar/events.ics").content
+    results = call(
+        client,
+        "GET",
+        f"/api/v1/events/{event.id}/results",
+        params={"athlete": "Ana", "gender": "F"},
     )
-    assert results.json()["items"][0]["athlete_name"] == "Ana Ficticia"
-    found = client.get("/api/v1/results/search", params={"team_name": "Clube"})
-    assert found.json()["items"]
+    assert read_model(results, ResultPageOut).items[0].athlete_name == "Ana Ficticia"
+    found = call(client, "GET", "/api/v1/results/search", params={"team_name": "Clube"})
+    assert read_model(found, ResultPageOut).items

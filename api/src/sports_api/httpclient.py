@@ -15,14 +15,6 @@ import httpx
 from sports_api.settings import Settings
 
 Resolver = Callable[[str], list[str]]
-_BLOCK_FLAGS = (
-    "is_private",
-    "is_loopback",
-    "is_link_local",
-    "is_multicast",
-    "is_reserved",
-    "is_unspecified",
-)
 
 
 class UnsafeAddressError(Exception):
@@ -54,9 +46,37 @@ def address_is_global(ip: str) -> bool:
         True when the address is global unicast.
     """
     parsed = ipaddress.ip_address(ip)
-    if any(getattr(parsed, flag) for flag in _BLOCK_FLAGS):
+    if _blocked(parsed):
         return False
     return parsed.is_global
+
+
+def _blocked(parsed: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    """Blocked."""
+    return bool(
+        parsed.is_private
+        or parsed.is_loopback
+        or parsed.is_link_local
+        or parsed.is_multicast
+        or parsed.is_reserved
+        or parsed.is_unspecified
+    )
+
+
+def header_value(headers: httpx.Headers, name: str) -> str:
+    """Return one header, or an empty string when it is absent.
+
+    Args:
+        headers: Response or request headers.
+        name: Header name. Matching is case-insensitive.
+
+    Returns:
+        The header value.
+    """
+    try:
+        return headers[name]
+    except KeyError:
+        return ""
 
 
 def resolve_global(host: str) -> list[str]:
@@ -199,7 +219,7 @@ class SafeClient:
     def _follow(self, url: str, response: httpx.Response, hops: int) -> FetchResult:
         """Follow."""
         if response.status_code in {301, 302, 303, 307, 308} and hops < 3:
-            target = str(response.headers.get("location", ""))
+            target = header_value(response.headers, "location")
             if not target:
                 return _result(url, response, False)
             nxt = httpx.URL(url).join(target)
@@ -242,6 +262,6 @@ def _result(url: str, response: httpx.Response, from_cache: bool) -> FetchResult
         url=url,
         status_code=response.status_code,
         body=body,
-        etag=response.headers.get("etag", ""),
+        etag=header_value(response.headers, "etag"),
         from_cache=from_cache,
     )
