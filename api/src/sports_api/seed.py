@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from sports_api.db import session_scope
 from sports_api.models import EnrollmentWindow, Event, RaceDistance
@@ -10,8 +11,19 @@ from sports_api.settings import Settings
 from sports_api.textutil import distance_bucket, normalize_name, slug_for
 
 
+def _refresh_demo_window(session: Session, event: Event, now: datetime) -> None:
+    """Keep the demo registration inside the current week."""
+    window = session.scalars(
+        select(EnrollmentWindow).where(EnrollmentWindow.event_id == event.id)
+    ).first()
+    if window is None:
+        return
+    window.opens_at = now - timedelta(days=2)
+    window.closes_at = now + timedelta(days=3)
+
+
 def seed_if_requested(settings: Settings) -> None:
-    """Insert the demo race when SEED_DEMO is set and the slug is absent.
+    """Insert the demo race when SEED_DEMO is set, and keep its window current.
 
     Args:
         settings: Process settings.
@@ -20,8 +32,11 @@ def seed_if_requested(settings: Settings) -> None:
         return
     with session_scope(settings) as session:
         slug = slug_for("Trail da Serra Ficticia", 2026, "Sintra")
+        now = datetime.now(UTC)
         existing = session.scalars(select(Event).where(Event.slug == slug)).first()
         if existing is not None:
+            _refresh_demo_window(session, existing, now)
+            session.commit()
             return
         event = Event(
             name="Trail da Serra Ficticia",
@@ -60,7 +75,6 @@ def seed_if_requested(settings: Settings) -> None:
         )
         session.add(distance)
         session.flush()
-        now = datetime.now(UTC)
         session.add(
             EnrollmentWindow(
                 event_id=event.id,

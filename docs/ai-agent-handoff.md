@@ -36,6 +36,7 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 - The worker reads `job_ticks` and must start after migrations. Compose waits for the API healthcheck.
 - `API_KEY=change-me` makes the API exit. The local script exports a test key. Do not commit a `.env`.
 - Leaflet under jsdom leaves timers. The web test script passes `--test-force-exit` after the coverage report.
+- The demo seeder refreshes its enrollment window on startup. A persisted Compose volume otherwise keeps a close date outside the calendar's seven-day window, and Playwright treats the empty list as hidden.
 - nginx runs as user `nginx` with its pid and temp paths under `/tmp`.
 
 ## Suggested next work
