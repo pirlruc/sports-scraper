@@ -55,6 +55,11 @@ def test_parser_edges() -> None:
         .overall_rank
         is None
     )
+    numbered = b'{"results":[{"name":"Z","rank":"3"}]}'
+    rank = registry["stopandgo"].results(
+        FetchResult("https://example.test", 200, numbered, "", False)
+    )
+    assert rank[0].overall_rank == 3
 
 
 def test_http_delay_and_blank_redirect(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -4,10 +4,22 @@ from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
-from sports_api.adapters import DistanceDraft, EventDraft, ResultDraft, SkipAdapter
+from sports_api.adapters import (
+    DistanceDraft,
+    EventDraft,
+    ResultDraft,
+    SkipAdapter,
+    StopAndGoAdapter,
+)
 from sports_api.httpclient import FetchResult
 from sports_api.models import Event, HistoricalEventStats, RaceDistance
-from sports_api.pipeline import results_are_stable, run_adapter, store_results, upsert_event
+from sports_api.pipeline import (
+    _copy_timing,
+    results_are_stable,
+    run_adapter,
+    store_results,
+    upsert_event,
+)
 
 
 def _draft(source: str, municipality: str = "Sintra", certs: list[str] | None = None) -> EventDraft:
@@ -132,4 +144,27 @@ def test_adapter_failure_is_isolated(session: Session) -> None:
     assert skipped.status == "skipped"
     assert failed.status == "failed"
     assert missing.status == "failed"
+
+
+def test_timing_copy_skips_an_empty_results_url(session: Session) -> None:
+    """A timing source can register a race before results exist."""
+    draft = _draft("stopandgo")
+    draft.results_url = ""
+    event = upsert_event(session, draft)
+    _copy_timing(event, draft)
+    assert event.registration_url == "https://example.test/reg"
+    assert event.results_url == ""
+
+
+def test_run_adapter_stores_discovered_events(session: Session) -> None:
+    """A parsed calendar page is written by the adapter runner."""
+    page = FetchResult(
+        url="https://example.test",
+        status_code=200,
+        body=b'{"events":[{"id":"9","name":"N","date":"2026-04-01"}]}',
+        etag="",
+        from_cache=False,
+    )
+    recorded = run_adapter(session, StopAndGoAdapter(), page, None)
+    assert recorded.status == "success"
     session.commit()

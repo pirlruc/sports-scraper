@@ -1,5 +1,6 @@
 """Watchlist totals and merge fill-in."""
 
+import uuid
 from pathlib import Path
 
 from sqlalchemy.orm import Session
@@ -8,6 +9,7 @@ from sports_api.adapters import DistanceDraft, build_registry
 from sports_api.httpclient import FetchResult
 from sports_api.models import RaceResult, ResultLink, TrackedEntity
 from sports_api.pipeline import run_adapter, store_results, upsert_event
+from sports_api.present_tracked import _add_result_totals, _Totals
 from sports_api.schemas import TrackedSummaryOut
 from sports_api.settings import Settings
 from tests.callapi import call
@@ -76,3 +78,17 @@ def test_merge_fill_and_empty_results(session: Session) -> None:
     registry = build_registry(Path("src/sports_api/islands.yml"))
     failed = run_adapter(session, registry["stopandgo"], page, None)
     assert failed.status == "failed"
+
+
+def test_totals_skip_a_missing_distance(session: Session) -> None:
+    """A result whose distance row is gone does not add kilometres."""
+    result = RaceResult(
+        race_distance_id=uuid.uuid4(),
+        athlete_name="Ana",
+        normalized_athlete_name="ana",
+        status="finished",
+    )
+    totals = _Totals()
+    _add_result_totals(session, result, totals)
+    assert totals.km == 0.0
+    assert totals.podiums == 0

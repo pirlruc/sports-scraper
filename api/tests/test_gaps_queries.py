@@ -39,7 +39,7 @@ def test_queries_and_summary(session: Session, settings: Settings) -> None:
         municipality="Funchal",
         start_date=date(2026, 8, 1),
         edition_year=2026,
-        status="cancelled",
+        status="upcoming",
         circuits_and_certifications=["ITRA"],
     )
     session.add(event)
@@ -52,6 +52,37 @@ def test_queries_and_summary(session: Session, settings: Settings) -> None:
     session.add(
         EnrollmentWindow(
             event_id=event.id,
+            phase_name="Early",
+            opens_at=datetime.now(UTC) + timedelta(days=2),
+            closes_at=datetime.now(UTC) + timedelta(days=20),
+            price_cents=100,
+        ),
+    )
+    twin = Event(
+        name="Outro Dois",
+        slug=slug_for("Outro Dois", 2026, "Funchal"),
+        normalized_name=normalize_name("Outro Dois"),
+        search_text=normalize_name("Outro Dois Funchal"),
+        event_type="road_running",
+        sub_discipline="road",
+        region="madeira",
+        district="Ilha",
+        municipality="Funchal",
+        start_date=date(2026, 8, 2),
+        edition_year=2026,
+        status="upcoming",
+        circuits_and_certifications=["ITRA"],
+    )
+    session.add(twin)
+    session.flush()
+    twin_distance = RaceDistance(
+        event_id=twin.id, name="10", distance_km=10, distance_bucket="10k", elevation_gain_m=10
+    )
+    session.add(twin_distance)
+    session.flush()
+    session.add(
+        EnrollmentWindow(
+            event_id=twin.id,
             phase_name="Early",
             opens_at=datetime.now(UTC) + timedelta(days=2),
             closes_at=datetime.now(UTC) + timedelta(days=20),
