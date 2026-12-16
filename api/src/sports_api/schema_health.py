@@ -1,0 +1,37 @@
+"""Typed HTTP responses."""
+
+from pydantic import BaseModel, Field
+
+
+class HealthOut(BaseModel):
+    """Database reachability and the latest successful scrape per source."""
+
+    database: str
+    adapters: dict[str, str]
+    events_total: int | None = None
+    last_full_sync: str | None = None
+
+
+class JobOut(BaseModel):
+    """A queued sync job."""
+
+    job_id: str
+
+
+class FacetCountOut(BaseModel):
+    """One facet bucket and its count."""
+
+    key: str
+    count: int
+
+
+class FacetsOut(BaseModel):
+    """Counts that drive filter badges. Filled by the explorer API."""
+
+    total: int = 0
+    missing_coordinates: int = 0
+    event_type: list[FacetCountOut] = Field(default_factory=list)
+    district: list[FacetCountOut] = Field(default_factory=list)
+    distance_bucket: list[FacetCountOut] = Field(default_factory=list)
+    month: list[FacetCountOut] = Field(default_factory=list)
+    region: list[FacetCountOut] = Field(default_factory=list)

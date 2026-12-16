@@ -1,0 +1,74 @@
+"""Distances, sources, and enrollment windows for an event."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import TYPE_CHECKING
+
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from sports_api.models_base import Base
+
+if TYPE_CHECKING:
+    from sports_api.models import Event
+
+
+class EventSource(Base):
+    """A platform URL that contributed fields to an event."""
+
+    __tablename__ = "event_sources"
+    __table_args__ = (UniqueConstraint("source_id", "external_id"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
+    source_id: Mapped[str] = mapped_column(String(40))
+    source_url: Mapped[str] = mapped_column(Text, default="")
+    external_id: Mapped[str] = mapped_column(String(120))
+    event: Mapped[Event] = relationship(back_populates="sources")
+
+
+class RaceDistance(Base):
+    """One distance inside an event."""
+
+    __tablename__ = "race_distances"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(120))
+    distance_km: Mapped[float] = mapped_column(Float)
+    distance_bucket: Mapped[str] = mapped_column(String(40))
+    elevation_gain_m: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    elevation_loss_m: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_altitude_m: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    surface_type: Mapped[str] = mapped_column(String(40), default="mixed")
+    start_datetime: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cutoff_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    aid_stations_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    gpx_url: Mapped[str] = mapped_column(Text, default="")
+    course_map_url: Mapped[str] = mapped_column(Text, default="")
+    itra_points: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    utmb_index_category: Mapped[str] = mapped_column(String(40), default="")
+    max_participants: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    spots_remaining: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    event: Mapped[Event] = relationship(back_populates="distances")
+
+
+class EnrollmentWindow(Base):
+    """A priced registration phase."""
+
+    __tablename__ = "enrollment_windows"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
+    race_distance_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("race_distances.id", ondelete="CASCADE"),
+        nullable=True,
+    )
+    phase_name: Mapped[str] = mapped_column(String(80))
+    opens_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    closes_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    price_cents: Mapped[int] = mapped_column(Integer)
+    event: Mapped[Event] = relationship(back_populates="windows")

@@ -1,0 +1,60 @@
+"""Process settings. The API key is never logged."""
+
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Runtime configuration loaded from the environment."""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str = "postgresql+psycopg://sports:sports@127.0.0.1:54330/sports"
+    api_key: str = ""
+    environment: str = "production"
+    cors_origins: str = "http://127.0.0.1:5173"
+    cache_dir: Path = Path(".cache")
+    http_delay_seconds: float = 1.0
+    local_publish: bool = False
+    bind_host: str = "127.0.0.1"
+    llm_base_url: str = ""
+    llm_model: str = ""
+    llm_api_key: str = ""
+    fuzzy_link_threshold: int = 90
+    fuzzy_suggest_threshold: int = 80
+    body_limit_bytes: int = Field(default=2_000_000)
+    seed_demo: bool = False
+
+    def origin_list(self) -> list[str]:
+        """Return configured browser origins.
+
+        Returns:
+            Origins that may call the API from a browser.
+        """
+        return [item.strip() for item in self.cors_origins.split(",") if item.strip()]
+
+
+def load_settings() -> Settings:
+    """Load settings from the environment.
+
+    Returns:
+        The process settings.
+    """
+    return Settings()
+
+
+def validate_settings(settings: Settings) -> None:
+    """Refuse a missing or placeholder API key, and an undocumented public bind.
+
+    Args:
+        settings: Settings about to start a process.
+
+    Raises:
+        SystemExit: The process must not start.
+    """
+    if settings.api_key in {"", "change-me"}:
+        raise SystemExit("API_KEY must be set to a value other than change-me")
+    if settings.bind_host != "127.0.0.1" and not settings.local_publish:
+        raise SystemExit("BIND_HOST other than loopback requires LOCAL_PUBLISH=1")

@@ -1,0 +1,9 @@
+title = "sports-scraper"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Synthetic operator key for tests and local CI. It is not a deployed credential."
+regexTarget = "secret"
+regexes = ['''test-api-key-0123456789''']

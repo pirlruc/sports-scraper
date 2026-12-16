@@ -1,0 +1,395 @@
+"""HTTP routes for the versioned API."""
+
+import uuid
+from datetime import UTC, datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Header, Query, Response
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from sports_api.icsfeed import enrollment_ics, events_ics
+from sports_api.matching import refresh_links
+from sports_api.models import ScrapeRun, SyncJob, TrackedEntity
+from sports_api.present import (
+    ApiError,
+    SyncBody,
+    TrackedBody,
+    _event_detail,
+    _event_or_404,
+    _event_summary,
+    _filters,
+    _require_key,
+)
+from sports_api.present_results import (
+    _filter_results,
+    _result_out,
+    _search_results,
+)
+from sports_api.present_tracked import (
+    _enrollment_pairs,
+    _enrollment_rows,
+    _tracked_out,
+    _tracked_summary,
+)
+from sports_api.queries import EventFilters, list_events
+from sports_api.runtime import current_settings, open_session
+from sports_api.schemas import (
+    EnrollmentPageOut,
+    ErrorOut,
+    EventDetailOut,
+    EventPageOut,
+    HealthOut,
+    JobOut,
+    ResultPageOut,
+    TrackedOut,
+    TrackedPageOut,
+    TrackedSummaryOut,
+)
+
+router = APIRouter(
+    responses={
+        400: {"model": ErrorOut},
+        401: {"model": ErrorOut},
+        404: {"model": ErrorOut},
+    },
+)
+
+SessionDep = Annotated[Session, Depends(open_session)]
+FiltersDep = Annotated[EventFilters, Depends(_filters)]
+ApiKey = Annotated[str, Header(alias="X-API-Key")]
+LimitQuery = Annotated[int, Query(le=200)]
+
+
+def _guard(api_key: ApiKey = "") -> None:
+    """Guard."""
+    _require_key(api_key)
+
+
+@router.get("/api/v1/health", response_model=HealthOut, response_model_exclude_unset=True)
+def health(session: SessionDep) -> HealthOut:
+    """Report database reachability and the last successful scrape per source.
+
+    Args:
+        session: Database session.
+
+    Returns:
+        Health payload.
+    """
+    session.execute(select(1))
+    runs = session.scalars(select(ScrapeRun).order_by(ScrapeRun.started_at.desc())).all()
+    latest: dict[str, str] = {}
+    for run in runs:
+        if run.source_id not in latest and run.status == "success":
+            finished = run.finished_at.isoformat() if run.finished_at else ""
+            latest[run.source_id] = finished
+    return HealthOut(database="ok", adapters=latest)
+
+
+@router.get("/api/v1/events", response_model=EventPageOut, response_model_exclude_unset=True)
+def events(session: SessionDep, filters: FiltersDep) -> EventPageOut:
+    """List events that match the filters.
+
+    Args:
+        session: Database session.
+        filters: Query filters.
+
+    Returns:
+        A page of events.
+    """
+    try:
+        rows, cursor = list_events(session, filters, datetime.now(UTC))
+    except ValueError as exc:
+        raise ApiError(400, "bad_cursor", "cursor is invalid") from exc
+    return EventPageOut(items=[_event_summary(session, row) for row in rows], next_cursor=cursor)
+
+
+@router.get(
+    "/api/v1/events/{event_id}",
+    response_model=EventDetailOut,
+    response_model_exclude_unset=True,
+)
+def event_detail(event_id: str, session: SessionDep) -> EventDetailOut:
+    """Return one event with distances, windows, and stats.
+
+    Args:
+        event_id: UUID or slug.
+        session: Database session.
+
+    Returns:
+        The event document.
+    """
+    return _event_detail(session, _event_or_404(session, event_id))
+
+
+@router.get(
+    "/api/v1/calendar/enrollments",
+    response_model=EnrollmentPageOut,
+    response_model_exclude_unset=True,
+)
+def enrollments(session: SessionDep) -> EnrollmentPageOut:
+    """List enrollment windows.
+
+    Args:
+        session: Database session.
+
+    Returns:
+        Enrollment rows.
+    """
+    return EnrollmentPageOut(items=_enrollment_rows(session))
+
+
+@router.get("/api/v1/calendar/enrollments.ics")
+def enrollments_ics(session: SessionDep) -> Response:
+    """Return enrollment deadlines as an iCalendar document.
+
+    Args:
+        session: Database session.
+
+    Returns:
+        A calendar response.
+    """
+    body = enrollment_ics(_enrollment_pairs(session))
+    return Response(content=body, media_type="text/calendar")
+
+
+@router.get("/api/v1/calendar/events.ics")
+def events_feed(session: SessionDep, filters: FiltersDep) -> Response:
+    """Return race dates as an iCalendar document.
+
+    Args:
+        session: Database session.
+        filters: The same filters as the event list.
+
+    Returns:
+        A calendar response.
+    """
+    rows, _cursor = list_events(session, filters, datetime.now(UTC))
+    return Response(content=events_ics(rows), media_type="text/calendar")
+
+
+@router.get(
+    "/api/v1/events/{event_id}/results",
+    response_model=ResultPageOut,
+    response_model_exclude_unset=True,
+)
+def event_results(
+    event_id: str,
+    session: SessionDep,
+    race_distance_id: uuid.UUID | None = None,
+    athlete: str = "",
+    team: str = "",
+    gender: str = "",
+    category: str = "",
+    status: str = "",
+    limit: LimitQuery = 50,
+) -> ResultPageOut:
+    """List results for one event.
+
+    Args:
+        event_id: UUID or slug.
+        session: Database session.
+        race_distance_id: Optional distance filter.
+        athlete: Athlete name fragment.
+        team: Team name fragment.
+        gender: Gender code.
+        category: Age category.
+        status: Result status.
+        limit: Page size, capped at 200.
+
+    Returns:
+        Result rows.
+    """
+    event = _event_or_404(session, event_id)
+    rows = _filter_results(
+        session,
+        event.id,
+        race_distance_id,
+        athlete,
+        team,
+        gender,
+        category,
+        status,
+    )
+    return ResultPageOut(items=[_result_out(row) for row in rows[:limit]])
+
+
+@router.get(
+    "/api/v1/results/search",
+    response_model=ResultPageOut,
+    response_model_exclude_unset=True,
+)
+def search_results(
+    session: SessionDep,
+    athlete_name: str = "",
+    team_name: str = "",
+    limit: LimitQuery = 50,
+) -> ResultPageOut:
+    """Search results by athlete or team.
+
+    Args:
+        session: Database session.
+        athlete_name: Athlete fragment.
+        team_name: Team fragment.
+        limit: Page size, capped at 200.
+
+    Returns:
+        Matching result rows.
+    """
+    rows = _search_results(session, athlete_name, team_name)
+    return ResultPageOut(items=[_result_out(row) for row in rows[:limit]])
+
+
+@router.get("/api/v1/tracked", response_model=TrackedPageOut, response_model_exclude_unset=True)
+def list_tracked(session: SessionDep, api_key: ApiKey = "") -> TrackedPageOut:
+    """List watchlist entities.
+
+    Args:
+        session: Database session.
+        api_key: Operator key.
+
+    Returns:
+        Tracked entities.
+    """
+    _guard(api_key)
+    rows = session.scalars(select(TrackedEntity).order_by(TrackedEntity.created_at)).all()
+    return TrackedPageOut(items=[_tracked_out(row) for row in rows])
+
+
+@router.post(
+    "/api/v1/tracked",
+    status_code=201,
+    response_model=TrackedOut,
+    response_model_exclude_unset=True,
+)
+def create_tracked(body: TrackedBody, session: SessionDep, api_key: ApiKey = "") -> TrackedOut:
+    """Add a watchlist entity and rebuild links.
+
+    Args:
+        body: Entity fields.
+        session: Database session.
+        api_key: Operator key.
+
+    Returns:
+        The stored entity.
+    """
+    _guard(api_key)
+    row = TrackedEntity(
+        entity_type=body.entity_type,
+        display_name=body.display_name,
+        aliases=body.aliases,
+        notes=body.notes,
+    )
+    session.add(row)
+    session.commit()
+    refresh_links(session, current_settings())
+    session.commit()
+    return _tracked_out(row)
+
+
+@router.patch(
+    "/api/v1/tracked/{entity_id}",
+    response_model=TrackedOut,
+    response_model_exclude_unset=True,
+)
+def update_tracked(
+    entity_id: uuid.UUID,
+    body: TrackedBody,
+    session: SessionDep,
+    api_key: ApiKey = "",
+) -> TrackedOut:
+    """Replace a watchlist entity and rebuild links.
+
+    Args:
+        entity_id: Entity UUID.
+        body: Replacement fields.
+        session: Database session.
+        api_key: Operator key.
+
+    Returns:
+        The updated entity.
+    """
+    _guard(api_key)
+    row = session.get(TrackedEntity, entity_id)
+    if row is None:
+        raise ApiError(404, "not_found", "tracked entity was not found")
+    row.entity_type = body.entity_type
+    row.display_name = body.display_name
+    row.aliases = body.aliases
+    row.notes = body.notes
+    session.commit()
+    refresh_links(session, current_settings())
+    session.commit()
+    return _tracked_out(row)
+
+
+@router.delete("/api/v1/tracked/{entity_id}", status_code=204)
+def delete_tracked(entity_id: uuid.UUID, session: SessionDep, api_key: ApiKey = "") -> Response:
+    """Delete a watchlist entity.
+
+    Args:
+        entity_id: Entity UUID.
+        session: Database session.
+        api_key: Operator key.
+
+    Returns:
+        An empty response.
+    """
+    _guard(api_key)
+    row = session.get(TrackedEntity, entity_id)
+    if row is None:
+        raise ApiError(404, "not_found", "tracked entity was not found")
+    session.delete(row)
+    session.commit()
+    return Response(status_code=204)
+
+
+@router.get(
+    "/api/v1/tracked/{entity_id}/results",
+    response_model=TrackedSummaryOut,
+    response_model_exclude_unset=True,
+)
+def tracked_results(
+    entity_id: uuid.UUID,
+    session: SessionDep,
+    api_key: ApiKey = "",
+) -> TrackedSummaryOut:
+    """Return linked results and the cross-event summary.
+
+    Args:
+        entity_id: Entity UUID.
+        session: Database session.
+        api_key: Operator key.
+
+    Returns:
+        Summary payload.
+    """
+    _guard(api_key)
+    row = session.get(TrackedEntity, entity_id)
+    if row is None:
+        raise ApiError(404, "not_found", "tracked entity was not found")
+    return _tracked_summary(session, row)
+
+
+@router.post("/api/v1/admin/sync", status_code=202, response_model=JobOut)
+def admin_sync(body: SyncBody, session: SessionDep, api_key: ApiKey = "") -> JobOut:
+    """Queue a sync job.
+
+    Args:
+        body: Job kind and optional source or event.
+        session: Database session.
+        api_key: Operator key.
+
+    Returns:
+        The queued job id.
+    """
+    _guard(api_key)
+    job = SyncJob(
+        kind=body.kind,
+        source_id=body.source_id,
+        event_id=body.event_id,
+        status="queued",
+    )
+    session.add(job)
+    session.commit()
+    return JobOut(job_id=str(job.id))

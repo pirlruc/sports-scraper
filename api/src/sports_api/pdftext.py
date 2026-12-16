@@ -1,0 +1,34 @@
+"""Read a small regulamento PDF after a signature check."""
+
+import io
+
+from pypdf import PdfReader
+
+MAX_PAGES = 20
+MAX_BYTES = 2_000_000
+
+
+class PdfRejectedError(Exception):
+    """The bytes are not a bounded PDF document."""
+
+
+def extract_pdf_text(body: bytes) -> str:
+    """Extract text from a PDF that starts with the PDF signature.
+
+    Args:
+        body: Document bytes.
+
+    Returns:
+        Joined page text.
+
+    Raises:
+        PdfRejectedError: The document is not a PDF or exceeds a cap.
+    """
+    if not body.startswith(b"%PDF") or len(body) > MAX_BYTES:
+        raise PdfRejectedError("pdf rejected")
+    try:
+        document = PdfReader(io.BytesIO(body))
+        pages = document.pages[:MAX_PAGES]
+        return "\n".join(page.extract_text() or "" for page in pages)
+    except Exception as exc:
+        raise PdfRejectedError("pdf rejected") from exc

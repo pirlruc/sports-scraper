@@ -1,0 +1,302 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router";
+
+import type { Api, EventDetail, EventSummary } from "../api/client.ts";
+import { writeApiKey } from "../session.ts";
+import { App } from "./App.tsx";
+
+const event: EventSummary = {
+  id: "1",
+  slug: "serra",
+  name: "Trail da Serra Ficticia",
+  event_type: "trail_running",
+  sub_discipline: "trail",
+  region: "mainland",
+  district: "Lisboa",
+  municipality: "Sintra",
+  latitude: 38.8,
+  longitude: -9.4,
+  start_date: "2026-06-14",
+  status: "upcoming",
+  enrollment_status: "closing_soon",
+  certifications: ["ATRP"],
+};
+
+const detail: EventDetail = {
+  ...event,
+  distances: [{
+    id: "d",
+    name: "Curto",
+    distance_km: 18,
+    elevation_gain_m: 700,
+    elevation_loss_m: 700,
+    cutoff_minutes: null,
+    aid_stations_count: 4,
+    itra_points: 1,
+    utmb_index_category: "",
+    gpx_url: "",
+    distance_bucket: "short_trail",
+  }],
+  enrollment_windows: [],
+  logistics: {
+    bib_pickup_info: "",
+    mandatory_gear_summary: "Manta e apito.",
+    has_bag_drop: false,
+    has_showers: false,
+    has_shuttle: false,
+    includes_post_race_meal: false,
+    includes_tshirt: false,
+    includes_medal: false,
+    refund_transfer_policy: "",
+  },
+  regulamento_url: "https://example.invalid/regulamento",
+  historical_stats: [{ race_distance_id: "d", finisher_count: 3, dnf_rate_pct: 0 }],
+};
+
+function fakeApi(events: EventSummary[] = [event]): Api {
+  return {
+    events: async () => events,
+    event: async () => detail,
+    enrollments: async () => [{
+      id: "w",
+      event_id: event.id,
+      name: event.name,
+      phase_name: "Regular",
+      opens_at: "2026-12-20T00:00:00Z",
+      closes_at: "2026-12-16T00:00:00Z",
+      price_eur: "25.00",
+    }],
+    results: async () => [{
+      id: "r",
+      event_id: event.id,
+      race_distance_id: "d",
+      bib_number: "",
+      athlete_name: "Ana Ficticia",
+      team_name: "",
+      gender: "",
+      age_category: "",
+      finish_time_seconds: 6000,
+      status: "finished",
+    }],
+    trackedSummary: async () => ({
+      entity: { id: "tracked-1", entity_type: "athlete", display_name: "Ana", notes: "" },
+      results: [],
+      races_completed: 2,
+      total_km: 18,
+      total_elevation_gain_m: 700,
+      podiums: 1,
+      average_pace_sec_per_km: 300,
+    }),
+    createTracked: async () => ({
+      id: "tracked-1",
+      entity_type: "athlete",
+      display_name: "Ana",
+      notes: "",
+    }),
+  };
+}
+
+async function render(path: string, api: Api = fakeApi()) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () => {
+    root.render(createElement(MemoryRouter, { initialEntries: [path] }, createElement(App, { api, baseUrl: "http://127.0.0.1:8000" })));
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+  return {
+    host,
+    unmount() {
+      root.unmount();
+      host.remove();
+    },
+  };
+}
+
+test("explorer filters, map, and calendar subscribe link", async () => {
+  const view = await render("/");
+  assert.equal(view.host.querySelector("[data-testid=event-serra]")?.textContent, event.name);
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=tab-road]")?.click();
+  });
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=view-card]")?.click();
+    view.host.querySelector<HTMLButtonElement>("[data-testid=bucket-10k]")?.click();
+    view.host.querySelector<HTMLButtonElement>("[data-testid=region-madeira]")?.click();
+    const slider = view.host.querySelector<HTMLInputElement>("[data-testid=slider-min-km]");
+    if (slider) {
+      slider.value = "12";
+      slider.dispatchEvent(new window.Event("input", { bubbles: true }));
+    }
+    const district = view.host.querySelector<HTMLInputElement>("[data-testid=district]");
+    if (district) {
+      district.value = "Lisboa";
+      district.dispatchEvent(new window.Event("input", { bubbles: true }));
+    }
+    const month = view.host.querySelector<HTMLInputElement>("[data-testid=month]");
+    if (month) {
+      month.value = "2026-06";
+      month.dispatchEvent(new window.Event("input", { bubbles: true }));
+    }
+    for (const id of ["slider-max-km", "slider-min-elev", "max-km", "min-elev"] as const) {
+      const field = view.host.querySelector<HTMLInputElement>(`[data-testid=${id}]`);
+      if (field) {
+        field.value = "8";
+        field.dispatchEvent(new window.Event("input", { bubbles: true }));
+      }
+    }
+    for (const id of ["enrollment", "certification"] as const) {
+      view.host.querySelector<HTMLSelectElement>(`[data-testid=${id}]`)?.dispatchEvent(new window.Event("change", { bubbles: true }));
+    }
+    view.host.querySelector<HTMLButtonElement>("[data-testid=view-map]")?.click();
+  });
+  assert.ok(view.host.querySelector("[data-testid=map]"));
+  assert.match(view.host.querySelector("[data-testid=ics-link]")?.getAttribute("href") ?? "", /events\.ics/);
+  view.unmount();
+  const empty = await render("/", fakeApi([]));
+  assert.ok(empty.host.querySelector("[data-testid=empty]"));
+  empty.unmount();
+});
+
+test("detail, calendar, and tracked athlete", async () => {
+  const detailView = await render("/events/serra");
+  assert.match(detailView.host.querySelector("[data-testid=distance]")?.textContent ?? "", /18/);
+  await act(async () => {
+    detailView.host.querySelector<HTMLButtonElement>("[data-testid=tab-results]")?.click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  assert.ok(detailView.host.querySelector("[data-testid=results-panel]"));
+  detailView.unmount();
+  const sparse = await render("/events/serra", {
+    ...fakeApi(),
+    event: async () => ({
+      ...detail,
+      distances: [{ ...detail.distances[0], elevation_gain_m: null }],
+      historical_stats: [],
+    }),
+  });
+  assert.match(sparse.host.querySelector("[data-testid=distance]")?.textContent ?? "", /0/);
+  sparse.unmount();
+  const bare = await render("/events/serra", {
+    ...fakeApi(),
+    event: async () => ({ ...detail, distances: [] }),
+  });
+  assert.equal(bare.host.querySelector("[data-testid=distance]"), null);
+  bare.unmount();
+  const calendar = await render("/calendar");
+  assert.match(calendar.host.querySelector("[data-testid=calendar-ics]")?.getAttribute("href") ?? "", /events\.ics/);
+  calendar.unmount();
+  const tracked = await render("/tracked");
+  const key = tracked.host.querySelector<HTMLInputElement>("[data-testid=api-key]");
+  assert.ok(key);
+  await act(async () => {
+    key.value = "test-api-key-0123456789";
+    key.dispatchEvent(new window.Event("input", { bubbles: true }));
+    tracked.host.querySelector("form")?.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  assert.equal(tracked.host.querySelector("[data-testid=tracked-id]")?.textContent, "tracked-1");
+  tracked.unmount();
+  writeApiKey(sessionStorage, "test-api-key-0123456789");
+  const dashboard = await render("/tracked/tracked-1");
+  assert.ok(dashboard.host.querySelector("[data-testid=tracked-dashboard]"));
+  dashboard.unmount();
+});
+
+test("gpx preview draws the elevation samples", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => new Response("<ele>10</ele><ele>40</ele>");
+  const view = await render("/events/serra", {
+    ...fakeApi(),
+    event: async () => ({
+      ...detail,
+      distances: [{ ...detail.distances[0], gpx_url: "https://example.invalid/serra.gpx" }],
+    }),
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+  assert.ok(view.host.querySelector("[data-testid=elevation-preview]"));
+  view.unmount();
+  globalThis.fetch = original;
+});
+
+test("sparse distance fields and an empty calendar still render", async () => {
+  const view = await render("/events/serra", {
+    ...fakeApi(),
+    event: async () => ({
+      ...detail,
+      distances: [
+        {
+          ...detail.distances[0],
+          id: "a",
+          elevation_loss_m: null,
+          cutoff_minutes: 90,
+          aid_stations_count: null,
+          itra_points: null,
+          gpx_url: "https://example.invalid/empty.gpx",
+        },
+        { ...detail.distances[0], id: "b", name: "Longo" },
+      ],
+      historical_stats: [],
+    }),
+  });
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => new Response("no elevation");
+  await act(async () => {
+    const select = view.host.querySelector<HTMLSelectElement>("[data-testid=distance-select]");
+    if (select) {
+      select.value = "b";
+      select.dispatchEvent(new window.Event("change", { bubbles: true }));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+  assert.match(view.host.querySelector("[data-testid=distance]")?.textContent ?? "", /Longo|18/);
+  view.unmount();
+  globalThis.fetch = original;
+  const calendar = await render("/calendar", { ...fakeApi(), enrollments: async () => [] });
+  assert.equal(calendar.host.querySelectorAll("[data-testid=opening-soon] li").length, 0);
+  calendar.unmount();
+  writeApiKey(sessionStorage, "test-api-key-0123456789");
+  const tracked = await render("/tracked/tracked-1", {
+    ...fakeApi(),
+    trackedSummary: async () => ({
+      entity: { id: "tracked-1", entity_type: "athlete", display_name: "Ana", notes: "" },
+      results: [],
+      races_completed: 0,
+      total_km: 0,
+      total_elevation_gain_m: 0,
+      podiums: 0,
+      average_pace_sec_per_km: null,
+    }),
+  });
+  assert.match(tracked.host.querySelector("[data-testid=pace]")?.textContent ?? "", /0/);
+  tracked.unmount();
+});
+
+test("detail waits while the event is missing", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  let finish: (event: EventDetail) => void = () => undefined;
+  const pending: Api = {
+    ...fakeApi(),
+    event: () => new Promise((resolve) => {
+      finish = resolve;
+    }),
+  };
+  await act(async () => {
+    root.render(createElement(MemoryRouter, { initialEntries: ["/events/serra"] }, createElement(App, { api: pending, baseUrl: "http://127.0.0.1:8000" })));
+  });
+  assert.ok(host.querySelector("[data-testid=detail-empty]"));
+  await act(async () => {
+    finish(detail);
+  });
+  root.unmount();
+  host.remove();
+});

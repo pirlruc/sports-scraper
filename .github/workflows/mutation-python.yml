@@ -1,0 +1,56 @@
+# PY-TEST-005. Weekly mutation score. Not a pull-request gate.
+
+name: mutation-python
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  mutmut:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: api
+    services:
+      postgres:
+        image: postgres:18.6-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
+        env:
+          POSTGRES_USER: sports
+          POSTGRES_PASSWORD: sports
+          POSTGRES_DB: sports
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sports -d sports"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: mutate
+        env:
+          DATABASE_URL: postgresql+psycopg://sports:sports@127.0.0.1:5432/sports
+          API_KEY: test-api-key-0123456789
+        run: |
+          uv sync --group dev
+          uv run mutmut run
+          uv run mutmut results | tee /tmp/mutmut.txt
+          floor="$(python3 ../scripts/read-threshold.py ../docs/guardrails/python/profile.thresholds.yml mutation_score_min)"
+          MUTATION_FLOOR="$floor" python3 -c 'import os,pathlib,sys; text=pathlib.Path("/tmp/mutmut.txt").read_text(); killed=survived=0
+          for line in text.splitlines():
+           parts=line.replace(":", " ").split()
+           if len(parts)>=2 and parts[1] in {"killed","survived"}:
+            value=int(parts[0]); killed=value if parts[1]=="killed" else killed; survived=value if parts[1]=="survived" else survived
+           elif len(parts)>=2 and parts[0] in {"killed","survived"}:
+            value=int(parts[1]); killed=value if parts[0]=="killed" else killed; survived=value if parts[0]=="survived" else survived
+          total=killed+survived; score=0 if total==0 else round(100*killed/total); floor=float(os.environ["MUTATION_FLOOR"]); print("mutation score", score, "floor", floor); sys.exit(total==0 or score<floor)'

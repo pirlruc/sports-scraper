@@ -1,0 +1,234 @@
+#!/bin/sh
+# Local parity for the API, the web app, Compose, and Playwright (CI-008).
+# ci-jobs: python-quality node-quality openapi container-lint docs ignore-horizon workflow-policy required schema-drift
+set -eu
+
+ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+API_IMAGE=sports-scraper-api:wave1
+WEB_IMAGE=sports-scraper-web:wave1
+IMAGE_MB="$(python3 scripts/read-threshold.py docs/guardrails/docker/profile.thresholds.yml image_max_size_mb)"
+MAX_BYTES=$((IMAGE_MB * 1024 * 1024))
+CC_MAX="$(python3 scripts/read-threshold.py docs/guardrails/python/profile.thresholds.yml max_cyclomatic_complexity)"
+NODE_IMAGE=node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+PLAYWRIGHT_IMAGE=mcr.microsoft.com/playwright:v1.66.0-noble
+
+export API_KEY="${API_KEY:-test-api-key-0123456789}"
+export POSTGRES_USER="${POSTGRES_USER:-sports}"
+export POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-sports-local-db}"
+export POSTGRES_DB="${POSTGRES_DB:-sports}"
+export DATABASE_URL="${DATABASE_URL:-postgresql+psycopg://sports:sports@127.0.0.1:54330/sports}"
+
+if [ "$API_KEY" = "change-me" ] || [ -z "$API_KEY" ]; then
+	echo "error: API_KEY must be set to a value other than change-me" >&2
+	exit 1
+fi
+
+echo "==> test postgres"
+docker compose -f api/docker-compose.test.yml up --wait
+
+echo "==> pinned gates"
+python3 - "$CC_MAX" <<'PY'
+import sys
+from pathlib import Path
+
+cc_max = sys.argv[1]
+
+
+def read_threshold(path: Path, key: str) -> str:
+    for line in path.read_text(encoding="utf-8").splitlines():
+        body = line.split("#", 1)[0].strip()
+        if body.startswith(f"{key}:"):
+            return body.split(":", 1)[1].strip()
+    raise SystemExit(f"missing {key} in {path}")
+
+
+node = Path("docs/guardrails/node/profile.thresholds.yml")
+lines = read_threshold(node, "statement_coverage")
+branches = read_threshold(node, "branch_coverage")
+web = Path(".github/workflows/web-ci.yml").read_text(encoding="utf-8")
+package = Path("web/package.json").read_text(encoding="utf-8")
+checks = {
+    f"statement_coverage: {lines}": web,
+    f"branch_coverage: {branches}": web,
+    f"--test-coverage-lines={lines}": package,
+    f"--test-coverage-branches={branches}": package,
+}
+missing = [needle for needle, haystack in checks.items() if needle not in haystack]
+profile_cc = read_threshold(Path("docs/guardrails/python/profile.thresholds.yml"), "max_cyclomatic_complexity")
+if cc_max != profile_cc:
+    missing.append(f"radon {cc_max}!={profile_cc}")
+if missing:
+    print("pinned gates drifted: " + ", ".join(missing), file=sys.stderr)
+    sys.exit(1)
+print(f"coverage {lines}/{branches} radon {cc_max}")
+PY
+
+echo "==> docs"
+test -s README.md
+test -s docs/ai-agent-handoff.md
+test -s CHANGELOG.md
+
+echo "==> ignore horizon"
+python3 - <<'PY'
+import sys
+from pathlib import Path
+
+names = {".trivyignore", ".trivyignore.yaml", ".grype.yaml"}
+skip = {".git", ".venv", "node_modules", "build", "build-host", "guardrails"}
+
+
+def walk(root: Path) -> list[str]:
+    found: list[str] = []
+    for path in root.iterdir():
+        if path.name in skip:
+            continue
+        if path.is_dir():
+            found.extend(walk(path))
+        elif path.name in names:
+            found.append(str(path))
+    return found
+
+
+found = walk(Path("."))
+if found:
+    print("scanner ignore files need a dated horizon: " + ", ".join(found), file=sys.stderr)
+    raise SystemExit(1)
+print("ignore horizon ok")
+PY
+
+echo "==> workflow policy"
+python3 - <<'PY'
+from pathlib import Path
+
+for path in sorted(Path(".github/workflows").glob("*.yml")):
+    text = path.read_text(encoding="utf-8")
+    head = text.split("\njobs:", 1)[0]
+    if "permissions: {}" not in head:
+        raise SystemExit(f"{path} is missing top-level permissions: {{}}")
+    if "github.run_id" in text:
+        raise SystemExit(f"{path} concurrency uses github.run_id")
+print("workflow policy ok")
+PY
+
+echo "==> required"
+echo "docs, ignore-horizon, and workflow-policy completed"
+
+echo "==> api gates"
+(
+	cd api
+	uv run ruff check src tests
+	uv run ruff format --check src tests
+	# Same tree CI typechecks. pydevops 3.11.4 High mypy_any_per_kloc_lt is 1.0.
+	uv run mypy . --exclude '(\.devops|\.venv|docs/guardrails)' --any-exprs-report /tmp/sports-mypy
+	uv run pylint src
+	uv run interrogate src
+	uv run pydoclint .
+	uv run bandit -c pyproject.toml -r src
+	uv run radon cc . -s -j -e '.venv/*,.devops/*,docs/*' > /tmp/sports-radon.json
+	uv run radon mi . -s -j -e '.venv/*,.devops/*,docs/*' > /tmp/sports-mi.json
+	CC_MAX="$CC_MAX" python3 - <<'PY'
+import json
+import os
+import sys
+from pathlib import Path
+
+limit = int(os.environ["CC_MAX"])
+# pydevops 3.11.4 scripts/quality_gates/config.py High tier.
+any_per_kloc = 1.0
+mi_min = 40.0
+bad = []
+for path, items in json.load(open("/tmp/sports-radon.json", encoding="utf-8")).items():
+    for item in items:
+        score = item.get("complexity", 0)
+        if score > limit:
+            bad.append(f"cc {path} {item.get('name')} {score}")
+for path, info in json.load(open("/tmp/sports-mi.json", encoding="utf-8")).items():
+    score = info["mi"] if isinstance(info, dict) else info
+    if score < mi_min:
+        bad.append(f"mi {path} {score:.2f}")
+report = Path("/tmp/sports-mypy/any-exprs.txt").read_text(encoding="utf-8")
+anys = None
+for line in report.splitlines():
+    if line.strip().startswith("Total"):
+        anys = int(line.split()[1])
+if anys is None:
+    bad.append("any-exprs report has no Total row")
+else:
+    sloc = 0
+    root = Path(".")
+    for path in root.rglob("*.py"):
+        rel = path.as_posix()
+        if rel.startswith((".venv/", ".devops/", "docs/")) or "/.venv/" in rel:
+            continue
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            body = raw.strip()
+            if body and not body.startswith("#"):
+                sloc += 1
+    density = (anys * 1000.0) / sloc if sloc else 999.0
+    print(f"any-exprs: {anys} / {sloc} SLOC = {density:.3f} per 1k (limit < {any_per_kloc})")
+    if density >= any_per_kloc:
+        bad.append(f"any density {density:.3f}")
+if bad:
+    print("\n".join(bad), file=sys.stderr)
+    sys.exit(1)
+print(f"radon: all functions at or under {limit} and MI at or above {mi_min:.0f}")
+PY
+	uv run pytest
+)
+
+echo "==> schema drift"
+(
+	cd web
+	npm run generate:api
+)
+git diff --exit-code -- web/src/api/schema.d.ts
+
+echo "==> web gates"
+docker run --rm -v "$ROOT:/src" -w /src/web "$NODE_IMAGE" \
+	sh -c "npm run typecheck && npm run lint && npm run test:coverage"
+
+echo "==> images"
+docker build -t "$API_IMAGE" api
+docker build -t "$WEB_IMAGE" web
+python3 - "$API_IMAGE" "$MAX_BYTES" <<'PY'
+import json
+import subprocess
+import sys
+
+image, limit = sys.argv[1], int(sys.argv[2])
+raw = subprocess.check_output(["docker", "image", "inspect", image, "--format", "{{.Size}}"], text=True)
+size = int(raw.strip())
+print(f"{image} {size} bytes (limit {limit})")
+if size > limit:
+    sys.exit(1)
+PY
+
+echo "==> root compose"
+docker compose up --wait --build
+
+echo "==> postgres dump and restore"
+docker compose exec -T postgres pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc > /tmp/sports-scraper.dump
+docker compose exec -T postgres psql -U "$POSTGRES_USER" -d postgres -c "DROP DATABASE IF EXISTS sports_restore"
+docker compose exec -T postgres psql -U "$POSTGRES_USER" -d postgres -c "CREATE DATABASE sports_restore"
+docker compose exec -T postgres pg_restore -U "$POSTGRES_USER" -d sports_restore --no-owner --exit-on-error < /tmp/sports-scraper.dump
+echo "pg_dump and pg_restore succeeded ($(wc -c < /tmp/sports-scraper.dump) bytes)"
+
+echo "==> wait for the published API and web"
+i=0
+while [ "$i" -lt 30 ]; do
+	if curl -fsS http://127.0.0.1:8000/api/v1/health >/dev/null && curl -fsS http://127.0.0.1:5173/ >/dev/null; then
+		break
+	fi
+	i=$((i + 1))
+	sleep 2
+done
+curl -fsS http://127.0.0.1:8000/api/v1/health
+curl -fsS -o /dev/null http://127.0.0.1:5173/
+
+echo "==> playwright"
+docker run --rm --network host -v "$ROOT/web:/src" -w /src -e CI=1 "$PLAYWRIGHT_IMAGE" \
+	npx playwright test
+
+echo "==> check-ci-local passed"
