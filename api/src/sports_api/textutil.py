@@ -13,6 +13,7 @@ ROAD_RANGES: tuple[tuple[float, float, str], ...] = (
     (42.0, 42.4, "marathon"),
 )
 TRAIL_DISCIPLINES = frozenset({"trail", "ultra_trail", "skyrunning"})
+EVENT_TYPES = frozenset({"road", "trail", "walk", "cross_country", "track", "ocr"})
 STORED_TERMINAL = frozenset({"cancelled", "completed"})
 OPENING_SOON = timedelta(days=14)
 CLOSING_SOON = timedelta(days=7)
@@ -58,6 +59,18 @@ def cents_to_eur(cents: int) -> str:
     """
     quantized = (Decimal(cents) / Decimal(100)).quantize(Decimal("0.01"))
     return f"{quantized:.2f}"
+
+
+def is_modality(value: str) -> bool:
+    """Return whether the code is one of the stored event types.
+
+    Args:
+        value: Candidate event type.
+
+    Returns:
+        True when the code is a modality. Youth is a separate flag.
+    """
+    return value in EVENT_TYPES
 
 
 def distance_bucket(sub_discipline: str, distance_km: float) -> str:

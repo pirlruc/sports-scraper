@@ -34,7 +34,7 @@ def test_matcher_and_merge(session: Session, settings: Settings) -> None:
         name="Vazio",
         slug="vazio",
         normalized_name="vazio",
-        event_type="road_running",
+        event_type="road",
         sub_discipline="road",
         region="mainland",
         start_date=date(2026, 1, 1),

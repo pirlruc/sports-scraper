@@ -1,7 +1,7 @@
 """Relational schema for events, results, and the watchlist."""
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, time
 
 from sqlalchemy import (
     Boolean,
@@ -11,7 +11,9 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    Time,
     UniqueConstraint,
+    func,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -52,6 +54,15 @@ class Event(Base):
     organizer_social_urls: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
     poster_image_url: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(40), default="upcoming")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    series_key: Mapped[str] = mapped_column(String(300), default="")
+    start_time: Mapped[time | None] = mapped_column(Time(), nullable=True)
+    price_min_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    price_max_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    is_youth: Mapped[bool] = mapped_column(Boolean, default=False)
+    source_count: Mapped[int] = mapped_column(Integer, default=0)
     circuits_and_certifications: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
     bib_pickup_info: Mapped[str] = mapped_column(Text, default="")
     mandatory_gear_summary: Mapped[str] = mapped_column(Text, default="")
@@ -62,6 +73,7 @@ class Event(Base):
     includes_tshirt: Mapped[bool] = mapped_column(Boolean, default=False)
     includes_medal: Mapped[bool] = mapped_column(Boolean, default=False)
     refund_transfer_policy: Mapped[str] = mapped_column(Text, default="")
+    # Written by the athlete component. This service does not scrape results.
     results_checksum: Mapped[str] = mapped_column(String(64), default="")
     results_stable_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True

@@ -30,7 +30,7 @@ def _draft(source: str, municipality: str = "Sintra", certs: list[str] | None = 
         source_url=f"https://example.test/{source}",
         name="Trail Ficticio",
         start_date=date(2026, 6, 14),
-        event_type="trail_running",
+        event_type="trail",
         sub_discipline="trail",
         region="mainland",
         municipality=municipality,

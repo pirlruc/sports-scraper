@@ -43,7 +43,7 @@ def seed_if_requested(settings: Settings) -> None:
             slug=slug,
             normalized_name=normalize_name("Trail da Serra Ficticia"),
             search_text=normalize_name("Trail da Serra Ficticia Sintra"),
-            event_type="trail_running",
+            event_type="trail",
             sub_discipline="trail",
             region="mainland",
             district="Lisboa",
@@ -65,6 +65,8 @@ def seed_if_requested(settings: Settings) -> None:
         distance = RaceDistance(
             event_id=event.id,
             name="Curto",
+            normalized_name=normalize_name("Curto"),
+            sub_discipline="trail",
             distance_km=18,
             distance_bucket=distance_bucket("trail", 18),
             elevation_gain_m=700,

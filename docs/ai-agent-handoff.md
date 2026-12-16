@@ -42,7 +42,7 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 
 ## Suggested next work
 
-- Tag `v0.1.0` on the merge that contains this changelog, then start schema v2 (`feature-schema-v2`).
+- `v0.1.0` is the annotated tag on `70a3bf0`. Schema v2 is on `feature-schema-v2` and is not merged.
 - RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open for the explorer UI pass.
 - Remove per-athlete results scraping. Keep external results links. Never request `results.stopandgo.pro` or `resultados.stopandgo.pro`.
 
@@ -51,4 +51,4 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 - Pull request 30 merged to `main` (`4389026`). Python quality run 49922890263 Job 5 passed. `api-lint` and `web-lint` passed in parallel on containerdevops 6.16.2 (`c486e0b3ac95a4e7b648f5b9897c7993f38dcca1`).
 - pydevops 3.11.4 (`7fa606a1fea58cd82dd221a0befe37925bac22a5`) audits the consumer lock.
 
-*Last updated: 2026-12-16 — pull request 30 merged. Tag v0.1.0 after this changelog is on main.*
+*Last updated: 2026-12-16 — v0.1.0 is tagged. Schema v2 is on feature-schema-v2.*

@@ -45,8 +45,8 @@ function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
   return (
     <main>
       <nav data-testid="tabs">
-        <button type="button" data-testid="tab-road" onClick={() => setFilters(setParams, filters, { eventType: "road_running" })}>{t("tabRoad")}</button>
-        <button type="button" data-testid="tab-trail" onClick={() => setFilters(setParams, filters, { eventType: "trail_running" })}>{t("tabTrail")}</button>
+        <button type="button" data-testid="tab-road" onClick={() => setFilters(setParams, filters, { eventType: "road" })}>{t("tabRoad")}</button>
+        <button type="button" data-testid="tab-trail" onClick={() => setFilters(setParams, filters, { eventType: "trail" })}>{t("tabTrail")}</button>
         <button type="button" data-testid="tab-all" onClick={() => setFilters(setParams, filters, { eventType: "" })}>{t("tabAll")}</button>
       </nav>
       <Chips filters={filters} onChange={(patch) => setFilters(setParams, filters, patch)} />
@@ -59,7 +59,7 @@ function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
 }
 
 function Chips({ filters, onChange }: { filters: Filters; onChange: (patch: Partial<Filters>) => void }) {
-  const trail = filters.eventType !== "road_running";
+  const trail = filters.eventType !== "road";
   const buckets = trail
     ? ["short_trail", "long_trail", "ultra_trail", "100k_plus", "vertical_km"]
     : ["5k", "under_10k", "10k", "15k", "half_marathon", "marathon", "other_road"];

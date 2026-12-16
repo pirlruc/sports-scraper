@@ -7,9 +7,11 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from sports_api.textutil import (
+    EVENT_TYPES,
     cents_to_eur,
     derive_enrollment_status,
     distance_bucket,
+    is_modality,
     normalize_name,
     pace_sec_per_km,
     parse_clock,
@@ -72,6 +74,20 @@ def test_buckets(discipline: str, km: float, bucket: str) -> None:
 _ROAD_CODES = frozenset(
     {"5k", "under_10k", "10k", "15k", "half_marathon", "marathon", "other_road"}
 )
+
+
+@given(st.sampled_from(sorted(EVENT_TYPES)))
+@settings(derandomize=True, max_examples=6)
+def test_known_modalities(value: str) -> None:
+    """Each stored event type is a modality. Youth stays a separate flag."""
+    assert is_modality(value)
+
+
+@given(st.text(max_size=12).filter(lambda item: item not in EVENT_TYPES))
+@settings(derandomize=True, max_examples=20)
+def test_unknown_text_is_not_a_modality(value: str) -> None:
+    """A code outside the six modalities is rejected."""
+    assert not is_modality(value)
 
 
 @given(st.floats(min_value=0, max_value=300, allow_nan=False, allow_infinity=False))

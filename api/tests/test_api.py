@@ -34,7 +34,7 @@ def _event(session: Session, name: str = "Trail Ficticio", region: str = "mainla
         slug=slug_for(name, 2026, "Sintra"),
         normalized_name=normalize_name(name),
         search_text=normalize_name(f"{name} Sintra"),
-        event_type="trail_running",
+        event_type="trail",
         sub_discipline="trail",
         region=region,
         district="Lisboa",

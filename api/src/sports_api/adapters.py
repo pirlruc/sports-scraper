@@ -333,8 +333,8 @@ def _sports_event(item: SportsEventLd, source_id: str, page_url: str) -> EventDr
     municipality = _locality(item)
     start = date.fromisoformat(item.startDate[:10])
     discipline = item.sport or "trail"
-    event_type = "trail_running" if "trail" in discipline.casefold() else "road_running"
-    sub = "trail" if event_type == "trail_running" else "road"
+    event_type = "trail" if "trail" in discipline.casefold() else "road"
+    sub = "trail" if event_type == "trail" else "road"
     region = _region_from_text(municipality + item.name)
     latitude, longitude = _coordinates(item)
     external = item.external_id or item.name
@@ -404,7 +404,7 @@ def _article_events(body: bytes, source_id: str, page_url: str) -> list[EventDra
                 source_url=page_url,
                 name=name.text(strip=True),
                 start_date=start,
-                event_type="trail_running",
+                event_type="trail",
                 sub_discipline="trail",
                 region=_region_from_text(municipality),
                 municipality=municipality,
