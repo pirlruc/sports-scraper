@@ -7,7 +7,7 @@ export type EventDetail = components["schemas"]["EventDetailOut"];
 export type EnrollmentRow = components["schemas"]["EnrollmentRowOut"];
 export type ResultRow = components["schemas"]["ResultOut"];
 export type TrackedSummary = components["schemas"]["TrackedSummaryOut"];
-export type TrackedEntity = components["schemas"]["TrackedOut"];
+type TrackedEntity = components["schemas"]["TrackedOut"];
 
 export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
   const client = createClient<paths>({ baseUrl, fetch: fetchImpl });
