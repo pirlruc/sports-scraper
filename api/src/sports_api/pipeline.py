@@ -15,6 +15,7 @@ from sports_api.adapters import (
     EventDraft,
     ResultDraft,
 )
+from sports_api.gazetteer import fill_missing
 from sports_api.httpclient import FetchResult
 from sports_api.models import (
     Event,
@@ -133,6 +134,9 @@ def _insert_event(session: Session, draft: EventDraft) -> Event:
         price_min_cents=_price_span(draft)[0],
         price_max_cents=_price_span(draft)[1],
     )
+    event.district, event.latitude, event.longitude = fill_missing(
+        event.district, event.latitude, event.longitude, draft.municipality
+    )
     session.add(event)
     session.flush()
     _ensure_source(session, event, draft)
@@ -178,6 +182,9 @@ def _merge(event: Event, draft: EventDraft) -> None:
     event.price_max_cents = high
     if source_says_cancelled(draft):
         event.status = "cancelled"
+    event.district, event.latitude, event.longitude = fill_missing(
+        event.district, event.latitude, event.longitude, draft.municipality
+    )
 
 
 def _keep(current: str, incoming: str) -> str:
