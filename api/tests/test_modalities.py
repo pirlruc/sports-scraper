@@ -3,7 +3,7 @@
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from sports_api.textutil import EVENT_TYPES, distance_bucket, is_modality
+from sports_api.textutil import EVENT_TYPES, distance_bucket, is_modality, kilometres_in, series_key
 
 _ROAD_CODES = frozenset(
     {"5k", "under_10k", "10k", "15k", "half_marathon", "marathon", "other_road"}
@@ -22,6 +22,13 @@ def test_known_modalities(value: str) -> None:
 def test_unknown_text_is_not_a_modality(value: str) -> None:
     """A code outside the six modalities is rejected."""
     assert not is_modality(value)
+
+
+def test_kilometres_and_series_key() -> None:
+    """Distances come from the text, and editions share a series key."""
+    assert kilometres_in("Meia 21,1 km e 10 km") == [21.1, 10.0]
+    assert kilometres_in("sem distancia") == []
+    assert series_key("3ª Trail da Serra 2026") == "trail da serra"
 
 
 @given(st.floats(min_value=0, max_value=300, allow_nan=False, allow_infinity=False))

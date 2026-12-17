@@ -20,7 +20,7 @@ def test_registry_has_eight_sources() -> None:
     assert set(registry) == set(SOURCE_IDS)
     islands = registry["islands"]
     assert isinstance(islands, IslandsAdapter)
-    assert len(islands.urls()) == 3
+    assert len(islands.urls()) == 2
 
 
 def test_atrp_jsonld_and_html() -> None:
@@ -38,6 +38,7 @@ def test_atrp_jsonld_and_html() -> None:
     assert drafts[0].region == "madeira"
     assert drafts[0].certifications == ["ATRP"]
     assert drafts[0].latitude == 32.8
+    assert drafts[0].distances == []
     article = (
         b'<article class="race"><h2>Serra</h2><time datetime="2026-05-01"></time>'
         b'<span class="municipality">Ponta Delgada</span></article>'
