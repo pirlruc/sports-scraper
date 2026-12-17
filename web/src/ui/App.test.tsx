@@ -401,3 +401,30 @@ test("ver mais provas appends the next page", async () => {
   assert.equal(view.host.querySelector("[data-testid=load-more]"), null);
   view.unmount();
 });
+
+test("cards show time, price, distance, and registration", async () => {
+  const ranged: EventSummary = {
+    ...event,
+    id: "2",
+    slug: "rica",
+    name: "Prova Rica",
+    start_time: "09:30",
+    price_min_eur: "15.00",
+    price_max_eur: "32.00",
+    registration_url: "https://example.invalid/join",
+    distances: [{ ...detail.distances[0], id: "d1", name: "Curto" }],
+  };
+  const flat: EventSummary = { ...event, id: "3", slug: "plana", name: "Prova Plana", price_min_eur: "10.00", price_max_eur: "10.00" };
+  const open: EventSummary = { ...event, id: "4", slug: "aberta", name: "Prova Aberta", price_min_eur: "8.00" };
+  const view = await render("/", fakeApi([ranged, flat, open]));
+  assert.equal(view.host.querySelector("[data-testid=time-rica]")?.textContent, "09:30");
+  assert.match(view.host.querySelector("[data-testid=price-rica]")?.textContent ?? "", /15/);
+  assert.match(view.host.querySelector("[data-testid=price-rica]")?.textContent ?? "", /32/);
+  assert.equal(view.host.querySelector("[data-testid=distance-d1]")?.textContent, "Curto");
+  assert.equal(view.host.querySelector("[data-testid=register-rica]")?.textContent, "Inscrever");
+  assert.equal(view.host.querySelector("[data-testid=register-rica]")?.getAttribute("href"), "https://example.invalid/join");
+  assert.equal(view.host.querySelector("[data-testid=time-plana]"), null);
+  assert.doesNotMatch(view.host.querySelector("[data-testid=price-plana]")?.textContent ?? "", /–/);
+  assert.doesNotMatch(view.host.querySelector("[data-testid=price-aberta]")?.textContent ?? "", /–/);
+  view.unmount();
+});

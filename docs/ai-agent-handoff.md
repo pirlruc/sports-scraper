@@ -43,14 +43,14 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 ## Suggested next work
 
 - `v0.1.0` is the annotated tag on `70a3bf0`. Schema v2 is on `main` through pull request 49.
-- Pull request 51 (Portuguese filter labels) is merged at `36838b0`.
-- `feature-web-explorer` wires repeated `event_type`, weekend, youth, price, results link, sort, total, and "Ver mais provas". The list presenter still omits `start_time`, prices, distance rows, and the URL fields on `EventSummaryOut`.
+- Pull request 52 is merged at `3cde1d9`. The explorer sends repeated `event_type`, weekend, youth, price, results link, and sort, and shows the total with "Ver mais provas".
+- `feature-web-summary` fills `start_time`, prices, distance rows, and the URL fields on the list presenter. Cards show the time, the price, the distance name, and "Inscrever" when a registration URL is stored.
 - RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open. RACE-007 through RACE-013 are not in `docs/issues.yml` yet.
 - Lap2Go still has no site-wide terms page. The Azores and Madeira are not in the CAOP collection.
 
 ## Recent history
 
+- Pull request 52 merged to `main` (`3cde1d9`): the explorer query sends the new filters and pages with "Ver mais provas".
 - Pull request 51 merged to `main` (`36838b0`): Portuguese labels for distance, region, enrollment, and view controls.
-- Pull request 50 merged the web shell (pt-PT dates, favourites, share) at `65e559c`.
 
-*Last updated: 2026-12-17 — Portuguese filter labels are on main. The explorer query wiring is in progress.*
+*Last updated: 2026-12-17 — the explorer query is on main. The list card fields are in progress.*
