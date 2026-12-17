@@ -12,20 +12,20 @@ from sports_api.textutil import normalize_name, slug_for
 
 def _event(session: Session, name: str, kind: str) -> Event:
     """Event."""
-    event = Event(
-        name=name,
-        slug=slug_for(name, 2026, "Sintra"),
-        normalized_name=normalize_name(name),
-        search_text=normalize_name(name),
-        event_type=kind,
-        sub_discipline=kind,
-        region="mainland",
-        district="Lisboa",
-        municipality="Sintra",
-        start_date=date(2026, 8, 1),
-        edition_year=2026,
-        status="upcoming",
-    )
+    folded = normalize_name(name)
+    event = Event()
+    event.name = name
+    event.slug = slug_for(name, 2026, "Sintra")
+    event.normalized_name = folded
+    event.search_text = folded
+    event.event_type = kind
+    event.sub_discipline = kind
+    event.region = "mainland"
+    event.district = "Lisboa"
+    event.municipality = "Sintra"
+    event.start_date = date(2026, 8, 1)
+    event.edition_year = 2026
+    event.status = "upcoming"
     session.add(event)
     return event
 

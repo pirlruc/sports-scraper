@@ -36,7 +36,7 @@ class _Tracks:
         self.etag = etag
         self.seen = ""
 
-    def cache_path(self, url: str) -> Path:
+    def cache_path(self, _target: str) -> Path:
         """Cache path."""
         return self.path
 

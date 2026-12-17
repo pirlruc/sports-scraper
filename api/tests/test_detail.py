@@ -57,7 +57,7 @@ def test_detail_lists_other_editions_and_sources(session: Session) -> None:
     assert detail.series == [f"2025|{earlier.slug}"]
     assert detail.sources == ["atrp|https://example.test/meia"]
     assert detail.ics_url == f"/api/v1/events/{current.id}.ics"
-    assert _event_detail(session, blank).series == []
+    assert not _event_detail(session, blank).series
 
 
 def test_one_event_calendar(session: Session, settings: Settings) -> None:
