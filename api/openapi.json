@@ -1120,6 +1120,74 @@
         }
       }
     },
+    "/api/v1/events/{event_id}.ics": {
+      "get": {
+        "summary": "Event Ics",
+        "description": "Return one race date as an iCalendar document.\n\nArgs:\n    event_id: UUID or slug.\n    session: Database session.\n\nReturns:\n    A calendar response.",
+        "operationId": "event_ics_api_v1_events__event_id__ics_get",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/events/{event_id}": {
       "get": {
         "summary": "Event Detail",
@@ -1289,9 +1357,19 @@
     "/api/v1/calendar/events.ics": {
       "get": {
         "summary": "Events Feed",
-        "description": "Return race dates as an iCalendar document.\n\nArgs:\n    session: Database session.\n    filters: The same filters as the event list.\n\nReturns:\n    A calendar response.",
+        "description": "Return race dates as an iCalendar document.\n\nArgs:\n    session: Database session.\n    filters: The same filters as the event list.\n    ids: Comma-separated event ids for a favourites agenda. At most 200.\n\nReturns:\n    A calendar response.",
         "operationId": "events_feed_api_v1_calendar_events_ics_get",
         "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Ids"
+            }
+          },
           {
             "name": "event_type",
             "in": "query",

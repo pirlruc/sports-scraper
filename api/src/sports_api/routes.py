@@ -22,6 +22,7 @@ from sports_api.present import (
     _filters,
     _require_key,
 )
+from sports_api.present_links import events_for_ids
 from sports_api.present_results import (
     _filter_results,
     _result_out,
@@ -155,6 +156,21 @@ def event_facet_counts(session: SessionDep, filters: FiltersDep) -> FacetsOut:
     return event_facets(session, filters, datetime.now(UTC))
 
 
+@router.get("/api/v1/events/{event_id}.ics")
+def event_ics(event_id: str, session: SessionDep) -> Response:
+    """Return one race date as an iCalendar document.
+
+    Args:
+        event_id: UUID or slug.
+        session: Database session.
+
+    Returns:
+        A calendar response.
+    """
+    event = _event_or_404(session, event_id)
+    return Response(content=events_ics([event]), media_type="text/calendar")
+
+
 @router.get(
     "/api/v1/events/{event_id}",
     response_model=EventDetailOut,
@@ -205,17 +221,31 @@ def enrollments_ics(session: SessionDep) -> Response:
 
 
 @router.get("/api/v1/calendar/events.ics")
-def events_feed(session: SessionDep, filters: FiltersDep) -> Response:
+def events_feed(
+    session: SessionDep,
+    filters: FiltersDep,
+    ids: Annotated[str, Query()] = "",
+) -> Response:
     """Return race dates as an iCalendar document.
 
     Args:
         session: Database session.
         filters: The same filters as the event list.
+        ids: Comma-separated event ids for a favourites agenda. At most 200.
 
     Returns:
         A calendar response.
     """
-    rows, _cursor = list_events(session, filters, datetime.now(UTC))
+    if ids:
+        try:
+            chosen = events_for_ids(session, ids)
+        except ValueError as exc:
+            raise ApiError(400, "bad_ids", "ids must be at most 200 uuids") from exc
+        return Response(content=events_ics(chosen), media_type="text/calendar")
+    try:
+        rows, _cursor = list_events(session, filters, datetime.now(UTC))
+    except ValueError as exc:
+        raise ApiError(400, "bad_cursor", "cursor is invalid") from exc
     return Response(content=events_ics(rows), media_type="text/calendar")
 
 

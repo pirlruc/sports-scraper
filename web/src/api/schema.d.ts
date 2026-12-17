@@ -110,6 +110,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/{event_id}.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Event Ics
+         * @description Return one race date as an iCalendar document.
+         *
+         *     Args:
+         *         event_id: UUID or slug.
+         *         session: Database session.
+         *
+         *     Returns:
+         *         A calendar response.
+         */
+        get: operations["event_ics_api_v1_events__event_id__ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/{event_id}": {
         parameters: {
             query?: never;
@@ -203,6 +230,7 @@ export interface paths {
          *     Args:
          *         session: Database session.
          *         filters: The same filters as the event list.
+         *         ids: Comma-separated event ids for a favourites agenda. At most 200.
          *
          *     Returns:
          *         A calendar response.
@@ -1188,6 +1216,64 @@ export interface operations {
             };
         };
     };
+    event_ics_api_v1_events__event_id__ics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     event_detail_api_v1_events__event_id__get: {
         parameters: {
             query?: never;
@@ -1343,6 +1429,7 @@ export interface operations {
     events_feed_api_v1_calendar_events_ics_get: {
         parameters: {
             query?: {
+                ids?: string;
                 event_type?: string[] | string | null;
                 sub_discipline?: string;
                 region?: string;
