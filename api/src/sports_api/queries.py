@@ -1,6 +1,7 @@
 """Filtered event queries shared by JSON and iCalendar routes."""
 
 import base64
+import math
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -10,6 +11,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.selectable import Select
 
+from sports_api.gazetteer import lookup
 from sports_api.models import EnrollmentWindow, Event, RaceDistance, RaceResult
 from sports_api.schedule import next_weekend
 from sports_api.textutil import CLOSING_SOON, OPENING_SOON, normalize_name
@@ -23,6 +25,10 @@ class EventFilters:
     sub_discipline: str = ""
     region: str = ""
     district: str = ""
+    municipality: str = ""
+    near_lat: float | None = None
+    near_lon: float | None = None
+    radius_km: int | None = None
     distance_bucket: str = ""
     min_distance_km: float | None = None
     max_distance_km: float | None = None
@@ -79,6 +85,7 @@ def _filtered(filters: EventFilters, now: datetime) -> Stmt:
     stmt = _equals(stmt, filters)
     stmt = _dates(stmt, filters, now)
     stmt = _distance(stmt, filters)
+    stmt = _near(stmt, filters)
     stmt = _flags(stmt, filters)
     return _enrollment(stmt, filters.enrollment_status, now)
 
@@ -146,6 +153,73 @@ def _distance(stmt: Stmt, filters: EventFilters) -> Stmt:
     if not clauses:
         return stmt
     return stmt.where(exists().where(RaceDistance.event_id == Event.id, *clauses))
+
+
+def origin(filters: EventFilters) -> tuple[float, float] | None:
+    """Return the search point from coordinates or a municipality name.
+
+    Args:
+        filters: Request filters.
+
+    Returns:
+        Latitude and longitude, or None when neither was given.
+    """
+    if filters.near_lat is not None and filters.near_lon is not None:
+        return filters.near_lat, filters.near_lon
+    if not filters.municipality:
+        return None
+    place = lookup(filters.municipality)
+    if place is None:
+        return None
+    return place.latitude, place.longitude
+
+
+def km_between(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Return the great-circle distance in kilometres.
+
+    Args:
+        lat1: Start latitude.
+        lon1: Start longitude.
+        lat2: End latitude.
+        lon2: End longitude.
+
+    Returns:
+        Distance in kilometres.
+    """
+    rlat1, rlon1, rlat2, rlon2 = (math.radians(value) for value in (lat1, lon1, lat2, lon2))
+    inner = math.cos(rlat1) * math.cos(rlat2) * math.cos(rlon2 - rlon1)
+    inner += math.sin(rlat1) * math.sin(rlat2)
+    clamped = min(1.0, max(-1.0, inner))
+    return 6371 * math.acos(clamped)
+
+
+def _near(stmt: Stmt, filters: EventFilters) -> Stmt:
+    """Near."""
+    if filters.municipality and filters.near_lat is None and filters.radius_km is None:
+        place = lookup(filters.municipality)
+        name = place.name if place is not None else filters.municipality
+        stmt = stmt.where(Event.municipality == name)
+    point = origin(filters)
+    if point is None or filters.radius_km is None:
+        return stmt
+    distance = _haversine(point[0], point[1])
+    return stmt.where(
+        Event.latitude.is_not(None),
+        Event.longitude.is_not(None),
+        distance <= filters.radius_km,
+    )
+
+
+def _haversine(lat: float, lon: float) -> ColumnElement[float]:
+    """Haversine."""
+    lat1 = func.radians(lat)
+    lon1 = func.radians(lon)
+    lat2 = func.radians(Event.latitude)
+    lon2 = func.radians(Event.longitude)
+    inner = func.cos(lat1) * func.cos(lat2) * func.cos(lon2 - lon1)
+    inner += func.sin(lat1) * func.sin(lat2)
+    clamped = func.least(1.0, func.greatest(-1.0, inner))
+    return 6371 * func.acos(clamped)
 
 
 def _flags(stmt: Stmt, filters: EventFilters) -> Stmt:

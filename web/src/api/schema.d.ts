@@ -960,6 +960,10 @@ export interface operations {
                 sub_discipline?: string;
                 region?: string;
                 district?: string;
+                municipality?: string;
+                near_lat?: number | null;
+                near_lon?: number | null;
+                radius_km?: number | null;
                 distance_bucket?: string;
                 min_distance_km?: number | null;
                 max_distance_km?: number | null;
@@ -1190,6 +1194,10 @@ export interface operations {
                 sub_discipline?: string;
                 region?: string;
                 district?: string;
+                municipality?: string;
+                near_lat?: number | null;
+                near_lon?: number | null;
+                radius_km?: number | null;
                 distance_bucket?: string;
                 min_distance_km?: number | null;
                 max_distance_km?: number | null;
