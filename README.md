@@ -7,6 +7,14 @@ Two packages live in this repository and deploy separately:
 - `api/` is the ingestion service, PostgreSQL schema, and HTTP API.
 - `web/` is the web application. It talks to `api/` only over HTTP.
 
+## Data
+
+Municipality centroids for mainland Portugal are computed from the Carta
+Administrativa Oficial de Portugal (CAOP 2025). Fonte: Direção-Geral do
+Território (DGT), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The polygon outlines are not included. The Azores and Madeira are not in that
+collection.
+
 ## License
 
 Copyright (C) 2026 pirlruc

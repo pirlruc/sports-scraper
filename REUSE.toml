@@ -13,3 +13,10 @@ SPDX-PackageName = "GPL-3.0-only"
 license = "GPL-3.0-only"
 copyright = "Copyright (C) 2007 Free Software Foundation, Inc."
 path = "LICENSE"
+
+[[package]]
+name = "caop-centroids"
+SPDX-PackageName = "CAOP 2025 municipality centroids"
+license = "CC-BY-4.0"
+copyright = "Copyright Direção-Geral do Território"
+path = "api/src/sports_api/data/concelhos.csv"
