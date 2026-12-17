@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 
 import type { Api, EventDetail, ResultRow } from "../../api/client.ts";
 import { addFavorite, readFavorites, removeFavorite } from "../../favorites.ts";
 import { formatDate, formatEur } from "../../format.ts";
-import { elevationSamples, previewPath } from "../../gpx.ts";
+import { previewPath } from "../../gpx.ts";
 import { enrollmentLabel, eventTypeLabel, t } from "../../i18n/catalog.ts";
 import { shareUrl } from "../../share.ts";
 
@@ -45,13 +45,14 @@ export function Detail({ api, baseUrl }: { api: Api; baseUrl: string }) {
           <option key={row.id} value={row.id}>{row.name}</option>
         ))}
       </select>
-      {distance ? <DistanceFacts distance={distance} /> : null}
+      {distance ? <DistanceFacts api={api} distance={distance} /> : null}
+      <Editions labels={event.series ?? []} />
+      <LogisticsPanel logistics={event.logistics} />
       <ul data-testid="timeline">
         {event.enrollment_windows.map((row) => (
           <li key={row.phase_name}>{row.phase_name} {formatEur(row.price_eur)} {row.opens_at}</li>
         ))}
       </ul>
-      <p data-testid="gear">{event.logistics.mandatory_gear_summary}</p>
       <button type="button" data-testid="tab-results" onClick={() => setTab("results")}>{t("results")}</button>
       {tab === "results" ? <ResultsPanel rows={results.data ?? []} stats={event.historical_stats} /> : null}
       <p data-testid="disclaimer">{t("disclaimer")}</p>
@@ -83,7 +84,7 @@ function ActionBar({
   );
 }
 
-function DistanceFacts({ distance }: { distance: EventDetail["distances"][number] }) {
+function DistanceFacts({ api, distance }: { api: Api; distance: EventDetail["distances"][number] }) {
   return (
     <div>
       <p data-testid="distance">
@@ -93,22 +94,60 @@ function DistanceFacts({ distance }: { distance: EventDetail["distances"][number
       <p data-testid="aid">{t("aid")}: {distance.aid_stations_count ?? 0}</p>
       <p data-testid="itra">{t("itra")}: {distance.itra_points ?? 0}</p>
       <p data-testid="utmb">{t("utmb")}: {distance.utmb_index_category}</p>
-      {distance.gpx_url ? <GpxPreview url={distance.gpx_url} /> : null}
+      {distance.gpx_url ? (
+        <>
+          <a data-testid="gpx-link" href={distance.gpx_url}>{t("gpx")}</a>
+          <ElevationChart api={api} distanceId={distance.id} />
+        </>
+      ) : null}
     </div>
   );
 }
 
-function GpxPreview({ url }: { url: string }) {
+function ElevationChart({ api, distanceId }: { api: Api; distanceId: string }) {
   const query = useQuery({
-    queryKey: ["gpx", url],
-    queryFn: async () => elevationSamples(await fetch(url).then((response) => response.text())),
+    queryKey: ["elevation", distanceId],
+    queryFn: () => api.elevation(distanceId),
   });
-  const points = previewPath(query.data ?? []);
+  const points = previewPath((query.data ?? []).map((pair) => pair[1]));
+  if (!points) {
+    return null;
+  }
   return (
-    <div>
-      <a data-testid="gpx-link" href={url}>{t("gpx")}</a>
-      {points ? <svg data-testid="elevation-preview"><polyline points={points} /></svg> : null}
-    </div>
+    <svg data-testid="elevation-preview" aria-label={t("elevation")}>
+      <polyline points={points} />
+    </svg>
+  );
+}
+
+function Editions({ labels }: { labels: string[] }) {
+  if (labels.length === 0) {
+    return null;
+  }
+  return (
+    <section data-testid="editions">
+      <h2>{t("editions")}</h2>
+      {labels.map((label) => {
+        const [year, slug] = label.split("|");
+        return <Link key={label} to={`/events/${slug || label}`} data-testid={`edition-${slug || label}`}>{year || label}</Link>;
+      })}
+    </section>
+  );
+}
+
+function LogisticsPanel({ logistics }: { logistics: EventDetail["logistics"] }) {
+  return (
+    <section data-testid="logistics">
+      {logistics.has_bag_drop ? <span>{t("bagDrop")}</span> : null}
+      {logistics.has_showers ? <span>{t("showers")}</span> : null}
+      {logistics.has_shuttle ? <span>{t("shuttle")}</span> : null}
+      {logistics.includes_post_race_meal ? <span>{t("meal")}</span> : null}
+      {logistics.includes_tshirt ? <span>{t("tshirt")}</span> : null}
+      {logistics.includes_medal ? <span>{t("medal")}</span> : null}
+      {logistics.bib_pickup_info ? <p data-testid="bib-pickup">{logistics.bib_pickup_info}</p> : null}
+      <p data-testid="gear">{logistics.mandatory_gear_summary}</p>
+      {logistics.refund_transfer_policy ? <p data-testid="refund">{logistics.refund_transfer_policy}</p> : null}
+    </section>
   );
 }
 

@@ -18,6 +18,9 @@ test("client reads events and rejects an error response", async () => {
     if (url.includes("/events/serra")) {
       return jsonResponse({ name: "Serra", distances: [], logistics: {}, historical_stats: [] });
     }
+    if (url.endsWith("/elevation")) {
+      return jsonResponse({ samples: [[0, 10], [1, 40]] });
+    }
     if (url.endsWith("/enrollments")) {
       return jsonResponse({ items: [] });
     }
@@ -45,6 +48,7 @@ test("client reads events and rejects an error response", async () => {
   assert.equal(fallback.nextCursor, "n");
   assert.equal((await api.event("serra")).name, "Serra");
   assert.deepEqual(await api.enrollments(), []);
+  assert.deepEqual(await api.elevation("d"), [[0, 10], [1, 40]]);
   assert.deepEqual(await api.results("serra"), []);
   assert.equal((await api.trackedSummary("key", "1")).races_completed, 1);
   assert.equal((await api.createTracked("key", "Ana")).id, "1");
@@ -52,6 +56,7 @@ test("client reads events and rejects an error response", async () => {
   await assert.rejects(() => failing.events({}));
   await assert.rejects(() => failing.event("x"));
   await assert.rejects(() => failing.enrollments());
+  await assert.rejects(() => failing.elevation("d"));
   await assert.rejects(() => failing.results("x"));
   await assert.rejects(() => failing.trackedSummary("k", "1"));
   await assert.rejects(() => failing.createTracked("k", "n"));
