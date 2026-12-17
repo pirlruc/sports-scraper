@@ -17,18 +17,25 @@ export function addFavorite(storage: Storage, id: string): string[] {
   }
   const next = [...current, id];
   storage.setItem(KEY, JSON.stringify(next));
+  notify();
   return next;
 }
 
 export function removeFavorite(storage: Storage, id: string): string[] {
   const next = readFavorites(storage).filter((item) => item !== id);
   storage.setItem(KEY, JSON.stringify(next));
+  notify();
   return next;
 }
 
 export function clearFavorites(storage: Storage): string[] {
   storage.setItem(KEY, "[]");
+  notify();
   return [];
+}
+
+function notify(): void {
+  window.dispatchEvent(new window.Event("favoritas"));
 }
 
 function idsFrom(raw: string): string[] {

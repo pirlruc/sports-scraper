@@ -92,6 +92,13 @@ export const catalog = {
   meal: "Refeição",
   tshirt: "T-shirt",
   medal: "Medalha",
+  agenda: "A minha agenda",
+  browserOnly: "Guardadas apenas neste navegador.",
+  exportCalendar: "Exportar calendário (.ics)",
+  remove: "Remover",
+  removeAll: "Remover todas",
+  confirm: "Confirmar",
+  cancel: "Cancelar",
 } as const;
 
 type MessageKey = keyof typeof catalog;
