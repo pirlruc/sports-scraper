@@ -5,12 +5,13 @@ import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from sqlalchemy import exists, select
+from sqlalchemy import exists, extract, func, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.selectable import Select
 
 from sports_api.models import EnrollmentWindow, Event, RaceDistance, RaceResult
+from sports_api.schedule import next_weekend
 from sports_api.textutil import CLOSING_SOON, OPENING_SOON, normalize_name
 
 
@@ -28,6 +29,9 @@ class EventFilters:
     min_elevation_m: int | None = None
     date_from: date | None = None
     date_to: date | None = None
+    year: int | None = None
+    month: int | None = None
+    weekend: bool = False
     enrollment_status: str = ""
     certification: str = ""
     has_gpx: bool | None = None
@@ -73,7 +77,7 @@ def _filtered(filters: EventFilters, now: datetime) -> Stmt:
     """Filtered."""
     stmt = select(Event)
     stmt = _equals(stmt, filters)
-    stmt = _dates(stmt, filters)
+    stmt = _dates(stmt, filters, now)
     stmt = _distance(stmt, filters)
     stmt = _flags(stmt, filters)
     return _enrollment(stmt, filters.enrollment_status, now)
@@ -97,12 +101,34 @@ def _equals(stmt: Stmt, filters: EventFilters) -> Stmt:
     return stmt
 
 
-def _dates(stmt: Stmt, filters: EventFilters) -> Stmt:
+def count_events(session: Session, filters: EventFilters, now: datetime) -> int:
+    """Return how many events match, ignoring the page cursor.
+
+    Args:
+        session: Open database session.
+        filters: Request filters.
+        now: Clock for the weekend and enrollment status.
+
+    Returns:
+        The unpaged total.
+    """
+    counted = session.scalar(select(func.count()).select_from(_filtered(filters, now).subquery()))
+    return int(counted or 0)
+
+
+def _dates(stmt: Stmt, filters: EventFilters, now: datetime) -> Stmt:
     """Dates."""
     if filters.date_from is not None:
         stmt = stmt.where(Event.start_date >= filters.date_from)
     if filters.date_to is not None:
         stmt = stmt.where(Event.start_date <= filters.date_to)
+    if filters.year is not None:
+        stmt = stmt.where(extract("year", Event.start_date) == filters.year)
+    if filters.month is not None:
+        stmt = stmt.where(extract("month", Event.start_date) == filters.month)
+    if filters.weekend:
+        saturday, sunday = next_weekend(now)
+        stmt = stmt.where(Event.start_date >= saturday, Event.start_date <= sunday)
     return stmt
 
 

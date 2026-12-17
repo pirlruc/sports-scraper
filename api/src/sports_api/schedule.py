@@ -1,6 +1,6 @@
 """Lisbon event slot. Results are not collected by this service."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 LISBON = ZoneInfo("Europe/Lisbon")
@@ -82,6 +82,23 @@ def lisbon_slot(now: datetime) -> datetime:
     if local < slot:
         return slot - timedelta(days=1)
     return slot
+
+
+def next_weekend(now: datetime) -> tuple[date, date]:
+    """Return the Saturday and Sunday of the current or coming weekend.
+
+    Args:
+        now: Current clock.
+
+    Returns:
+        Saturday and Sunday in Europe/Lisbon.
+    """
+    local = _aware(now).astimezone(LISBON).date()
+    if local.weekday() == 6:
+        saturday = local - timedelta(days=1)
+    else:
+        saturday = local + timedelta(days=(5 - local.weekday()) % 7)
+    return saturday, saturday + timedelta(days=1)
 
 
 def _aware(moment: datetime) -> datetime:
