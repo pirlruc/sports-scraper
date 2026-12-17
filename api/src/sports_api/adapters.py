@@ -192,6 +192,19 @@ class XistarcaAdapter(SkipAdapter):
         super().__init__("xistarca")
 
 
+class AcorrerAdapter(SkipAdapter):
+    """Acorrer is not collected.
+
+    Fetched 2026-12-17. ``https://acorrer.pt/termos-e-condicoes`` clause 7
+    says the site content is property of Acorrer and "É proibida a
+    reprodução, distribuição ou modificação sem autorização prévia."
+    """
+
+    def __init__(self) -> None:
+        """Register the source as a skip."""
+        super().__init__("acorrer")
+
+
 class IslandsAdapter:
     """JSON-LD watchers for Madeira and the Azores.
 
@@ -241,6 +254,7 @@ def build_registry(islands_config: Path) -> dict[str, Adapter]:
         "atrp": AtrpAdapter(),
         "stopandgo": StopAndGoAdapter(),
         "xistarca": XistarcaAdapter(),
+        "acorrer": AcorrerAdapter(),
         "islands": IslandsAdapter(islands_config),
     }
     for source_id in SOURCE_IDS:
