@@ -9,8 +9,8 @@ from pydantic import ValidationError
 from selectolax import lexbor
 
 from sports_api.httpclient import FetchResult
-from sports_api.textutil import kilometres_in
 from sports_api.sourcedocs_ld import _LD, SportsEventLd
+from sports_api.textutil import kilometres_in
 
 HTMLParser = lexbor.LexborHTMLParser
 
