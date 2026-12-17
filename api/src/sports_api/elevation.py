@@ -2,7 +2,7 @@
 
 import hashlib
 import uuid
-import xml.etree.ElementTree as ET
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
@@ -27,6 +27,17 @@ from sports_api.schema_bits import ElevationOut
 from sports_api.settings import Settings
 
 _LIMIT = 200
+
+
+class _Node(Protocol):
+    """The element fields the GPX reader uses."""
+
+    tag: str
+    attrib: dict[str, str]
+    text: str | None
+
+    def __iter__(self) -> Iterator["_Node"]:
+        """Children."""
 
 
 class _Tracks(Protocol):
@@ -99,7 +110,7 @@ def parse_points(body: bytes) -> list[tuple[float, float, float]]:
     """
     try:
         root = fromstring(body)
-    except (ET.ParseError, DefusedXmlException):
+    except (DefusedXmlException, SyntaxError):
         return []
     found: list[tuple[float, float, float]] = []
     for node in root.iter():
@@ -178,7 +189,7 @@ def _remember(session: Session, url: str, result: FetchResult) -> None:
     session.commit()
 
 
-def _point(node: ET.Element) -> tuple[float, float, float] | None:
+def _point(node: _Node) -> tuple[float, float, float] | None:
     """Point."""
     if not node.tag.endswith("trkpt"):
         return None
@@ -193,7 +204,7 @@ def _point(node: ET.Element) -> tuple[float, float, float] | None:
         return None
 
 
-def _ele(node: ET.Element) -> str | None:
+def _ele(node: _Node) -> str | None:
     """Ele."""
     for child in list(node):
         if child.tag.endswith("ele") and child.text:
