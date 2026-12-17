@@ -1188,6 +1188,76 @@
         }
       }
     },
+    "/api/v1/distances/{distance_id}/elevation": {
+      "get": {
+        "summary": "Distance Elevation",
+        "description": "Return a sampled elevation profile for one distance.\n\nArgs:\n    distance_id: Distance UUID.\n    session: Database session.\n\nReturns:\n    At most 200 kilometres-and-elevation samples.",
+        "operationId": "distance_elevation_api_v1_distances__distance_id__elevation_get",
+        "parameters": [
+          {
+            "name": "distance_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Distance Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ElevationOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/events/{event_id}": {
       "get": {
         "summary": "Event Detail",
@@ -2701,6 +2771,33 @@
         ],
         "title": "DistanceOut",
         "description": "One distance on an event card or detail page."
+      },
+      "ElevationOut": {
+        "properties": {
+          "samples": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Samples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "samples"
+        ],
+        "title": "ElevationOut",
+        "description": "At most 200 distance and elevation samples from a GPX track."
       },
       "EnrollmentPageOut": {
         "properties": {

@@ -44,11 +44,11 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 
 - `v0.1.0` is the annotated tag on `70a3bf0`. Schema v2 is on `feature-schema-v2` and is not merged.
 - RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open for the explorer UI pass.
-- Event detail returns other editions as `year|slug`, sources as `source_id|url`, and `ics_url`. `GET /api/v1/events/{id}.ics` exports one event. `GET /api/v1/calendar/events.ics?ids=` exports up to 200 ids. Lap2Go still has no site-wide terms page. The Azores and Madeira are not in the CAOP collection.
+- `GET /api/v1/distances/{id}/elevation` fetches the GPX through `SafeClient`, caches it, and returns at most 200 `[km, ele]` samples. Lap2Go still has no site-wide terms page. The Azores and Madeira are not in the CAOP collection.
 
 ## Recent history
 
 - Pull request 30 merged to `main` (`4389026`). Python quality run 49922890263 Job 5 passed. `api-lint` and `web-lint` passed in parallel on containerdevops 6.16.2 (`c486e0b3ac95a4e7b648f5b9897c7993f38dcca1`).
 - pydevops 3.11.4 (`7fa606a1fea58cd82dd221a0befe37925bac22a5`) audits the consumer lock.
 
-*Last updated: 2026-12-17 — facet counts are on main. Detail series and calendars are in progress.*
+*Last updated: 2026-12-17 — detail calendars are on main. Elevation profiles are in progress.*
