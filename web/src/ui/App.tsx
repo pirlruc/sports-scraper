@@ -3,13 +3,23 @@ import { useMemo, useState } from "react";
 import { Link, Route, Routes, useParams, useSearchParams } from "react-router";
 
 import type { Api, EventDetail, EventSummary, ResultRow, TrackedSummary } from "../api/client.ts";
+import { readFavorites } from "../favorites.ts";
 import { fromSearchParams, icsHref, monthBounds, toSearchParams, type Filters } from "../filters.ts";
+import { formatDate, formatEur } from "../format.ts";
+import { shareUrl } from "../share.ts";
 import { elevationSamples, previewPath } from "../gpx.ts";
 import { t } from "../i18n/catalog.ts";
 import { partitionEnrollments } from "../windows.ts";
 import { placedEvents, regionBounds } from "../map/bounds.ts";
 import { mountLeaflet } from "../map/leaflet.ts";
 import { readApiKey, writeApiKey } from "../session.ts";
+
+function favoriteCount(): number {
+  if (typeof localStorage === "undefined") {
+    return 0;
+  }
+  return readFavorites(localStorage).length;
+}
 
 export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
   const client = useMemo(
@@ -22,6 +32,8 @@ export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
         <Link to="/" data-testid="nav-explorer">{t("title")}</Link>
         <Link to="/calendar" data-testid="nav-calendar">{t("calendar")}</Link>
         <Link to="/tracked" data-testid="nav-tracked">{t("tracked")}</Link>
+        <span data-testid="agenda-count">{favoriteCount()}</span>
+        <button type="button" data-testid="share-search" onClick={() => { void shareUrl(window.location.href, navigator); }}>{t("subscribe")}</button>
       </header>
       <Routes>
         <Route path="/" element={<Explorer api={api} baseUrl={baseUrl} />} />
@@ -111,7 +123,7 @@ function EventList({ events, view }: { events: EventSummary[]; view: Filters["vi
       {events.map((event) => (
         <li key={event.id}>
           <Link to={`/events/${event.slug}`} data-testid={`event-${event.slug}`}>{event.name}</Link>
-          <span>{event.start_date}</span>
+          <span>{formatDate(event.start_date)}</span>
         </li>
       ))}
     </ul>
@@ -163,7 +175,7 @@ function Detail({ api }: { api: Api }) {
       {distance ? <DistanceFacts distance={distance} /> : null}
       <ul data-testid="timeline">
         {event.enrollment_windows.map((row) => (
-          <li key={row.phase_name}>{row.phase_name} {row.price_eur} {row.opens_at}</li>
+          <li key={row.phase_name}>{row.phase_name} {formatEur(row.price_eur)} {row.opens_at}</li>
         ))}
       </ul>
       <a data-testid="regulamento" href={event.regulamento_url}>{t("logistics")}</a>

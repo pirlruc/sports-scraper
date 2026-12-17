@@ -5,7 +5,7 @@
     "command": "npm test"
   },
   "coverageAnalysis": "off",
-  "mutate": ["src/filters.ts", "src/session.ts", "src/map/bounds.ts", "src/gpx.ts", "src/windows.ts"],
+  "mutate": ["src/filters.ts", "src/session.ts", "src/map/bounds.ts", "src/gpx.ts", "src/windows.ts", "src/favorites.ts", "src/share.ts", "src/format.ts"],
   "reporters": ["json", "clear-text", "progress"],
   "jsonReporter": {
     "fileName": "reports/mutation/mutation.json"
