@@ -47,11 +47,7 @@ def test_bounds_must_match_the_same_distance(session: Session) -> None:
     )
     session.commit()
     now = datetime(2026, 6, 1, tzinfo=UTC)
-    empty, _cursor = list_events(
-        session, EventFilters(min_distance_km=40, max_distance_km=10), now
-    )
+    empty, _cursor = list_events(session, EventFilters(min_distance_km=40, max_distance_km=10), now)
     assert empty == []
-    found, _next = list_events(
-        session, EventFilters(min_distance_km=4, max_distance_km=12), now
-    )
+    found, _next = list_events(session, EventFilters(min_distance_km=4, max_distance_km=12), now)
     assert [row.id for row in found] == [event.id]
