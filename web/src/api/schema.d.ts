@@ -978,6 +978,9 @@ export interface operations {
                 has_gpx?: boolean | null;
                 has_regulamento?: boolean | null;
                 has_results?: boolean | null;
+                has_results_link?: boolean | null;
+                price_max_eur?: number | null;
+                youth?: boolean | null;
                 q?: string;
                 cursor?: string;
                 limit?: number;
@@ -1212,6 +1215,9 @@ export interface operations {
                 has_gpx?: boolean | null;
                 has_regulamento?: boolean | null;
                 has_results?: boolean | null;
+                has_results_link?: boolean | null;
+                price_max_eur?: number | null;
+                youth?: boolean | null;
                 q?: string;
                 cursor?: string;
                 limit?: number;

@@ -43,6 +43,9 @@ class EventFilters:
     has_gpx: bool | None = None
     has_regulamento: bool | None = None
     has_results: bool | None = None
+    has_results_link: bool | None = None
+    price_max_eur: float | None = None
+    youth: bool | None = None
     q: str = ""
     cursor: str = ""
     limit: int = 50
@@ -230,7 +233,23 @@ def _flags(stmt: Stmt, filters: EventFilters) -> Stmt:
         stmt = stmt.where(Event.regulamento_url != "")
     if filters.has_results:
         stmt = stmt.where((Event.results_url != "") | _result_exists())
+    if filters.has_results_link is not None:
+        stmt = stmt.where(_results_link() if filters.has_results_link else ~_results_link())
+    if filters.price_max_eur is not None:
+        cents = int(filters.price_max_eur * 100)
+        stmt = stmt.where(Event.price_min_cents.is_not(None), Event.price_min_cents <= cents)
+    if filters.youth is not None:
+        stmt = stmt.where(Event.is_youth.is_(filters.youth))
     return stmt
+
+
+def _results_link() -> ColumnElement[bool]:
+    """Results link."""
+    on_distance = exists().where(
+        RaceDistance.event_id == Event.id,
+        RaceDistance.results_url != "",
+    )
+    return (Event.results_url != "") | on_distance
 
 
 def _enrollment(stmt: Stmt, status: str, now: datetime) -> Stmt:
