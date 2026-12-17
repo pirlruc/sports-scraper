@@ -78,6 +78,7 @@ export const catalog = {
   showing: "A mostrar",
   of: "de",
   loadMore: "Ver mais provas",
+  register: "Inscrever",
 } as const;
 
 type MessageKey = keyof typeof catalog;

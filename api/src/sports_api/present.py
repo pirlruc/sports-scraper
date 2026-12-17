@@ -3,7 +3,7 @@
 import hashlib
 import hmac
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from typing import Annotated
 
 from fastapi import Query, Request
@@ -204,6 +204,14 @@ def _event_summary(session: Session, event: Event) -> EventSummaryOut:
         status=event.status,
         enrollment_status=derive_enrollment_status(event.status, pairs, spots, datetime.now(UTC)),
         certifications=list(event.circuits_and_certifications),
+        start_time=_clock(event.start_time),
+        price_min_eur=_money(event.price_min_cents),
+        price_max_eur=_money(event.price_max_cents),
+        registration_url=_text(event.registration_url),
+        official_url=_text(event.official_url),
+        results_url=_text(event.results_url),
+        poster_image_url=_text(event.poster_image_url),
+        distances=[_distance_out(row) for row in distances],
     )
 
 
@@ -255,11 +263,17 @@ def _detail_from_summary(
         status=summary.status,
         enrollment_status=summary.enrollment_status,
         certifications=summary.certifications,
+        start_time=summary.start_time,
+        price_min_eur=summary.price_min_eur,
+        price_max_eur=summary.price_max_eur,
+        registration_url=summary.registration_url,
+        official_url=summary.official_url,
+        poster_image_url=summary.poster_image_url,
         distances=distances,
         enrollment_windows=windows,
         historical_stats=stats,
         regulamento_url=event.regulamento_url,
-        results_url=event.results_url,
+        results_url=summary.results_url,
         logistics=_logistics(event),
         series=series,
         sources=sources,
@@ -297,7 +311,28 @@ def _distance_out(row: RaceDistance) -> DistanceOut:
         spots_remaining=row.spots_remaining,
         cutoff_minutes=row.cutoff_minutes,
         aid_stations_count=row.aid_stations_count,
+        sub_discipline=_text(row.sub_discipline),
+        results_url=_text(row.results_url),
     )
+
+
+def _clock(value: time | None) -> str | None:
+    """Clock."""
+    if value is None:
+        return None
+    return value.isoformat(timespec="minutes")
+
+
+def _money(cents: int | None) -> str | None:
+    """Money."""
+    if cents is None:
+        return None
+    return cents_to_eur(cents)
+
+
+def _text(value: str) -> str | None:
+    """Text."""
+    return value or None
 
 
 def _window_out(row: EnrollmentWindow) -> WindowOut:

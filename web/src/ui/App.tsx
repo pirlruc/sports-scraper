@@ -127,10 +127,27 @@ function EventList({ events, view }: { events: EventSummary[]; view: Filters["vi
         <li key={event.id}>
           <Link to={`/events/${event.slug}`} data-testid={`event-${event.slug}`}>{event.name}</Link>
           <span>{formatDate(event.start_date)}</span>
+          {event.start_time ? <span data-testid={`time-${event.slug}`}>{event.start_time}</span> : null}
+          {event.price_min_eur ? (
+            <span data-testid={`price-${event.slug}`}>{cardPrice(event.price_min_eur, event.price_max_eur)}</span>
+          ) : null}
+          {event.distances?.map((row) => (
+            <span key={row.id} data-testid={`distance-${row.id}`}>{row.name}</span>
+          ))}
+          {event.registration_url ? (
+            <a data-testid={`register-${event.slug}`} href={event.registration_url}>{t("register")}</a>
+          ) : null}
         </li>
       ))}
     </ul>
   );
+}
+
+function cardPrice(low: string, high: string | null | undefined): string {
+  if (!high || high === low) {
+    return formatEur(low);
+  }
+  return `${formatEur(low)} – ${formatEur(high)}`;
 }
 
 function MapView({ events, region }: { events: EventSummary[]; region: string }) {
