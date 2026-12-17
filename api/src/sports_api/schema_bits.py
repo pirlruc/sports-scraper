@@ -3,6 +3,15 @@
 from pydantic import BaseModel
 
 
+class MunicipalityOut(BaseModel):
+    """One municipality in the typeahead."""
+
+    name: str
+    district: str
+    latitude: float
+    longitude: float
+
+
 class ErrorOut(BaseModel):
     """A stable error body."""
 

@@ -107,18 +107,19 @@ def _dates(stmt: Stmt, filters: EventFilters) -> Stmt:
 
 
 def _distance(stmt: Stmt, filters: EventFilters) -> Stmt:
-    """Distance."""
+    """Distance filters apply to one row, not a different row each."""
+    clauses: list[ColumnElement[bool]] = []
     if filters.distance_bucket:
-        stmt = stmt.where(_distance_exists(RaceDistance.distance_bucket == filters.distance_bucket))
+        clauses.append(RaceDistance.distance_bucket == filters.distance_bucket)
     if filters.min_distance_km is not None:
-        stmt = stmt.where(_distance_exists(RaceDistance.distance_km >= filters.min_distance_km))
+        clauses.append(RaceDistance.distance_km >= filters.min_distance_km)
     if filters.max_distance_km is not None:
-        stmt = stmt.where(_distance_exists(RaceDistance.distance_km <= filters.max_distance_km))
+        clauses.append(RaceDistance.distance_km <= filters.max_distance_km)
     if filters.min_elevation_m is not None:
-        stmt = stmt.where(
-            _distance_exists(RaceDistance.elevation_gain_m >= filters.min_elevation_m)
-        )
-    return stmt
+        clauses.append(RaceDistance.elevation_gain_m >= filters.min_elevation_m)
+    if not clauses:
+        return stmt
+    return stmt.where(exists().where(RaceDistance.event_id == Event.id, *clauses))
 
 
 def _flags(stmt: Stmt, filters: EventFilters) -> Stmt:

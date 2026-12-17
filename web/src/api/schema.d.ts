@@ -4,6 +4,32 @@
  */
 
 export interface paths {
+    "/api/v1/geo/municipalities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Municipalities
+         * @description Return municipality centroids whose name contains the query.
+         *
+         *     Args:
+         *         q: Typeahead text. Empty returns nothing.
+         *
+         *     Returns:
+         *         At most 20 places.
+         */
+        get: operations["municipalities_api_v1_geo_municipalities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -381,6 +407,8 @@ export interface components {
             distance_bucket: string;
             /** Elevation Gain M */
             elevation_gain_m?: number | null;
+            /** Spots Remaining */
+            spots_remaining?: number | null;
             /** Elevation Loss M */
             elevation_loss_m?: number | null;
             /**
@@ -395,8 +423,6 @@ export interface components {
              * @default
              */
             utmb_index_category: string;
-            /** Spots Remaining */
-            spots_remaining?: number | null;
             /** Cutoff Minutes */
             cutoff_minutes?: number | null;
             /** Aid Stations Count */
@@ -629,6 +655,20 @@ export interface components {
             refund_transfer_policy: string;
         };
         /**
+         * MunicipalityOut
+         * @description One municipality in the typeahead.
+         */
+        MunicipalityOut: {
+            /** Name */
+            name: string;
+            /** District */
+            district: string;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+        };
+        /**
          * ResultOut
          * @description One stored result row. Written by the future athlete component.
          */
@@ -808,6 +848,64 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    municipalities_api_v1_geo_municipalities_get: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MunicipalityOut"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_api_v1_health_get: {
         parameters: {
             query?: never;

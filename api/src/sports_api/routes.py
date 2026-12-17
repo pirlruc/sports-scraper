@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Header, Query, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from sports_api.gazetteer import search
 from sports_api.icsfeed import enrollment_ics, events_ics
 from sports_api.matching import refresh_links
 from sports_api.models import ScrapeRun, SyncJob, TrackedEntity
@@ -41,6 +42,7 @@ from sports_api.schemas import (
     EventPageOut,
     HealthOut,
     JobOut,
+    MunicipalityOut,
     ResultPageOut,
     TrackedOut,
     TrackedPageOut,
@@ -56,6 +58,7 @@ router = APIRouter(
 )
 
 SessionDep = Annotated[Session, Depends(open_session)]
+NameQuery = Annotated[str, Query(max_length=80)]
 FiltersDep = Annotated[EventFilters, Depends(_filters)]
 ApiKey = Annotated[str, Header(alias="X-API-Key")]
 LimitQuery = Annotated[int, Query(le=200)]
@@ -64,6 +67,27 @@ LimitQuery = Annotated[int, Query(le=200)]
 def _guard(api_key: ApiKey = "") -> None:
     """Guard."""
     _require_key(api_key)
+
+
+@router.get("/api/v1/geo/municipalities", response_model=list[MunicipalityOut])
+def municipalities(q: NameQuery = "") -> list[MunicipalityOut]:
+    """Return municipality centroids whose name contains the query.
+
+    Args:
+        q: Typeahead text. Empty returns nothing.
+
+    Returns:
+        At most 20 places.
+    """
+    return [
+        MunicipalityOut(
+            name=place.name,
+            district=place.district,
+            latitude=place.latitude,
+            longitude=place.longitude,
+        )
+        for place in search(q)
+    ]
 
 
 @router.get("/api/v1/health", response_model=HealthOut, response_model_exclude_unset=True)

@@ -55,6 +55,24 @@ def fill_missing(
     return district, latitude, longitude
 
 
+def search(query: str, limit: int = 20) -> list[Place]:
+    """Return municipalities whose folded name contains the query.
+
+    Args:
+        query: Typeahead text.
+        limit: Maximum rows. The cap is 20.
+
+    Returns:
+        Matching places, ordered by name.
+    """
+    key = normalize_name(query)
+    if not key:
+        return []
+    found = [place for name, place in _rows().items() if key in name]
+    found.sort(key=lambda place: place.name)
+    return found[: max(1, min(limit, 20))]
+
+
 def lookup(municipality: str) -> Place | None:
     """Return the centroid for a municipality name.
 
