@@ -43,14 +43,14 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 ## Suggested next work
 
 - `v0.1.0` is the annotated tag on `70a3bf0`. Schema v2 is on `main` through pull request 49.
-- Pull request 54 is merged at `be54c5a`. The detail page has the action bar, the favourite, and the disclaimer.
-- `feature-web-elevation` draws the elevation chart from `GET /api/v1/distances/{id}/elevation` and shows other editions plus the logistics facts.
+- Pull request 55 is merged at `63bc3ce`. The elevation chart uses the API. The detail page lists other editions and logistics.
+- `feature-web-agenda` lists favourites from `favoritas.v1`, grouped by month, with an `.ics` export and remove.
 - RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open. RACE-007 through RACE-013 are not in `docs/issues.yml` yet.
 - Lap2Go still has no site-wide terms page. The Azores and Madeira are not in the CAOP collection.
 
 ## Recent history
 
+- Pull request 55 merged to `main` (`63bc3ce`): the elevation chart comes from the API, with other editions and logistics.
 - Pull request 54 merged to `main` (`be54c5a`): the detail action bar, favourite, and disclaimer.
-- Pull request 53 merged to `main` (`ee5a098`): list cards show time, price, distance name, and the registration link.
 
-*Last updated: 2026-12-17 — the detail action bar is on main. The elevation chart is moving to the API.*
+*Last updated: 2026-12-17 — the elevation chart is on main. The favourites agenda is in progress.*

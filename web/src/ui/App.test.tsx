@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router";
 
 import type { Api, EventDetail, EventPage, EventSummary } from "../api/client.ts";
 import type { EventQuery } from "../filters.ts";
+import { addFavorite, clearFavorites } from "../favorites.ts";
 import { writeApiKey } from "../session.ts";
 import { App } from "./App.tsx";
 
@@ -485,4 +486,50 @@ test("cards show time, price, distance, and registration", async () => {
   assert.doesNotMatch(view.host.querySelector("[data-testid=price-plana]")?.textContent ?? "", /–/);
   assert.doesNotMatch(view.host.querySelector("[data-testid=price-aberta]")?.textContent ?? "", /–/);
   view.unmount();
+});
+
+test("agenda lists saved events and removes them after a confirm", async () => {
+  clearFavorites(window.localStorage);
+  const empty = await render("/agenda");
+  assert.ok(empty.host.querySelector("[data-testid=agenda-empty]"));
+  assert.match(empty.host.querySelector("[data-testid=agenda-note]")?.textContent ?? "", /neste navegador/);
+  empty.unmount();
+  addFavorite(window.localStorage, "1");
+  addFavorite(window.localStorage, "2");
+  addFavorite(window.localStorage, "missing");
+  const july: EventDetail = { ...detail, id: "2", slug: "julho", name: "Prova de Julho", start_date: "2026-07-02" };
+  const view = await render("/agenda", {
+    ...fakeApi(),
+    event: async (id: string) => {
+      if (id === "missing") {
+        throw new Error("event");
+      }
+      return id === "2" ? july : detail;
+    },
+  });
+  assert.equal(view.host.querySelector("[data-testid=month-2026-06]")?.textContent, "junho de 2026");
+  assert.equal(view.host.querySelector("[data-testid=month-2026-07]")?.textContent, "julho de 2026");
+  assert.match(view.host.querySelector("[data-testid=agenda-ics]")?.getAttribute("href") ?? "", /ids=1,2,missing/);
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=remove-2]")?.click();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+  assert.equal(view.host.querySelector("[data-testid=agenda-julho]"), null);
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=remove-all]")?.click();
+  });
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=cancel-remove]")?.click();
+  });
+  assert.ok(view.host.querySelector("[data-testid=agenda-serra]"));
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=remove-all]")?.click();
+  });
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=confirm-remove]")?.click();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+  assert.ok(view.host.querySelector("[data-testid=agenda-empty]"));
+  view.unmount();
+  clearFavorites(window.localStorage);
 });

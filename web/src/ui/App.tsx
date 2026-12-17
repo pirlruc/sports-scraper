@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, Route, Routes, useParams, useSearchParams } from "react-router";
 
 import type { Api, EventSummary, TrackedSummary } from "../api/client.ts";
@@ -12,14 +12,23 @@ import { partitionEnrollments } from "../windows.ts";
 import { placedEvents, regionBounds } from "../map/bounds.ts";
 import { mountLeaflet } from "../map/leaflet.ts";
 import { readApiKey, writeApiKey } from "../session.ts";
+import { Agenda } from "./agenda/Agenda.tsx";
 import { Detail } from "./detail/Detail.tsx";
 import { LoadMore, QueryControls } from "./explorer/QueryControls.tsx";
 
-function favoriteCount(): number {
-  if (typeof localStorage === "undefined") {
-    return 0;
-  }
-  return readFavorites(localStorage).length;
+function AgendaCount() {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const update = () => setCount(storedCount());
+    update();
+    window.addEventListener("favoritas", update);
+    return () => window.removeEventListener("favoritas", update);
+  }, []);
+  return <Link to="/agenda" data-testid="agenda-count">{count}</Link>;
+}
+
+function storedCount(): number {
+  return readFavorites(window.localStorage).length;
 }
 
 export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
@@ -33,12 +42,13 @@ export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
         <Link to="/" data-testid="nav-explorer">{t("title")}</Link>
         <Link to="/calendar" data-testid="nav-calendar">{t("calendar")}</Link>
         <Link to="/tracked" data-testid="nav-tracked">{t("tracked")}</Link>
-        <span data-testid="agenda-count">{favoriteCount()}</span>
+        <AgendaCount />
         <button type="button" data-testid="share-search" onClick={() => { void shareUrl(window.location.href, navigator); }}>{t("subscribe")}</button>
       </header>
       <Routes>
         <Route path="/" element={<Explorer api={api} baseUrl={baseUrl} />} />
         <Route path="/events/:id" element={<Detail api={api} baseUrl={baseUrl} />} />
+        <Route path="/agenda" element={<Agenda api={api} baseUrl={baseUrl} />} />
         <Route path="/calendar" element={<CalendarPage api={api} baseUrl={baseUrl} />} />
         <Route path="/tracked/:id" element={<Tracked api={api} />} />
         <Route path="/tracked" element={<Tracked api={api} />} />
