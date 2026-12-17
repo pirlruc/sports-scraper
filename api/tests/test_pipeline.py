@@ -166,5 +166,5 @@ def test_run_adapter_stores_discovered_events(session: Session) -> None:
         from_cache=False,
     )
     recorded = run_adapter(session, StopAndGoAdapter(), page, None)
-    assert recorded.status == "success"
+    assert recorded.status == "skipped"
     session.commit()

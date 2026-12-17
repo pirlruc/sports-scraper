@@ -1,11 +1,10 @@
 """Watchlist totals and merge fill-in."""
 
 import uuid
-from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from sports_api.adapters import DistanceDraft, build_registry
+from sports_api.adapters import DistanceDraft, EventDraft
 from sports_api.httpclient import FetchResult
 from sports_api.models import RaceResult, ResultLink, TrackedEntity
 from sports_api.pipeline import run_adapter, store_results, upsert_event
@@ -75,8 +74,17 @@ def test_merge_fill_and_empty_results(session: Session) -> None:
     again = store_results(session, event, distance, [], "https://example.test/results")
     assert again
     page = FetchResult("https://example.test", 200, b"not-json", "", False)
-    registry = build_registry(Path("src/sports_api/islands.yml"))
-    failed = run_adapter(session, registry["stopandgo"], page, None)
+
+    class Boom:
+        """Discover raises so the runner records a failed scrape."""
+
+        source_id = "atrp"
+
+        def discover(self, fetched: FetchResult) -> list[EventDraft]:
+            """Discover."""
+            raise ValueError(fetched.url)
+
+    failed = run_adapter(session, Boom(), page, None)
     assert failed.status == "failed"
 
 

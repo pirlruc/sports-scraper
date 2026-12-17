@@ -25,6 +25,14 @@ class RobotsDeniedError(Exception):
     """robots.txt disallows the URL."""
 
 
+class DeniedHostError(Exception):
+    """The host is on the results deny list."""
+
+
+# Result pages are never requested. Event pages on other hosts stay allowed.
+DENY_HOSTS = frozenset({"results.stopandgo.pro", "resultados.stopandgo.pro"})
+
+
 @dataclass
 class FetchResult:
     """A response body and the validators used to cache it."""
@@ -166,7 +174,9 @@ class SafeClient:
     def _guard(self, url: str) -> None:
         """Guard."""
         parsed = urlparse(url)
-        host = parsed.hostname or ""
+        host = (parsed.hostname or "").lower().rstrip(".")
+        if host in DENY_HOSTS:
+            raise DeniedHostError(host)
         addresses = self._resolver(host)
         if not addresses or any(not address_is_global(ip) for ip in addresses):
             raise UnsafeAddressError(host or url)

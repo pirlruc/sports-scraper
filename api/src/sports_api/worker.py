@@ -10,16 +10,14 @@ from sqlalchemy.orm import Session
 
 from sports_api.adapters import (
     Adapter,
-    AdapterNotImplementedError,
     IslandsAdapter,
-    ResultDraft,
     build_registry,
 )
 from sports_api.db import session_scope
 from sports_api.httpclient import FetchResult, SafeClient
-from sports_api.models import Event, JobTick, RaceDistance, SyncJob
-from sports_api.pipeline import run_adapter, store_results
-from sports_api.schedule import event_needs_results, kind_is_due, lock_key
+from sports_api.models import JobTick, SyncJob
+from sports_api.pipeline import run_adapter
+from sports_api.schedule import kind_is_due, lock_key
 from sports_api.settings import Settings, load_settings, validate_settings
 
 Fetcher = Callable[[str], FetchResult]
@@ -52,14 +50,13 @@ def unlock(session: Session, kind: str) -> None:
 
 
 def enqueue_if_due(session: Session, now: datetime) -> None:
-    """Queue event and result syncs when their schedule has elapsed.
+    """Queue the daily event sync when its schedule has elapsed.
 
     Args:
         session: Open database session.
         now: Current clock.
     """
     _enqueue_due(session, "events", now)
-    _enqueue_due(session, "results", now)
 
 
 def _enqueue_due(session: Session, kind: str, now: datetime) -> None:
@@ -116,61 +113,14 @@ def _run_job(
 
 
 def _run_one(
-    session: Session, adapter: Adapter, fetcher: Fetcher, now: datetime, kind: str
+    session: Session, adapter: Adapter, fetcher: Fetcher, _now: datetime, kind: str
 ) -> None:
     """Run one."""
-    if kind == "results":
-        _run_results(session, adapter, fetcher, now)
+    if kind != "events":
         return
     for url in _urls(adapter):
         page, error = _fetch(fetcher, url)
         run_adapter(session, adapter, page, error)
-
-
-def _run_results(session: Session, adapter: Adapter, fetcher: Fetcher, now: datetime) -> None:
-    """Run results."""
-    for event in _result_targets(session, adapter, now):
-        _store_event_results(session, adapter, fetcher, event)
-
-
-def _result_targets(session: Session, adapter: Adapter, now: datetime) -> list[Event]:
-    """Result targets."""
-    chosen: list[Event] = []
-    for event in session.scalars(select(Event)).all():
-        if _wants_results(event, adapter, now):
-            chosen.append(event)
-    return chosen
-
-
-def _wants_results(event: Event, adapter: Adapter, now: datetime) -> bool:
-    """Wants results."""
-    if not event.results_url or not event_needs_results(event, now):
-        return False
-    return any(source.source_id == adapter.source_id for source in event.sources)
-
-
-def _store_event_results(
-    session: Session, adapter: Adapter, fetcher: Fetcher, event: Event
-) -> None:
-    """Store event results."""
-    page, error = _fetch(fetcher, event.results_url)
-    if error is not None or page is None:
-        return
-    rows = _parse_results(adapter, page)
-    distance = session.scalars(
-        select(RaceDistance).where(RaceDistance.event_id == event.id)
-    ).first()
-    if rows is None or distance is None:
-        return
-    store_results(session, event, distance, rows, event.results_url)
-
-
-def _parse_results(adapter: Adapter, page: FetchResult) -> list[ResultDraft] | None:
-    """Parse results."""
-    try:
-        return adapter.results(page)
-    except (AdapterNotImplementedError, ValueError):
-        return None
 
 
 def _urls(adapter: Adapter) -> list[str]:
@@ -214,8 +164,7 @@ def run_once(
         return 0
     registry = build_registry(_islands_path())
     finished = 0
-    for kind in ("events", "results"):
-        finished += _run_kind(session, fetcher, clock, registry, kind)
+    finished += _run_kind(session, fetcher, clock, registry, "events")
     return finished
 
 

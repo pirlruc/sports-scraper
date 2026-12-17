@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from sports_api.adapters import SOURCE_IDS, IslandsAdapter, build_registry
 from sports_api.httpclient import FetchResult as Page
 
@@ -42,7 +44,6 @@ def test_atrp_jsonld_and_html() -> None:
     )
     parsed = registry["atrp"].discover(_page(article))
     assert parsed[0].region == "azores"
-    assert not registry["atrp"].results(_page(b"{}"))
 
 
 def test_stopandgo_and_islands_and_skip() -> None:
@@ -73,17 +74,14 @@ def test_stopandgo_and_islands_and_skip() -> None:
             ],
         },
     ).encode()
-    drafts = registry["stopandgo"].discover(_page(body))
-    assert drafts[0].distances[0].price_cents == 2000
-    rows = registry["stopandgo"].results(_page(body))
-    assert rows[0].athlete_name == "Ana Ficticia"
+    with pytest.raises(Exception, match="stopandgo"):
+        registry["stopandgo"].discover(_page(body))
     island = (
         b'<script type="application/ld+json">'
         b'[{"@type":"SportsEvent","name":"Lisboa","startDate":"2026-07-01"}]'
         b"</script>"
     )
     assert registry["islands"].discover(_page(island))[0].region == "mainland"
-    assert not registry["islands"].results(_page(b""))
     try:
         registry["lap2go"].discover(_page(b""))
     except Exception as exc:
