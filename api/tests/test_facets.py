@@ -41,8 +41,8 @@ def _race(
     return event
 
 
-def test_facets_count_the_filtered_set(session: Session) -> None:
-    """Each dimension counts events that match the list filters."""
+def _seed(session: Session) -> None:
+    """Seed."""
     alfa = _race(
         session, "Alfa", kind="road", district="Lisboa", day=date(2026, 1, 10), located=True
     )
@@ -70,6 +70,11 @@ def test_facets_count_the_filtered_set(session: Session) -> None:
         ),
     )
     session.commit()
+
+
+def test_facets_count_each_dimension(session: Session) -> None:
+    """Each dimension counts events that match the list filters."""
+    _seed(session)
     now = datetime(2026, 1, 1, tzinfo=UTC)
     facets = event_facets(session, EventFilters(), now)
     assert facets.total == 3
@@ -77,6 +82,13 @@ def test_facets_count_the_filtered_set(session: Session) -> None:
     assert _pairs(facets.event_type) == [("road", 2), ("trail", 1)]
     assert _pairs(facets.district) == [("Faro", 1), ("Lisboa", 1), ("Porto", 1)]
     assert _pairs(facets.distance_bucket) == [("10k", 1), ("marathon", 1)]
+
+
+def test_facets_follow_the_modality_filter(session: Session) -> None:
+    """A modality filter narrows every count, including months and regions."""
+    _seed(session)
+    now = datetime(2026, 1, 1, tzinfo=UTC)
+    facets = event_facets(session, EventFilters(), now)
     assert _pairs(facets.month) == [("1", 1), ("3", 1), ("6", 1)]
     assert _pairs(facets.region) == [("mainland", 3)]
     trail = event_facets(session, EventFilters(event_type=("trail",)), now)
