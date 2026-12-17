@@ -17,6 +17,7 @@ from sports_api.db import session_scope
 from sports_api.httpclient import FetchResult, SafeClient
 from sports_api.models import JobTick, SyncJob
 from sports_api.pipeline import run_adapter
+from sports_api.pipeline_status import mark_calendar
 from sports_api.schedule import kind_is_due, lock_key
 from sports_api.settings import Settings, load_settings, validate_settings
 
@@ -57,6 +58,7 @@ def enqueue_if_due(session: Session, now: datetime) -> None:
         now: Current clock.
     """
     _enqueue_due(session, "events", now)
+    _enqueue_due(session, "refresh", now)
 
 
 def _enqueue_due(session: Session, kind: str, now: datetime) -> None:
@@ -116,11 +118,12 @@ def _run_one(
     session: Session, adapter: Adapter, fetcher: Fetcher, _now: datetime, kind: str
 ) -> None:
     """Run one."""
-    if kind != "events":
+    if kind not in {"events", "refresh"}:
         return
+    within_days = 60 if kind == "refresh" else None
     for url in _urls(adapter):
         page, error = _fetch(fetcher, url)
-        run_adapter(session, adapter, page, error)
+        run_adapter(session, adapter, page, error, within_days=within_days, now=_now)
 
 
 def _urls(adapter: Adapter) -> list[str]:
@@ -164,7 +167,8 @@ def run_once(
         return 0
     registry = build_registry(_islands_path())
     finished = 0
-    finished += _run_kind(session, fetcher, clock, registry, "events")
+    for kind in ("events", "refresh"):
+        finished += _run_kind(session, fetcher, clock, registry, kind)
     return finished
 
 
@@ -180,7 +184,10 @@ def _run_kind(
         return 0
     try:
         _enqueue_due(session, kind, now)
-        return _process_kind(session, registry, fetcher, now, kind)
+        finished = _process_kind(session, registry, fetcher, now, kind)
+        if kind == "events":
+            mark_calendar(session, now)
+        return finished
     finally:
         unlock(session, kind)
 

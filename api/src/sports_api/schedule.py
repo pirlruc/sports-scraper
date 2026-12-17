@@ -4,7 +4,8 @@ from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 LISBON = ZoneInfo("Europe/Lisbon")
-LOCK_KEYS = {"events": 814001}
+LOCK_KEYS = {"events": 814001, "refresh": 814001}
+REFRESH_EVERY = timedelta(hours=6)
 
 
 def lock_key(kind: str) -> int:
@@ -23,16 +24,18 @@ def kind_is_due(kind: str, now: datetime, last: datetime | None) -> bool:
     """Return whether a job should be queued.
 
     Args:
-        kind: ``events``. Other kinds are not scheduled.
+        kind: ``events`` or ``refresh``.
         now: Current clock.
         last: When this job last started.
 
     Returns:
-        True when the Lisbon slot has elapsed.
+        True when that job's window has elapsed.
     """
-    if kind != "events":
-        return False
-    return events_are_due(now, last)
+    if kind == "events":
+        return events_are_due(now, last)
+    if kind == "refresh":
+        return refresh_is_due(now, last)
+    return False
 
 
 def events_are_due(now: datetime, last: datetime | None) -> bool:
@@ -48,6 +51,21 @@ def events_are_due(now: datetime, last: datetime | None) -> bool:
     if last is None:
         return True
     return _aware(last) < lisbon_slot(now)
+
+
+def refresh_is_due(now: datetime, last: datetime | None) -> bool:
+    """Return whether six hours have passed since the light refresh.
+
+    Args:
+        now: Current clock.
+        last: When the refresh last started.
+
+    Returns:
+        True on the first run and again every six hours.
+    """
+    if last is None:
+        return True
+    return now - _aware(last) >= REFRESH_EVERY
 
 
 def lisbon_slot(now: datetime) -> datetime:

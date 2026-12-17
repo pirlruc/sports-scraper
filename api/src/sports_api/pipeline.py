@@ -26,6 +26,7 @@ from sports_api.models import (
     ScrapeRunError,
 )
 from sports_api.pipeline_children import replace_children
+from sports_api.pipeline_status import source_says_cancelled
 from sports_api.textutil import (
     normalize_name,
     pace_sec_per_km,
@@ -126,7 +127,7 @@ def _insert_event(session: Session, draft: EventDraft) -> Event:
         results_url=draft.results_url,
         organizer_name=draft.organizer_name,
         circuits_and_certifications=list(draft.certifications),
-        status="upcoming",
+        status="cancelled" if source_says_cancelled(draft) else "upcoming",
         series_key=series_key(draft.name),
         last_seen_at=datetime.now(UTC),
         price_min_cents=_price_span(draft)[0],
@@ -175,6 +176,8 @@ def _merge(event: Event, draft: EventDraft) -> None:
     low, high = _price_span(draft)
     event.price_min_cents = low
     event.price_max_cents = high
+    if source_says_cancelled(draft):
+        event.status = "cancelled"
 
 
 def _keep(current: str, incoming: str) -> str:
@@ -321,7 +324,13 @@ def _finish_times(rows: Sequence[RaceResult]) -> list[int]:
 
 
 def run_adapter(
-    session: Session, adapter: Adapter, page: FetchResult | None, error: Exception | None
+    session: Session,
+    adapter: Adapter,
+    page: FetchResult | None,
+    error: Exception | None,
+    *,
+    within_days: int | None = None,
+    now: datetime | None = None,
 ) -> ScrapeRun:
     """Run one adapter and keep a failure from aborting the caller.
 
@@ -330,6 +339,8 @@ def run_adapter(
         adapter: Source adapter.
         page: Fetched document, when the download worked.
         error: Download error, when the download failed.
+        within_days: When set, only drafts in this many days are stored.
+        now: Clock used for that window.
 
     Returns:
         The recorded scrape run.
@@ -349,9 +360,21 @@ def run_adapter(
         return run
     except Exception as exc:
         return _fail(session, run, str(exc))
-    for draft in drafts:
+    for draft in _within(drafts, within_days, now):
         upsert_event(session, draft)
     return run
+
+
+def _within(
+    drafts: list[EventDraft], within_days: int | None, now: datetime | None
+) -> list[EventDraft]:
+    """Within."""
+    if within_days is None:
+        return drafts
+    clock = now or datetime.now(UTC)
+    start = clock.date()
+    end = start + timedelta(days=within_days)
+    return [item for item in drafts if start <= item.start_date <= end]
 
 
 def _fail(session: Session, run: ScrapeRun, message: str) -> ScrapeRun:

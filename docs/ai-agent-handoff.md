@@ -44,7 +44,7 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 
 - `v0.1.0` is the annotated tag on `70a3bf0`. Schema v2 is on `feature-schema-v2` and is not merged.
 - RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open for the explorer UI pass.
-- Xistarca is a skip: its terms require consent before copying the site. Lap2Go has no site-wide terms page yet; do not write that adapter until the terms are read. Next: the remaining calendars, the 6-hour refresh, and the municipality table.
+- Xistarca and Acorrer are skips: both terms forbid reproduction without consent. Lap2Go still has no site-wide terms page. Next: the remaining calendars and the municipality table. The six-hour refresh and unconfirmed status are on `feature-ingest-schedule`.
 
 ## Recent history
 
