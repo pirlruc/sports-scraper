@@ -3,6 +3,13 @@
 from pydantic import BaseModel, Field
 
 
+class SourceHealthOut(BaseModel):
+    """The latest successful scrape for one source."""
+
+    last_success: str
+    events_seen: int
+
+
 class HealthOut(BaseModel):
     """Database reachability and the latest successful scrape per source."""
 
@@ -10,6 +17,7 @@ class HealthOut(BaseModel):
     adapters: dict[str, str]
     events_total: int | None = None
     last_full_sync: str | None = None
+    sources: dict[str, SourceHealthOut] = Field(default_factory=dict)
 
 
 class JobOut(BaseModel):

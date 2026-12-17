@@ -758,6 +758,10 @@ export interface components {
             events_total?: number | null;
             /** Last Full Sync */
             last_full_sync?: string | null;
+            /** Sources */
+            sources?: {
+                [key: string]: components["schemas"]["SourceHealthOut"];
+            };
         };
         /**
          * JobOut
@@ -850,6 +854,16 @@ export interface components {
             next_cursor?: string | null;
             /** Total */
             total?: number | null;
+        };
+        /**
+         * SourceHealthOut
+         * @description The latest successful scrape for one source.
+         */
+        SourceHealthOut: {
+            /** Last Success */
+            last_success: string;
+            /** Events Seen */
+            events_seen: number;
         };
         /**
          * StatsOut

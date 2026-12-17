@@ -92,8 +92,10 @@ def process_queue(
     """
     jobs = session.scalars(select(SyncJob).where(SyncJob.status == "queued")).all()
     for job in jobs:
+        job.started_at = now
         _run_job(session, job, registry, fetcher, now)
         job.status = "done"
+        job.finished_at = now
     return len(jobs)
 
 
@@ -204,8 +206,10 @@ def _process_kind(
         select(SyncJob).where(SyncJob.status == "queued", SyncJob.kind == kind)
     ).all()
     for job in jobs:
+        job.started_at = now
         _run_job(session, job, registry, fetcher, now)
         job.status = "done"
+        job.finished_at = now
     return len(jobs)
 
 
