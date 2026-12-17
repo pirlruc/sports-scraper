@@ -200,13 +200,15 @@ export interface paths {
         };
         /**
          * Enrollments
-         * @description List enrollment windows.
+         * @description List enrollment windows that match the event filters.
          *
          *     Args:
          *         session: Database session.
+         *         filters: The same filters as the event list.
+         *         include_closed: When false, windows that already closed are omitted.
          *
          *     Returns:
-         *         Enrollment rows.
+         *         A page of enrollment rows.
          */
         get: operations["enrollments_api_v1_calendar_enrollments_get"];
         put?: never;
@@ -230,6 +232,8 @@ export interface paths {
          *
          *     Args:
          *         session: Database session.
+         *         filters: The same filters as the event list. Paging is ignored.
+         *         include_closed: When false, windows that already closed are omitted.
          *
          *     Returns:
          *         A calendar response.
@@ -532,6 +536,10 @@ export interface components {
         EnrollmentPageOut: {
             /** Items */
             items: components["schemas"]["EnrollmentRowOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Total */
+            total?: number | null;
         };
         /**
          * EnrollmentRowOut
@@ -1430,7 +1438,38 @@ export interface operations {
     };
     enrollments_api_v1_calendar_enrollments_get: {
         parameters: {
-            query?: never;
+            query?: {
+                include_closed?: boolean;
+                event_type?: string[] | string | null;
+                sub_discipline?: string;
+                region?: string;
+                district?: string[] | string | null;
+                municipality?: string;
+                near_lat?: number | null;
+                near_lon?: number | null;
+                radius_km?: number | null;
+                distance_bucket?: string[] | string | null;
+                min_distance_km?: number | null;
+                max_distance_km?: number | null;
+                min_elevation_m?: number | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                year?: number | null;
+                month?: number | null;
+                weekend?: boolean;
+                enrollment_status?: string;
+                certification?: string;
+                has_gpx?: boolean | null;
+                has_regulamento?: boolean | null;
+                has_results?: boolean | null;
+                has_results_link?: boolean | null;
+                price_max_eur?: number | null;
+                youth?: boolean | null;
+                q?: string;
+                sort?: string;
+                cursor?: string;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1473,11 +1512,51 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     enrollments_ics_api_v1_calendar_enrollments_ics_get: {
         parameters: {
-            query?: never;
+            query?: {
+                include_closed?: boolean;
+                event_type?: string[] | string | null;
+                sub_discipline?: string;
+                region?: string;
+                district?: string[] | string | null;
+                municipality?: string;
+                near_lat?: number | null;
+                near_lon?: number | null;
+                radius_km?: number | null;
+                distance_bucket?: string[] | string | null;
+                min_distance_km?: number | null;
+                max_distance_km?: number | null;
+                min_elevation_m?: number | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                year?: number | null;
+                month?: number | null;
+                weekend?: boolean;
+                enrollment_status?: string;
+                certification?: string;
+                has_gpx?: boolean | null;
+                has_regulamento?: boolean | null;
+                has_results?: boolean | null;
+                has_results_link?: boolean | null;
+                price_max_eur?: number | null;
+                youth?: boolean | null;
+                q?: string;
+                sort?: string;
+                cursor?: string;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1518,6 +1597,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

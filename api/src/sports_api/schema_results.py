@@ -16,6 +16,8 @@ class EnrollmentPageOut(BaseModel):
     """Enrollment windows for the calendar page."""
 
     items: list[EnrollmentRowOut]
+    next_cursor: str | None = None
+    total: int | None = None
 
 
 class ResultOut(BaseModel):

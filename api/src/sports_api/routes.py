@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from sports_api.elevation import elevation_response
+from sports_api.enrollments import enrollment_pairs, list_enrollments
 from sports_api.gazetteer import search
 from sports_api.icsfeed import enrollment_ics, events_ics
 from sports_api.matching import refresh_links
@@ -30,8 +31,6 @@ from sports_api.present_results import (
     _search_results,
 )
 from sports_api.present_tracked import (
-    _enrollment_pairs,
-    _enrollment_rows,
     _tracked_out,
     _tracked_summary,
 )
@@ -210,30 +209,56 @@ def event_detail(event_id: str, session: SessionDep) -> EventDetailOut:
     response_model=EnrollmentPageOut,
     response_model_exclude_unset=True,
 )
-def enrollments(session: SessionDep) -> EnrollmentPageOut:
-    """List enrollment windows.
+def enrollments(
+    session: SessionDep,
+    filters: FiltersDep,
+    include_closed: Annotated[bool, Query()] = False,
+) -> EnrollmentPageOut:
+    """List enrollment windows that match the event filters.
 
     Args:
         session: Database session.
+        filters: The same filters as the event list.
+        include_closed: When false, windows that already closed are omitted.
 
     Returns:
-        Enrollment rows.
+        A page of enrollment rows.
     """
-    return EnrollmentPageOut(items=_enrollment_rows(session))
+    try:
+        items, cursor, total = list_enrollments(
+            session,
+            filters,
+            datetime.now(UTC),
+            include_closed=include_closed,
+        )
+    except ValueError as exc:
+        raise ApiError(400, "bad_cursor", "cursor is invalid") from exc
+    return EnrollmentPageOut(items=items, next_cursor=cursor, total=total)
 
 
 @router.get("/api/v1/calendar/enrollments.ics")
-def enrollments_ics(session: SessionDep) -> Response:
+def enrollments_ics(
+    session: SessionDep,
+    filters: FiltersDep,
+    include_closed: Annotated[bool, Query()] = False,
+) -> Response:
     """Return enrollment deadlines as an iCalendar document.
 
     Args:
         session: Database session.
+        filters: The same filters as the event list. Paging is ignored.
+        include_closed: When false, windows that already closed are omitted.
 
     Returns:
         A calendar response.
     """
-    body = enrollment_ics(_enrollment_pairs(session))
-    return Response(content=body, media_type="text/calendar")
+    pairs = enrollment_pairs(
+        session,
+        filters,
+        datetime.now(UTC),
+        include_closed=include_closed,
+    )
+    return Response(content=enrollment_ics(pairs), media_type="text/calendar")
 
 
 @router.get("/api/v1/calendar/events.ics")
