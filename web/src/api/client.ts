@@ -8,16 +8,27 @@ export type EnrollmentRow = components["schemas"]["EnrollmentRowOut"];
 export type ResultRow = components["schemas"]["ResultOut"];
 export type TrackedSummary = components["schemas"]["TrackedSummaryOut"];
 type TrackedEntity = components["schemas"]["TrackedOut"];
+type EventQuery = NonNullable<paths["/api/v1/events"]["get"]["parameters"]["query"]>;
+
+export interface EventPage {
+  items: EventSummary[];
+  nextCursor: string | null;
+  total: number;
+}
 
 export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
   const client = createClient<paths>({ baseUrl, fetch: fetchImpl });
   return {
-    async events(query: Record<string, string>): Promise<EventSummary[]> {
+    async events(query: EventQuery): Promise<EventPage> {
       const { data, error } = await client.GET("/api/v1/events", { params: { query } });
       if (error || !data) {
         throw new Error("events");
       }
-      return data.items;
+      return {
+        items: data.items,
+        nextCursor: data.next_cursor ? data.next_cursor : null,
+        total: data.total ?? data.items.length,
+      };
     },
     async event(id: string): Promise<EventDetail> {
       const { data, error } = await client.GET("/api/v1/events/{event_id}", {

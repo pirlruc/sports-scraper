@@ -1,18 +1,19 @@
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, Route, Routes, useParams, useSearchParams } from "react-router";
 
 import type { Api, EventDetail, EventSummary, ResultRow, TrackedSummary } from "../api/client.ts";
 import { readFavorites } from "../favorites.ts";
-import { fromSearchParams, icsHref, monthBounds, toSearchParams, type Filters } from "../filters.ts";
+import { fromSearchParams, icsHref, monthBounds, toEventQuery, toSearchParams, type Filters } from "../filters.ts";
 import { formatDate, formatEur } from "../format.ts";
 import { shareUrl } from "../share.ts";
 import { elevationSamples, previewPath } from "../gpx.ts";
-import { distanceLabel, enrollmentLabel, regionLabel, t, viewLabel } from "../i18n/catalog.ts";
+import { distanceLabel, enrollmentLabel, foundLabel, regionLabel, showingLabel, t, viewLabel } from "../i18n/catalog.ts";
 import { partitionEnrollments } from "../windows.ts";
 import { placedEvents, regionBounds } from "../map/bounds.ts";
 import { mountLeaflet } from "../map/leaflet.ts";
 import { readApiKey, writeApiKey } from "../session.ts";
+import { LoadMore, QueryControls } from "./explorer/QueryControls.tsx";
 
 function favoriteCount(): number {
   if (typeof localStorage === "undefined") {
@@ -49,32 +50,34 @@ export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
 function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
   const [params, setParams] = useSearchParams();
   const filters = fromSearchParams(params);
-  const query = useQuery({
+  const query = useInfiniteQuery({
     queryKey: ["events", params.toString()],
-    queryFn: () => api.events(Object.fromEntries(toSearchParams(filters))),
+    initialPageParam: "",
+    queryFn: ({ pageParam }) => api.events(toEventQuery(filters, pageParam)),
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
-  const events = query.data ?? [];
+  const events = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const total = query.data?.pages[0]?.total ?? 0;
   return (
     <main>
-      <nav data-testid="tabs">
-        <button type="button" data-testid="tab-road" onClick={() => setFilters(setParams, filters, { eventType: "road" })}>{t("tabRoad")}</button>
-        <button type="button" data-testid="tab-trail" onClick={() => setFilters(setParams, filters, { eventType: "trail" })}>{t("tabTrail")}</button>
-        <button type="button" data-testid="tab-all" onClick={() => setFilters(setParams, filters, { eventType: "" })}>{t("tabAll")}</button>
-      </nav>
+      <QueryControls filters={filters} onChange={(patch) => setFilters(setParams, filters, patch)} />
       <Chips filters={filters} onChange={(patch) => setFilters(setParams, filters, patch)} />
       <Views filters={filters} onChange={(view) => setFilters(setParams, filters, { view })} />
+      <p data-testid="result-count" aria-live="polite">{foundLabel(total)}</p>
+      <p data-testid="result-window">{showingLabel(events.length, total)}</p>
       {events.length === 0 ? <p data-testid="empty">{t("empty")}</p> : null}
       {filters.view === "map" ? <MapView events={events} region={filters.region} /> : <EventList events={events} view={filters.view} />}
+      <LoadMore visible={query.hasNextPage} onClick={() => { void query.fetchNextPage(); }} />
       <a data-testid="ics-link" href={icsHref(baseUrl, filters)}>{t("subscribe")}</a>
     </main>
   );
 }
 
 function Chips({ filters, onChange }: { filters: Filters; onChange: (patch: Partial<Filters>) => void }) {
-  const trail = filters.eventType !== "road";
-  const buckets = trail
-    ? ["short_trail", "long_trail", "ultra_trail", "100k_plus", "vertical_km"]
-    : ["5k", "under_10k", "10k", "15k", "half_marathon", "marathon", "other_road"];
+  const roadOnly = filters.eventTypes.length === 1 && filters.eventTypes[0] === "road";
+  const buckets = roadOnly
+    ? ["5k", "under_10k", "10k", "15k", "half_marathon", "marathon", "other_road"]
+    : ["short_trail", "long_trail", "ultra_trail", "100k_plus", "vertical_km"];
   return (
     <div data-testid="chips">
       {buckets.map((bucket) => (

@@ -4,7 +4,8 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 
-import type { Api, EventDetail, EventSummary } from "../api/client.ts";
+import type { Api, EventDetail, EventPage, EventSummary } from "../api/client.ts";
+import type { EventQuery } from "../filters.ts";
 import { writeApiKey } from "../session.ts";
 import { App } from "./App.tsx";
 
@@ -56,9 +57,13 @@ const detail: EventDetail = {
   historical_stats: [{ race_distance_id: "d", finisher_count: 3, dnf_rate_pct: 0 }],
 };
 
+function page(events: EventSummary[], nextCursor: string | null = null, total = events.length) {
+  return { items: events, nextCursor, total };
+}
+
 function fakeApi(events: EventSummary[] = [event]): Api {
   return {
-    events: async () => events,
+    events: async () => page(events),
     event: async () => detail,
     enrollments: async () => [{
       id: "w",
@@ -99,6 +104,18 @@ function fakeApi(events: EventSummary[] = [event]): Api {
   };
 }
 
+function fillControl(host: ParentNode, selector: string, value: string, eventName: "input" | "change") {
+  const field = host.querySelector<HTMLInputElement | HTMLSelectElement>(selector);
+  if (!field) {
+    return;
+  }
+  const tracked = field as HTMLInputElement & { _valueTracker?: { setValue: (next: string) => void } };
+  tracked._valueTracker?.setValue("");
+  const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")?.set;
+  setter?.call(field, value);
+  field.dispatchEvent(new window.Event(eventName, { bubbles: true }));
+}
+
 async function render(path: string, api: Api = fakeApi()) {
   const host = document.createElement("div");
   document.body.append(host);
@@ -121,6 +138,9 @@ async function render(path: string, api: Api = fakeApi()) {
 test("explorer filters, map, and calendar subscribe link", async () => {
   const view = await render("/");
   assert.equal(view.host.querySelector("[data-testid=event-serra]")?.textContent, event.name);
+  assert.equal(view.host.querySelector("[data-testid=result-count]")?.textContent, "1 prova encontrada");
+  assert.equal(view.host.querySelector("[data-testid=type-walk]")?.textContent, "Caminhada");
+  assert.equal(view.host.querySelector("[data-testid=load-more]"), null);
   await act(async () => {
     view.host.querySelector<HTMLButtonElement>("[data-testid=tab-road]")?.click();
   });
@@ -299,4 +319,85 @@ test("detail waits while the event is missing", async () => {
   });
   root.unmount();
   host.remove();
+});
+
+test("explorer sends the new filters and loads the next page", async () => {
+  const second: EventSummary = { ...event, id: "2", slug: "outra", name: "Outra Prova" };
+  const seen: EventQuery[] = [];
+  const api: Api = {
+    ...fakeApi(),
+    events: async (query: EventQuery): Promise<EventPage> => {
+      seen.push(query);
+      if (query.cursor) {
+        return { items: [second], nextCursor: null, total: 2 };
+      }
+      return { items: [event], nextCursor: "page-2", total: 2 };
+    },
+  };
+  const view = await render("/", api);
+  assert.equal(view.host.querySelector("[data-testid=result-count]")?.textContent, "2 provas encontradas");
+  assert.equal(view.host.querySelector("[data-testid=result-window]")?.textContent, "A mostrar 1 de 2");
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=tab-road]")?.click();
+  });
+  assert.equal(view.host.querySelector("[data-testid=tab-road]")?.getAttribute("aria-pressed"), "true");
+  assert.ok(view.host.querySelector("[data-testid=bucket-10k]"));
+  for (const id of ["weekend", "youth", "has-results"] as const) {
+    await act(async () => {
+      view.host.querySelector<HTMLButtonElement>(`[data-testid=${id}]`)?.click();
+    });
+  }
+  await act(async () => {
+    fillControl(view.host, "[data-testid=price-max]", "15", "input");
+  });
+  await act(async () => {
+    fillControl(view.host, "[data-testid=sort]", "name", "change");
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+  const last = seen.at(-1);
+  assert.equal(view.host.querySelector<HTMLInputElement>("[data-testid=price-max]")?.value, "15");
+  assert.equal(last?.event_type, "road");
+  assert.equal(last?.weekend, true);
+  assert.equal(last?.youth, true);
+  assert.equal(last?.has_results_link, true);
+  assert.equal(last?.price_max_eur, 15);
+  assert.equal(last?.sort, "name");
+  assert.equal(view.host.querySelector("[data-testid=weekend]")?.getAttribute("aria-pressed"), "true");
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=type-walk]")?.click();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+  assert.deepEqual(seen.at(-1)?.event_type, ["road", "walk"]);
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=tab-all]")?.click();
+  });
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=weekend]")?.click();
+  });
+  assert.equal(view.host.querySelector("[data-testid=weekend]")?.getAttribute("aria-pressed"), "false");
+  assert.equal(view.host.querySelector("[data-testid=tab-road]")?.getAttribute("aria-pressed"), "false");
+  view.unmount();
+});
+
+test("ver mais provas appends the next page", async () => {
+  const second: EventSummary = { ...event, id: "2", slug: "outra", name: "Outra Prova" };
+  const api: Api = {
+    ...fakeApi(),
+    events: async (query) => query.cursor
+      ? { items: [second], nextCursor: null, total: 2 }
+      : { items: [event], nextCursor: "page-2", total: 2 },
+  };
+  const view = await render("/", api);
+  assert.equal(view.host.querySelector("[data-testid=load-more]")?.textContent, "Ver mais provas");
+  assert.equal(view.host.querySelector("[data-testid=result-window]")?.textContent, "A mostrar 1 de 2");
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=load-more]")?.click();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+  assert.ok(view.host.querySelector("[data-testid=event-outra]"));
+  assert.equal(view.host.querySelector("[data-testid=result-window]")?.textContent, "A mostrar 2 de 2");
+  assert.equal(view.host.querySelector("[data-testid=load-more]"), null);
+  view.unmount();
 });

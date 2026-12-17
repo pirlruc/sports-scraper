@@ -1,6 +1,16 @@
 /** Explorer query shared by the list, the map, and the iCalendar link. */
+
+import type { paths } from "./api/schema.d.ts";
+
+export const EVENT_TYPES = ["road", "trail", "walk", "cross_country", "track", "ocr"] as const;
+export const SORTS = ["date", "-date", "distance_km", "price", "name"] as const;
+
+export type EventTypeCode = (typeof EVENT_TYPES)[number];
+export type SortCode = (typeof SORTS)[number];
+export type EventQuery = NonNullable<paths["/api/v1/events"]["get"]["parameters"]["query"]>;
+
 export interface Filters {
-  eventType: "" | "road" | "trail";
+  eventTypes: readonly EventTypeCode[];
   distanceBucket: string;
   minDistanceKm: string;
   maxDistanceKm: string;
@@ -11,11 +21,16 @@ export interface Filters {
   dateTo: string;
   enrollmentStatus: string;
   certification: string;
+  weekend: boolean;
+  youth: boolean;
+  priceMaxEur: string;
+  hasResultsLink: boolean;
+  sort: SortCode;
   view: "list" | "card" | "calendar" | "map";
 }
 
 export const emptyFilters: Filters = {
-  eventType: "",
+  eventTypes: [],
   distanceBucket: "",
   minDistanceKm: "",
   maxDistanceKm: "",
@@ -26,48 +41,123 @@ export const emptyFilters: Filters = {
   dateTo: "",
   enrollmentStatus: "",
   certification: "",
+  weekend: false,
+  youth: false,
+  priceMaxEur: "",
+  hasResultsLink: false,
+  sort: "date",
   view: "list",
 };
 
-const KEYS: Record<keyof Filters, string> = {
-  eventType: "event_type",
-  distanceBucket: "distance_bucket",
-  minDistanceKm: "min_distance_km",
-  maxDistanceKm: "max_distance_km",
-  minElevationM: "min_elevation_m",
+type ScalarKey =
+  | "distanceBucket"
+  | "minDistanceKm"
+  | "maxDistanceKm"
+  | "minElevationM"
+  | "region"
+  | "district"
+  | "dateFrom"
+  | "dateTo"
+  | "enrollmentStatus"
+  | "certification";
+
+const SCALAR: Record<string, ScalarKey> = {
+  distance_bucket: "distanceBucket",
+  min_distance_km: "minDistanceKm",
+  max_distance_km: "maxDistanceKm",
+  min_elevation_m: "minElevationM",
   region: "region",
   district: "district",
-  dateFrom: "date_from",
-  dateTo: "date_to",
-  enrollmentStatus: "enrollment_status",
+  date_from: "dateFrom",
+  date_to: "dateTo",
+  enrollment_status: "enrollmentStatus",
   certification: "certification",
-  view: "view",
 };
+
+export function isEventType(value: string): value is EventTypeCode {
+  return (EVENT_TYPES as readonly string[]).includes(value);
+}
+
+export function parseSort(value: string | null): SortCode {
+  if (value !== null && (SORTS as readonly string[]).includes(value)) {
+    return value as SortCode;
+  }
+  return "date";
+}
+
+function parseView(value: string | null): Filters["view"] {
+  if (value === "card" || value === "calendar" || value === "map") {
+    return value;
+  }
+  return "list";
+}
+
+export function toggleCode(values: readonly string[], code: string): string[] {
+  if (values.includes(code)) {
+    return values.filter((item) => item !== code);
+  }
+  return [...values, code];
+}
 
 export function toSearchParams(filters: Filters): URLSearchParams {
   const params = new URLSearchParams();
-  for (const key of Object.keys(KEYS) as (keyof Filters)[]) {
-    const value = filters[key];
-    if (value && !(key === "view" && value === "list")) {
-      params.set(KEYS[key], value);
-    }
+  for (const code of filters.eventTypes) {
+    params.append("event_type", code);
+  }
+  writeScalars(params, filters);
+  if (filters.view !== "list") {
+    params.set("view", filters.view);
+  }
+  writeFlags(params, filters);
+  if (filters.sort !== "date") {
+    params.set("sort", filters.sort);
   }
   return params;
 }
 
-function writeFilter<K extends keyof Filters>(target: Filters, key: K, value: Filters[K]): void {
-  target[key] = value;
-}
-
 export function fromSearchParams(params: URLSearchParams): Filters {
-  const next = { ...emptyFilters };
-  for (const key of Object.keys(KEYS) as (keyof Filters)[]) {
-    const value = params.get(KEYS[key]);
+  const next: Filters = { ...emptyFilters, eventTypes: [] };
+  for (const [query, key] of Object.entries(SCALAR)) {
+    const value = params.get(query);
     if (value) {
-      writeFilter(next, key, value as Filters[typeof key]);
+      next[key] = value;
     }
   }
+  next.eventTypes = params.getAll("event_type").filter(isEventType);
+  next.weekend = flag(params, "weekend");
+  next.youth = flag(params, "youth");
+  next.hasResultsLink = flag(params, "has_results_link");
+  next.priceMaxEur = params.get("price_max_eur") ?? "";
+  next.sort = parseSort(params.get("sort"));
+  next.view = parseView(params.get("view"));
   return next;
+}
+
+export function toEventQuery(filters: Filters, cursor = ""): EventQuery {
+  const query: EventQuery = {};
+  writeTypes(query, filters.eventTypes);
+  writeQueryText(query, filters);
+  writeQueryNumbers(query, filters);
+  if (filters.weekend) {
+    query.weekend = true;
+  }
+  if (filters.youth) {
+    query.youth = true;
+  }
+  if (filters.hasResultsLink) {
+    query.has_results_link = true;
+  }
+  const price = optionalNumber(filters.priceMaxEur);
+  if (price !== undefined) {
+    query.price_max_eur = price;
+  }
+  if (filters.sort !== "date") {
+    query.sort = filters.sort;
+  }
+  if (cursor) {
+    query.cursor = cursor;
+  }
+  return query;
 }
 
 export function monthBounds(value: string): { dateFrom: string; dateTo: string } {
@@ -89,4 +179,88 @@ export function icsHref(baseUrl: string, filters: Filters): string {
   const params = toSearchParams({ ...filters, view: "list" });
   const query = params.toString();
   return `${baseUrl}/api/v1/calendar/events.ics${query ? `?${query}` : ""}`;
+}
+
+function writeScalars(params: URLSearchParams, filters: Filters): void {
+  for (const [query, key] of Object.entries(SCALAR)) {
+    const value = filters[key];
+    if (value) {
+      params.set(query, value);
+    }
+  }
+}
+
+function writeFlags(params: URLSearchParams, filters: Filters): void {
+  if (filters.weekend) {
+    params.set("weekend", "true");
+  }
+  if (filters.youth) {
+    params.set("youth", "true");
+  }
+  if (filters.hasResultsLink) {
+    params.set("has_results_link", "true");
+  }
+  if (filters.priceMaxEur !== "") {
+    params.set("price_max_eur", filters.priceMaxEur);
+  }
+}
+
+function writeTypes(query: EventQuery, types: readonly EventTypeCode[]): void {
+  if (types.length === 1) {
+    query.event_type = types[0];
+  } else if (types.length > 1) {
+    query.event_type = [...types];
+  }
+}
+
+function writeQueryText(query: EventQuery, filters: Filters): void {
+  if (filters.distanceBucket) {
+    query.distance_bucket = filters.distanceBucket;
+  }
+  if (filters.region) {
+    query.region = filters.region;
+  }
+  if (filters.district) {
+    query.district = filters.district;
+  }
+  if (filters.dateFrom) {
+    query.date_from = filters.dateFrom;
+  }
+  if (filters.dateTo) {
+    query.date_to = filters.dateTo;
+  }
+  if (filters.enrollmentStatus) {
+    query.enrollment_status = filters.enrollmentStatus;
+  }
+  if (filters.certification) {
+    query.certification = filters.certification;
+  }
+}
+
+function writeQueryNumbers(query: EventQuery, filters: Filters): void {
+  const minKm = optionalNumber(filters.minDistanceKm);
+  const maxKm = optionalNumber(filters.maxDistanceKm);
+  const minElev = optionalNumber(filters.minElevationM);
+  if (minKm !== undefined) {
+    query.min_distance_km = minKm;
+  }
+  if (maxKm !== undefined) {
+    query.max_distance_km = maxKm;
+  }
+  if (minElev !== undefined) {
+    query.min_elevation_m = minElev;
+  }
+}
+
+function optionalNumber(value: string): number | undefined {
+  if (!value) {
+    return undefined;
+  }
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function flag(params: URLSearchParams, key: string): boolean {
+  const value = params.get(key);
+  return value === "true" || value === "1";
 }
