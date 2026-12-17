@@ -44,11 +44,11 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 
 - `v0.1.0` is the annotated tag on `70a3bf0`. Schema v2 is on `feature-schema-v2` and is not merged.
 - RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open for the explorer UI pass.
-- Health reports `events_total`, `last_full_sync` from the newest finished events job, and per-source `last_success` plus `events_seen`. Lap2Go still has no site-wide terms page. The Azores and Madeira are not in the CAOP collection.
+- `GET /api/v1/admin/jobs` lists recent sync jobs for the operator key. A job left `running` for more than two hours is marked `error`. Lap2Go still has no site-wide terms page. The Azores and Madeira are not in the CAOP collection.
 
 ## Recent history
 
 - Pull request 30 merged to `main` (`4389026`). Python quality run 49922890263 Job 5 passed. `api-lint` and `web-lint` passed in parallel on containerdevops 6.16.2 (`c486e0b3ac95a4e7b648f5b9897c7993f38dcca1`).
 - pydevops 3.11.4 (`7fa606a1fea58cd82dd221a0befe37925bac22a5`) audits the consumer lock.
 
-*Last updated: 2026-12-17 — enrollment paging is on main. Health totals are in progress.*
+*Last updated: 2026-12-17 — health totals are on main. Admin jobs are in progress.*
