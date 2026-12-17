@@ -2,11 +2,21 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import fc from "fast-check";
 
-import { emptyFilters, fromSearchParams, icsHref, monthBounds, toSearchParams, type Filters } from "./filters.ts";
+import {
+  emptyFilters,
+  fromSearchParams,
+  icsHref,
+  monthBounds,
+  parseSort,
+  toEventQuery,
+  toSearchParams,
+  toggleCode,
+  type Filters,
+} from "./filters.ts";
 
 test("filter serializer keeps the fields the API understands", () => {
   const arbitrary = fc.record({
-    eventType: fc.constantFrom("", "road", "trail"),
+    eventTypes: fc.uniqueArray(fc.constantFrom("road", "trail", "walk", "cross_country", "track", "ocr"), { maxLength: 4 }),
     distanceBucket: fc.constantFrom("", "10k", "short_trail"),
     minDistanceKm: fc.constantFrom("", "5"),
     maxDistanceKm: fc.constantFrom("", "42"),
@@ -17,14 +27,17 @@ test("filter serializer keeps the fields the API understands", () => {
     dateTo: fc.constantFrom("", "2026-12-31"),
     enrollmentStatus: fc.constantFrom("", "open"),
     certification: fc.constantFrom("", "ATRP"),
+    weekend: fc.boolean(),
+    youth: fc.boolean(),
+    priceMaxEur: fc.constantFrom("", "15", "0"),
+    hasResultsLink: fc.boolean(),
+    sort: fc.constantFrom("date", "-date", "distance_km", "price", "name"),
     view: fc.constantFrom("list", "card", "calendar", "map"),
   }) as fc.Arbitrary<Filters>;
   fc.assert(
     fc.property(arbitrary, (filters) => {
       const parsed = fromSearchParams(toSearchParams(filters));
-      assert.equal(parsed.region, filters.region);
-      assert.equal(parsed.distanceBucket, filters.distanceBucket);
-      assert.equal(parsed.view, filters.view);
+      assert.deepEqual({ ...parsed, eventTypes: [...parsed.eventTypes] }, { ...filters, eventTypes: [...filters.eventTypes] });
     }),
     { numRuns: 40 },
   );
@@ -34,7 +47,69 @@ test("ics link keeps the filters and drops the default view", () => {
   const href = icsHref("http://127.0.0.1:8000", { ...emptyFilters, region: "madeira" });
   assert.equal(href, "http://127.0.0.1:8000/api/v1/calendar/events.ics?region=madeira");
   assert.equal(icsHref("http://127.0.0.1:8000", emptyFilters), "http://127.0.0.1:8000/api/v1/calendar/events.ics");
+  const selected = icsHref("http://127.0.0.1:8000", {
+    ...emptyFilters,
+    eventTypes: ["road", "trail"],
+    weekend: true,
+    view: "map",
+  });
+  assert.match(selected, /event_type=road/);
+  assert.match(selected, /event_type=trail/);
+  assert.match(selected, /weekend=true/);
+  assert.doesNotMatch(selected, /view=/);
   assert.deepEqual(monthBounds(""), { dateFrom: "", dateTo: "" });
   assert.equal(monthBounds("2026-06").dateFrom, "2026-06-01");
   assert.equal(monthBounds("2026-06").dateTo, "2026-06-30");
+});
+
+test("event query repeats modalities and omits defaults", () => {
+  assert.deepEqual(toEventQuery(emptyFilters), {});
+  assert.equal(toEventQuery({ ...emptyFilters, eventTypes: ["walk"] }).event_type, "walk");
+  assert.deepEqual(toEventQuery({ ...emptyFilters, eventTypes: ["road", "ocr"] }).event_type, ["road", "ocr"]);
+  const query = toEventQuery({
+    ...emptyFilters,
+    weekend: true,
+    youth: true,
+    hasResultsLink: true,
+    priceMaxEur: "12.5",
+    sort: "name",
+    minDistanceKm: "0",
+    maxDistanceKm: "40",
+    minElevationM: "80",
+    district: "Lisboa",
+    region: "azores",
+    dateFrom: "2026-01-01",
+    dateTo: "2026-01-31",
+    enrollmentStatus: "open",
+    certification: "ATRP",
+    distanceBucket: "10k",
+  }, "cursor-2");
+  assert.equal(query.weekend, true);
+  assert.equal(query.youth, true);
+  assert.equal(query.has_results_link, true);
+  assert.equal(query.price_max_eur, 12.5);
+  assert.equal(query.sort, "name");
+  assert.equal(query.min_distance_km, 0);
+  assert.equal(query.max_distance_km, 40);
+  assert.equal(query.min_elevation_m, 80);
+  assert.equal(query.district, "Lisboa");
+  assert.equal(query.region, "azores");
+  assert.equal(query.date_from, "2026-01-01");
+  assert.equal(query.date_to, "2026-01-31");
+  assert.equal(query.enrollment_status, "open");
+  assert.equal(query.certification, "ATRP");
+  assert.equal(query.distance_bucket, "10k");
+  assert.equal(query.cursor, "cursor-2");
+  assert.equal(toEventQuery({ ...emptyFilters, maxDistanceKm: "nope" }).max_distance_km, undefined);
+  assert.equal(parseSort("nope"), "date");
+  assert.equal(parseSort(null), "date");
+  assert.deepEqual(toggleCode(["road"], "road"), []);
+  assert.deepEqual(toggleCode(["road"], "trail"), ["road", "trail"]);
+  const parsed = fromSearchParams(new URLSearchParams("event_type=road&event_type=cycling&sort=nope&weekend=1&youth=false"));
+  assert.deepEqual(parsed.eventTypes, ["road"]);
+  assert.equal(parsed.sort, "date");
+  assert.equal(parsed.weekend, true);
+  assert.equal(parsed.youth, false);
+  assert.equal(fromSearchParams(new URLSearchParams("view=map")).view, "map");
+  assert.equal(fromSearchParams(new URLSearchParams("view=nope")).view, "list");
 });

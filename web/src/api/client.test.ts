@@ -8,8 +8,10 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 test("client reads events and rejects an error response", async () => {
+  let seen = "";
   const api = createApi("http://127.0.0.1:8000", async (input) => {
     const url = input instanceof Request ? input.url : String(input);
+    seen = url;
     if (url.endsWith("/results") && !url.includes("/tracked/")) {
       return jsonResponse({ items: [] });
     }
@@ -25,9 +27,22 @@ test("client reads events and rejects an error response", async () => {
     if (url.endsWith("/tracked")) {
       return jsonResponse({ id: "1" }, 201);
     }
-    return jsonResponse({ items: [{ id: "1", name: "Serra" }] });
+    return jsonResponse({ items: [{ id: "1", name: "Serra" }], next_cursor: "", total: 2 });
   });
-  assert.equal((await api.events({ region: "mainland" }))[0]?.name, "Serra");
+  const page = await api.events({ region: "mainland", event_type: ["road", "trail"], weekend: true });
+  assert.equal(page.items[0]?.name, "Serra");
+  assert.equal(page.nextCursor, null);
+  assert.equal(page.total, 2);
+  assert.match(seen, /event_type=road/);
+  assert.match(seen, /event_type=trail/);
+  assert.match(seen, /weekend=true/);
+  const counted = createApi("http://127.0.0.1:8000", async () => jsonResponse({
+    items: [{ id: "1", name: "Serra" }],
+    next_cursor: "n",
+  }));
+  const fallback = await counted.events({});
+  assert.equal(fallback.total, 1);
+  assert.equal(fallback.nextCursor, "n");
   assert.equal((await api.event("serra")).name, "Serra");
   assert.deepEqual(await api.enrollments(), []);
   assert.deepEqual(await api.results("serra"), []);

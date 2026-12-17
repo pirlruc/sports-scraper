@@ -59,6 +59,25 @@ export const catalog = {
   distanceUltra: "Ultra",
   distance100k: "100 km+",
   distanceVertical: "KM vertical",
+  modalityWalk: "Caminhada",
+  modalityCross: "Corta-mato",
+  modalityTrack: "Atletismo",
+  modalityOcr: "Obstáculos",
+  weekend: "Provas deste fim de semana",
+  youth: "Jovens",
+  priceMax: "Preço máximo",
+  hasResults: "Com resultados",
+  sort: "Ordenar",
+  sortDate: "Data",
+  sortDateDesc: "Mais recentes",
+  sortDistance: "Distância",
+  sortPrice: "Preço",
+  sortName: "Nome",
+  foundOne: "1 prova encontrada",
+  foundMany: "provas encontradas",
+  showing: "A mostrar",
+  of: "de",
+  loadMore: "Ver mais provas",
 } as const;
 
 type MessageKey = keyof typeof catalog;
@@ -102,6 +121,23 @@ const views: Record<string, MessageKey> = {
   map: "viewMap",
 };
 
+const eventTypes: Record<string, MessageKey> = {
+  road: "tabRoad",
+  trail: "tabTrail",
+  walk: "modalityWalk",
+  cross_country: "modalityCross",
+  track: "modalityTrack",
+  ocr: "modalityOcr",
+};
+
+const sorts: Record<string, MessageKey> = {
+  date: "sortDate",
+  "-date": "sortDateDesc",
+  distance_km: "sortDistance",
+  price: "sortPrice",
+  name: "sortName",
+};
+
 export function distanceLabel(code: string): string {
   return text(distances, code);
 }
@@ -116,6 +152,25 @@ export function enrollmentLabel(code: string): string {
 
 export function viewLabel(code: string): string {
   return text(views, code);
+}
+
+export function eventTypeLabel(code: string): string {
+  return text(eventTypes, code);
+}
+
+export function sortLabel(code: string): string {
+  return text(sorts, code);
+}
+
+export function foundLabel(total: number): string {
+  if (total === 1) {
+    return t("foundOne");
+  }
+  return `${total} ${t("foundMany")}`;
+}
+
+export function showingLabel(shown: number, total: number): string {
+  return `${t("showing")} ${shown} ${t("of")} ${total}`;
 }
 
 function text(labels: Record<string, MessageKey>, code: string): string {
