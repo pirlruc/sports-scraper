@@ -445,6 +445,55 @@
             }
           },
           {
+            "name": "has_results_link",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Results Link"
+            }
+          },
+          {
+            "name": "price_max_eur",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price Max Eur"
+            }
+          },
+          {
+            "name": "youth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Youth"
+            }
+          },
+          {
             "name": "q",
             "in": "query",
             "required": false,
@@ -1008,6 +1057,55 @@
                 }
               ],
               "title": "Has Results"
+            }
+          },
+          {
+            "name": "has_results_link",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Results Link"
+            }
+          },
+          {
+            "name": "price_max_eur",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price Max Eur"
+            }
+          },
+          {
+            "name": "youth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Youth"
             }
           },
           {
