@@ -10,4 +10,4 @@ def test_long_tracks_are_capped() -> None:
     assert len(samples) == 200
     assert samples[0] == (0.0, 0.0)
     assert samples[-1][1] == 249.0
-    assert parse_points(b"not gpx") == []
+    assert not parse_points(b"not gpx")

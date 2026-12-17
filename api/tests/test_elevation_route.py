@@ -24,14 +24,16 @@ class _Refreshing:
         """Store."""
         self.path = path
         self.n = 0
+        self.seen = ""
 
-    def cache_path(self, url: str) -> Path:
+    def cache_path(self, _target: str) -> Path:
         """Cache path."""
         return self.path
 
     def fetch(self, url: str, etag: str = "") -> FetchResult:
         """Fetch."""
         self.n += 1
+        self.seen = etag
         return FetchResult(url, 200, _GPX, f"v{self.n}", False)
 
 
@@ -75,9 +77,12 @@ def test_missing_gpx_is_not_fetched(session: Session, settings: Settings) -> Non
     assert unknown.status_code == 404
 
 
-def _fetch(self: SafeClient, url: str, etag: str = "") -> FetchResult:
+def _fetch(client: SafeClient, url: str, etag: str = "") -> FetchResult:
     """Fetch."""
-    return FetchResult(url, 200, _GPX, "v1", False)
+    marker = etag or "v1"
+    if client is None:
+        marker = "missing"
+    return FetchResult(url, 200, _GPX, marker, False)
 
 
 def _client(settings: Settings) -> TestClient:

@@ -1,19 +1,16 @@
-"""Watchlist summaries and enrollment calendar rows."""
+"""Watchlist summaries."""
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from sports_api.models import (
-    EnrollmentWindow,
-    Event,
     RaceDistance,
     RaceResult,
     ResultLink,
     TrackedEntity,
 )
-from sports_api.present import _window_out
 from sports_api.present_results import _result_out
-from sports_api.schemas import EnrollmentRowOut, ResultOut, TrackedOut, TrackedSummaryOut
+from sports_api.schemas import ResultOut, TrackedOut, TrackedSummaryOut
 
 
 def _tracked_out(row: TrackedEntity) -> TrackedOut:
@@ -75,33 +72,3 @@ def _add_result_totals(session: Session, result: RaceResult, totals: _Totals) ->
         totals.podiums += 1
     if result.pace_sec_per_km is not None:
         totals.paces.append(result.pace_sec_per_km)
-
-
-def _enrollment_rows(session: Session) -> list[EnrollmentRowOut]:
-    """Enrollment rows."""
-    rows: list[EnrollmentRowOut] = []
-    for event, window in _enrollment_pairs(session):
-        phase = _window_out(window)
-        rows.append(
-            EnrollmentRowOut(
-                event_id=str(event.id),
-                name=event.name,
-                id=phase.id,
-                race_distance_id=phase.race_distance_id,
-                phase_name=phase.phase_name,
-                opens_at=phase.opens_at,
-                closes_at=phase.closes_at,
-                price_eur=phase.price_eur,
-            ),
-        )
-    return rows
-
-
-def _enrollment_pairs(session: Session) -> list[tuple[Event, EnrollmentWindow]]:
-    """Enrollment pairs."""
-    rows = session.execute(
-        select(Event, EnrollmentWindow).join(
-            EnrollmentWindow, EnrollmentWindow.event_id == Event.id
-        )
-    ).all()
-    return list(rows)
