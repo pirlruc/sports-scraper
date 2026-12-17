@@ -118,8 +118,9 @@ def _names(session: Session, sort: str, now: datetime) -> list[str]:
     found: list[str] = []
     cursor = ""
     for _page in range(5):
-        rows, cursor = list_events(session, EventFilters(sort=sort, cursor=cursor, limit=1), now)
+        rows, nxt = list_events(session, EventFilters(sort=sort, cursor=cursor, limit=1), now)
         found.extend(row.name for row in rows)
-        if cursor is None:
+        if nxt is None:
             break
+        cursor = nxt
     return found
