@@ -446,6 +446,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Jobs
+         * @description List recent sync jobs.
+         *
+         *     Args:
+         *         session: Database session.
+         *         api_key: Operator key.
+         *
+         *     Returns:
+         *         Up to 200 jobs, newest first.
+         */
+        get: operations["admin_jobs_api_v1_admin_jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/sync": {
         parameters: {
             query?: never;
@@ -770,6 +797,36 @@ export interface components {
         JobOut: {
             /** Job Id */
             job_id: string;
+        };
+        /**
+         * JobStateOut
+         * @description One sync job and its current state.
+         */
+        JobStateOut: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Source Id */
+            source_id: string;
+            /** Status */
+            status: string;
+            /** Error */
+            error: string;
+            /** Created At */
+            created_at: string;
+            /** Started At */
+            started_at?: string | null;
+            /** Finished At */
+            finished_at?: string | null;
+        };
+        /**
+         * JobsPageOut
+         * @description Recent sync jobs for the operator.
+         */
+        JobsPageOut: {
+            /** Items */
+            items: components["schemas"]["JobStateOut"][];
         };
         /**
          * LogisticsOut
@@ -2099,6 +2156,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrackedSummaryOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_jobs_api_v1_admin_jobs_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobsPageOut"];
                 };
             };
             /** @description Bad Request */

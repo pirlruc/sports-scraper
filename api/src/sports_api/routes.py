@@ -47,6 +47,8 @@ from sports_api.schemas import (
     FacetsOut,
     HealthOut,
     JobOut,
+    JobsPageOut,
+    JobStateOut,
     MunicipalityOut,
     ResultPageOut,
     TrackedOut,
@@ -485,6 +487,43 @@ def tracked_results(
     if row is None:
         raise ApiError(404, "not_found", "tracked entity was not found")
     return _tracked_summary(session, row)
+
+
+@router.get("/api/v1/admin/jobs", response_model=JobsPageOut)
+def admin_jobs(session: SessionDep, api_key: ApiKey = "") -> JobsPageOut:
+    """List recent sync jobs.
+
+    Args:
+        session: Database session.
+        api_key: Operator key.
+
+    Returns:
+        Up to 200 jobs, newest first.
+    """
+    _guard(api_key)
+    rows = session.scalars(select(SyncJob).order_by(SyncJob.created_at.desc()).limit(200)).all()
+    return JobsPageOut(items=[_job_state(row) for row in rows])
+
+
+def _job_state(job: SyncJob) -> JobStateOut:
+    """Job state."""
+    return JobStateOut(
+        id=str(job.id),
+        kind=job.kind,
+        source_id=job.source_id,
+        status=job.status,
+        error=job.error,
+        created_at=_when(job.created_at),
+        started_at=_when(job.started_at) or None,
+        finished_at=_when(job.finished_at) or None,
+    )
+
+
+def _when(moment: datetime | None) -> str:
+    """When."""
+    if moment is None:
+        return ""
+    return moment.isoformat()
 
 
 @router.post("/api/v1/admin/sync", status_code=202, response_model=JobOut)

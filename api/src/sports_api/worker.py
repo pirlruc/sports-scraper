@@ -2,7 +2,7 @@
 
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import select, text
@@ -73,6 +73,34 @@ def _enqueue_due(session: Session, kind: str, now: datetime) -> None:
     tick.last_started_at = now
 
 
+_STUCK_AFTER = timedelta(hours=2)
+
+
+def expire_stuck(session: Session, now: datetime) -> int:
+    """Mark jobs left running for more than two hours as errors.
+
+    Args:
+        session: Open database session.
+        now: Clock.
+
+    Returns:
+        How many jobs were expired.
+    """
+    cutoff = now - _STUCK_AFTER
+    rows = session.scalars(
+        select(SyncJob).where(
+            SyncJob.status == "running",
+            SyncJob.started_at.is_not(None),
+            SyncJob.started_at < cutoff,
+        )
+    ).all()
+    for job in rows:
+        job.status = "error"
+        job.error = "stuck running"
+        job.finished_at = now
+    return len(rows)
+
+
 def process_queue(
     session: Session,
     registry: dict[str, Adapter],
@@ -90,8 +118,10 @@ def process_queue(
     Returns:
         The number of jobs finished.
     """
+    expire_stuck(session, now)
     jobs = session.scalars(select(SyncJob).where(SyncJob.status == "queued")).all()
     for job in jobs:
+        job.status = "running"
         job.started_at = now
         _run_job(session, job, registry, fetcher, now)
         job.status = "done"
@@ -202,10 +232,12 @@ def _process_kind(
     kind: str,
 ) -> int:
     """Process kind."""
+    expire_stuck(session, now)
     jobs = session.scalars(
         select(SyncJob).where(SyncJob.status == "queued", SyncJob.kind == kind)
     ).all()
     for job in jobs:
+        job.status = "running"
         job.started_at = now
         _run_job(session, job, registry, fetcher, now)
         job.status = "done"

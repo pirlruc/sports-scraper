@@ -26,6 +26,25 @@ class JobOut(BaseModel):
     job_id: str
 
 
+class JobStateOut(BaseModel):
+    """One sync job and its current state."""
+
+    id: str
+    kind: str
+    source_id: str
+    status: str
+    error: str
+    created_at: str
+    started_at: str | None = None
+    finished_at: str | None = None
+
+
+class JobsPageOut(BaseModel):
+    """Recent sync jobs for the operator."""
+
+    items: list[JobStateOut]
+
+
 class FacetCountOut(BaseModel):
     """One facet bucket and its count."""
 
