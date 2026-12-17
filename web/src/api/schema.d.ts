@@ -966,6 +966,9 @@ export interface operations {
                 min_elevation_m?: number | null;
                 date_from?: string | null;
                 date_to?: string | null;
+                year?: number | null;
+                month?: number | null;
+                weekend?: boolean;
                 enrollment_status?: string;
                 certification?: string;
                 has_gpx?: boolean | null;
@@ -1193,6 +1196,9 @@ export interface operations {
                 min_elevation_m?: number | null;
                 date_from?: string | null;
                 date_to?: string | null;
+                year?: number | null;
+                month?: number | null;
+                weekend?: boolean;
                 enrollment_status?: string;
                 certification?: string;
                 has_gpx?: boolean | null;

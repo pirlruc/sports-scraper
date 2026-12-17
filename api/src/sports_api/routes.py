@@ -33,7 +33,7 @@ from sports_api.present_tracked import (
     _tracked_out,
     _tracked_summary,
 )
-from sports_api.queries import EventFilters, list_events
+from sports_api.queries import EventFilters, count_events, list_events
 from sports_api.runtime import current_settings, open_session
 from sports_api.schemas import (
     EnrollmentPageOut,
@@ -122,10 +122,16 @@ def events(session: SessionDep, filters: FiltersDep) -> EventPageOut:
         A page of events.
     """
     try:
-        rows, cursor = list_events(session, filters, datetime.now(UTC))
+        clock = datetime.now(UTC)
+        rows, cursor = list_events(session, filters, clock)
+        total = count_events(session, filters, clock)
     except ValueError as exc:
         raise ApiError(400, "bad_cursor", "cursor is invalid") from exc
-    return EventPageOut(items=[_event_summary(session, row) for row in rows], next_cursor=cursor)
+    return EventPageOut(
+        items=[_event_summary(session, row) for row in rows],
+        next_cursor=cursor,
+        total=total,
+    )
 
 
 @router.get(
