@@ -10,13 +10,6 @@ from selectolax import lexbor
 
 from sports_api.httpclient import FetchResult
 from sports_api.sourcedocs_ld import _LD, SportsEventLd
-from sports_api.sourcedocs_sg import (
-    _STOPANDGO_EVENTS,
-    _STOPANDGO_RESULTS,
-    StopAndGoDistanceDoc,
-    StopAndGoEventDoc,
-    StopAndGoResultDoc,
-)
 
 HTMLParser = lexbor.LexborHTMLParser
 
@@ -31,7 +24,7 @@ SOURCE_IDS = (
     "islands",
 )
 # Fixture contract recorded 2026-12-13. Live pages are not stored.
-# ATRP and StopAndGo are the two working parsers. The others skip until a fixture exists.
+# ATRP is the working parser. Stop and Go is a skip: its terms forbid scrapers.
 
 
 class AdapterNotImplementedError(Exception):
@@ -117,17 +110,6 @@ class Adapter(Protocol):
         """
         ...
 
-    def results(self, page: FetchResult) -> list[ResultDraft]:
-        """Parse a leaderboard.
-
-        Args:
-            page: Fetched document.
-
-        Returns:
-            Result rows.
-        """
-        ...
-
 
 class SkipAdapter:
     """A registered source whose parser is not in this wave."""
@@ -154,20 +136,6 @@ class SkipAdapter:
         """
         raise AdapterNotImplementedError(self.source_id)
 
-    def results(self, page: FetchResult) -> list[ResultDraft]:
-        """Refuse to parse results.
-
-        Args:
-            page: Unused document.
-
-        Raises:
-            AdapterNotImplementedError: Always.
-
-        Returns:
-            This method does not return.
-        """
-        raise AdapterNotImplementedError(page.url)
-
 
 class AtrpAdapter:
     """ATRP calendar. JSON-LD SportsEvent, then a simple article list."""
@@ -188,47 +156,22 @@ class AtrpAdapter:
             return events
         return _article_events(page.body, self.source_id, page.url)
 
-    def results(self, page: FetchResult) -> list[ResultDraft]:
-        """ATRP does not publish chip times in this wave.
 
-        Args:
-            page: Unused document.
+class StopAndGoAdapter(SkipAdapter):
+    """Stop and Go is not collected.
 
-        Returns:
-            An empty list.
-        """
-        _ = page.url
-        return []
+    Fetched 2026-12-17. ``https://stopandgo.net/robots.txt`` allows event
+    pages. ``https://stopandgo.net/terms`` clause 11.2 f) forbids automated
+    collection: "Utilizar robots, crawlers, scrapers ou outros meios
+    automatizados para aceder, recolher dados ou interagir com a Plataforma,
+    sem autorização prévia e escrita". Clause 14.2 forbids copying platform
+    content without prior written consent. Events are reached only through
+    other calendars' links.
+    """
 
-
-class StopAndGoAdapter:
-    """StopAndGo JSON calendar and leaderboard."""
-
-    source_id = "stopandgo"
-
-    def discover(self, page: FetchResult) -> list[EventDraft]:
-        """Parse a StopAndGo event JSON document.
-
-        Args:
-            page: JSON body.
-
-        Returns:
-            Draft events.
-        """
-        payload = _STOPANDGO_EVENTS.validate_json(page.body)
-        return [_stopandgo_event(item, page.url) for item in payload.events]
-
-    def results(self, page: FetchResult) -> list[ResultDraft]:
-        """Parse a StopAndGo leaderboard JSON document.
-
-        Args:
-            page: JSON body.
-
-        Returns:
-            Result rows.
-        """
-        payload = _STOPANDGO_RESULTS.validate_json(page.body)
-        return [_stopandgo_result(item) for item in payload.results]
+    def __init__(self) -> None:
+        """Register the source as a skip."""
+        super().__init__("stopandgo")
 
 
 class IslandsAdapter:
@@ -262,18 +205,6 @@ class IslandsAdapter:
             Draft events.
         """
         return _jsonld_events(page.body, self.source_id, page.url)
-
-    def results(self, page: FetchResult) -> list[ResultDraft]:
-        """Regional calendars do not include chip results here.
-
-        Args:
-            page: Unused document.
-
-        Returns:
-            An empty list.
-        """
-        _ = page.url
-        return []
 
 
 def build_registry(islands_config: Path) -> dict[str, Adapter]:
@@ -424,74 +355,3 @@ def _watcher_urls(text: str) -> list[str]:
         if line.startswith("url:"):
             found.append(line.split(":", 1)[1].strip())
     return found
-
-
-def _stopandgo_event(item: StopAndGoEventDoc, page_url: str) -> EventDraft:
-    """Stopandgo event."""
-    return EventDraft(
-        source_id="stopandgo",
-        external_id=item.id,
-        source_url=item.url or page_url,
-        name=item.name,
-        start_date=date.fromisoformat(item.date[:10]),
-        event_type=item.event_type,
-        sub_discipline=item.sub_discipline,
-        region=item.region,
-        municipality=item.municipality,
-        district=item.district,
-        registration_url=item.registration_url,
-        regulamento_url=item.regulamento_url,
-        results_url=item.results_url,
-        organizer_name=item.organizer_name,
-        distances=_stopandgo_distances(item.distances),
-        description=item.description,
-    )
-
-
-def _stopandgo_distances(
-    raw: list[StopAndGoDistanceDoc | int | str] | str | None,
-) -> list[DistanceDraft]:
-    """Stopandgo distances."""
-    if not isinstance(raw, list):
-        return []
-    return [_stopandgo_distance(item) for item in raw if isinstance(item, StopAndGoDistanceDoc)]
-
-
-def _stopandgo_distance(raw: StopAndGoDistanceDoc) -> DistanceDraft:
-    """Stopandgo distance."""
-    return DistanceDraft(
-        name=raw.name,
-        distance_km=raw.km,
-        sub_discipline=raw.sub_discipline,
-        elevation_gain_m=raw.elevation_gain_m,
-        gpx_url=raw.gpx_url,
-        spots_remaining=raw.spots_remaining,
-        price_cents=raw.price_cents,
-        opens_at=raw.opens_at,
-        closes_at=raw.closes_at,
-        phase_name=raw.phase_name,
-    )
-
-
-def _blank_int(value: int | str | None) -> int | None:
-    """Blank int."""
-    if isinstance(value, int):
-        return value
-    if value is None or value == "":
-        return None
-    return int(value)
-
-
-def _stopandgo_result(item: StopAndGoResultDoc) -> ResultDraft:
-    """Stopandgo result."""
-    return ResultDraft(
-        bib_number=item.bib,
-        athlete_name=item.name,
-        status=item.status,
-        team_name=item.team,
-        gender=item.gender,
-        age_category=item.category,
-        overall_rank=_blank_int(item.rank),
-        finish_clock=item.time,
-        distance_name=item.distance,
-    )

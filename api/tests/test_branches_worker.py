@@ -22,7 +22,8 @@ def test_odd_distance_and_failed_run(session: Session, settings: Settings) -> No
     registry = build_registry(Path("src/sports_api/islands.yml"))
     body = b'{"events":[{"id":"9","name":"N","date":"2026-04-01","distances":[1]}]}'
     page = FetchResult("https://example.test", 200, body, "", False)
-    assert registry["stopandgo"].discover(page)[0].distances == []
+    with pytest.raises(Exception, match="stopandgo"):
+        registry["stopandgo"].discover(page)
     session.add(ScrapeRun(source_id="atrp", status="failed"))
     session.commit()
     assert call(_client(settings), "GET", "/api/v1/health").status_code == 200
@@ -37,7 +38,7 @@ def test_worker_edges(session: Session, settings: Settings) -> None:
         raise RuntimeError(url)
 
     assert process_queue(session, registry, boom, datetime.now(UTC)) == 0
-    session.add(SyncJob(kind="results", source_id="atrp", status="queued"))
+    session.add(SyncJob(kind="events", source_id="atrp", status="queued"))
     session.commit()
     assert process_queue(session, registry, boom, datetime.now(UTC)) == 1
     empty = Settings(database_url="", api_key=settings.api_key, http_delay_seconds=0)

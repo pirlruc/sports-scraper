@@ -15,7 +15,7 @@ def test_parser_edges() -> None:
     registry = build_registry(Path("src/sports_api/islands.yml"))
     page = FetchResult("https://example.test", 200, b"", "", False)
     with pytest.raises(Exception):
-        registry["lap2go"].results(page)
+        registry["lap2go"].discover(page)
     empty = (
         b'<script type="application/ld+json"> </script>'
         b'<script type="application/ld+json">{"@type":"Thing"}</script>'
@@ -39,27 +39,6 @@ def test_parser_edges() -> None:
         registry["atrp"].discover(FetchResult("https://example.test", 200, article, "", False))
         == []
     )
-    body = (
-        b'{"events":[{"id":"1","name":"N","date":"2026-01-02","distances":"no"},'
-        b'{"id":"2","name":"M","date":"2026-01-03","distances":[{"name":"x"}]}],'
-        b'"results":[{"bib":"","name":"Z","rank":""}]}'
-    )
-    drafts = registry["stopandgo"].discover(
-        FetchResult("https://example.test", 200, body, "", False)
-    )
-    assert drafts[0].distances == []
-    assert drafts[1].distances[0].price_cents is None
-    assert (
-        registry["stopandgo"]
-        .results(FetchResult("https://example.test", 200, body, "", False))[0]
-        .overall_rank
-        is None
-    )
-    numbered = b'{"results":[{"name":"Z","rank":"3"}]}'
-    rank = registry["stopandgo"].results(
-        FetchResult("https://example.test", 200, numbered, "", False)
-    )
-    assert rank[0].overall_rank == 3
 
 
 def test_http_delay_and_blank_redirect(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

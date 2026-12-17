@@ -8,7 +8,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 |------|--------|
 | RACE-001 Bootstrap | Merged to `main` in pull request 30. Milestone `Wave 1` exists |
 | RACE-002 Schema | Alembic migration, integer cents, `event_sources` |
-| RACE-003 Ingestion | Safe HTTP, ATRP, StopAndGo, islands YAML. Events sync at 06:00 Europe/Lisbon under advisory lock `814001`. Results sync hourly under `814002`, only for events that ended within 14 days, and stop per event after a checksum is unchanged for 24 hours |
+| RACE-003 Ingestion | Safe HTTP, ATRP, islands YAML. Stop and Go is a skip: terms clause 11.2 f) forbids scrapers. Events sync at 06:00 Europe/Lisbon under advisory lock `814001`. Results hosts `results.stopandgo.pro` and `resultados.stopandgo.pro` are denied. There is no results job |
 | RACE-004 API | Public reads, `X-API-Key` on tracked routes and admin sync (`202`), `api/openapi.json` |
 | RACE-005 Web | Explorer sends district, month, enrollment, certification, and distance/elevation sliders. Detail has the distance facts, enrollment timeline, results tab, and GPX elevation preview. Calendar lists opening-soon and closing-this-week. Playwright: 1 passed |
 | RACE-006 Tracker | Alias matcher, watchlist form, and `/tracked/:id` summary dashboard. The operator key stays in `sessionStorage` |
@@ -44,7 +44,7 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 
 - `v0.1.0` is the annotated tag on `70a3bf0`. Schema v2 is on `feature-schema-v2` and is not merged.
 - RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open for the explorer UI pass.
-- Remove per-athlete results scraping. Keep external results links. Never request `results.stopandgo.pro` or `resultados.stopandgo.pro`.
+- Event-only adapters after reading each site's robots.txt and terms. Keep external results links. The two Stop and Go results hosts are already denied.
 
 ## Recent history
 
