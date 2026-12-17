@@ -8,7 +8,7 @@ import { fromSearchParams, icsHref, monthBounds, toSearchParams, type Filters } 
 import { formatDate, formatEur } from "../format.ts";
 import { shareUrl } from "../share.ts";
 import { elevationSamples, previewPath } from "../gpx.ts";
-import { t } from "../i18n/catalog.ts";
+import { distanceLabel, enrollmentLabel, regionLabel, t, viewLabel } from "../i18n/catalog.ts";
 import { partitionEnrollments } from "../windows.ts";
 import { placedEvents, regionBounds } from "../map/bounds.ts";
 import { mountLeaflet } from "../map/leaflet.ts";
@@ -78,10 +78,10 @@ function Chips({ filters, onChange }: { filters: Filters; onChange: (patch: Part
   return (
     <div data-testid="chips">
       {buckets.map((bucket) => (
-        <button key={bucket} type="button" data-testid={`bucket-${bucket}`} onClick={() => onChange({ distanceBucket: bucket })}>{bucket}</button>
+        <button key={bucket} type="button" data-testid={`bucket-${bucket}`} onClick={() => onChange({ distanceBucket: bucket })}>{distanceLabel(bucket)}</button>
       ))}
       {(["mainland", "madeira", "azores"] as const).map((region) => (
-        <button key={region} type="button" data-testid={`region-${region}`} onClick={() => onChange({ region })}>{region}</button>
+        <button key={region} type="button" data-testid={`region-${region}`} onClick={() => onChange({ region })}>{regionLabel(region)}</button>
       ))}
       <input data-testid="slider-min-km" type="range" min="0" max="200" value={filters.minDistanceKm || "0"} onChange={(event) => onChange({ minDistanceKm: event.target.value })} />
       <input data-testid="min-km" value={filters.minDistanceKm} onChange={(event) => onChange({ minDistanceKm: event.target.value })} />
@@ -94,7 +94,7 @@ function Chips({ filters, onChange }: { filters: Filters; onChange: (patch: Part
       <select data-testid="enrollment" value={filters.enrollmentStatus} onChange={(event) => onChange({ enrollmentStatus: event.target.value })}>
         <option value="">{t("enrollment")}</option>
         {["open", "opening_soon", "closing_soon", "sold_out"].map((status) => (
-          <option key={status} value={status}>{status}</option>
+          <option key={status} value={status}>{enrollmentLabel(status)}</option>
         ))}
       </select>
       <select data-testid="certification" value={filters.certification} onChange={(event) => onChange({ certification: event.target.value })}>
@@ -111,7 +111,7 @@ function Views({ filters, onChange }: { filters: Filters; onChange: (view: Filte
   return (
     <div>
       {(["list", "card", "calendar", "map"] as const).map((view) => (
-        <button key={view} type="button" data-testid={`view-${view}`} aria-pressed={filters.view === view} onClick={() => onChange(view)}>{view}</button>
+        <button key={view} type="button" data-testid={`view-${view}`} aria-pressed={filters.view === view} onClick={() => onChange(view)}>{viewLabel(view)}</button>
       ))}
     </div>
   );

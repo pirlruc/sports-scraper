@@ -44,11 +44,11 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 
 - `v0.1.0` is the annotated tag on `70a3bf0`. Schema v2 is on `feature-schema-v2` and is not merged.
 - RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open for the explorer UI pass.
-- Web shell modules format dates in pt-PT, store favourites under `favoritas.v1`, and share the current URL. Lap2Go still has no site-wide terms page. The Azores and Madeira are not in the CAOP collection.
+- Filter chips, regions, enrollment states, and view buttons use Portuguese labels. Lap2Go still has no site-wide terms page. The Azores and Madeira are not in the CAOP collection.
 
 ## Recent history
 
 - Pull request 30 merged to `main` (`4389026`). Python quality run 49922890263 Job 5 passed. `api-lint` and `web-lint` passed in parallel on containerdevops 6.16.2 (`c486e0b3ac95a4e7b648f5b9897c7993f38dcca1`).
 - pydevops 3.11.4 (`7fa606a1fea58cd82dd221a0befe37925bac22a5`) audits the consumer lock.
 
-*Last updated: 2026-12-17 — search abbreviations are on main. The web shell modules are in progress.*
+*Last updated: 2026-12-17 — the web shell is on main. Portuguese filter labels are in progress.*
