@@ -14,7 +14,7 @@ from sports_api.models import EnrollmentWindow, Event, RaceDistance, RaceResult
 from sports_api.queries_cursor import decode_cursor, encode_cursor
 from sports_api.queries_page import turn_page
 from sports_api.schedule import next_weekend
-from sports_api.textutil import CLOSING_SOON, OPENING_SOON, normalize_name
+from sports_api.textutil import CLOSING_SOON, OPENING_SOON, search_name
 
 __all__ = ["decode_cursor", "encode_cursor"]
 
@@ -95,7 +95,7 @@ def _equals(stmt: Stmt, filters: EventFilters) -> Stmt:
     if filters.district:
         stmt = stmt.where(Event.district.in_(filters.district))
     if filters.q:
-        stmt = stmt.where(Event.search_text.contains(normalize_name(filters.q)))
+        stmt = stmt.where(Event.search_text.contains(search_name(filters.q)))
     if filters.certification:
         stmt = stmt.where(Event.circuits_and_certifications.contains([filters.certification]))
     return stmt

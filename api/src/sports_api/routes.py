@@ -25,7 +25,7 @@ from sports_api.present import (
     _filters,
     _require_key,
 )
-from sports_api.present_links import events_for_ids
+from sports_api.present_links import calendar_events, events_for_ids
 from sports_api.present_results import (
     _filter_results,
     _result_out,
@@ -280,7 +280,7 @@ def events_feed(
             raise ApiError(400, "bad_ids", "ids must be at most 200 uuids") from exc
         return Response(content=events_ics(chosen), media_type="text/calendar")
     try:
-        rows, _cursor = list_events(session, filters, datetime.now(UTC))
+        rows = calendar_events(session, filters, datetime.now(UTC))
     except ValueError as exc:
         raise ApiError(400, "bad_cursor", "cursor is invalid") from exc
     return Response(content=events_ics(rows), media_type="text/calendar")

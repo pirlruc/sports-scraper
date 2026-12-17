@@ -17,6 +17,7 @@ EVENT_TYPES = frozenset({"road", "trail", "walk", "cross_country", "track", "ocr
 _KILOMETRES = re.compile(r"(\d+[.,]?\d*)\s*km", re.IGNORECASE)
 _YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
 _ORDINAL = re.compile(r"\b\d+[aªº]\b")
+_ABBREVIATION = re.compile(r"\bsta\.(?=\s|$)|\bs\.(?=\s|$)")
 STORED_TERMINAL = frozenset({"cancelled", "completed"})
 OPENING_SOON = timedelta(days=14)
 CLOSING_SOON = timedelta(days=7)
@@ -34,6 +35,27 @@ def normalize_name(value: str) -> str:
     decomposed = unicodedata.normalize("NFD", value)
     stripped = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
     return " ".join(stripped.casefold().split())
+
+
+def search_name(value: str) -> str:
+    """Fold a search query and expand Portuguese abbreviations.
+
+    Args:
+        value: Text typed into the search box.
+
+    Returns:
+        A token string comparable with stored search text. ``s.`` becomes
+        ``sao``, ``sta.`` becomes ``santa``, and ordinals are removed.
+    """
+    folded = _ABBREVIATION.sub(_expand_abbreviation, normalize_name(value))
+    return " ".join(_ORDINAL.sub(" ", folded).split())
+
+
+def _expand_abbreviation(match: re.Match[str]) -> str:
+    """Expand abbreviation."""
+    if match.group(0).startswith("sta"):
+        return "santa"
+    return "sao"
 
 
 def kilometres_in(text: str) -> list[float]:
