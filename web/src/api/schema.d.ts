@@ -83,6 +83,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Event Facet Counts
+         * @description Count events for the explorer badges.
+         *
+         *     Args:
+         *         session: Database session.
+         *         filters: The same filters as the event list.
+         *
+         *     Returns:
+         *         Counts per modality, district, distance, month, and region.
+         */
+        get: operations["event_facet_counts_api_v1_events_facets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/{event_id}": {
         parameters: {
             query?: never;
@@ -601,6 +628,42 @@ export interface components {
             /** Distances */
             distances?: components["schemas"]["DistanceOut"][] | null;
         };
+        /**
+         * FacetCountOut
+         * @description One facet bucket and its count.
+         */
+        FacetCountOut: {
+            /** Key */
+            key: string;
+            /** Count */
+            count: number;
+        };
+        /**
+         * FacetsOut
+         * @description Counts that drive filter badges. Filled by the explorer API.
+         */
+        FacetsOut: {
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /**
+             * Missing Coordinates
+             * @default 0
+             */
+            missing_coordinates: number;
+            /** Event Type */
+            event_type?: components["schemas"]["FacetCountOut"][];
+            /** District */
+            district?: components["schemas"]["FacetCountOut"][];
+            /** Distance Bucket */
+            distance_bucket?: components["schemas"]["FacetCountOut"][];
+            /** Month */
+            month?: components["schemas"]["FacetCountOut"][];
+            /** Region */
+            region?: components["schemas"]["FacetCountOut"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -999,6 +1062,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventPageOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    event_facet_counts_api_v1_events_facets_get: {
+        parameters: {
+            query?: {
+                event_type?: string[] | string | null;
+                sub_discipline?: string;
+                region?: string;
+                district?: string[] | string | null;
+                municipality?: string;
+                near_lat?: number | null;
+                near_lon?: number | null;
+                radius_km?: number | null;
+                distance_bucket?: string[] | string | null;
+                min_distance_km?: number | null;
+                max_distance_km?: number | null;
+                min_elevation_m?: number | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                year?: number | null;
+                month?: number | null;
+                weekend?: boolean;
+                enrollment_status?: string;
+                certification?: string;
+                has_gpx?: boolean | null;
+                has_regulamento?: boolean | null;
+                has_results?: boolean | null;
+                has_results_link?: boolean | null;
+                price_max_eur?: number | null;
+                youth?: boolean | null;
+                q?: string;
+                sort?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacetsOut"];
                 };
             };
             /** @description Bad Request */
