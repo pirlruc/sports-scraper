@@ -5,6 +5,82 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/v1/geo/municipalities": {
+      "get": {
+        "summary": "Municipalities",
+        "description": "Return municipality centroids whose name contains the query.\n\nArgs:\n    q: Typeahead text. Empty returns nothing.\n\nReturns:\n    At most 20 places.",
+        "operationId": "municipalities_api_v1_geo_municipalities_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "default": "",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MunicipalityOut"
+                  },
+                  "title": "Response Municipalities Api V1 Geo Municipalities Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "summary": "Health",
@@ -1549,6 +1625,17 @@
             ],
             "title": "Elevation Gain M"
           },
+          "spots_remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spots Remaining"
+          },
           "elevation_loss_m": {
             "anyOf": [
               {
@@ -1580,17 +1667,6 @@
             "type": "string",
             "title": "Utmb Index Category",
             "default": ""
-          },
-          "spots_remaining": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Spots Remaining"
           },
           "cutoff_minutes": {
             "anyOf": [
@@ -2349,6 +2425,35 @@
         ],
         "title": "LogisticsOut",
         "description": "Organiser logistics copied onto the event."
+      },
+      "MunicipalityOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "district",
+          "latitude",
+          "longitude"
+        ],
+        "title": "MunicipalityOut",
+        "description": "One municipality in the typeahead."
       },
       "ResultOut": {
         "properties": {
