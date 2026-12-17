@@ -1,8 +1,6 @@
 """Filtered event queries shared by JSON and iCalendar routes."""
 
-import base64
 import math
-import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
 
@@ -13,23 +11,27 @@ from sqlalchemy.sql.selectable import Select
 
 from sports_api.gazetteer import lookup
 from sports_api.models import EnrollmentWindow, Event, RaceDistance, RaceResult
+from sports_api.queries_cursor import decode_cursor, encode_cursor
+from sports_api.queries_page import turn_page
 from sports_api.schedule import next_weekend
 from sports_api.textutil import CLOSING_SOON, OPENING_SOON, normalize_name
+
+__all__ = ["decode_cursor", "encode_cursor"]
 
 
 @dataclass
 class EventFilters:
     """Query parameters for the event list."""
 
-    event_type: str = ""
+    event_type: tuple[str, ...] = ()
     sub_discipline: str = ""
     region: str = ""
-    district: str = ""
+    district: tuple[str, ...] = ()
     municipality: str = ""
     near_lat: float | None = None
     near_lon: float | None = None
     radius_km: int | None = None
-    distance_bucket: str = ""
+    distance_bucket: tuple[str, ...] = ()
     min_distance_km: float | None = None
     max_distance_km: float | None = None
     min_elevation_m: int | None = None
@@ -47,6 +49,7 @@ class EventFilters:
     price_max_eur: float | None = None
     youth: bool | None = None
     q: str = ""
+    sort: str = "date"
     cursor: str = ""
     limit: int = 50
 
@@ -64,19 +67,7 @@ def list_events(
     Returns:
         The page and the next cursor, if another page exists.
     """
-    stmt = _filtered(filters, now).order_by(Event.start_date, Event.id)
-    if filters.cursor:
-        day, ident = decode_cursor(filters.cursor)
-        stmt = stmt.where(
-            (Event.start_date > day) | ((Event.start_date == day) & (Event.id > ident))
-        )
-    limit = min(max(filters.limit, 1), 200)
-    rows = list(session.scalars(stmt.limit(limit + 1)))
-    page = rows[:limit]
-    if len(rows) <= limit:
-        return page, None
-    last = page[-1]
-    return page, encode_cursor(last.start_date, last.id)
+    return turn_page(session, _filtered(filters, now), filters)
 
 
 Stmt = Select[Event]
@@ -95,15 +86,14 @@ def _filtered(filters: EventFilters, now: datetime) -> Stmt:
 
 def _equals(stmt: Stmt, filters: EventFilters) -> Stmt:
     """Equals."""
-    pairs = (
-        (Event.event_type, filters.event_type),
-        (Event.sub_discipline, filters.sub_discipline),
-        (Event.region, filters.region),
-        (Event.district, filters.district),
-    )
-    for column, value in pairs:
-        if value:
-            stmt = stmt.where(column == value)
+    if filters.event_type:
+        stmt = stmt.where(Event.event_type.in_(filters.event_type))
+    if filters.sub_discipline:
+        stmt = stmt.where(Event.sub_discipline == filters.sub_discipline)
+    if filters.region:
+        stmt = stmt.where(Event.region == filters.region)
+    if filters.district:
+        stmt = stmt.where(Event.district.in_(filters.district))
     if filters.q:
         stmt = stmt.where(Event.search_text.contains(normalize_name(filters.q)))
     if filters.certification:
@@ -146,7 +136,7 @@ def _distance(stmt: Stmt, filters: EventFilters) -> Stmt:
     """Distance filters apply to one row, not a different row each."""
     clauses: list[ColumnElement[bool]] = []
     if filters.distance_bucket:
-        clauses.append(RaceDistance.distance_bucket == filters.distance_bucket)
+        clauses.append(RaceDistance.distance_bucket.in_(filters.distance_bucket))
     if filters.min_distance_km is not None:
         clauses.append(RaceDistance.distance_km >= filters.min_distance_km)
     if filters.max_distance_km is not None:
@@ -295,34 +285,3 @@ def _opens_soon(now: datetime) -> ColumnElement[bool]:
         EnrollmentWindow.opens_at > now,
         EnrollmentWindow.opens_at <= horizon,
     )
-
-
-def encode_cursor(day: date, ident: uuid.UUID) -> str:
-    """Encode a keyset cursor.
-
-    Args:
-        day: Start date of the last row.
-        ident: Identifier of the last row.
-
-    Returns:
-        A URL-safe cursor.
-    """
-    raw = f"{day.isoformat()}|{ident}"
-    return base64.urlsafe_b64encode(raw.encode()).decode()
-
-
-def decode_cursor(cursor: str) -> tuple[date, uuid.UUID]:
-    """Decode a keyset cursor.
-
-    Args:
-        cursor: Value from a previous page.
-
-    Returns:
-        The start date and identifier.
-
-    Raises:
-        ValueError: The cursor is not a date and a UUID.
-    """
-    raw = base64.urlsafe_b64decode(cursor.encode()).decode()
-    day, ident = raw.split("|", 1)
-    return date.fromisoformat(day), uuid.UUID(ident)

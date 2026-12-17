@@ -73,15 +73,15 @@ def _api_error(_request: Request, exc: Exception) -> JSONResponse:
 
 
 def _filters(
-    event_type: str = "",
+    event_type: Annotated[list[str] | str | None, Query()] = None,
     sub_discipline: str = "",
     region: str = "",
-    district: str = "",
+    district: Annotated[list[str] | str | None, Query()] = None,
     municipality: str = "",
     near_lat: Annotated[float | None, Query(ge=-90, le=90)] = None,
     near_lon: Annotated[float | None, Query(ge=-180, le=180)] = None,
     radius_km: Annotated[int | None, Query()] = None,
-    distance_bucket: str = "",
+    distance_bucket: Annotated[list[str] | str | None, Query()] = None,
     min_distance_km: float | None = None,
     max_distance_km: float | None = None,
     min_elevation_m: int | None = None,
@@ -99,22 +99,25 @@ def _filters(
     price_max_eur: Annotated[float | None, Query(ge=0)] = None,
     youth: Annotated[bool | None, Query()] = None,
     q: str = "",
+    sort: str = "date",
     cursor: str = "",
     limit: Annotated[int, Query(le=200)] = 50,
 ) -> EventFilters:
     """Filters."""
     if radius_km is not None and radius_km not in {25, 50, 100}:
         raise ApiError(400, "bad_radius", "radius must be 25, 50, or 100")
+    if sort not in {"date", "-date", "distance_km", "price", "name"}:
+        raise ApiError(400, "bad_sort", "sort is not supported")
     return EventFilters(
-        event_type=event_type,
+        event_type=_choices(event_type),
         sub_discipline=sub_discipline,
         region=region,
-        district=district,
+        district=_choices(district),
         municipality=municipality,
         near_lat=near_lat,
         near_lon=near_lon,
         radius_km=radius_km,
-        distance_bucket=distance_bucket,
+        distance_bucket=_choices(distance_bucket),
         min_distance_km=min_distance_km,
         max_distance_km=max_distance_km,
         min_elevation_m=min_elevation_m,
@@ -132,9 +135,19 @@ def _filters(
         price_max_eur=price_max_eur,
         youth=youth,
         q=q,
+        sort=sort,
         cursor=cursor,
         limit=limit,
     )
+
+
+def _choices(values: list[str] | str | None) -> tuple[str, ...]:
+    """Choices."""
+    if not values:
+        return ()
+    if isinstance(values, str):
+        return (values,)
+    return tuple(item for item in values if item)
 
 
 def _require_key(presented: str) -> None:

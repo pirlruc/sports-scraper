@@ -44,7 +44,7 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 
 - `v0.1.0` is the annotated tag on `70a3bf0`. Schema v2 is on `feature-schema-v2` and is not merged.
 - RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open for the explorer UI pass.
-- Event list accepts `price_max_eur`, `youth`, and `has_results_link`. Lap2Go still has no site-wide terms page. The Azores and Madeira are not in the CAOP collection.
+- Event list accepts repeated `event_type`, `district`, and `distance_bucket`, and `sort` of `date`, `-date`, `distance_km`, `price`, or `name`. Lap2Go still has no site-wide terms page. The Azores and Madeira are not in the CAOP collection.
 
 ## Recent history
 
