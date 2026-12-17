@@ -107,4 +107,3 @@ def test_a_denied_host_and_an_empty_track_fail(session: Session, tmp_path: Path)
     with pytest.raises(ApiError) as unreadable:
         profile(session, empty, "https://example.test/empty.gpx")
     assert unreadable.value.status_code == 422
-
