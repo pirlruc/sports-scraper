@@ -79,6 +79,12 @@ export const catalog = {
   of: "de",
   loadMore: "Ver mais provas",
   register: "Inscrever",
+  official: "Página oficial",
+  regulation: "Regulamento",
+  addCalendar: "Adicionar ao calendário",
+  share: "Partilhar",
+  favourite: "Favorita",
+  disclaimer: "Confirma os dados junto do organizador.",
 } as const;
 
 type MessageKey = keyof typeof catalog;

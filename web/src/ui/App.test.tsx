@@ -183,9 +183,42 @@ test("explorer filters, map, and calendar subscribe link", async () => {
   empty.unmount();
 });
 
+test("detail action links use the stored urls", async () => {
+  const view = await render("/events/serra", {
+    ...fakeApi(),
+    event: async () => ({
+      ...detail,
+      start_time: "09:30",
+      registration_url: "https://example.invalid/join",
+      official_url: "https://example.invalid/site",
+      results_url: "https://example.invalid/results",
+      ics_url: "https://example.invalid/serra.ics",
+    }),
+  });
+  assert.equal(view.host.querySelector("[data-testid=detail-time]")?.textContent?.trim(), "09:30");
+  assert.equal(view.host.querySelector("[data-testid=register-detail]")?.getAttribute("href"), "https://example.invalid/join");
+  assert.equal(view.host.querySelector("[data-testid=official]")?.getAttribute("href"), "https://example.invalid/site");
+  assert.equal(view.host.querySelector("[data-testid=results-link]")?.getAttribute("href"), "https://example.invalid/results");
+  assert.equal(view.host.querySelector("[data-testid=event-ics]")?.getAttribute("href"), "https://example.invalid/serra.ics");
+  view.unmount();
+});
+
 test("detail, calendar, and tracked athlete", async () => {
   const detailView = await render("/events/serra");
   assert.match(detailView.host.querySelector("[data-testid=distance]")?.textContent ?? "", /18/);
+  assert.equal(detailView.host.querySelector("[data-testid=enrollment-badge]")?.textContent, "A fechar");
+  assert.equal(detailView.host.querySelector("[data-testid=modality]")?.textContent, "Trail");
+  assert.match(detailView.host.querySelector("[data-testid=event-ics]")?.getAttribute("href") ?? "", /\/api\/v1\/events\/serra\.ics$/);
+  assert.equal(detailView.host.querySelector("[data-testid=disclaimer]")?.textContent, "Confirma os dados junto do organizador.");
+  assert.equal(detailView.host.querySelector("[data-testid=favourite]")?.getAttribute("aria-pressed"), "false");
+  await act(async () => {
+    detailView.host.querySelector<HTMLButtonElement>("[data-testid=favourite]")?.click();
+  });
+  assert.equal(detailView.host.querySelector("[data-testid=favourite]")?.getAttribute("aria-pressed"), "true");
+  await act(async () => {
+    detailView.host.querySelector<HTMLButtonElement>("[data-testid=favourite]")?.click();
+  });
+  assert.equal(detailView.host.querySelector("[data-testid=favourite]")?.getAttribute("aria-pressed"), "false");
   await act(async () => {
     detailView.host.querySelector<HTMLButtonElement>("[data-testid=tab-results]")?.click();
     await new Promise((resolve) => setTimeout(resolve, 20));

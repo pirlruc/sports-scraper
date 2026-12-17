@@ -2,17 +2,17 @@ import { QueryClient, QueryClientProvider, useInfiniteQuery, useQuery } from "@t
 import { useMemo, useState } from "react";
 import { Link, Route, Routes, useParams, useSearchParams } from "react-router";
 
-import type { Api, EventDetail, EventSummary, ResultRow, TrackedSummary } from "../api/client.ts";
+import type { Api, EventSummary, TrackedSummary } from "../api/client.ts";
 import { readFavorites } from "../favorites.ts";
 import { fromSearchParams, icsHref, monthBounds, toEventQuery, toSearchParams, type Filters } from "../filters.ts";
 import { formatDate, formatEur } from "../format.ts";
 import { shareUrl } from "../share.ts";
-import { elevationSamples, previewPath } from "../gpx.ts";
 import { distanceLabel, enrollmentLabel, foundLabel, regionLabel, showingLabel, t, viewLabel } from "../i18n/catalog.ts";
 import { partitionEnrollments } from "../windows.ts";
 import { placedEvents, regionBounds } from "../map/bounds.ts";
 import { mountLeaflet } from "../map/leaflet.ts";
 import { readApiKey, writeApiKey } from "../session.ts";
+import { Detail } from "./detail/Detail.tsx";
 import { LoadMore, QueryControls } from "./explorer/QueryControls.tsx";
 
 function favoriteCount(): number {
@@ -38,7 +38,7 @@ export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
       </header>
       <Routes>
         <Route path="/" element={<Explorer api={api} baseUrl={baseUrl} />} />
-        <Route path="/events/:id" element={<Detail api={api} />} />
+        <Route path="/events/:id" element={<Detail api={api} baseUrl={baseUrl} />} />
         <Route path="/calendar" element={<CalendarPage api={api} baseUrl={baseUrl} />} />
         <Route path="/tracked/:id" element={<Tracked api={api} />} />
         <Route path="/tracked" element={<Tracked api={api} />} />
@@ -162,92 +162,6 @@ function MapView({ events, region }: { events: EventSummary[]; region: string })
           return () => stop();
         }}
       />
-    </section>
-  );
-}
-
-function Detail({ api }: { api: Api }) {
-  const params = useParams();
-  const [picked, setPicked] = useState("");
-  const [tab, setTab] = useState("info");
-  const query = useQuery({
-    queryKey: ["event", params.id],
-    queryFn: () => api.event(params.id ?? ""),
-  });
-  const event = query.data;
-  const results = useQuery({
-    queryKey: ["results", params.id, tab],
-    queryFn: () => api.results(params.id ?? ""),
-    enabled: tab === "results",
-  });
-  if (!event) {
-    return <p data-testid="detail-empty">{t("empty")}</p>;
-  }
-  const distance = event.distances.find((row) => row.id === picked) ?? event.distances[0];
-  return (
-    <article data-testid="detail">
-      <h1>{event.name}</h1>
-      <select data-testid="distance-select" value={distance?.id ?? ""} onChange={(item) => setPicked(item.target.value)}>
-        {event.distances.map((row) => (
-          <option key={row.id} value={row.id}>{row.name}</option>
-        ))}
-      </select>
-      {distance ? <DistanceFacts distance={distance} /> : null}
-      <ul data-testid="timeline">
-        {event.enrollment_windows.map((row) => (
-          <li key={row.phase_name}>{row.phase_name} {formatEur(row.price_eur)} {row.opens_at}</li>
-        ))}
-      </ul>
-      <a data-testid="regulamento" href={event.regulamento_url}>{t("logistics")}</a>
-      <p data-testid="gear">{event.logistics.mandatory_gear_summary}</p>
-      <button type="button" data-testid="tab-results" onClick={() => setTab("results")}>{t("results")}</button>
-      {tab === "results" ? <ResultsPanel rows={results.data ?? []} stats={event.historical_stats} /> : null}
-    </article>
-  );
-}
-
-function DistanceFacts({ distance }: { distance: EventDetail["distances"][number] }) {
-  return (
-    <div>
-      <p data-testid="distance">
-        {distance.distance_km} {t("km")} / {distance.elevation_gain_m ?? 0} / {distance.elevation_loss_m ?? 0}
-      </p>
-      <p data-testid="cutoff">{t("cutoff")}: {distance.cutoff_minutes ?? 0} {t("minutes")}</p>
-      <p data-testid="aid">{t("aid")}: {distance.aid_stations_count ?? 0}</p>
-      <p data-testid="itra">{t("itra")}: {distance.itra_points ?? 0}</p>
-      <p data-testid="utmb">{t("utmb")}: {distance.utmb_index_category}</p>
-      {distance.gpx_url ? <GpxPreview url={distance.gpx_url} /> : null}
-    </div>
-  );
-}
-
-function GpxPreview({ url }: { url: string }) {
-  const query = useQuery({
-    queryKey: ["gpx", url],
-    queryFn: async () => elevationSamples(await fetch(url).then((response) => response.text())),
-  });
-  const points = previewPath(query.data ?? []);
-  return (
-    <div>
-      <a data-testid="gpx-link" href={url}>{t("gpx")}</a>
-      {points ? <svg data-testid="elevation-preview"><polyline points={points} /></svg> : null}
-    </div>
-  );
-}
-
-function ResultsPanel({
-  rows,
-  stats,
-}: {
-  rows: ResultRow[];
-  stats: EventDetail["historical_stats"];
-}) {
-  return (
-    <section data-testid="results-panel">
-      <p data-testid="stats">{stats[0]?.finisher_count ?? 0}</p>
-      <ul>
-        {rows.map((row) => <li key={row.athlete_name}>{row.athlete_name}</li>)}
-      </ul>
     </section>
   );
 }
