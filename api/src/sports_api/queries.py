@@ -1,8 +1,6 @@
 """Filtered event queries shared by JSON and iCalendar routes."""
 
-import base64
 import math
-import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
 
@@ -13,8 +11,12 @@ from sqlalchemy.sql.selectable import Select
 
 from sports_api.gazetteer import lookup
 from sports_api.models import EnrollmentWindow, Event, RaceDistance, RaceResult
+from sports_api.queries_cursor import decode_cursor, encode_cursor
+from sports_api.queries_page import turn_page
 from sports_api.schedule import next_weekend
 from sports_api.textutil import CLOSING_SOON, OPENING_SOON, normalize_name
+
+__all__ = ["decode_cursor", "encode_cursor"]
 
 
 @dataclass
@@ -65,8 +67,6 @@ def list_events(
     Returns:
         The page and the next cursor, if another page exists.
     """
-    from sports_api.queries_page import turn_page
-
     return turn_page(session, _filtered(filters, now), filters)
 
 
@@ -285,34 +285,3 @@ def _opens_soon(now: datetime) -> ColumnElement[bool]:
         EnrollmentWindow.opens_at > now,
         EnrollmentWindow.opens_at <= horizon,
     )
-
-
-def encode_cursor(day: date, ident: uuid.UUID) -> str:
-    """Encode a date keyset cursor.
-
-    Args:
-        day: Start date of the last row.
-        ident: Identifier of the last row.
-
-    Returns:
-        A URL-safe cursor.
-    """
-    raw = f"{day.isoformat()}|{ident}"
-    return base64.urlsafe_b64encode(raw.encode()).decode()
-
-
-def decode_cursor(cursor: str) -> tuple[date, uuid.UUID]:
-    """Decode a date keyset cursor.
-
-    Args:
-        cursor: Value from a previous page.
-
-    Returns:
-        The start date and identifier.
-
-    Raises:
-        ValueError: The cursor is not a date and a UUID.
-    """
-    raw = base64.urlsafe_b64decode(cursor.encode()).decode()
-    day, ident = raw.split("|", 1)
-    return date.fromisoformat(day), uuid.UUID(ident)

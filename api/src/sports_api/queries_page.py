@@ -11,7 +11,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.selectable import Select
 
 from sports_api.models import Event, RaceDistance
-from sports_api.queries import decode_cursor, encode_cursor
+from sports_api.queries_cursor import decode_cursor, encode_cursor
 
 _SORTS = frozenset({"date", "-date", "distance_km", "price", "name"})
 _UNPRICED = 2_000_000_000
