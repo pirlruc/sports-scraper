@@ -34,12 +34,14 @@ from sports_api.present_tracked import (
     _tracked_summary,
 )
 from sports_api.queries import EventFilters, count_events, km_between, list_events, origin
+from sports_api.queries_facets import event_facets
 from sports_api.runtime import current_settings, open_session
 from sports_api.schemas import (
     EnrollmentPageOut,
     ErrorOut,
     EventDetailOut,
     EventPageOut,
+    FacetsOut,
     HealthOut,
     JobOut,
     MunicipalityOut,
@@ -137,6 +139,20 @@ def events(session: SessionDep, filters: FiltersDep) -> EventPageOut:
             1,
         )
     return EventPageOut(items=items, next_cursor=cursor, total=total)
+
+
+@router.get("/api/v1/events/facets", response_model=FacetsOut)
+def event_facet_counts(session: SessionDep, filters: FiltersDep) -> FacetsOut:
+    """Count events for the explorer badges.
+
+    Args:
+        session: Database session.
+        filters: The same filters as the event list.
+
+    Returns:
+        Counts per modality, district, distance, month, and region.
+    """
+    return event_facets(session, filters, datetime.now(UTC))
 
 
 @router.get(
