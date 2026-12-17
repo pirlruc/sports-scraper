@@ -956,15 +956,15 @@ export interface operations {
     events_api_v1_events_get: {
         parameters: {
             query?: {
-                event_type?: string;
+                event_type?: string[] | null;
                 sub_discipline?: string;
                 region?: string;
-                district?: string;
+                district?: string[] | null;
                 municipality?: string;
                 near_lat?: number | null;
                 near_lon?: number | null;
                 radius_km?: number | null;
-                distance_bucket?: string;
+                distance_bucket?: string[] | null;
                 min_distance_km?: number | null;
                 max_distance_km?: number | null;
                 min_elevation_m?: number | null;
@@ -982,6 +982,7 @@ export interface operations {
                 price_max_eur?: number | null;
                 youth?: boolean | null;
                 q?: string;
+                sort?: string;
                 cursor?: string;
                 limit?: number;
             };
@@ -1193,15 +1194,15 @@ export interface operations {
     events_feed_api_v1_calendar_events_ics_get: {
         parameters: {
             query?: {
-                event_type?: string;
+                event_type?: string[] | null;
                 sub_discipline?: string;
                 region?: string;
-                district?: string;
+                district?: string[] | null;
                 municipality?: string;
                 near_lat?: number | null;
                 near_lon?: number | null;
                 radius_km?: number | null;
-                distance_bucket?: string;
+                distance_bucket?: string[] | null;
                 min_distance_km?: number | null;
                 max_distance_km?: number | null;
                 min_elevation_m?: number | null;
@@ -1219,6 +1220,7 @@ export interface operations {
                 price_max_eur?: number | null;
                 youth?: boolean | null;
                 q?: string;
+                sort?: string;
                 cursor?: string;
                 limit?: number;
             };
