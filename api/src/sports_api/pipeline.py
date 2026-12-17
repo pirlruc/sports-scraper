@@ -183,6 +183,8 @@ def _add_distance(session: Session, event: Event, item: DistanceDraft) -> None:
     distance = RaceDistance(
         event_id=event.id,
         name=item.name,
+        normalized_name=normalize_name(item.name),
+        sub_discipline=item.sub_discipline,
         distance_km=item.distance_km,
         distance_bucket=distance_bucket(item.sub_discipline, item.distance_km),
         elevation_gain_m=item.elevation_gain_m,

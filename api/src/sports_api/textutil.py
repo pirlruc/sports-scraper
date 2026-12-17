@@ -5,12 +5,15 @@ import unicodedata
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-ROAD_BUCKETS: tuple[tuple[float, str], ...] = (
-    (10, "<10k"),
-    (21, "10k"),
-    (42, "half_marathon"),
+ROAD_RANGES: tuple[tuple[float, float, str], ...] = (
+    (4.5, 5.5, "5k"),
+    (9.5, 10.5, "10k"),
+    (14.5, 15.5, "15k"),
+    (21.0, 21.3, "half_marathon"),
+    (42.0, 42.4, "marathon"),
 )
 TRAIL_DISCIPLINES = frozenset({"trail", "ultra_trail", "skyrunning"})
+EVENT_TYPES = frozenset({"road", "trail", "walk", "cross_country", "track", "ocr"})
 STORED_TERMINAL = frozenset({"cancelled", "completed"})
 OPENING_SOON = timedelta(days=14)
 CLOSING_SOON = timedelta(days=7)
@@ -58,6 +61,18 @@ def cents_to_eur(cents: int) -> str:
     return f"{quantized:.2f}"
 
 
+def is_modality(value: str) -> bool:
+    """Return whether the code is one of the stored event types.
+
+    Args:
+        value: Candidate event type.
+
+    Returns:
+        True when the code is a modality. Youth is a separate flag.
+    """
+    return value in EVENT_TYPES
+
+
 def distance_bucket(sub_discipline: str, distance_km: float) -> str:
     """Map a distance onto a filter bucket.
 
@@ -70,6 +85,8 @@ def distance_bucket(sub_discipline: str, distance_km: float) -> str:
     """
     if sub_discipline == "vertical_km":
         return "vertical_km"
+    if sub_discipline == "walk":
+        return "walk"
     if sub_discipline in TRAIL_DISCIPLINES:
         return _trail_bucket(distance_km)
     return _road_bucket(distance_km)
@@ -87,14 +104,13 @@ def _trail_bucket(distance_km: float) -> str:
 
 
 def _road_bucket(distance_km: float) -> str:
-    """Road bucket."""
+    """Road bucket. Named ranges are inclusive; other distances under 10 km are under_10k."""
+    for low, high, name in ROAD_RANGES:
+        if low <= distance_km <= high:
+            return name
     if distance_km < 10:
-        return "<10k"
-    if distance_km < 21:
-        return "10k"
-    if distance_km < 42:
-        return "half_marathon"
-    return "marathon"
+        return "under_10k"
+    return "other_road"
 
 
 def parse_clock(value: str) -> int:

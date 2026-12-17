@@ -30,7 +30,7 @@ class StopAndGoEventDoc(_Ignore):
     name: str = ""
     date: str = ""
     sub_discipline: str = "road"
-    event_type: str = "road_running"
+    event_type: str = "road"
     region: str = "mainland"
     municipality: str = ""
     district: str = ""

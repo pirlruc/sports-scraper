@@ -1,6 +1,6 @@
 /** Explorer query shared by the list, the map, and the iCalendar link. */
 export interface Filters {
-  eventType: "" | "road_running" | "trail_running";
+  eventType: "" | "road" | "trail";
   distanceBucket: string;
   minDistanceKm: string;
   maxDistanceKm: string;

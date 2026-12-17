@@ -141,7 +141,7 @@ def _event(end: date | None) -> Event:
         name="Prova",
         slug="prova",
         normalized_name="prova",
-        event_type="road_running",
+        event_type="road",
         sub_discipline="road",
         region="mainland",
         start_date=datetime(2026, 6, 1, tzinfo=UTC).date(),

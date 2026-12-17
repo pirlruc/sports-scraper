@@ -12,7 +12,7 @@ const event: EventSummary = {
   id: "1",
   slug: "serra",
   name: "Trail da Serra Ficticia",
-  event_type: "trail_running",
+  event_type: "trail",
   sub_discipline: "trail",
   region: "mainland",
   district: "Lisboa",

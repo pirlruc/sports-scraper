@@ -6,7 +6,7 @@ import { emptyFilters, fromSearchParams, icsHref, monthBounds, toSearchParams, t
 
 test("filter serializer keeps the fields the API understands", () => {
   const arbitrary = fc.record({
-    eventType: fc.constantFrom("", "road_running", "trail_running"),
+    eventType: fc.constantFrom("", "road", "trail"),
     distanceBucket: fc.constantFrom("", "10k", "short_trail"),
     minDistanceKm: fc.constantFrom("", "5"),
     maxDistanceKm: fc.constantFrom("", "42"),

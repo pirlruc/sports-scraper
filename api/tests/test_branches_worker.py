@@ -51,7 +51,7 @@ def test_stable_results_skip_the_fetch(session: Session) -> None:
             name="Estavel",
             slug="estavel",
             normalized_name="estavel",
-            event_type="road_running",
+            event_type="road",
             sub_discipline="road",
             region="mainland",
             start_date=datetime.now(UTC).date(),

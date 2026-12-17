@@ -32,7 +32,7 @@ def test_queries_and_summary(session: Session, settings: Settings) -> None:
         slug=slug_for("Outro", 2026, "Funchal"),
         normalized_name=normalize_name("Outro"),
         search_text=normalize_name("Outro Funchal"),
-        event_type="road_running",
+        event_type="road",
         sub_discipline="road",
         region="madeira",
         district="Ilha",
@@ -63,7 +63,7 @@ def test_queries_and_summary(session: Session, settings: Settings) -> None:
         slug=slug_for("Outro Dois", 2026, "Funchal"),
         normalized_name=normalize_name("Outro Dois"),
         search_text=normalize_name("Outro Dois Funchal"),
-        event_type="road_running",
+        event_type="road",
         sub_discipline="road",
         region="madeira",
         district="Ilha",
@@ -103,7 +103,7 @@ def test_queries_and_summary(session: Session, settings: Settings) -> None:
     engine = make_engine(settings)
     client = TestClient(create_app_from(settings, engine))
     params: dict[str, str | int | float | bool | None] = {
-        "event_type": "road_running",
+        "event_type": "road",
         "sub_discipline": "road",
         "district": "Ilha",
         "distance_bucket": "10k",
@@ -147,7 +147,7 @@ def test_missing_tracked_and_empty_stats(session: Session, settings: Settings) -
         slug=slug_for("Outro", 2026, "Funchal"),
         normalized_name=normalize_name("Outro"),
         search_text=normalize_name("Outro Funchal"),
-        event_type="road_running",
+        event_type="road",
         sub_discipline="road",
         region="madeira",
         district="Ilha",
