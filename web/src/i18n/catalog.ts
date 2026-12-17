@@ -85,6 +85,13 @@ export const catalog = {
   share: "Partilhar",
   favourite: "Favorita",
   disclaimer: "Confirma os dados junto do organizador.",
+  editions: "Outras edições",
+  bagDrop: "Guarda-volumes",
+  showers: "Chuveiros",
+  shuttle: "Transporte",
+  meal: "Refeição",
+  tshirt: "T-shirt",
+  medal: "Medalha",
 } as const;
 
 type MessageKey = keyof typeof catalog;

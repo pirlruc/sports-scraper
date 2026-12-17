@@ -46,6 +46,15 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       }
       return data.items;
     },
+    async elevation(id: string): Promise<[number, number][]> {
+      const { data, error } = await client.GET("/api/v1/distances/{distance_id}/elevation", {
+        params: { path: { distance_id: id } },
+      });
+      if (error || !data) {
+        throw new Error("elevation");
+      }
+      return data.samples;
+    },
     async results(id: string): Promise<ResultRow[]> {
       const { data, error } = await client.GET("/api/v1/events/{event_id}/results", {
         params: { path: { event_id: id } },

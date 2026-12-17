@@ -74,6 +74,7 @@ function fakeApi(events: EventSummary[] = [event]): Api {
       closes_at: "2026-12-16T00:00:00Z",
       price_eur: "25.00",
     }],
+    elevation: async () => [],
     results: async () => [{
       id: "r",
       event_id: event.id,
@@ -193,6 +194,18 @@ test("detail action links use the stored urls", async () => {
       official_url: "https://example.invalid/site",
       results_url: "https://example.invalid/results",
       ics_url: "https://example.invalid/serra.ics",
+      series: ["2025|serra-2025", "2024", "|only-slug"],
+      logistics: {
+        ...detail.logistics,
+        has_bag_drop: true,
+        has_showers: true,
+        has_shuttle: true,
+        includes_post_race_meal: true,
+        includes_tshirt: true,
+        includes_medal: true,
+        bib_pickup_info: "Sábado de manhã",
+        refund_transfer_policy: "Sem reembolso",
+      },
     }),
   });
   assert.equal(view.host.querySelector("[data-testid=detail-time]")?.textContent?.trim(), "09:30");
@@ -200,6 +213,14 @@ test("detail action links use the stored urls", async () => {
   assert.equal(view.host.querySelector("[data-testid=official]")?.getAttribute("href"), "https://example.invalid/site");
   assert.equal(view.host.querySelector("[data-testid=results-link]")?.getAttribute("href"), "https://example.invalid/results");
   assert.equal(view.host.querySelector("[data-testid=event-ics]")?.getAttribute("href"), "https://example.invalid/serra.ics");
+  assert.equal(view.host.querySelector("[data-testid=edition-serra-2025]")?.textContent, "2025");
+  assert.equal(view.host.querySelector("[data-testid=edition-2024]")?.getAttribute("href"), "/events/2024");
+  assert.equal(view.host.querySelector("[data-testid=edition-only-slug]")?.textContent, "|only-slug");
+  assert.match(view.host.querySelector("[data-testid=logistics]")?.textContent ?? "", /Guarda-volumes/);
+  assert.match(view.host.querySelector("[data-testid=logistics]")?.textContent ?? "", /Chuveiros/);
+  assert.match(view.host.querySelector("[data-testid=logistics]")?.textContent ?? "", /Medalha/);
+  assert.equal(view.host.querySelector("[data-testid=bib-pickup]")?.textContent, "Sábado de manhã");
+  assert.equal(view.host.querySelector("[data-testid=refund]")?.textContent, "Sem reembolso");
   view.unmount();
 });
 
@@ -261,20 +282,24 @@ test("detail, calendar, and tracked athlete", async () => {
   dashboard.unmount();
 });
 
-test("gpx preview draws the elevation samples", async () => {
+test("server elevation draws the preview", async () => {
   const original = globalThis.fetch;
-  globalThis.fetch = async () => new Response("<ele>10</ele><ele>40</ele>");
+  globalThis.fetch = async () => {
+    throw new Error("browser fetch");
+  };
   const view = await render("/events/serra", {
     ...fakeApi(),
     event: async () => ({
       ...detail,
       distances: [{ ...detail.distances[0], gpx_url: "https://example.invalid/serra.gpx" }],
     }),
+    elevation: async () => [[0, 10], [2, 40]],
   });
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
   assert.ok(view.host.querySelector("[data-testid=elevation-preview]"));
+  assert.equal(view.host.querySelector("[data-testid=gpx-link]")?.getAttribute("href"), "https://example.invalid/serra.gpx");
   view.unmount();
   globalThis.fetch = original;
 });
