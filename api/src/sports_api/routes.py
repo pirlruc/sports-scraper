@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Header, Query, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from sports_api.elevation import elevation_response
 from sports_api.gazetteer import search
 from sports_api.icsfeed import enrollment_ics, events_ics
 from sports_api.matching import refresh_links
@@ -38,6 +39,7 @@ from sports_api.queries import EventFilters, count_events, km_between, list_even
 from sports_api.queries_facets import event_facets
 from sports_api.runtime import current_settings, open_session
 from sports_api.schemas import (
+    ElevationOut,
     EnrollmentPageOut,
     ErrorOut,
     EventDetailOut,
@@ -169,6 +171,20 @@ def event_ics(event_id: str, session: SessionDep) -> Response:
     """
     event = _event_or_404(session, event_id)
     return Response(content=events_ics([event]), media_type="text/calendar")
+
+
+@router.get("/api/v1/distances/{distance_id}/elevation", response_model=ElevationOut)
+def distance_elevation(distance_id: str, session: SessionDep) -> ElevationOut:
+    """Return a sampled elevation profile for one distance.
+
+    Args:
+        distance_id: Distance UUID.
+        session: Database session.
+
+    Returns:
+        At most 200 kilometres-and-elevation samples.
+    """
+    return elevation_response(session, distance_id, current_settings())
 
 
 @router.get(

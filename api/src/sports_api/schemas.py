@@ -2,6 +2,7 @@
 
 from sports_api.schema_bits import (
     DistanceOut,
+    ElevationOut,
     ErrorOut,
     LogisticsOut,
     MunicipalityOut,
@@ -22,6 +23,7 @@ from sports_api.schema_results import (
 
 __all__ = [
     "DistanceOut",
+    "ElevationOut",
     "EnrollmentPageOut",
     "EnrollmentRowOut",
     "ErrorOut",

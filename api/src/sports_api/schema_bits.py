@@ -59,6 +59,12 @@ class StatsOut(BaseModel):
     median_time_seconds: int | None = None
 
 
+class ElevationOut(BaseModel):
+    """At most 200 distance and elevation samples from a GPX track."""
+
+    samples: list[tuple[float, float]]
+
+
 class LogisticsOut(BaseModel):
     """Organiser logistics copied onto the event."""
 
