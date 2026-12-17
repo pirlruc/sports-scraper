@@ -77,6 +77,10 @@ def _filters(
     sub_discipline: str = "",
     region: str = "",
     district: str = "",
+    municipality: str = "",
+    near_lat: Annotated[float | None, Query(ge=-90, le=90)] = None,
+    near_lon: Annotated[float | None, Query(ge=-180, le=180)] = None,
+    radius_km: Annotated[int | None, Query()] = None,
     distance_bucket: str = "",
     min_distance_km: float | None = None,
     max_distance_km: float | None = None,
@@ -96,11 +100,17 @@ def _filters(
     limit: Annotated[int, Query(le=200)] = 50,
 ) -> EventFilters:
     """Filters."""
+    if radius_km is not None and radius_km not in {25, 50, 100}:
+        raise ApiError(400, "bad_radius", "radius must be 25, 50, or 100")
     return EventFilters(
         event_type=event_type,
         sub_discipline=sub_discipline,
         region=region,
         district=district,
+        municipality=municipality,
+        near_lat=near_lat,
+        near_lon=near_lon,
+        radius_km=radius_km,
         distance_bucket=distance_bucket,
         min_distance_km=min_distance_km,
         max_distance_km=max_distance_km,
