@@ -11,9 +11,10 @@ from sqlalchemy.orm import Session
 from sports_api.elevation import elevation_response
 from sports_api.enrollments import enrollment_pairs, list_enrollments
 from sports_api.gazetteer import search
+from sports_api.health import health_report
 from sports_api.icsfeed import enrollment_ics, events_ics
 from sports_api.matching import refresh_links
-from sports_api.models import ScrapeRun, SyncJob, TrackedEntity
+from sports_api.models import SyncJob, TrackedEntity
 from sports_api.present import (
     ApiError,
     SyncBody,
@@ -104,14 +105,7 @@ def health(session: SessionDep) -> HealthOut:
     Returns:
         Health payload.
     """
-    session.execute(select(1))
-    runs = session.scalars(select(ScrapeRun).order_by(ScrapeRun.started_at.desc())).all()
-    latest: dict[str, str] = {}
-    for run in runs:
-        if run.source_id not in latest and run.status == "success":
-            finished = run.finished_at.isoformat() if run.finished_at else ""
-            latest[run.source_id] = finished
-    return HealthOut(database="ok", adapters=latest)
+    return health_report(session)
 
 
 @router.get("/api/v1/events", response_model=EventPageOut, response_model_exclude_unset=True)

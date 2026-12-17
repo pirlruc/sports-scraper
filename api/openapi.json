@@ -4429,6 +4429,13 @@
               }
             ],
             "title": "Last Full Sync"
+          },
+          "sources": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SourceHealthOut"
+            },
+            "type": "object",
+            "title": "Sources"
           }
         },
         "type": "object",
@@ -4683,6 +4690,25 @@
         ],
         "title": "ResultPageOut",
         "description": "A page of result rows."
+      },
+      "SourceHealthOut": {
+        "properties": {
+          "last_success": {
+            "type": "string",
+            "title": "Last Success"
+          },
+          "events_seen": {
+            "type": "integer",
+            "title": "Events Seen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "last_success",
+          "events_seen"
+        ],
+        "title": "SourceHealthOut",
+        "description": "The latest successful scrape for one source."
       },
       "StatsOut": {
         "properties": {
