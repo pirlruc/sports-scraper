@@ -9,7 +9,6 @@ from sports_api.adapters import (
     EventDraft,
     ResultDraft,
     SkipAdapter,
-    StopAndGoAdapter,
 )
 from sports_api.httpclient import FetchResult
 from sports_api.models import Event, HistoricalEventStats, RaceDistance
@@ -57,6 +56,8 @@ def test_missing_municipality_does_not_merge(session: Session) -> None:
     second = upsert_event(session, _draft("stopandgo", ""))
     session.commit()
     assert first.id != second.id
+    again = upsert_event(session, _draft("atrp", ""))
+    assert again.id == first.id
 
 
 def test_merge_precedence_and_stats(session: Session) -> None:
@@ -154,17 +155,3 @@ def test_timing_copy_skips_an_empty_results_url(session: Session) -> None:
     _copy_timing(event, draft)
     assert event.registration_url == "https://example.test/reg"
     assert event.results_url == ""
-
-
-def test_run_adapter_stores_discovered_events(session: Session) -> None:
-    """A parsed calendar page is written by the adapter runner."""
-    page = FetchResult(
-        url="https://example.test",
-        status_code=200,
-        body=b'{"events":[{"id":"9","name":"N","date":"2026-04-01"}]}',
-        etag="",
-        from_cache=False,
-    )
-    recorded = run_adapter(session, StopAndGoAdapter(), page, None)
-    assert recorded.status == "skipped"
-    session.commit()

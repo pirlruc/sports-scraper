@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from selectolax import lexbor
 
 from sports_api.httpclient import FetchResult
+from sports_api.textutil import kilometres_in
 from sports_api.sourcedocs_ld import _LD, SportsEventLd
 
 HTMLParser = lexbor.LexborHTMLParser
@@ -174,8 +175,28 @@ class StopAndGoAdapter(SkipAdapter):
         super().__init__("stopandgo")
 
 
+class XistarcaAdapter(SkipAdapter):
+    """Xistarca is not collected.
+
+    Fetched 2026-12-17. ``https://xistarca.pt/robots.txt`` allows ``/eventos/``.
+    The terms at
+    ``https://xistarca.pt/termos-e-condicoes-associacao-desportiva-trilhos-do-costume``
+    clause 3.1 say the site content "não podendo, por isso, ser copiado nem
+    reproduzido, salvo na medida estritamente necessária para facilitar a
+    leitura online". Clause 3.3 requires prior consent for any reproduction
+    or publication.
+    """
+
+    def __init__(self) -> None:
+        """Register the source as a skip."""
+        super().__init__("xistarca")
+
+
 class IslandsAdapter:
-    """Configurable JSON-LD watchers for Madeira and the Azores."""
+    """JSON-LD watchers for Madeira and the Azores.
+
+    ``aaram.pt`` was removed on 2026-12-17 because the name does not resolve.
+    """
 
     source_id = "islands"
 
@@ -219,6 +240,7 @@ def build_registry(islands_config: Path) -> dict[str, Adapter]:
     registry: dict[str, Adapter] = {
         "atrp": AtrpAdapter(),
         "stopandgo": StopAndGoAdapter(),
+        "xistarca": XistarcaAdapter(),
         "islands": IslandsAdapter(islands_config),
     }
     for source_id in SOURCE_IDS:
@@ -281,7 +303,7 @@ def _sports_event(item: SportsEventLd, source_id: str, page_url: str) -> EventDr
         municipality=municipality,
         official_url=item.url or page_url,
         certifications=["ATRP"] if source_id == "atrp" else [],
-        distances=[DistanceDraft(name=item.name, distance_km=10, sub_discipline=sub)],
+        distances=_parsed_distances(item.name, item.description, sub),
         latitude=latitude,
         longitude=longitude,
         description=item.description,
@@ -328,12 +350,13 @@ def _article_events(body: bytes, source_id: str, page_url: str) -> list[EventDra
         raw_when = when.attributes.get("datetime") or ""
         start = date.fromisoformat(raw_when[:10])
         municipality = place.text(strip=True) if place is not None else ""
+        title = name.text(strip=True)
         drafts.append(
             EventDraft(
                 source_id=source_id,
-                external_id=name.text(strip=True),
+                external_id=title,
                 source_url=page_url,
-                name=name.text(strip=True),
+                name=title,
                 start_date=start,
                 event_type="trail",
                 sub_discipline="trail",
@@ -341,10 +364,18 @@ def _article_events(body: bytes, source_id: str, page_url: str) -> list[EventDra
                 municipality=municipality,
                 official_url=page_url,
                 certifications=["ATRP"],
-                distances=[DistanceDraft(name="Trail", distance_km=21, sub_discipline="trail")],
+                distances=_parsed_distances(title, "", "trail"),
             ),
         )
     return drafts
+
+
+def _parsed_distances(name: str, description: str, sub: str) -> list[DistanceDraft]:
+    """Parsed distances."""
+    return [
+        DistanceDraft(name=f"{km:g} km", distance_km=km, sub_discipline=sub)
+        for km in kilometres_in(f"{name} {description}")
+    ]
 
 
 def _watcher_urls(text: str) -> list[str]:

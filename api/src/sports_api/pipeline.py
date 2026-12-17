@@ -6,19 +6,17 @@ import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import (
     Adapter,
     AdapterNotImplementedError,
-    DistanceDraft,
     EventDraft,
     ResultDraft,
 )
 from sports_api.httpclient import FetchResult
 from sports_api.models import (
-    EnrollmentWindow,
     Event,
     EventSource,
     HistoricalEventStats,
@@ -27,11 +25,12 @@ from sports_api.models import (
     ScrapeRun,
     ScrapeRunError,
 )
+from sports_api.pipeline_children import replace_children
 from sports_api.textutil import (
-    distance_bucket,
     normalize_name,
     pace_sec_per_km,
     parse_clock,
+    series_key,
     slug_for,
 )
 
@@ -53,21 +52,55 @@ def upsert_event(session: Session, draft: EventDraft) -> Event:
         return _insert_event(session, draft)
     _merge(existing, draft)
     _ensure_source(session, existing, draft)
-    _replace_children(session, existing, draft)
+    replace_children(session, existing, draft.distances)
     return existing
 
 
 def _find_existing(session: Session, draft: EventDraft) -> Event | None:
-    """Find existing."""
-    if not draft.municipality:
-        return None
-    folded = normalize_name(draft.name)
-    stmt = select(Event).where(
-        Event.normalized_name == folded,
-        Event.start_date == draft.start_date,
-        Event.municipality == draft.municipality,
+    """Find the source row first, then a similar name on a nearby date."""
+    linked = _find_by_source(session, draft)
+    if linked is not None:
+        return linked
+    return _find_by_name(session, draft)
+
+
+def _find_by_source(session: Session, draft: EventDraft) -> Event | None:
+    """Find by source."""
+    stmt = (
+        select(Event)
+        .join(EventSource)
+        .where(
+            EventSource.source_id == draft.source_id,
+            EventSource.external_id == draft.external_id,
+        )
     )
     return session.scalars(stmt).first()
+
+
+def _find_by_name(session: Session, draft: EventDraft) -> Event | None:
+    """Find by name."""
+    if not draft.municipality and not draft.district:
+        return None
+    folded = normalize_name(draft.name)
+    start = draft.start_date
+    stmt = select(Event).where(
+        func.similarity(Event.normalized_name, folded) >= 0.6,
+        Event.start_date >= start - timedelta(days=1),
+        Event.start_date <= start + timedelta(days=1),
+    )
+    if draft.district:
+        stmt = stmt.where(Event.district == draft.district)
+    else:
+        stmt = stmt.where(Event.municipality == draft.municipality)
+    return session.scalars(stmt).first()
+
+
+def _price_span(draft: EventDraft) -> tuple[int | None, int | None]:
+    """Price span."""
+    cents = [item.price_cents for item in draft.distances if item.price_cents is not None]
+    if not cents:
+        return None, None
+    return min(cents), max(cents)
 
 
 def _insert_event(session: Session, draft: EventDraft) -> Event:
@@ -94,11 +127,15 @@ def _insert_event(session: Session, draft: EventDraft) -> Event:
         organizer_name=draft.organizer_name,
         circuits_and_certifications=list(draft.certifications),
         status="upcoming",
+        series_key=series_key(draft.name),
+        last_seen_at=datetime.now(UTC),
+        price_min_cents=_price_span(draft)[0],
+        price_max_cents=_price_span(draft)[1],
     )
     session.add(event)
     session.flush()
     _ensure_source(session, event, draft)
-    _replace_children(session, event, draft)
+    replace_children(session, event, draft.distances)
     return event
 
 
@@ -133,6 +170,11 @@ def _merge(event: Event, draft: EventDraft) -> None:
     event.organizer_name = _keep(event.organizer_name, draft.organizer_name)
     event.district = _keep(event.district, draft.district)
     event.search_text = _search_text(draft)
+    event.last_seen_at = datetime.now(UTC)
+    event.series_key = series_key(draft.name)
+    low, high = _price_span(draft)
+    event.price_min_cents = low
+    event.price_max_cents = high
 
 
 def _keep(current: str, incoming: str) -> str:
@@ -164,48 +206,6 @@ def _ensure_source(session: Session, event: Event, draft: EventDraft) -> None:
             source_id=draft.source_id,
             source_url=draft.source_url,
             external_id=draft.external_id,
-        ),
-    )
-
-
-def _replace_children(session: Session, event: Event, draft: EventDraft) -> None:
-    """Replace children."""
-    if not draft.distances:
-        return
-    session.query(EnrollmentWindow).filter(EnrollmentWindow.event_id == event.id).delete()
-    session.query(RaceDistance).filter(RaceDistance.event_id == event.id).delete()
-    for item in draft.distances:
-        _add_distance(session, event, item)
-
-
-def _add_distance(session: Session, event: Event, item: DistanceDraft) -> None:
-    """Add distance."""
-    distance = RaceDistance(
-        event_id=event.id,
-        name=item.name,
-        normalized_name=normalize_name(item.name),
-        sub_discipline=item.sub_discipline,
-        distance_km=item.distance_km,
-        distance_bucket=distance_bucket(item.sub_discipline, item.distance_km),
-        elevation_gain_m=item.elevation_gain_m,
-        elevation_loss_m=item.elevation_loss_m,
-        gpx_url=item.gpx_url,
-        itra_points=item.itra_points,
-        utmb_index_category=item.utmb_index_category,
-        spots_remaining=item.spots_remaining,
-    )
-    session.add(distance)
-    session.flush()
-    if item.price_cents is None or item.opens_at is None or item.closes_at is None:
-        return
-    session.add(
-        EnrollmentWindow(
-            event_id=event.id,
-            race_distance_id=distance.id,
-            phase_name=item.phase_name,
-            opens_at=item.opens_at,
-            closes_at=item.closes_at,
-            price_cents=item.price_cents,
         ),
     )
 

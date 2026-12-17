@@ -14,6 +14,9 @@ ROAD_RANGES: tuple[tuple[float, float, str], ...] = (
 )
 TRAIL_DISCIPLINES = frozenset({"trail", "ultra_trail", "skyrunning"})
 EVENT_TYPES = frozenset({"road", "trail", "walk", "cross_country", "track", "ocr"})
+_KILOMETRES = re.compile(r"(\d+[.,]?\d*)\s*km", re.IGNORECASE)
+_YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
+_ORDINAL = re.compile(r"\b\d+[aªº]\b")
 STORED_TERMINAL = frozenset({"cancelled", "completed"})
 OPENING_SOON = timedelta(days=14)
 CLOSING_SOON = timedelta(days=7)
@@ -31,6 +34,31 @@ def normalize_name(value: str) -> str:
     decomposed = unicodedata.normalize("NFD", value)
     stripped = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
     return " ".join(stripped.casefold().split())
+
+
+def kilometres_in(text: str) -> list[float]:
+    """Return kilometre values written in the text.
+
+    Args:
+        text: A name or description.
+
+    Returns:
+        Distances in kilometres, in the order they appear.
+    """
+    return [float(match.group(1).replace(",", ".")) for match in _KILOMETRES.finditer(text)]
+
+
+def series_key(name: str) -> str:
+    """Fold a name and drop the edition year and ordinal.
+
+    Args:
+        name: Display name.
+
+    Returns:
+        A key shared by editions of the same race.
+    """
+    folded = _YEAR.sub(" ", normalize_name(name))
+    return " ".join(_ORDINAL.sub(" ", folded).split())
 
 
 def slug_for(name: str, year: int, municipality: str) -> str:
