@@ -956,15 +956,15 @@ export interface operations {
     events_api_v1_events_get: {
         parameters: {
             query?: {
-                event_type?: string[] | null;
+                event_type?: string[] | string | null;
                 sub_discipline?: string;
                 region?: string;
-                district?: string[] | null;
+                district?: string[] | string | null;
                 municipality?: string;
                 near_lat?: number | null;
                 near_lon?: number | null;
                 radius_km?: number | null;
-                distance_bucket?: string[] | null;
+                distance_bucket?: string[] | string | null;
                 min_distance_km?: number | null;
                 max_distance_km?: number | null;
                 min_elevation_m?: number | null;
@@ -1194,15 +1194,15 @@ export interface operations {
     events_feed_api_v1_calendar_events_ics_get: {
         parameters: {
             query?: {
-                event_type?: string[] | null;
+                event_type?: string[] | string | null;
                 sub_discipline?: string;
                 region?: string;
-                district?: string[] | null;
+                district?: string[] | string | null;
                 municipality?: string;
                 near_lat?: number | null;
                 near_lon?: number | null;
                 radius_km?: number | null;
-                distance_bucket?: string[] | null;
+                distance_bucket?: string[] | string | null;
                 min_distance_km?: number | null;
                 max_distance_km?: number | null;
                 min_elevation_m?: number | null;

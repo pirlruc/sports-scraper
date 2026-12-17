@@ -105,6 +105,14 @@ def test_a_sort_cursor_does_not_apply_to_another_sort(session: Session) -> None:
         list_events(session, EventFilters(sort="nope"), now)
 
 
+def test_a_single_value_still_selects_one_choice() -> None:
+    """A lone string remains valid beside a repeated value."""
+    filters = _filters(event_type="road", district=["Porto", "Faro"], distance_bucket="10k")
+    assert filters.event_type == ("road",)
+    assert filters.district == ("Porto", "Faro")
+    assert filters.distance_bucket == ("10k",)
+
+
 def test_unknown_sort_is_rejected() -> None:
     """An unknown sort is a parameter error."""
     with pytest.raises(ApiError) as caught:

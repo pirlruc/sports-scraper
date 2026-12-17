@@ -149,6 +149,9 @@
                   }
                 },
                 {
+                  "type": "string"
+                },
+                {
                   "type": "null"
                 }
               ],
@@ -186,6 +189,9 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                {
+                  "type": "string"
                 },
                 {
                   "type": "null"
@@ -267,6 +273,9 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                {
+                  "type": "string"
                 },
                 {
                   "type": "null"
@@ -801,6 +810,9 @@
                   }
                 },
                 {
+                  "type": "string"
+                },
+                {
                   "type": "null"
                 }
               ],
@@ -838,6 +850,9 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                {
+                  "type": "string"
                 },
                 {
                   "type": "null"
@@ -919,6 +934,9 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                {
+                  "type": "string"
                 },
                 {
                   "type": "null"

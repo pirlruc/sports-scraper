@@ -73,15 +73,15 @@ def _api_error(_request: Request, exc: Exception) -> JSONResponse:
 
 
 def _filters(
-    event_type: Annotated[list[str] | None, Query()] = None,
+    event_type: Annotated[list[str] | str | None, Query()] = None,
     sub_discipline: str = "",
     region: str = "",
-    district: Annotated[list[str] | None, Query()] = None,
+    district: Annotated[list[str] | str | None, Query()] = None,
     municipality: str = "",
     near_lat: Annotated[float | None, Query(ge=-90, le=90)] = None,
     near_lon: Annotated[float | None, Query(ge=-180, le=180)] = None,
     radius_km: Annotated[int | None, Query()] = None,
-    distance_bucket: Annotated[list[str] | None, Query()] = None,
+    distance_bucket: Annotated[list[str] | str | None, Query()] = None,
     min_distance_km: float | None = None,
     max_distance_km: float | None = None,
     min_elevation_m: int | None = None,
@@ -141,10 +141,12 @@ def _filters(
     )
 
 
-def _choices(values: list[str] | None) -> tuple[str, ...]:
+def _choices(values: list[str] | str | None) -> tuple[str, ...]:
     """Choices."""
     if not values:
         return ()
+    if isinstance(values, str):
+        return (values,)
     return tuple(item for item in values if item)
 
 
