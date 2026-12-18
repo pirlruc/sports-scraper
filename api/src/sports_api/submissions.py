@@ -16,7 +16,6 @@ from sports_api.textutil import normalize_name, series_key, slug_for
 
 _EVENT_TYPES = frozenset({"road", "trail", "walk", "cross_country", "track", "ocr"})
 _REGIONS = frozenset({"mainland", "madeira", "azores"})
-_EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 _PHONE_RE = re.compile(r"(?:\+351[\s-]?)?[29]\d{2}[\s-]?\d{3}[\s-]?\d{3}\b")
 
 
@@ -31,9 +30,17 @@ def _validate_url(value: str, field_name: str) -> str:
     return cleaned
 
 
+def _looks_like_email(token: str) -> bool:
+    """Return True when ``token`` has the shape ``local@domain.tld``."""
+    local, sep, domain = token.strip(".,;:()<>\"'").partition("@")
+    return bool(
+        sep and local and "." in domain and not domain.startswith(".") and not domain.endswith(".")
+    )
+
+
 def _reject_pii(value: str, field_name: str) -> None:
     """Reject obvious personal emails or phone numbers in public submissions."""
-    has_email = any(_EMAIL_RE.fullmatch(word.strip(".,;:()<>\"'")) for word in value.split())
+    has_email = any(_looks_like_email(word) for word in value.split())
     if has_email or _PHONE_RE.search(value):
         raise ApiError(400, "pii_rejected", f"{field_name} must not contain email or phone PII")
 
