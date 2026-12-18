@@ -19,7 +19,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 sh scripts/check-ci-local.sh
 ```
 
-That script starts `api/docker-compose.test.yml`, checks coverage and radon numbers against `docs/guardrails/*/profile.thresholds.yml`, runs the API gates, regenerates `web/src/api/schema.d.ts` and diffs it, runs the web gates inside the Node 24 image, builds both images, checks the API image against `image_max_size_mb`, starts the root Compose stack, dumps and restores Postgres, and runs Playwright. `.github/workflows/ops.yml` calls commondevops `v6.19.0` doc-verify, ignore-horizon, workflow-policy, and required. Weekly mutation workflows read `mutation_score_min` from the matching profile. They are not pull-request gates.
+That script starts `api/docker-compose.test.yml`, checks the gitlink pins and the coverage numbers, runs the API gates, regenerates `web/src/api/schema.d.ts` and diffs it, runs the web gates inside the Node 24 image, builds both images, checks the API image against `image_max_size_mb`, starts the root Compose stack, dumps and restores Postgres, and runs Playwright. `.github/workflows/ops.yml` calls commondevops `v6.19.0` for docs, ignore-horizon, workflow-policy, pins, scaffold, threshold drift, suppressions, and required. `security.yml` calls dependency review, CodeQL, and Scorecard. `images.yml` lints, builds, scans, and smokes the stack on containerdevops `6.16.2`, and publishes signed images only from a release. Weekly mutation workflows read `mutation_score_min` from the matching profile. They are not pull-request gates.
 
 Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, including Playwright 1 passed. GitHub CI on pull request 30 (run 49922890263) passed Job 5 after the branch-coverage tests and the pydevops 3.11.4 pin. GitHub CI runs pytest inside the pydevops container, so tests probe `127.0.0.1` and then `host.docker.internal`. `api/docker-compose.test.yml` publishes `54330` on every interface for that path. The root Compose file still binds `127.0.0.1` only. Job 5 measures coverage with `--cov=.` from `api/`, so local pytest must use the same scope.
 
@@ -39,18 +39,19 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 - The demo seeder refreshes its enrollment window on startup. A persisted Compose volume otherwise keeps a close date outside the calendar's seven-day window, and Playwright treats the empty list as hidden.
 - The OpenAPI breaking check runs `scripts/openapi-diff.sh` from this repo. commondevops does not check out `scripts_ref`. The first pull request against a `main` that already has `api/openapi.json` fails with exit 127 until that script is present.
 - nginx runs as user `nginx` with its pid and temp paths under `/tmp`.
+- `images.yml` does not build on a pull request. The API image fails dockle `DKL-DI-0005` on the `python:3.13-slim` `apt-get dist-clean` layer, and the web image is `nginx:1.27-alpine` at 610 days with dockle `CIS-DI-0010` on `KEY_SHA512`. The reusable dockle script does not take a caller ignore. Build, scan, and publish run on a release.
 
 ## Suggested next work
 
 - `v0.1.0` is the annotated tag on `70a3bf0`. Schema v2 is on `main` through pull request 49.
-- Pull request 58 is merged at `db1bd1d`. Playwright covers search, Madeira, load more, the agenda, and axe.
-- `feature-web-e2e-rest` covers the map's missing-coordinate count, the detail favourite without a browser GPX fetch, prazos, and the operator page. The phone project still skips the map.
+- Pull request 59 is merged at `c42c450`. Playwright covers the map count, the detail favourite, prazos, and the operator page. The phone project still skips the map.
+- `feature-ci-reuse` calls the commondevops and containerdevops workflows for pins, security, images, and release. `v0.2.0` waits until those checks are green.
 - RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open. RACE-007 through RACE-013 are not in `docs/issues.yml` yet.
 - Lap2Go still has no site-wide terms page. The Azores and Madeira are not in the CAOP collection.
 
 ## Recent history
 
+- Pull request 59 merged to `main` (`c42c450`): map, detail, prazos, and tracked browser specs.
 - Pull request 58 merged to `main` (`db1bd1d`): search, the Madeira filter, load more, the agenda, and an axe check.
-- Pull request 57 merged to `main` (`56b083c`): the demo seed inserts 12 fictional races.
 
-*Last updated: 2026-12-18 — catalog browser tests are on main. The remaining page specs are in progress.*
+*Last updated: 2026-12-18 — page specs are on main. CI reuse is in progress.*

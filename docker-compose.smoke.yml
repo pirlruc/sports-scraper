@@ -1,0 +1,9 @@
+# .env.example sets API_KEY=change-me, which the API rejects. Smoke keeps that
+# file and overrides the key with the public test value.
+services:
+  api:
+    environment:
+      API_KEY: test-api-key-0123456789
+  worker:
+    environment:
+      API_KEY: test-api-key-0123456789

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Local parity for the API, the web app, Compose, and Playwright (CI-008).
-# ci-jobs: python-quality node-quality openapi container-lint docs ignore-horizon workflow-policy required schema-drift
+# ci-jobs: python-quality node-quality openapi api-lint web-lint api-build web-build api-scan web-scan api-publish web-publish compose-smoke docs ignore-horizon workflow-policy pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard release required schema-drift
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -28,42 +28,11 @@ fi
 echo "==> test postgres"
 docker compose -f api/docker-compose.test.yml up --wait
 
-echo "==> pinned gates"
-python3 - "$CC_MAX" <<'PY'
-import sys
-from pathlib import Path
+echo "==> pins"
+sh scripts/check-pins.sh
 
-cc_max = sys.argv[1]
-
-
-def read_threshold(path: Path, key: str) -> str:
-    for line in path.read_text(encoding="utf-8").splitlines():
-        body = line.split("#", 1)[0].strip()
-        if body.startswith(f"{key}:"):
-            return body.split(":", 1)[1].strip()
-    raise SystemExit(f"missing {key} in {path}")
-
-
-node = Path("docs/guardrails/node/profile.thresholds.yml")
-lines = read_threshold(node, "statement_coverage")
-branches = read_threshold(node, "branch_coverage")
-web = Path(".github/workflows/web-ci.yml").read_text(encoding="utf-8")
-package = Path("web/package.json").read_text(encoding="utf-8")
-checks = {
-    f"statement_coverage: {lines}": web,
-    f"branch_coverage: {branches}": web,
-    f"--test-coverage-lines={lines}": package,
-    f"--test-coverage-branches={branches}": package,
-}
-missing = [needle for needle, haystack in checks.items() if needle not in haystack]
-profile_cc = read_threshold(Path("docs/guardrails/python/profile.thresholds.yml"), "max_cyclomatic_complexity")
-if cc_max != profile_cc:
-    missing.append(f"radon {cc_max}!={profile_cc}")
-if missing:
-    print("pinned gates drifted: " + ", ".join(missing), file=sys.stderr)
-    sys.exit(1)
-print(f"coverage {lines}/{branches} radon {cc_max}")
-PY
+echo "==> threshold drift"
+sh scripts/check-threshold-drift.sh
 
 echo "==> docs"
 test -s README.md
@@ -76,7 +45,7 @@ import sys
 from pathlib import Path
 
 names = {".trivyignore", ".trivyignore.yaml", ".grype.yaml"}
-skip = {".git", ".venv", "node_modules", "build", "build-host", "guardrails"}
+skip = {".git", ".venv", ".cache", "node_modules", "build", "build-host", "guardrails"}
 
 
 def walk(root: Path) -> list[str]:
@@ -112,8 +81,17 @@ for path in sorted(Path(".github/workflows").glob("*.yml")):
 print("workflow policy ok")
 PY
 
+echo "==> suppressions"
+python3 scripts/check_suppressions.py --base origin/main
+
+echo "==> scaffold"
+sh scripts/check-scaffold-local.sh
+
+echo "==> workflow callers"
+sh scripts/check-workflow-callers.sh
+
 echo "==> required"
-echo "docs, ignore-horizon, and workflow-policy completed"
+echo "ops, security, images, and release callers completed"
 
 echo "==> api gates"
 (
