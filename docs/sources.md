@@ -33,19 +33,6 @@ not collected from any source. Result pages are stored as links.
 | Trilho Perdido | [Condições e pagamentos](https://www.trilhoperdido.com/Condicoes-e-pagamentos) | Those conditions govern buying an inscription. They do not grant a right to copy the calendar. The footer says "Todos os direitos reservados". Robots disallow `/admin/` only. Not added to the registry. |
 | A Minha Corrida | [Termos de Utilização](https://aminhacorrida.pt/termos-de-utilizacao/), updated 20 April 2026 | Section 2 says the site content is the property of A Minha Corrida or licensed partners. Sharing a link or a short quote with attribution is allowed. Copying or modifying content for commercial purposes requires written permission. Not added to the registry. |
 
-## Where the A Minha Corrida calendar comes from
-
-The calendar page says "Dados do calendário d'A Minha Corrida" and asks the
-reader to confirm dates on each organizer's own page. Section 4 of the terms
-says A Minha Corrida publicizes races whose organization belongs to third
-parties. The map uses approximate municipality centres and says the outlines
-come from official DGT municipalities, with Natural Earth cartography hosted
-on the portal. That is the map geometry, not the list of races.
-
-The privacy policy for the mobile app, updated 9 November 2026, says the app
-reads and updates the calendar over HTTPS on `aminhacorrida.pt`. No developer
-documentation or price list for that API was published.
-
 ## APIs
 
 No platform below published a free tier and a paid tier for calendar data.
