@@ -1,6 +1,7 @@
 """Filtered event queries shared by JSON and iCalendar routes."""
 
 import math
+import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
 
@@ -48,6 +49,8 @@ class EventFilters:
     price_max_eur: float | None = None
     youth: bool | None = None
     q: str = ""
+    ids: tuple[uuid.UUID, ...] = ()
+    updated_since: datetime | None = None
     sort: str = "date"
     cursor: str = ""
     limit: int = 50
@@ -76,6 +79,7 @@ def _filtered(filters: EventFilters, now: datetime) -> Stmt:
     """Filtered."""
     stmt = select(Event)
     stmt = _equals(stmt, filters)
+    stmt = _sync_filters(stmt, filters)
     stmt = _dates(stmt, filters, now)
     stmt = _distance(stmt, filters)
     stmt = _near(stmt, filters)
@@ -97,6 +101,15 @@ def _equals(stmt: Stmt, filters: EventFilters) -> Stmt:
         stmt = stmt.where(Event.search_text.contains(search_name(filters.q)))
     if filters.certification:
         stmt = stmt.where(Event.circuits_and_certifications.contains([filters.certification]))
+    return stmt
+
+
+def _sync_filters(stmt: Stmt, filters: EventFilters) -> Stmt:
+    """Batch and incremental sync filters."""
+    if filters.ids:
+        stmt = stmt.where(Event.id.in_(filters.ids))
+    if filters.updated_since is not None:
+        stmt = stmt.where(Event.updated_at >= filters.updated_since)
     return stmt
 
 

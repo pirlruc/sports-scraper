@@ -24,6 +24,8 @@ const event: EventSummary = {
   status: "upcoming",
   enrollment_status: "closing_soon",
   certifications: ["ATRP"],
+  coords_precision: "exact",
+  series_key: "trail-serra-ficticia",
 };
 
 const detail: EventDetail = {
@@ -40,6 +42,9 @@ const detail: EventDetail = {
     utmb_index_category: "",
     gpx_url: "",
     distance_bucket: "short_trail",
+    surface_type: "trail",
+    course_map_url: "",
+    is_active: true,
   }],
   enrollment_windows: [],
   logistics: {
