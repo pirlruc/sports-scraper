@@ -87,3 +87,57 @@ def test_stopandgo_and_islands_and_skip() -> None:
         registry["lap2go"].discover(_page(b""))
     except Exception as exc:
         assert exc.__class__.__name__ == "AdapterNotImplementedError"
+    with pytest.raises(Exception, match="racefinder"):
+        registry["racefinder"].discover(_page(b""))
+
+
+def test_portugal_running_trail_card() -> None:
+    """A synthetic EventON trail card keeps place and date."""
+    registry = build_registry(Path("src/sports_api/islands.yml"))
+    html = b"""
+    <div class="eventon_list_event" data-time="1767225600-1767311999">
+      <a href="https://example.test/eventos/prova-ficticia/">
+        <span class="evcal_event_title">Prova Ficticia</span>
+        <span class="event_location_attrs" data-location_name="Funchal, Madeira"></span>
+        <em data-v="Trail"></em>
+      </a>
+    </div>
+    """
+    draft = registry["portugal_running"].discover(_page(html))[0]
+    assert draft.municipality == "Funchal"
+    assert draft.district == "Madeira"
+    assert draft.region == "madeira"
+    assert draft.event_type == "trail"
+    assert draft.start_date.isoformat() == "2026-01-01"
+
+
+def test_portugal_running_other_kinds() -> None:
+    """Walk, road, a single place, and a card without a date."""
+    registry = build_registry(Path("src/sports_api/islands.yml"))
+    html = b"""
+    <div class="eventon_list_event" data-time="1767225600-1">
+      <a href="https://example.test/caminhada/">
+        <span class="evcal_event_title">Passeio Ficticio</span>
+        <em data-v="Caminhada"></em>
+      </a>
+    </div>
+    <div class="eventon_list_event" data-time="1767225600-1">
+      <a href="https://example.test/estrada/">
+        <span class="evcal_event_title">Estrada Ficticia</span>
+      </a>
+    </div>
+    <div class="eventon_list_event" data-time="1767225600-1">
+      <a href="https://example.test/lisboa/">
+        <span class="evcal_event_title">Volta Ficticia</span>
+        <span class="event_location_attrs" data-location_name="Lisboa"></span>
+      </a>
+    </div>
+    <div class="eventon_list_event" data-time="nope">
+      <a href="https://example.test/bad/"><span class="evcal_event_title">Sem Data</span></a>
+    </div>
+    """
+    drafts = registry["portugal_running"].discover(_page(html))
+    assert [draft.event_type for draft in drafts] == ["walk", "road", "road"]
+    assert drafts[1].municipality == ""
+    assert drafts[2].municipality == "Lisboa"
+    assert drafts[2].district == ""

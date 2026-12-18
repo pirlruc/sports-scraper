@@ -537,7 +537,7 @@ milestones:
             verification:
               - the adapter docstring quotes robots.txt and a site-wide terms page with a date
           - id: RACE-009-T6
-            status: open
+            status: done
             title: Record Portugal Running and Racefinder terms before adapters
             instructions:
               files:
