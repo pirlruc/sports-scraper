@@ -15,7 +15,7 @@ def test_parser_edges() -> None:
     registry = build_registry(Path("src/sports_api/islands.yml"))
     page = FetchResult("https://example.test", 200, b"", "", False)
     with pytest.raises(Exception):
-        registry["lap2go"].discover(page)
+        registry["portugal_running"].discover(page)
     empty = (
         b'<script type="application/ld+json"> </script>'
         b'<script type="application/ld+json">{"@type":"Thing"}</script>'

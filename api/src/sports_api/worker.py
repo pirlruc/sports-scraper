@@ -12,24 +12,57 @@ from sqlalchemy.orm import Session
 
 from sports_api.adapters import (
     PAGE_CAP,
+    AcorrerAdapter,
     Adapter,
+    AMinhaCorridaAdapter,
     AtrpAdapter,
     EventDraft,
+    FpAtletismoAdapter,
     IslandsAdapter,
-    SkipAdapter,
-    StopAndGoAdapter,
+    Lap2GoAdapter,
+    PortugalRunningAdapter,
+    RecordePessoalAdapter,
+    TrilhoPerdidoAdapter,
+    XistarcaAdapter,
     build_registry,
+    is_adapter_disabled,
     page_urls,
 )
 from sports_api.db import make_engine, make_session_factory
 from sports_api.httpclient import DENY_HOSTS, FetchResult, SafeClient
-from sports_api.models import EventSource, JobTick, SyncJob
+from sports_api.llm import enrich_event_from_document
+from sports_api.models import Event, EventSource, JobTick, SyncJob
 from sports_api.pipeline import run_adapter, upsert_event
 from sports_api.pipeline_status import mark_calendar
 from sports_api.schedule import kind_is_due, lock_key
 from sports_api.settings import Settings, load_settings, validate_settings
 
 Fetcher = Callable[[str], FetchResult]
+
+_DETAIL_ADAPTERS = (
+    AtrpAdapter,
+    IslandsAdapter,
+    Lap2GoAdapter,
+    TrilhoPerdidoAdapter,
+    RecordePessoalAdapter,
+    XistarcaAdapter,
+    FpAtletismoAdapter,
+    PortugalRunningAdapter,
+    AMinhaCorridaAdapter,
+    AcorrerAdapter,
+)
+
+_ENTRY_URLS: dict[str, str] = {
+    "atrp": "https://atrp.pt/provas/?ical=1",
+    "lap2go": "https://lap2go.com/pt/event/list",
+    "trilhoperdido": "https://www.trilhoperdido.com/eventos",
+    "recordepessoal": "https://www.recordepessoal.pt/eventos",
+    "xistarca": "https://xistarca.pt/eventos/",
+    "fpatletismo": "https://fpatletismo.pt/calendario/",
+    "portugal_running": "https://www.portugalrunning.com/eventos/",
+    "aminhacorrida": "https://aminhacorrida.pt/calendario/",
+    "acorrer": "https://acorrer.pt/eventos",
+}
 
 
 def try_lock(session: Session, kind: str) -> bool:
@@ -114,6 +147,7 @@ def process_queue(
     registry: dict[str, Adapter],
     fetcher: Fetcher,
     now: datetime,
+    settings: Settings | None = None,
 ) -> int:
     """Run queued jobs.
 
@@ -122,6 +156,7 @@ def process_queue(
         registry: Source adapters.
         fetcher: URL downloader.
         now: Clock.
+        settings: Optional settings for LLM document enrichment.
 
     Returns:
         The number of jobs finished.
@@ -129,7 +164,7 @@ def process_queue(
     expire_stuck(session, now)
     jobs = session.scalars(select(SyncJob).where(SyncJob.status == "queued")).all()
     for job in jobs:
-        _execute_job(session, job, registry, fetcher, now)
+        _execute_job(session, job, registry, fetcher, now, settings)
     return len(jobs)
 
 
@@ -139,12 +174,13 @@ def _execute_job(
     registry: dict[str, Adapter],
     fetcher: Fetcher,
     now: datetime,
+    settings: Settings | None = None,
 ) -> None:
     """Execute one SyncJob with error boundary."""
     job.status = "running"
     job.started_at = now
     try:
-        _run_job(session, job, registry, fetcher, now)
+        _run_job(session, job, registry, fetcher, now, settings)
     except Exception as exc:
         job.status = "error"
         job.error = str(exc)
@@ -162,6 +198,7 @@ def _run_job(
     registry: dict[str, Adapter],
     fetcher: Fetcher,
     now: datetime,
+    settings: Settings | None = None,
 ) -> None:
     """Run job."""
     if job.kind not in {"events", "refresh"}:
@@ -175,7 +212,7 @@ def _run_job(
         else list(registry.values())
     )
     for adapter in chosen:
-        _run_one(session, adapter, fetcher, now, job.kind)
+        _run_one(session, adapter, fetcher, now, job.kind, settings)
 
 
 def _refresh_event(
@@ -212,7 +249,7 @@ def _refresh_one_source(
 
 def _adapter_disabled(adapter: Adapter) -> bool:
     """Return True when an adapter must not perform HTTP fetches."""
-    return isinstance(adapter, (SkipAdapter, StopAndGoAdapter))
+    return is_adapter_disabled(adapter)
 
 
 def _host_denied(url: str) -> bool:
@@ -222,7 +259,12 @@ def _host_denied(url: str) -> bool:
 
 
 def _run_one(
-    session: Session, adapter: Adapter, fetcher: Fetcher, now: datetime, kind: str
+    session: Session,
+    adapter: Adapter,
+    fetcher: Fetcher,
+    now: datetime,
+    kind: str,
+    settings: Settings | None = None,
 ) -> None:
     """Run one."""
     if _adapter_disabled(adapter):
@@ -234,17 +276,14 @@ def _run_one(
         page, error = _fetch(fetcher, url)
         run_adapter(session, adapter, page, error, within_days=within_days, now=now)
         if page is not None:
-            _enrich(session, adapter, fetcher, page, within_days, now)
+            _enrich(session, adapter, fetcher, page, within_days, now, settings)
 
 
 def _urls(adapter: Adapter) -> list[str]:
     """Urls."""
     if isinstance(adapter, IslandsAdapter):
         return adapter.urls()[:PAGE_CAP]
-    known = {
-        "atrp": "https://atrp.pt/provas/?ical=1",
-    }
-    found = known.get(adapter.source_id)
+    found = _ENTRY_URLS.get(adapter.source_id)
     if found is None:
         return []
     return page_urls(found, 1)
@@ -257,9 +296,10 @@ def _enrich(
     page: FetchResult,
     within_days: int | None,
     now: datetime,
+    settings: Settings | None = None,
 ) -> None:
     """Fetch at most one detail page per listed event inside the window."""
-    if not isinstance(adapter, AtrpAdapter):
+    if not isinstance(adapter, _DETAIL_ADAPTERS):
         return
     fetched_count = 0
     for draft in adapter.discover(page):
@@ -267,31 +307,63 @@ def _enrich(
             return
         if not _in_window(draft, within_days, now):
             continue
-        if _save_detail(session, adapter, fetcher, page, draft):
+        if _save_detail(session, adapter, fetcher, page, draft, settings):
             fetched_count += 1
 
 
 def _save_detail(
     session: Session,
-    adapter: AtrpAdapter,
+    adapter: Adapter,
     fetcher: Fetcher,
     page: FetchResult,
     draft: EventDraft,
+    settings: Settings | None = None,
 ) -> bool:
     """Save detail."""
     url = draft.source_url
-    if not url or url == page.url or _host_denied(url):
+    if not url or url == page.url or _host_denied(url) or not isinstance(adapter, _DETAIL_ADAPTERS):
         return False
     fetched, error = _fetch(fetcher, url)
     if error is not None or fetched is None:
         return True
+    _upsert_detail_page(session, adapter, fetched, fetcher, settings)
+    return True
+
+
+def _upsert_detail_page(
+    session: Session,
+    adapter: Adapter,
+    fetched: FetchResult,
+    fetcher: Fetcher,
+    settings: Settings | None,
+) -> None:
+    """Parse, upsert, and enrich one detail page without aborting the loop."""
+    if not isinstance(adapter, _DETAIL_ADAPTERS):
+        return
     try:
         richer = adapter.detail(fetched)
         if richer is not None:
-            upsert_event(session, richer)
+            saved = upsert_event(session, richer)
+            if settings is not None:
+                _enrich_event_docs(session, saved, fetched.body, fetcher, settings)
     except Exception:
-        return True
-    return True
+        return
+
+
+def _enrich_event_docs(
+    session: Session,
+    event: Event,
+    detail_body: bytes,
+    fetcher: Fetcher,
+    settings: Settings,
+) -> None:
+    """Run deterministic and optional LLM enrichment on detail and regulamento docs."""
+    enrich_event_from_document(session, event, detail_body, settings)
+    reg_url = event.regulamento_url
+    if reg_url and not _host_denied(reg_url):
+        reg_page, err = _fetch(fetcher, reg_url)
+        if err is None and reg_page is not None:
+            enrich_event_from_document(session, event, reg_page.body, settings)
 
 
 def _in_window(draft: EventDraft, within_days: int | None, now: datetime) -> bool:
@@ -327,10 +399,12 @@ def run_once(
     clock = now or datetime.now(UTC)
     if not settings.database_url:
         return 0
-    registry = build_registry(_islands_path())
+    registry = build_registry(
+        _islands_path(), private_noncommercial=settings.scraper_private_noncommercial
+    )
     finished = 0
     for kind in ("events", "refresh"):
-        finished += _run_kind(session, fetcher, clock, registry, kind)
+        finished += _run_kind(session, fetcher, clock, registry, kind, settings)
     return finished
 
 
@@ -340,13 +414,14 @@ def _run_kind(
     now: datetime,
     registry: dict[str, Adapter],
     kind: str,
+    settings: Settings | None = None,
 ) -> int:
     """Run kind."""
     if not try_lock(session, kind):
         return 0
     try:
         _enqueue_due(session, kind, now)
-        finished = _process_kind(session, registry, fetcher, now, kind)
+        finished = _process_kind(session, registry, fetcher, now, kind, settings)
         if kind == "events":
             mark_calendar(session, now)
         return finished
@@ -360,6 +435,7 @@ def _process_kind(
     fetcher: Fetcher,
     now: datetime,
     kind: str,
+    settings: Settings | None = None,
 ) -> int:
     """Process kind."""
     expire_stuck(session, now)
@@ -367,7 +443,7 @@ def _process_kind(
         select(SyncJob).where(SyncJob.status == "queued", SyncJob.kind == kind)
     ).all()
     for job in jobs:
-        _execute_job(session, job, registry, fetcher, now)
+        _execute_job(session, job, registry, fetcher, now, settings)
     return len(jobs)
 
 

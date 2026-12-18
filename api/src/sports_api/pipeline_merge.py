@@ -83,6 +83,7 @@ def merge_event_draft(event: Event, draft: EventDraft) -> None:
         _copy_timing(event, draft)
     _merge_links(event, draft)
     event.organizer_name = _keep(event.organizer_name, draft.organizer_name)
+    event.is_youth = event.is_youth or draft.is_youth
     event.district = _keep(event.district, draft.district)
     event.search_text = merge_search_text(event.search_text, draft)
     now = datetime.now(UTC)
@@ -92,14 +93,19 @@ def merge_event_draft(event: Event, draft: EventDraft) -> None:
     event.end_date = draft.end_date or draft.start_date
     event.edition_year = draft.start_date.year
     event.series_key = event.series_key or series_key(draft.name)
+    _apply_prices(event, draft)
+    if source_says_cancelled(draft):
+        event.status = "cancelled"
+    _update_coords_precision(event, draft)
+
+
+def _apply_prices(event: Event, draft: EventDraft) -> None:
+    """Update cached min/max prices when the incoming draft provides any."""
     low, high = price_span(draft)
     if low is not None:
         event.price_min_cents = low
     if high is not None:
         event.price_max_cents = high
-    if source_says_cancelled(draft):
-        event.status = "cancelled"
-    _update_coords_precision(event, draft)
 
 
 def _merge_links(event: Event, draft: EventDraft) -> None:
