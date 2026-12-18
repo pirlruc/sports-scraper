@@ -7,7 +7,14 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from sports_api.adapters import PAGE_CAP, SOURCE_IDS, IslandsAdapter, build_registry, page_urls
+from sports_api.adapters import (
+    PAGE_CAP,
+    SOURCE_IDS,
+    AtrpAdapter,
+    IslandsAdapter,
+    build_registry,
+    page_urls,
+)
 from sports_api.httpclient import FetchResult as Page
 
 
@@ -77,10 +84,10 @@ def test_atrp_ical_fields() -> None:
 
 def test_atrp_detail_and_page_cap() -> None:
     """Detail returns the one event, and paging stops at 30."""
-    registry = build_registry(Path("src/sports_api/islands.yml"))
+    adapter = AtrpAdapter()
     body = _ical_page()
-    assert registry["atrp"].detail(_page(body)) == registry["atrp"].discover(_page(body))[0]
-    assert registry["atrp"].detail(_page(b"<html></html>")) is None
+    assert adapter.detail(_page(body)) == adapter.discover(_page(body))[0]
+    assert adapter.detail(_page(b"<html></html>")) is None
     assert len(page_urls("https://example.test/provas", 40)) == PAGE_CAP
     assert page_urls("https://example.test/provas", 2)[1].endswith("?page=2")
     assert page_urls("https://example.test/provas", 0) == []
