@@ -43,14 +43,14 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 ## Suggested next work
 
 - `v0.1.0` is the annotated tag on `70a3bf0`. Schema v2 is on `main` through pull request 49.
-- Pull request 57 is merged at `56b083c`. The demo seed is 12 fictional races.
-- `feature-web-e2e` adds a search box and Playwright coverage for the catalog, agenda, and axe on desktop and a Pixel 7 project.
+- Pull request 58 is merged at `db1bd1d`. Playwright covers search, Madeira, load more, the agenda, and axe.
+- `feature-web-e2e-rest` covers the map's missing-coordinate count, the detail favourite without a browser GPX fetch, prazos, and the operator page. The phone project still skips the map.
 - RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open. RACE-007 through RACE-013 are not in `docs/issues.yml` yet.
 - Lap2Go still has no site-wide terms page. The Azores and Madeira are not in the CAOP collection.
 
 ## Recent history
 
+- Pull request 58 merged to `main` (`db1bd1d`): search, the Madeira filter, load more, the agenda, and an axe check.
 - Pull request 57 merged to `main` (`56b083c`): the demo seed inserts 12 fictional races.
-- Pull request 56 merged to `main` (`c9f11d6`): the favourites agenda, grouped by month, with an `.ics` export.
 
-*Last updated: 2026-12-18 — the 12-race seed is on main. Playwright coverage of the catalog is in progress.*
+*Last updated: 2026-12-18 — catalog browser tests are on main. The remaining page specs are in progress.*
