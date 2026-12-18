@@ -15,8 +15,9 @@ def test_upsert_replaces_distances(session: Session) -> None:
     replacement = _draft("atrp")
     replacement.distances = [DistanceDraft(name="Longo", distance_km=42, sub_discipline="trail")]
     upsert_event(session, replacement)
-    names = {row.name for row in session.query(RaceDistance).filter_by(event_id=event.id)}
-    assert names == {"Longo"}
+    rows = session.query(RaceDistance).filter_by(event_id=event.id).all()
+    assert {row.name for row in rows if row.is_active} == {"Longo"}
+    assert len([row for row in rows if not row.is_active]) == 1
 
 
 def test_stopandgo_discover_is_skipped(session: Session) -> None:

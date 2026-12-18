@@ -13,14 +13,15 @@ FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9
 LABEL org.opencontainers.image.title="sports-scraper" \
       org.opencontainers.image.source="https://github.com/pirlruc/sports-scraper" \
       org.opencontainers.image.licenses="GPL-3.0-only"
-RUN useradd --uid 10001 --create-home app
+RUN useradd --uid 10001 --create-home app && mkdir -p /opt/sports/.cache && chown 10001:10001 /opt/sports/.cache
 COPY --from=build --chown=10001:10001 /src/.venv /opt/sports/.venv
 COPY --from=build --chown=10001:10001 /src/src /opt/sports/src
 COPY --from=build --chown=10001:10001 /src/alembic /opt/sports/alembic
 COPY --from=build --chown=10001:10001 /src/alembic.ini /opt/sports/alembic.ini
 ENV PATH=/opt/sports/.venv/bin:/usr/local/bin:/usr/bin:/bin \
     PYTHONPATH=/opt/sports/src \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    CACHE_DIR=/tmp/sports-cache
 WORKDIR /opt/sports
 USER 10001:10001
 EXPOSE 8000

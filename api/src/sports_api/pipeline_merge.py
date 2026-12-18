@@ -1,0 +1,146 @@
+"""Merge helpers for combining incoming EventDraft fields into stored Events."""
+
+from datetime import UTC, datetime
+
+from sports_api.adapters import EventDraft
+from sports_api.gazetteer import fill_missing
+from sports_api.models import Event
+from sports_api.pipeline_status import source_says_cancelled
+from sports_api.textutil import normalize_name, series_key
+from sports_api.urls import safe_http_url
+
+TIMING_SOURCES = frozenset({"stopandgo", "lap2go", "acorrer", "xistarca"})
+
+
+def price_span(draft: EventDraft) -> tuple[int | None, int | None]:
+    """Return min and max price in cents across all distance tiers.
+
+    Args:
+        draft: Parsed event draft.
+
+    Returns:
+        Tuple of ``(min_cents, max_cents)``.
+    """
+    cents: list[int] = []
+    for item in draft.distances:
+        if item.windows:
+            cents.extend(tier.price_cents for tier in item.windows)
+        elif item.price_cents is not None:
+            cents.append(item.price_cents)
+    if not cents:
+        return None, None
+    return min(cents), max(cents)
+
+
+def merge_search_text(existing: str, draft: EventDraft) -> str:
+    """Merge search tokens from existing text and incoming draft without losing prior terms.
+
+    Args:
+        existing: Existing search text.
+        draft: Incoming event draft.
+
+    Returns:
+        Combined token string.
+    """
+    tokens = existing.split()
+    incoming = normalize_name(
+        " ".join([draft.name, draft.municipality, draft.district, draft.organizer_name])
+    ).split()
+    for token in incoming:
+        if token and token not in tokens:
+            tokens.append(token)
+    return " ".join(tokens)
+
+
+def coords_precision(had_exact: bool, lat: float | None, lon: float | None) -> str:
+    """Return the coordinate precision label for stored coordinates.
+
+    Args:
+        had_exact: Whether coordinates came from the source rather than gazetteer.
+        lat: Latitude or None.
+        lon: Longitude or None.
+
+    Returns:
+        One of ``"exact"``, ``"municipality"``, or ``"none"``.
+    """
+    if lat is None or lon is None:
+        return "none"
+    return "exact" if had_exact else "municipality"
+
+
+def merge_event_draft(event: Event, draft: EventDraft) -> None:
+    """Merge incoming draft fields into an existing Event.
+
+    Args:
+        event: Stored event row.
+        draft: Incoming event draft.
+    """
+    if draft.certifications:
+        event.circuits_and_certifications = sorted(
+            set(event.circuits_and_certifications) | set(draft.certifications)
+        )
+    if draft.source_id in TIMING_SOURCES:
+        _copy_timing(event, draft)
+    _merge_links(event, draft)
+    event.organizer_name = _keep(event.organizer_name, draft.organizer_name)
+    event.district = _keep(event.district, draft.district)
+    event.search_text = merge_search_text(event.search_text, draft)
+    now = datetime.now(UTC)
+    event.last_seen_at = now
+    event.updated_at = now
+    event.start_date = draft.start_date
+    event.end_date = draft.end_date or draft.start_date
+    event.edition_year = draft.start_date.year
+    event.series_key = event.series_key or series_key(draft.name)
+    low, high = price_span(draft)
+    if low is not None:
+        event.price_min_cents = low
+    if high is not None:
+        event.price_max_cents = high
+    if source_says_cancelled(draft):
+        event.status = "cancelled"
+    _update_coords_precision(event, draft)
+
+
+def _merge_links(event: Event, draft: EventDraft) -> None:
+    """Merge sanitized document and registration URLs."""
+    event.official_url = _keep(event.official_url, safe_http_url(draft.official_url))
+    event.registration_url = _keep(event.registration_url, safe_http_url(draft.registration_url))
+    event.regulamento_url = _keep(event.regulamento_url, safe_http_url(draft.regulamento_url))
+    event.guia_do_atleta_url = _keep(
+        event.guia_do_atleta_url, safe_http_url(draft.guia_do_atleta_url)
+    )
+    event.news_url = _keep(event.news_url, safe_http_url(draft.news_url))
+    event.results_url = _keep(event.results_url, safe_http_url(draft.results_url))
+    if draft.results_published_at is not None and event.results_published_at is None:
+        event.results_published_at = draft.results_published_at
+
+
+def _update_coords_precision(event: Event, draft: EventDraft) -> None:
+    """Fill missing coordinates and keep ``coords_precision`` consistent."""
+    had_coords = event.latitude is not None and event.longitude is not None
+    event.district, event.latitude, event.longitude = fill_missing(
+        event.district, event.latitude, event.longitude, draft.municipality
+    )
+    draft_has_coords = draft.latitude is not None and draft.longitude is not None
+    if event.coords_precision == "none" or draft_has_coords:
+        event.coords_precision = coords_precision(
+            draft_has_coords or had_coords,
+            event.latitude,
+            event.longitude,
+        )
+
+
+def _keep(current: str, incoming: str) -> str:
+    """Keep."""
+    return current or incoming
+
+
+def _copy_timing(event: Event, draft: EventDraft) -> None:
+    """Copy timing."""
+    reg = safe_http_url(draft.registration_url)
+    res = safe_http_url(draft.results_url)
+    if reg:
+        event.registration_url = reg
+    if res:
+        event.results_url = res

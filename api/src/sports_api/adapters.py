@@ -1,125 +1,38 @@
 """Source adapters. JSON and JSON-LD are preferred over HTML."""
 
-from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
-from typing import Protocol
 
 from pydantic import ValidationError
-from selectolax import lexbor
 
+from sports_api.adapters_types import (
+    PAGE_CAP,
+    SOURCE_IDS,
+    Adapter,
+    AdapterNotImplementedError,
+    DistanceDraft,
+    EventDraft,
+    HTMLParser,
+    SkipAdapter,
+    WindowDraft,
+)
 from sports_api.httpclient import FetchResult
 from sports_api.sourcedocs_ld import _LD, SportsEventLd
 from sports_api.textutil import kilometres_in
 
-HTMLParser = lexbor.LexborHTMLParser
-PAGE_CAP = 30
-
-SOURCE_IDS = (
-    "stopandgo",
-    "lap2go",
-    "acorrer",
-    "xistarca",
-    "atrp",
-    "portugal_running",
-    "racefinder",
-    "islands",
-)
+__all__ = [
+    "PAGE_CAP",
+    "SOURCE_IDS",
+    "Adapter",
+    "AdapterNotImplementedError",
+    "DistanceDraft",
+    "EventDraft",
+    "HTMLParser",
+    "SkipAdapter",
+    "WindowDraft",
+]
 # Fixture contract recorded 2026-12-13. Live pages are not stored.
 # ATRP is the working parser. Stop and Go is a skip: its terms forbid scrapers.
-
-
-class AdapterNotImplementedError(Exception):
-    """The source is registered and does not yet have a parser."""
-
-
-@dataclass
-class DistanceDraft:
-    """One distance discovered from a source."""
-
-    name: str
-    distance_km: float
-    sub_discipline: str
-    elevation_gain_m: int | None = None
-    elevation_loss_m: int | None = None
-    gpx_url: str = ""
-    itra_points: int | None = None
-    utmb_index_category: str = ""
-    spots_remaining: int | None = None
-    price_cents: int | None = None
-    opens_at: datetime | None = None
-    closes_at: datetime | None = None
-    phase_name: str = "Regular"
-
-
-@dataclass
-class EventDraft:
-    """An event before it is merged into the database."""
-
-    source_id: str
-    external_id: str
-    source_url: str
-    name: str
-    start_date: date
-    event_type: str
-    sub_discipline: str
-    region: str
-    municipality: str = ""
-    district: str = ""
-    end_date: date | None = None
-    latitude: float | None = None
-    longitude: float | None = None
-    official_url: str = ""
-    registration_url: str = ""
-    regulamento_url: str = ""
-    results_url: str = ""
-    organizer_name: str = ""
-    certifications: list[str] = field(default_factory=list)
-    description: str = ""
-    distances: list[DistanceDraft] = field(default_factory=list)
-
-
-class Adapter(Protocol):
-    """A timing site or calendar."""
-
-    source_id: str
-
-    def discover(self, page: FetchResult) -> list[EventDraft]:
-        """Parse an event list.
-
-        Args:
-            page: Fetched document.
-
-        Returns:
-            Draft events.
-        """
-        ...
-
-
-class SkipAdapter:
-    """A registered source whose parser is not in this wave."""
-
-    def __init__(self, source_id: str) -> None:
-        """Remember the source id.
-
-        Args:
-            source_id: Registry key.
-        """
-        self.source_id = source_id
-
-    def discover(self, page: FetchResult) -> list[EventDraft]:
-        """Refuse to parse.
-
-        Args:
-            page: Unused document.
-
-        Raises:
-            AdapterNotImplementedError: Always.
-
-        Returns:
-            This method does not return.
-        """
-        raise AdapterNotImplementedError(self.source_id)
 
 
 class AtrpAdapter:

@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     environment: str = "production"
     cors_origins: str = "http://127.0.0.1:5173"
     cache_dir: Path = Path(".cache")
-    http_delay_seconds: float = 1.0
+    http_delay_seconds: float = 3.0
     local_publish: bool = False
     bind_host: str = "127.0.0.1"
     llm_base_url: str = ""

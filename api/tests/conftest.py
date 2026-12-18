@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from sports_api.db import make_engine, make_session_factory
+from sports_api.ratelimit import reset_limits
 from sports_api.settings import Settings
 
 
@@ -59,6 +60,7 @@ def migrated(settings: Settings) -> None:  # pylint: disable=redefined-outer-nam
 @pytest.fixture
 def session(settings: Settings) -> Iterator[Session]:  # pylint: disable=redefined-outer-name
     """Session."""
+    reset_limits()
     engine = make_engine(settings)
     factory = make_session_factory(engine)
     db = factory()

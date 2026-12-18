@@ -1,8 +1,8 @@
 """Daily status updates. A source can cancel; age completes; silence unconfirms."""
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, update
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import EventDraft
@@ -33,18 +33,19 @@ def mark_calendar(session: Session, now: datetime) -> None:
     clock = now if now.tzinfo is not None else now.replace(tzinfo=UTC)
     today = clock.astimezone(UTC).date()
     cutoff = lisbon_slot(now) - timedelta(days=3)
-    for event in session.scalars(select(Event)).all():
-        _mark_one(event, today, cutoff)
-
-
-def _mark_one(event: Event, today: date, cutoff: datetime) -> None:
-    """Mark one."""
-    if event.status == "cancelled":
-        return
-    end = event.end_date or event.start_date
-    if end < today:
-        event.status = "completed"
-        return
-    seen = event.last_seen_at
-    if event.start_date > today and (seen is None or seen < cutoff):
-        event.status = "unconfirmed"
+    past_event = or_(
+        and_(Event.end_date.is_not(None), Event.end_date < today),
+        and_(Event.end_date.is_(None), Event.start_date < today),
+    )
+    session.execute(
+        update(Event).where(Event.status != "cancelled", past_event).values(status="completed")
+    )
+    session.execute(
+        update(Event)
+        .where(
+            Event.status == "upcoming",
+            Event.start_date > today,
+            or_(Event.last_seen_at.is_(None), Event.last_seen_at < cutoff),
+        )
+        .values(status="unconfirmed")
+    )

@@ -18,6 +18,17 @@ services:
     mem_limit: 512m
     restart: "no"
 
+  migrate:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    mem_limit: 512m
+    restart: "no"
+
   api:
     build: ./api
     environment:
@@ -26,18 +37,20 @@ services:
       BIND_HOST: 0.0.0.0
       LOCAL_PUBLISH: "1"
       CORS_ORIGINS: http://127.0.0.1:5173
-      SEED_DEMO: "1"
+      SEED_DEMO: "${SEED_DEMO:-0}"
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
       interval: 3s
       timeout: 5s
       retries: 20
-    command: ["sh", "-c", "python -m alembic upgrade head && exec python -m uvicorn sports_api.main:app --host 0.0.0.0 --port 8000"]
+    command: ["python", "-m", "uvicorn", "sports_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
     mem_limit: 512m
     restart: "no"
 

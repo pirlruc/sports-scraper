@@ -3,31 +3,21 @@
 import re
 import uuid
 from datetime import UTC, datetime
-from urllib.parse import urlparse
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from sports_api.gazetteer import fill_missing
 from sports_api.models import Event, EventSubmission, ScrapeRun, ScrapeRunError
+from sports_api.pipeline import unique_event_slug
 from sports_api.present import ApiError
 from sports_api.schemas import ScrapeRunOut, SubmissionIn, SubmissionOut
 from sports_api.textutil import normalize_name, series_key, slug_for
+from sports_api.urls import require_http_url
 
 _EVENT_TYPES = frozenset({"road", "trail", "walk", "cross_country", "track", "ocr"})
 _REGIONS = frozenset({"mainland", "madeira", "azores"})
 _PHONE_RE = re.compile(r"(?:\+351[\s-]?)?[29]\d{2}[\s-]?\d{3}[\s-]?\d{3}\b")
-
-
-def _validate_url(value: str, field_name: str) -> str:
-    """Validate an optional http/https URL."""
-    cleaned = value.strip()
-    if not cleaned:
-        return ""
-    parsed = urlparse(cleaned)
-    if parsed.scheme not in {"http", "https"} or not parsed.netloc or parsed.username:
-        raise ApiError(400, "bad_url", f"{field_name} must be a valid http/https URL")
-    return cleaned
 
 
 def _looks_like_email(token: str) -> bool:
@@ -74,10 +64,12 @@ def create_submission(session: Session, body: SubmissionIn) -> SubmissionOut:
         region=body.region,
         district=body.district.strip(),
         municipality=body.municipality.strip(),
-        official_url=_validate_url(body.official_url, "official_url"),
-        registration_url=_validate_url(body.registration_url, "registration_url"),
-        regulamento_url=_validate_url(body.regulamento_url, "regulamento_url"),
-        guia_do_atleta_url=_validate_url(body.guia_do_atleta_url, "guia_do_atleta_url"),
+        official_url=require_http_url(body.official_url, "official_url", ApiError),
+        registration_url=require_http_url(body.registration_url, "registration_url", ApiError),
+        regulamento_url=require_http_url(body.regulamento_url, "regulamento_url", ApiError),
+        guia_do_atleta_url=require_http_url(
+            body.guia_do_atleta_url, "guia_do_atleta_url", ApiError
+        ),
         organizer_name=body.organizer_name.strip(),
         notes=body.notes.strip(),
         status="pending",
@@ -130,7 +122,7 @@ def approve_submission(
     ):
         raise ApiError(409, "duplicate_event", "matching event already exists")
     district, lat, lon = fill_missing(row.district, None, None, row.municipality)
-    slug = _unique_slug(session, row)
+    slug = unique_event_slug(session, slug_for(row.name, row.start_date.year, row.municipality))
     event = Event(
         name=row.name,
         slug=slug,
@@ -194,17 +186,6 @@ def _get_pending(session: Session, submission_id: uuid.UUID) -> EventSubmission:
     if row.status != "pending":
         raise ApiError(409, "already_reviewed", "submission was already reviewed")
     return row
-
-
-def _unique_slug(session: Session, row: EventSubmission) -> str:
-    """Generate a unique slug for an approved submission."""
-    base = slug_for(row.name, row.start_date.year, row.municipality)
-    slug = base
-    suffix = 2
-    while session.scalars(select(Event.id).where(Event.slug == slug)).first() is not None:
-        slug = f"{base}-{suffix}"
-        suffix += 1
-    return slug
 
 
 def list_runs(session: Session) -> list[ScrapeRunOut]:

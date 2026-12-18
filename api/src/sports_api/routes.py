@@ -4,7 +4,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Query, Response
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -27,6 +27,7 @@ from sports_api.present import (
 from sports_api.present_links import calendar_events, events_for_ids
 from sports_api.queries import EventFilters, count_events, km_between, list_events, origin
 from sports_api.queries_facets import event_facets
+from sports_api.ratelimit import allow_request
 from sports_api.runtime import current_settings, open_session
 from sports_api.schemas import (
     ElevationOut,
@@ -60,6 +61,7 @@ router = APIRouter(
         400: {"model": ErrorOut},
         401: {"model": ErrorOut},
         404: {"model": ErrorOut},
+        429: {"model": ErrorOut},
     },
 )
 
@@ -70,9 +72,17 @@ ApiKey = Annotated[str, Header(alias="X-API-Key")]
 LimitQuery = Annotated[int, Query(le=200)]
 
 
-def _guard(api_key: ApiKey = "") -> None:
+def _guard(request: Request, api_key: ApiKey = "") -> None:
     """Guard."""
+    _rate_limit(request, "admin", 60)
     _require_key(api_key)
+
+
+def _rate_limit(request: Request, bucket: str, limit: int) -> None:
+    """Enforce per-client sliding-window rate limit."""
+    host = request.client.host if request.client is not None else "unknown"
+    if not allow_request(bucket, host, limit):
+        raise ApiError(429, "rate_limited", "too many requests")
 
 
 @router.get("/api/v1/geo/municipalities", response_model=list[MunicipalityOut])
@@ -201,16 +211,18 @@ def event_ics(event_id: str, session: SessionDep) -> Response:
 
 
 @router.get("/api/v1/distances/{distance_id}/elevation", response_model=ElevationOut)
-def distance_elevation(distance_id: str, session: SessionDep) -> ElevationOut:
+def distance_elevation(distance_id: str, session: SessionDep, request: Request) -> ElevationOut:
     """Return a sampled elevation profile for one distance.
 
     Args:
         distance_id: Distance UUID.
         session: Database session.
+        request: Incoming HTTP request.
 
     Returns:
         At most 200 kilometres-and-elevation samples.
     """
+    _rate_limit(request, "elevation", 60)
     return elevation_response(session, distance_id, current_settings())
 
 
@@ -319,17 +331,18 @@ def events_feed(
 
 
 @router.get("/api/v1/admin/jobs", response_model=JobsPageOut)
-def admin_jobs(session: SessionDep, api_key: ApiKey = "") -> JobsPageOut:
+def admin_jobs(session: SessionDep, request: Request, api_key: ApiKey = "") -> JobsPageOut:
     """List recent sync jobs.
 
     Args:
         session: Database session.
+        request: Incoming HTTP request.
         api_key: Operator key.
 
     Returns:
         Up to 200 jobs, newest first.
     """
-    _guard(api_key)
+    _guard(request, api_key)
     rows = session.scalars(select(SyncJob).order_by(SyncJob.created_at.desc()).limit(200)).all()
     return JobsPageOut(items=[_job_state(row) for row in rows])
 
@@ -356,18 +369,21 @@ def _when(moment: datetime | None) -> str:
 
 
 @router.post("/api/v1/admin/sync", status_code=202, response_model=JobOut)
-def admin_sync(body: SyncBody, session: SessionDep, api_key: ApiKey = "") -> JobOut:
+def admin_sync(
+    body: SyncBody, session: SessionDep, request: Request, api_key: ApiKey = ""
+) -> JobOut:
     """Queue a sync job.
 
     Args:
         body: Job kind and optional source or event.
         session: Database session.
+        request: Incoming HTTP request.
         api_key: Operator key.
 
     Returns:
         The queued job id.
     """
-    _guard(api_key)
+    _guard(request, api_key)
     job = SyncJob(
         kind=body.kind,
         source_id=body.source_id,
@@ -380,22 +396,25 @@ def admin_sync(body: SyncBody, session: SessionDep, api_key: ApiKey = "") -> Job
 
 
 @router.post("/api/v1/submissions", status_code=201, response_model=SubmissionOut)
-def submit_event(body: SubmissionIn, session: SessionDep) -> SubmissionOut:
+def submit_event(body: SubmissionIn, session: SessionDep, request: Request) -> SubmissionOut:
     """Submit a race for operator moderation.
 
     Args:
         body: Race details without personal contact PII.
         session: Database session.
+        request: Incoming HTTP request.
 
     Returns:
         The created pending submission.
     """
+    _rate_limit(request, "submissions", 10)
     return create_submission(session, body)
 
 
 @router.get("/api/v1/admin/submissions", response_model=SubmissionPageOut)
 def admin_submissions(
     session: SessionDep,
+    request: Request,
     status: str = "",
     api_key: ApiKey = "",
 ) -> SubmissionPageOut:
@@ -403,13 +422,14 @@ def admin_submissions(
 
     Args:
         session: Database session.
+        request: Incoming HTTP request.
         status: Optional status filter.
         api_key: Operator key.
 
     Returns:
         Submissions newest-first.
     """
-    _guard(api_key)
+    _guard(request, api_key)
     return SubmissionPageOut(items=list_submissions(session, status=status))
 
 
@@ -417,6 +437,7 @@ def admin_submissions(
 def admin_approve_submission(
     submission_id: uuid.UUID,
     session: SessionDep,
+    request: Request,
     body: SubmissionReviewBody | None = None,
     api_key: ApiKey = "",
 ) -> SubmissionOut:
@@ -425,13 +446,14 @@ def admin_approve_submission(
     Args:
         submission_id: Submission UUID.
         session: Database session.
+        request: Incoming HTTP request.
         body: Optional review note.
         api_key: Operator key.
 
     Returns:
         Updated submission.
     """
-    _guard(api_key)
+    _guard(request, api_key)
     return approve_submission(session, submission_id, body.review_note if body else "")
 
 
@@ -439,6 +461,7 @@ def admin_approve_submission(
 def admin_reject_submission(
     submission_id: uuid.UUID,
     session: SessionDep,
+    request: Request,
     body: SubmissionReviewBody | None = None,
     api_key: ApiKey = "",
 ) -> SubmissionOut:
@@ -447,26 +470,28 @@ def admin_reject_submission(
     Args:
         submission_id: Submission UUID.
         session: Database session.
+        request: Incoming HTTP request.
         body: Optional rejection reason.
         api_key: Operator key.
 
     Returns:
         Updated submission.
     """
-    _guard(api_key)
+    _guard(request, api_key)
     return reject_submission(session, submission_id, body.review_note if body else "")
 
 
 @router.get("/api/v1/admin/runs", response_model=RunsPageOut)
-def admin_runs(session: SessionDep, api_key: ApiKey = "") -> RunsPageOut:
+def admin_runs(session: SessionDep, request: Request, api_key: ApiKey = "") -> RunsPageOut:
     """List recent scrape runs and their recorded errors.
 
     Args:
         session: Database session.
+        request: Incoming HTTP request.
         api_key: Operator key.
 
     Returns:
         Up to 100 scrape runs, newest first.
     """
-    _guard(api_key)
+    _guard(request, api_key)
     return RunsPageOut(items=list_runs(session))

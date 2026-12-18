@@ -1,6 +1,6 @@
 """iCalendar documents for race dates and enrollment deadlines."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 from sports_api.models import EnrollmentWindow, Event
 
@@ -15,13 +15,18 @@ def events_ics(events: list[Event]) -> bytes:
         A serialized calendar.
     """
     body = _calendar("Portugal races")
+    now_stamp = _stamp(datetime.now(UTC))
     for event in events:
+        end_exclusive = (event.end_date or event.start_date) + timedelta(days=1)
+        stamp = _stamp(event.updated_at) if getattr(event, "updated_at", None) else now_stamp
         body.extend(
             _event(
                 f"{event.id}@sports-scraper",
                 event.name,
                 _day(event.start_date),
-                _day(event.end_date or event.start_date),
+                _day(end_exclusive),
+                stamp,
+                all_day=True,
             ),
         )
     body.append("END:VCALENDAR")
@@ -63,24 +68,37 @@ def _deadline(
     label: str,
 ) -> None:
     """Deadline."""
+    stamp = _stamp(moment)
     body.extend(
         _event(
             f"{window.id}-{label}@sports-scraper",
             f"{event.name} {window.phase_name} {label}",
-            _stamp(moment),
-            _stamp(moment),
+            stamp,
+            stamp,
+            stamp,
         ),
     )
 
 
-def _event(uid: str, summary: str, start: str, end: str) -> list[str]:
+def _event(
+    uid: str,
+    summary: str,
+    start: str,
+    end: str,
+    dtstamp: str,
+    *,
+    all_day: bool = False,
+) -> list[str]:
     """Event."""
+    start_key = "DTSTART;VALUE=DATE" if all_day else "DTSTART"
+    end_key = "DTEND;VALUE=DATE" if all_day else "DTEND"
     return [
         "BEGIN:VEVENT",
         f"UID:{_escape(uid)}",
+        f"DTSTAMP:{dtstamp}",
         f"SUMMARY:{_escape(summary)}",
-        f"DTSTART:{start}",
-        f"DTEND:{end}",
+        f"{start_key}:{start}",
+        f"{end_key}:{end}",
         "END:VEVENT",
     ]
 
