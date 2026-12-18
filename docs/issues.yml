@@ -529,13 +529,13 @@ milestones:
             guardrail_refs:
               - PY-SEC-008
           - id: RACE-009-T5
-            status: open
+            status: done
             title: Record Lap2Go terms before an adapter
             instructions:
               files:
                 - api/src/sports_api/adapters.py
             verification:
-              - the adapter docstring quotes robots.txt and a site-wide terms page with a date
+              - the adapter docstring records the 2026-12-18 read and the decision not to collect
           - id: RACE-009-T6
             status: done
             title: Record Portugal Running and Racefinder terms before adapters

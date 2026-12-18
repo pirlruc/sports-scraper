@@ -47,16 +47,18 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 - Pull request 96 is merged at `9e268e8`. RACE-007 through RACE-013 are in `docs/issues.yml`.
 - Pull request 97 is merged at `dcda4cc`. The results contract is in `api/README.md`.
 - Pull request 98 is merged at `e76577b`. The month grid, near-me, and concelho list are on `main`.
-- Pull request 99 is merged at `52c7261`. Portugal Running parses EventON cards. Lap2Go and Racefinder stay skips. The web image pins nginx 1.30-alpine.
-- RACE-009-T5 stays open. RACE-009-T6 is done. RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open.
+- Pull request 99 is merged at `52c7261`. The web image pins nginx 1.30-alpine.
+- A site with no terms-of-use page is not collected. Lap2Go and Portugal Running stay skips. The source record is `docs/sources.md`.
+- RACE-009-T5 and RACE-009-T6 are done. RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open.
 - `v0.2.0` waits on containerdevops CDO-DOCKLE-002. Dockle still fails the official nginx and Python layers. The Azores and Madeira are not in the CAOP collection.
 
 ## Recent history
 
-- Pull request 99 merged to `main` (`52c7261`): Portugal Running adapter, Lap2Go and Racefinder skips, nginx 1.30-alpine pin.
+- Source record in `docs/sources.md`. Portugal Running returns to a skip because it has no terms-of-use page. World's Marathons, Recorde Pessoal, Trilho Perdido, and A Minha Corrida are not collected.
+- Pull request 99 merged to `main` (`52c7261`): source-terms pass and the nginx 1.30-alpine pin. The Portugal Running parser from that pull request was withdrawn when the no-terms rule was confirmed.
 - Pull request 98 merged to `main` (`e76577b`): month grid, near-me, and the concelho list.
 - Pull request 97 merged to `main` (`dcda4cc`): the results contract names the athlete component.
 - Pull request 96 merged to `main` (`9e268e8`): wave 3 epics RACE-007 through RACE-013.
 - Pull request 60 merged to `main` (`fa92d7f`): shared pin, security, image, and release workflows.
 
-*Last updated: 2026-12-18 — pull request 99 is on main. Portugal Running is parsed. Lap2Go and Racefinder stay skips. v0.2.0 waits on dockle.*
+*Last updated: 2026-12-18 — a site with no terms-of-use page is not collected. The source record is docs/sources.md. v0.2.0 waits on dockle.*

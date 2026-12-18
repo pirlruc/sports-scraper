@@ -15,6 +15,9 @@ Território (DGT), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The polygon outlines are not included. The Azores and Madeira are not in that
 collection.
 
+Which calendars are collected, which are refused, and whether a public API
+was found is recorded in [docs/sources.md](docs/sources.md).
+
 ## License
 
 Copyright (C) 2026 pirlruc
