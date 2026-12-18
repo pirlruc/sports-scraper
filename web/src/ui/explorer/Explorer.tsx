@@ -154,6 +154,7 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
               events={events}
               dateFrom={filters.dateFrom}
               onPick={(date) => setFilters(setParams, filters, { dateFrom: date, dateTo: date })}
+              onMonth={(from, to) => setFilters(setParams, filters, { dateFrom: from, dateTo: to })}
             />
           ) : null}
 

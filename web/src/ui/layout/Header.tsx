@@ -44,6 +44,20 @@ export function Header() {
             {t("calendar")}
           </Link>
           <Link
+            to="/submit"
+            data-testid="nav-submit"
+            className="rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-100"
+          >
+            {t("submit")}
+          </Link>
+          <Link
+            to="/ops"
+            data-testid="nav-ops"
+            className="rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-100"
+          >
+            {t("ops")}
+          </Link>
+          <Link
             to="/agenda"
             data-testid="agenda-count"
             className="inline-flex min-h-9 items-center justify-center rounded-full bg-emerald-50 px-3 py-1 font-semibold text-emerald-900 hover:bg-emerald-100"

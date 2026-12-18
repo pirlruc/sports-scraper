@@ -1,13 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Route, Routes } from "react-router";
-
 import type { Api } from "../api/client.ts";
 import { Agenda } from "./agenda/Agenda.tsx";
 import { Detail } from "./detail/Detail.tsx";
 import { Explorer } from "./explorer/Explorer.tsx";
 import { Header } from "./layout/Header.tsx";
+import { OpsPage } from "./ops/OpsPage.tsx";
 import { CalendarPage } from "./prazos/CalendarPage.tsx";
+import { SubmitPage } from "./submit/SubmitPage.tsx";
 
 export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
   const client = useMemo(
@@ -23,6 +24,8 @@ export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
         <Route path="/agenda" element={<Agenda api={api} baseUrl={baseUrl} />} />
         <Route path="/calendar" element={<CalendarPage api={api} baseUrl={baseUrl} />} />
         <Route path="/prazos" element={<CalendarPage api={api} baseUrl={baseUrl} />} />
+        <Route path="/ops" element={<OpsPage api={api} />} />
+        <Route path="/submit" element={<SubmitPage api={api} />} />
       </Routes>
     </QueryClientProvider>
   );

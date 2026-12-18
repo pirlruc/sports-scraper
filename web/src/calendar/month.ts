@@ -40,3 +40,26 @@ export function monthGrid(anchor: string, dates: readonly string[]): DayCell[] {
   }
   return cells;
 }
+
+export function shiftMonth(anchor: string, delta: number): string {
+  const [yearText, monthText] = anchor.split("-");
+  const shifted = new Date(Date.UTC(Number(yearText), Number(monthText) - 1 + delta, 1));
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+  return `${y}-${m}-01`;
+}
+
+export function monthRange(anchor: string): { from: string; to: string } {
+  const [yearText, monthText] = anchor.split("-");
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const prefix = `${yearText}-${monthText}`;
+  return { from: `${prefix}-01`, to: `${prefix}-${String(last).padStart(2, "0")}` };
+}
+
+export function monthHeading(anchor: string): string {
+  const [yearText, monthText] = anchor.split("-");
+  const date = new Date(Date.UTC(Number(yearText), Number(monthText) - 1, 1));
+  return new Intl.DateTimeFormat("pt-PT", { month: "long", year: "numeric", timeZone: "UTC" }).format(date);
+}
