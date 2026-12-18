@@ -45,13 +45,15 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 
 - `v0.1.0` is the annotated tag on `70a3bf0`. Schema v2 is on `main` through pull request 49.
 - Pull request 96 is merged at `9e268e8`. RACE-007 through RACE-013 are in `docs/issues.yml`.
-- `feature-results-contract` documents that `race_results` and `historical_event_stats` are written by the future athlete component. Lap2Go, Portugal Running, Racefinder, and the map panel stay open.
+- Pull request 97 is merged at `dcda4cc`. The results contract is in `api/README.md`.
+- `feature-web-map-panel` adds the month grid, near-me controls, and the concelho panel. Lap2Go, Portugal Running, and Racefinder stay open.
 - RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open.
 - Lap2Go still has no site-wide terms page. The Azores and Madeira are not in the CAOP collection.
 
 ## Recent history
 
+- Pull request 97 merged to `main` (`dcda4cc`): the results contract names the athlete component.
 - Pull request 96 merged to `main` (`9e268e8`): wave 3 epics RACE-007 through RACE-013.
 - Pull request 60 merged to `main` (`fa92d7f`): shared pin, security, image, and release workflows.
 
-*Last updated: 2026-12-18 — the wave 3 manifest is on main. The results contract is in progress.*
+*Last updated: 2026-12-18 — the results contract is on main. The map panel is in progress.*

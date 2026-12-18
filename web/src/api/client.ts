@@ -39,6 +39,13 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       }
       return data;
     },
+    async municipalities(q: string): Promise<components["schemas"]["MunicipalityOut"][]> {
+      const { data, error } = await client.GET("/api/v1/geo/municipalities", { params: { query: { q } } });
+      if (error || !data) {
+        throw new Error("municipalities");
+      }
+      return data;
+    },
     async enrollments(): Promise<EnrollmentRow[]> {
       const { data, error } = await client.GET("/api/v1/calendar/enrollments");
       if (error || !data) {

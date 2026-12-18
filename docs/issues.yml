@@ -681,7 +681,7 @@ milestones:
             verification:
               - npm run test:coverage
           - id: RACE-012-T3
-            status: open
+            status: done
             title: Add the month grid, near-me, and the concelho marker panel
             instructions:
               files:

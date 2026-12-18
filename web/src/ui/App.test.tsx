@@ -76,6 +76,7 @@ function fakeApi(events: EventSummary[] = [event]): Api {
       price_eur: "25.00",
     }],
     elevation: async () => [],
+    municipalities: async () => [],
     results: async () => [{
       id: "r",
       event_id: event.id,
@@ -532,4 +533,78 @@ test("agenda lists saved events and removes them after a confirm", async () => {
   assert.ok(view.host.querySelector("[data-testid=agenda-empty]"));
   view.unmount();
   clearFavorites(window.localStorage);
+});
+
+test("month grid, concelho panel, and a location search", async () => {
+  const placed = { ...event, start_date: "2026-01-15", distance_from_km: 3.2 };
+  const missing = {
+    ...event,
+    id: "2",
+    slug: "angra",
+    name: "Angra",
+    municipality: "Angra",
+    latitude: null,
+    longitude: null,
+    start_date: "2026-01-02",
+  };
+  const unnamed = {
+    ...event,
+    id: "3",
+    slug: "sem",
+    name: "Sem nome",
+    municipality: "",
+    latitude: 38.7,
+    longitude: -9.2,
+    start_date: "2026-01-03",
+  };
+  const api = {
+    ...fakeApi([placed, missing, unnamed]),
+    municipalities: async () => [{ name: "Sintra", district: "Lisboa", latitude: 38.8, longitude: -9.4 }],
+  };
+  const view = await render("/?view=calendar&date_from=2026-01-01", api);
+  assert.equal(view.host.querySelector("[data-testid=day-2026-01-15]")?.getAttribute("data-count"), "1");
+  assert.match(view.host.querySelector("[data-testid=away-serra]")?.textContent ?? "", /3\.2/);
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=day-2026-01-15]")?.click();
+  });
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=view-map]")?.click();
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+  assert.match(view.host.querySelector("[data-testid=map-missing-list]")?.textContent ?? "", /Angra/);
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=concelho-Sintra]")?.click();
+  });
+  assert.match(view.host.querySelector("[data-testid=concelho-panel]")?.textContent ?? "", /Serra/);
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=whole-region]")?.click();
+    view.host.querySelector<HTMLButtonElement>("[data-testid=radius-50]")?.click();
+  });
+  await act(async () => {
+    fillControl(view.host, "[data-testid=municipality]", "Si", "input");
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=place-Sintra]")?.click();
+  });
+  Object.defineProperty(navigator, "geolocation", {
+    configurable: true,
+    value: {
+      getCurrentPosition(success: (pos: { coords: { latitude: number; longitude: number } }) => void) {
+        success({ coords: { latitude: 38.8, longitude: -9.4 } });
+      },
+    },
+  });
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=near-me]")?.click();
+  });
+  view.unmount();
+  Reflect.deleteProperty(navigator, "geolocation");
+  const bare = await render("/");
+  await act(async () => {
+    bare.host.querySelector<HTMLButtonElement>("[data-testid=near-me]")?.click();
+  });
+  bare.unmount();
 });

@@ -9,11 +9,14 @@ import { formatDate, formatEur } from "../format.ts";
 import { shareUrl } from "../share.ts";
 import { distanceLabel, enrollmentLabel, foundLabel, regionLabel, showingLabel, t, viewLabel } from "../i18n/catalog.ts";
 import { partitionEnrollments } from "../windows.ts";
-import { placedEvents, regionBounds } from "../map/bounds.ts";
+import { gridAnchor, monthGrid } from "../calendar/month.ts";
+import { regionBounds } from "../map/bounds.ts";
+import { groupByMunicipality } from "../map/groups.ts";
 import { mountLeaflet } from "../map/leaflet.ts";
 import { readApiKey, writeApiKey } from "../session.ts";
 import { Agenda } from "./agenda/Agenda.tsx";
 import { Detail } from "./detail/Detail.tsx";
+import { NearMe } from "./explorer/NearMe.tsx";
 import { LoadMore, QueryControls } from "./explorer/QueryControls.tsx";
 
 function AgendaCount() {
@@ -71,12 +74,23 @@ function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
   return (
     <main>
       <QueryControls filters={filters} onChange={(patch) => setFilters(setParams, filters, patch)} />
+      <NearMe api={api} filters={filters} onChange={(patch) => setFilters(setParams, filters, patch)} />
       <Chips filters={filters} onChange={(patch) => setFilters(setParams, filters, patch)} />
       <Views filters={filters} onChange={(view) => setFilters(setParams, filters, { view })} />
       <p data-testid="result-count" aria-live="polite">{foundLabel(total)}</p>
       <p data-testid="result-window">{showingLabel(events.length, total)}</p>
       {events.length === 0 ? <p data-testid="empty">{t("empty")}</p> : null}
-      {filters.view === "map" ? <MapView events={events} region={filters.region} /> : <EventList events={events} view={filters.view} />}
+      {filters.view === "map" ? (
+        <MapView events={events} region={filters.region} onWhole={() => setFilters(setParams, filters, { region: "" })} />
+      ) : null}
+      {filters.view === "calendar" ? (
+        <MonthGrid
+          events={events}
+          dateFrom={filters.dateFrom}
+          onPick={(date) => setFilters(setParams, filters, { dateFrom: date, dateTo: date })}
+        />
+      ) : null}
+      {filters.view === "map" ? null : <EventList events={events} view={filters.view} />}
       <LoadMore visible={query.hasNextPage} onClick={() => { void query.fetchNextPage(); }} />
       <a data-testid="ics-link" href={icsHref(baseUrl, filters)}>{t("subscribe")}</a>
     </main>
@@ -177,6 +191,9 @@ function EventList({ events, view }: { events: EventSummary[]; view: Filters["vi
           {event.registration_url ? (
             <a data-testid={`register-${event.slug}`} href={event.registration_url}>{t("register")}</a>
           ) : null}
+          {event.distance_from_km != null ? (
+            <span data-testid={`away-${event.slug}`}>{t("away")} {event.distance_from_km} {t("km")}</span>
+          ) : null}
         </li>
       ))}
     </ul>
@@ -190,19 +207,63 @@ function cardPrice(low: string, high: string | null | undefined): string {
   return `${formatEur(low)} – ${formatEur(high)}`;
 }
 
-function MapView({ events, region }: { events: EventSummary[]; region: string }) {
-  const { placed, missing } = placedEvents(events);
+function MapView({ events, region, onWhole }: { events: EventSummary[]; region: string; onWhole: () => void }) {
+  const { groups, missing } = groupByMunicipality(events);
+  const [selected, setSelected] = useState("");
+  const chosen = groups.find((group) => group.name === selected);
   return (
     <section>
-      <p data-testid="map-missing">{t("missingCoords")}: {missing}</p>
+      <button type="button" data-testid="whole-region" onClick={onWhole}>{t("wholeRegion")}</button>
+      <p data-testid="map-missing">{t("missingCoords")}: {missing.length}</p>
+      <ul data-testid="map-missing-list">
+        {missing.map((event) => (
+          <li key={event.id}><Link to={`/events/${event.slug}`}>{event.name}</Link></li>
+        ))}
+      </ul>
+      {groups.map((group) => (
+        <button key={group.name} type="button" data-testid={`concelho-${group.name}`} onClick={() => setSelected(group.name)}>
+          {group.name} {group.events.length}
+        </button>
+      ))}
+      {chosen ? (
+        <ul data-testid="concelho-panel">
+          {chosen.events.map((event) => (
+            <li key={event.id}><Link to={`/events/${event.slug}`}>{event.name}</Link></li>
+          ))}
+        </ul>
+      ) : null}
       <div
         data-testid="map"
         ref={(node) => {
-          const stop = mountLeaflet(node, placed, regionBounds(region));
+          const stop = mountLeaflet(node, events, regionBounds(region));
           return () => stop();
         }}
       />
     </section>
+  );
+}
+
+function MonthGrid({
+  events,
+  dateFrom,
+  onPick,
+}: {
+  events: EventSummary[];
+  dateFrom: string;
+  onPick: (date: string) => void;
+}) {
+  const anchor = gridAnchor(dateFrom, events.map((event) => event.start_date));
+  const cells = monthGrid(anchor, events.map((event) => event.start_date));
+  return (
+    <div data-testid="month-grid">
+      {cells.map((cell, index) => (
+        cell.date ? (
+          <button key={cell.date} type="button" data-testid={`day-${cell.date}`} data-count={cell.count} onClick={() => onPick(cell.date)}>
+            {cell.date.slice(-2)} {cell.count > 0 ? "•" : ""}
+          </button>
+        ) : <span key={`pad-${index}`} />
+      ))}
+    </div>
   );
 }
 

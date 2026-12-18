@@ -24,6 +24,10 @@ test("filter serializer keeps the fields the API understands", () => {
     minElevationM: fc.constantFrom("", "100"),
     region: fc.constantFrom("", "mainland", "madeira", "azores"),
     district: fc.constantFrom("", "Lisboa"),
+    municipality: fc.constantFrom("", "Sintra"),
+    nearLat: fc.constantFrom("", "38.8"),
+    nearLon: fc.constantFrom("", "-9.4"),
+    radiusKm: fc.constantFrom("", "25"),
     q: fc.constantFrom("", "serra"),
     dateFrom: fc.constantFrom("", "2026-01-01"),
     dateTo: fc.constantFrom("", "2026-12-31"),
@@ -102,6 +106,13 @@ test("event query repeats modalities and omits defaults", () => {
   assert.equal(query.certification, "ATRP");
   assert.equal(query.distance_bucket, "10k");
   assert.equal(query.cursor, "cursor-2");
+  const near = toEventQuery({ ...emptyFilters, nearLat: "38.8", nearLon: "-9.4", radiusKm: "25", municipality: "Sintra" });
+  assert.equal(near.near_lat, 38.8);
+  assert.equal(near.near_lon, -9.4);
+  assert.equal(near.radius_km, 25);
+  assert.equal(near.municipality, undefined);
+  assert.equal(toEventQuery({ ...emptyFilters, municipality: "Sintra" }).municipality, "Sintra");
+  assert.equal(toEventQuery({ ...emptyFilters, nearLat: "38.8" }).near_lat, undefined);
   assert.equal(toEventQuery({ ...emptyFilters, maxDistanceKm: "nope" }).max_distance_km, undefined);
   assert.equal(parseSort("nope"), "date");
   assert.equal(parseSort(null), "date");

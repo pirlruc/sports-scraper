@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { gridAnchor, monthGrid } from "./month.ts";
+
+test("the grid starts on Monday and counts races in that month", () => {
+  assert.equal(gridAnchor("", ["2026-06-14", "2026-03-01"]), "2026-03-01");
+  assert.equal(gridAnchor("2026-06-02", []), "2026-06-02");
+  assert.equal(gridAnchor("", []), "2026-01-01");
+  const cells = monthGrid("2026-06-01", ["2026-06-14", "2026-06-14", "2026-07-01"]);
+  assert.equal(cells.length % 7, 0);
+  assert.equal(cells[0]?.date, "2026-06-01");
+  assert.equal(cells.find((cell) => cell.date === "2026-06-14")?.count, 2);
+  assert.equal(cells.find((cell) => cell.date === "2026-06-01")?.count, 0);
+  const january = monthGrid("2026-01-01", []);
+  assert.equal(january[0]?.date, "");
+  assert.equal(january.at(-1)?.date, "");
+});
