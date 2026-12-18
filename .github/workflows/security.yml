@@ -23,8 +23,9 @@ jobs:
       pull-requests: read
     uses: pirlruc/commondevops/.github/workflows/common-dependency-review.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
     with:
+      # The action accepts SPDX ids only. Commons-Clause stays on python-quality.
       fail_on_severity: high
-      deny_licenses: AGPL-3.0,SSPL-1.0,BUSL-1.1,Commons-Clause,CC-BY-NC
+      deny_licenses: AGPL-3.0-only,AGPL-3.0-or-later,SSPL-1.0,BUSL-1.1,CC-BY-NC-4.0,CC-BY-NC-SA-4.0,CC-BY-NC-ND-4.0
 
   codeql:
     permissions:
