@@ -12,14 +12,18 @@ HTMLParser = lexbor.LexborHTMLParser
 PAGE_CAP = 30
 
 SOURCE_IDS = (
-    "stopandgo",
-    "lap2go",
-    "acorrer",
-    "xistarca",
     "atrp",
-    "portugal_running",
-    "racefinder",
     "islands",
+    "lap2go",
+    "trilhoperdido",
+    "recordepessoal",
+    "xistarca",
+    "fpatletismo",
+    "portugal_running",
+    "aminhacorrida",
+    "acorrer",
+    "stopandgo",
+    "racefinder",
 )
 
 
@@ -93,6 +97,7 @@ class EventDraft:
     results_url: str = ""
     results_published_at: datetime | None = None
     organizer_name: str = ""
+    is_youth: bool = False
     certifications: list[str] = field(default_factory=list)
     description: str = ""
     distances: list[DistanceDraft] = field(default_factory=list)

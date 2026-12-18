@@ -120,6 +120,7 @@ def _insert_event(session: Session, draft: EventDraft) -> Event:
         results_url=safe_http_url(draft.results_url),
         results_published_at=draft.results_published_at,
         organizer_name=draft.organizer_name,
+        is_youth=draft.is_youth,
         circuits_and_certifications=sorted(set(draft.certifications)),
         status="cancelled" if source_says_cancelled(draft) else "upcoming",
         series_key=series_key(draft.name),

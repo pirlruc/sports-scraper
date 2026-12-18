@@ -1,10 +1,29 @@
 """Source adapters. JSON and JSON-LD are preferred over HTML."""
 
-from datetime import date
+import logging
+from datetime import date, timedelta
 from pathlib import Path
 
 from pydantic import ValidationError
 
+from sports_api.adapters_html import (
+    build_distances,
+    detail_from_html,
+    html_card_drafts,
+    region_from_text,
+)
+from sports_api.adapters_tier1a import (
+    FpAtletismoAdapter,
+    Lap2GoAdapter,
+    RecordePessoalAdapter,
+    TrilhoPerdidoAdapter,
+    XistarcaAdapter,
+)
+from sports_api.adapters_tier1b import (
+    AcorrerAdapter,
+    AMinhaCorridaAdapter,
+    PortugalRunningAdapter,
+)
 from sports_api.adapters_types import (
     PAGE_CAP,
     SOURCE_IDS,
@@ -17,32 +36,41 @@ from sports_api.adapters_types import (
     WindowDraft,
 )
 from sports_api.httpclient import FetchResult
+from sports_api.modalities import classify_event
 from sports_api.sourcedocs_ld import _LD, SportsEventLd
-from sports_api.textutil import kilometres_in
 
 __all__ = [
     "PAGE_CAP",
     "SOURCE_IDS",
+    "AMinhaCorridaAdapter",
+    "AcorrerAdapter",
     "Adapter",
     "AdapterNotImplementedError",
+    "AtrpAdapter",
     "DistanceDraft",
     "EventDraft",
+    "FpAtletismoAdapter",
     "HTMLParser",
+    "IslandsAdapter",
+    "Lap2GoAdapter",
+    "PortugalRunningAdapter",
+    "RacefinderAdapter",
+    "RecordePessoalAdapter",
     "SkipAdapter",
+    "StopAndGoAdapter",
+    "TrilhoPerdidoAdapter",
     "WindowDraft",
+    "XistarcaAdapter",
+    "build_registry",
+    "is_adapter_disabled",
+    "page_urls",
 ]
-# Fixture contract recorded 2026-12-13. Live pages are not stored.
-# ATRP is the working parser. Stop and Go is a skip: its terms forbid scrapers.
+
+_LOG = logging.getLogger(__name__)
 
 
 class AtrpAdapter:
-    """ATRP calendar. iCal is preferred, then JSON-LD, then an article list.
-
-    Fetched 2026-12-18. ``https://atrp.pt/robots.txt`` allows every path.
-    The homepage footer is "Copyright ATRP". No terms-of-use page was found.
-    On 2026-12-18 the remaining parser (iCal, one event page, page cap) was
-    allowed for this source.
-    """
+    """ATRP calendar. iCal is preferred, then JSON-LD, then an article list."""
 
     source_id = "atrp"
 
@@ -61,7 +89,10 @@ class AtrpAdapter:
         events = _jsonld_events(page.body, self.source_id, page.url)
         if events:
             return events
-        return _article_events(page.body, self.source_id, page.url)
+        events = _article_events(page.body, self.source_id, page.url)
+        if not events and page.body.strip():
+            _LOG.warning("atrp_zero_events", extra={"url": page.url})
+        return events
 
     def detail(self, page: FetchResult) -> EventDraft | None:
         """Parse one ATRP event page.
@@ -73,99 +104,21 @@ class AtrpAdapter:
             The first draft on the page, when one exists.
         """
         found = self.discover(page)
-        if not found:
-            return None
-        return found[0]
+        if found:
+            return found[0]
+        return detail_from_html(page, self.source_id)
 
 
 class StopAndGoAdapter(SkipAdapter):
-    """Stop and Go is not collected.
-
-    Fetched 2026-12-17. ``https://stopandgo.net/robots.txt`` allows event
-    pages. ``https://stopandgo.net/terms`` clause 11.2 f) forbids automated
-    collection: "Utilizar robots, crawlers, scrapers ou outros meios
-    automatizados para aceder, recolher dados ou interagir com a Plataforma,
-    sem autorização prévia e escrita". Clause 14.2 forbids copying platform
-    content without prior written consent. Events are reached only through
-    other calendars' links.
-    """
+    """Stop and Go is excluded because its terms explicitly forbid scraping."""
 
     def __init__(self) -> None:
         """Register the source as a skip."""
         super().__init__("stopandgo")
 
 
-class XistarcaAdapter(SkipAdapter):
-    """Xistarca is not collected.
-
-    Fetched 2026-12-17. ``https://xistarca.pt/robots.txt`` allows ``/eventos/``.
-    The terms at
-    ``https://xistarca.pt/termos-e-condicoes-associacao-desportiva-trilhos-do-costume``
-    clause 3.1 say the site content "não podendo, por isso, ser copiado nem
-    reproduzido, salvo na medida estritamente necessária para facilitar a
-    leitura online". Clause 3.3 requires prior consent for any reproduction
-    or publication.
-    """
-
-    def __init__(self) -> None:
-        """Register the source as a skip."""
-        super().__init__("xistarca")
-
-
-class AcorrerAdapter(SkipAdapter):
-    """Acorrer is not collected.
-
-    Fetched 2026-12-17. ``https://acorrer.pt/termos-e-condicoes`` clause 7
-    says the site content is property of Acorrer and "É proibida a
-    reprodução, distribuição ou modificação sem autorização prévia."
-    """
-
-    def __init__(self) -> None:
-        """Register the source as a skip."""
-        super().__init__("acorrer")
-
-
-class Lap2GoAdapter(SkipAdapter):
-    """Lap2Go is not collected.
-
-    Fetched 2026-12-18. ``https://lap2go.com/robots.txt`` allows event pages
-    and disallows static asset folders. The only legal page is
-    ``https://lap2go.com/pt/page/privacy-policy.html``, a privacy policy
-    about personal data. A site with no terms-of-use page is not collected.
-    """
-
-    def __init__(self) -> None:
-        """Register the source as a skip."""
-        super().__init__("lap2go")
-
-
-class PortugalRunningAdapter(SkipAdapter):
-    """Portugal Running is not collected.
-
-    Fetched 2026-12-18. ``https://www.portugalrunning.com/robots.txt`` allows
-    ``User-agent: *`` on the calendar and disallows ``/?s=``,
-    ``/export-events/``, and the alert subscribe routes. Named commercial
-    crawlers are denied. ``/termos/``, ``/termos-e-condicoes/``, and
-    ``/terms/`` return 404. The footer label "Privacidade & Termos de
-    Utilização" links to ``https://www.portugalrunning.com/privacy-policy/``.
-    A site with no terms-of-use page is not collected.
-    """
-
-    def __init__(self) -> None:
-        """Register the source as a skip."""
-        super().__init__("portugal_running")
-
-
 class RacefinderAdapter(SkipAdapter):
-    """Racefinder is not collected.
-
-    Fetched 2026-12-18. ``https://racefinder.pt/robots.txt`` disallows filter
-    query strings and allows plain pages. ``https://racefinder.pt/termos-de-uso/``
-    section 7 forbids "Extrair ou recolher dados da Plataforma sem
-    consentimento escrito prévio". Section 8 says users "não podem reproduzir,
-    redistribuir ou explorar comercialmente qualquer conteúdo da Plataforma
-    sem autorização prévia por escrito". Updated May 2026.
-    """
+    """Racefinder is excluded because its terms explicitly forbid scraping."""
 
     def __init__(self) -> None:
         """Register the source as a skip."""
@@ -173,10 +126,7 @@ class RacefinderAdapter(SkipAdapter):
 
 
 class IslandsAdapter:
-    """JSON-LD watchers for Madeira and the Azores.
-
-    ``aaram.pt`` was removed on 2026-12-17 because the name does not resolve.
-    """
+    """JSON-LD and HTML watchers for Madeira and the Azores."""
 
     source_id = "islands"
 
@@ -197,15 +147,34 @@ class IslandsAdapter:
         return _watcher_urls(self.config_path.read_text(encoding="utf-8"))
 
     def discover(self, page: FetchResult) -> list[EventDraft]:
-        """Parse JSON-LD from a regional calendar page.
+        """Parse JSON-LD or HTML cards from a regional calendar page.
 
         Args:
-            page: HTML containing SportsEvent JSON-LD.
+            page: HTML containing SportsEvent JSON-LD or event cards.
 
         Returns:
             Draft events.
         """
-        return _jsonld_events(page.body, self.source_id, page.url)
+        drafts = _jsonld_events(page.body, self.source_id, page.url)
+        if drafts:
+            return drafts
+        return html_card_drafts(
+            page.body, self.source_id, page.url, ("article", ".event-card", ".race-card")
+        )
+
+    def detail(self, page: FetchResult) -> EventDraft | None:
+        """Parse one regional event detail page.
+
+        Args:
+            page: Fetched event page.
+
+        Returns:
+            Draft event or ``None``.
+        """
+        drafts = _jsonld_events(page.body, self.source_id, page.url)
+        if drafts:
+            return drafts[0]
+        return detail_from_html(page, self.source_id)
 
 
 def page_urls(first: str, total: int) -> list[str]:
@@ -228,31 +197,58 @@ def page_urls(first: str, total: int) -> list[str]:
     return urls
 
 
-def build_registry(islands_config: Path) -> dict[str, Adapter]:
-    """Register every source id.
+def is_adapter_disabled(adapter: Adapter) -> bool:
+    """Return True when an adapter is excluded or gated off.
+
+    Args:
+        adapter: Registered source adapter.
+
+    Returns:
+        True when the worker must make zero HTTP requests for this adapter.
+    """
+    if isinstance(adapter, (SkipAdapter, StopAndGoAdapter, RacefinderAdapter)):
+        return True
+    if isinstance(adapter, (PortugalRunningAdapter, AMinhaCorridaAdapter, AcorrerAdapter)):
+        return not adapter.enabled
+    return False
+
+
+def build_registry(
+    islands_config: Path, *, private_noncommercial: bool = False
+) -> dict[str, Adapter]:
+    """Register every source id with Tier 1A enabled and Tier 1B gated.
 
     Args:
         islands_config: Path to the island watcher file.
+        private_noncommercial: Enable Tier 1B opt-in adapters when True.
 
     Returns:
         Adapters keyed by source id.
     """
-    registry: dict[str, Adapter] = {
+    return {
         "atrp": AtrpAdapter(),
-        "stopandgo": StopAndGoAdapter(),
-        "xistarca": XistarcaAdapter(),
-        "acorrer": AcorrerAdapter(),
-        "lap2go": Lap2GoAdapter(),
-        "portugal_running": PortugalRunningAdapter(),
-        "racefinder": RacefinderAdapter(),
         "islands": IslandsAdapter(islands_config),
+        "lap2go": Lap2GoAdapter(),
+        "trilhoperdido": TrilhoPerdidoAdapter(),
+        "recordepessoal": RecordePessoalAdapter(),
+        "xistarca": XistarcaAdapter(),
+        "fpatletismo": FpAtletismoAdapter(),
+        "portugal_running": PortugalRunningAdapter(enabled=private_noncommercial),
+        "aminhacorrida": AMinhaCorridaAdapter(enabled=private_noncommercial),
+        "acorrer": AcorrerAdapter(enabled=private_noncommercial),
+        "stopandgo": StopAndGoAdapter(),
+        "racefinder": RacefinderAdapter(),
     }
-    return registry
+
+
+def _unfold_ical(text: str) -> str:
+    """Unfold RFC 5545 folded lines."""
+    return text.replace("\r\n ", "").replace("\r\n\t", "").replace("\n ", "").replace("\n\t", "")
 
 
 def _ical_events(body: bytes, source_id: str, page_url: str) -> list[EventDraft]:
     """Ical events."""
-    text = body.decode("utf-8", errors="replace")
+    text = _unfold_ical(body.decode("utf-8", errors="replace"))
     if "BEGIN:VCALENDAR" not in text:
         return []
     drafts: list[EventDraft] = []
@@ -297,24 +293,38 @@ def _ical_draft(fields: dict[str, str], source_id: str, page_url: str) -> EventD
     start = _ical_day(fields.get("DTSTART", ""))
     if not name or start is None:
         return None
+    end_date = _ical_end_date(fields.get("DTEND", ""), start)
     municipality, district = _place_pair(fields.get("LOCATION", ""))
     link = fields.get("URL", page_url)
-    event_type, sub = _trail_or_road(name)
+    event_type, sub, is_youth = classify_event(name, fields.get("DESCRIPTION", ""))
     return EventDraft(
         source_id=source_id,
         external_id=fields.get("UID", name),
         source_url=link,
         name=name,
         start_date=start,
+        end_date=end_date,
         event_type=event_type,
         sub_discipline=sub,
-        region=_region_from_text(f"{municipality} {district} {name}"),
+        region=region_from_text(f"{municipality} {district} {name}"),
         municipality=municipality,
         district=district,
         official_url=link,
+        is_youth=is_youth,
         certifications=["ATRP"],
-        distances=_parsed_distances(name, "", sub),
+        distances=build_distances(name, fields.get("DESCRIPTION", ""), sub),
     )
+
+
+def _ical_end_date(raw_end: str, start: date) -> date | None:
+    """Resolve inclusive end date from an RFC 5545 DTEND value."""
+    parsed = _ical_day(raw_end)
+    if parsed is None or parsed <= start:
+        return None
+    if "T" not in raw_end:
+        candidate = parsed - timedelta(days=1)
+        return candidate if candidate >= start else start
+    return parsed
 
 
 def _ical_day(value: str) -> date | None:
@@ -333,13 +343,6 @@ def _place_pair(value: str) -> tuple[str, str]:
     if parts:
         return parts[0], ""
     return "", ""
-
-
-def _trail_or_road(name: str) -> tuple[str, str]:
-    """Trail or road."""
-    if "trail" in name.casefold():
-        return "trail", "trail"
-    return "road", "road"
 
 
 def _jsonld_events(body: bytes, source_id: str, page_url: str) -> list[EventDraft]:
@@ -378,10 +381,8 @@ def _sports_event(item: SportsEventLd, source_id: str, page_url: str) -> EventDr
     """Sports event."""
     municipality = _locality(item)
     start = date.fromisoformat(item.startDate[:10])
-    discipline = item.sport or "trail"
-    event_type = "trail" if "trail" in discipline.casefold() else "road"
-    sub = "trail" if event_type == "trail" else "road"
-    region = _region_from_text(municipality + item.name)
+    event_type, sub, is_youth = classify_event(item.name, item.description, item.sport or "")
+    region = region_from_text(municipality + item.name)
     latitude, longitude = _coordinates(item)
     external = item.external_id or item.name
     return EventDraft(
@@ -395,8 +396,9 @@ def _sports_event(item: SportsEventLd, source_id: str, page_url: str) -> EventDr
         region=region,
         municipality=municipality,
         official_url=item.url or page_url,
+        is_youth=is_youth,
         certifications=["ATRP"] if source_id == "atrp" else [],
-        distances=_parsed_distances(item.name, item.description, sub),
+        distances=build_distances(item.name, item.description, sub),
         latitude=latitude,
         longitude=longitude,
         description=item.description,
@@ -420,16 +422,6 @@ def _coordinates(item: SportsEventLd) -> tuple[float | None, float | None]:
     return float(geo.latitude), float(geo.longitude)
 
 
-def _region_from_text(value: str) -> str:
-    """Region from text."""
-    folded = value.casefold()
-    if "madeira" in folded or "santana" in folded or "porto moniz" in folded:
-        return "madeira"
-    if "açor" in folded or "acor" in folded or "ponta delgada" in folded:
-        return "azores"
-    return "mainland"
-
-
 def _article_events(body: bytes, source_id: str, page_url: str) -> list[EventDraft]:
     """Article events."""
     parser = HTMLParser(body)
@@ -444,6 +436,7 @@ def _article_events(body: bytes, source_id: str, page_url: str) -> list[EventDra
         start = date.fromisoformat(raw_when[:10])
         municipality = place.text(strip=True) if place is not None else ""
         title = name.text(strip=True)
+        event_type, sub, is_youth = classify_event(title, sport_hint="trail")
         drafts.append(
             EventDraft(
                 source_id=source_id,
@@ -451,31 +444,24 @@ def _article_events(body: bytes, source_id: str, page_url: str) -> list[EventDra
                 source_url=page_url,
                 name=title,
                 start_date=start,
-                event_type="trail",
-                sub_discipline="trail",
-                region=_region_from_text(municipality),
+                event_type=event_type,
+                sub_discipline=sub,
+                region=region_from_text(municipality),
                 municipality=municipality,
                 official_url=page_url,
+                is_youth=is_youth,
                 certifications=["ATRP"],
-                distances=_parsed_distances(title, "", "trail"),
+                distances=build_distances(title, "", sub),
             ),
         )
     return drafts
 
 
-def _parsed_distances(name: str, description: str, sub: str) -> list[DistanceDraft]:
-    """Parsed distances."""
-    return [
-        DistanceDraft(name=f"{km:g} km", distance_km=km, sub_discipline=sub)
-        for km in kilometres_in(f"{name} {description}")
-    ]
-
-
 def _watcher_urls(text: str) -> list[str]:
-    """Read watcher URLs from the islands file without a YAML loader."""
+    """Watcher urls."""
     found: list[str] = []
-    for raw in text.splitlines():
-        line = raw.strip()
-        if line.startswith("url:"):
-            found.append(line.split(":", 1)[1].strip())
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("url:"):
+            found.append(stripped.split(":", 1)[1].strip())
     return found

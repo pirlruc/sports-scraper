@@ -83,16 +83,17 @@ def test_stopandgo_and_islands_and_skip() -> None:
         b"</script>"
     )
     assert registry["islands"].discover(_page(island))[0].region == "mainland"
-    try:
-        registry["lap2go"].discover(_page(b""))
-    except Exception as exc:
-        assert exc.__class__.__name__ == "AdapterNotImplementedError"
+    assert registry["lap2go"].discover(_page(b"")) == []
     with pytest.raises(Exception, match="racefinder"):
         registry["racefinder"].discover(_page(b""))
 
 
-def test_portugal_running_is_a_skip() -> None:
-    """Portugal Running has no terms-of-use page."""
+def test_portugal_running_is_gated_by_default() -> None:
+    """Tier 1B sources stay disabled unless private_noncommercial=True."""
     registry = build_registry(Path("src/sports_api/islands.yml"))
     with pytest.raises(Exception, match="portugal_running"):
         registry["portugal_running"].discover(_page(b""))
+    with pytest.raises(Exception, match="aminhacorrida"):
+        registry["aminhacorrida"].discover(_page(b""))
+    with pytest.raises(Exception, match="acorrer"):
+        registry["acorrer"].discover(_page(b""))
