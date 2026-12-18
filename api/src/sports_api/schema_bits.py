@@ -36,6 +36,13 @@ class DistanceOut(BaseModel):
     aid_stations_count: int | None = None
     sub_discipline: str | None = None
     results_url: str | None = None
+    start_datetime: str | None = None
+    max_altitude_m: int | None = None
+    surface_type: str = "mixed"
+    course_map_url: str = ""
+    max_participants: int | None = None
+    results_published_at: str | None = None
+    is_active: bool = True
 
 
 class WindowOut(BaseModel):
@@ -47,6 +54,8 @@ class WindowOut(BaseModel):
     opens_at: str
     closes_at: str
     price_eur: str
+    federated_price_cents: int | None = None
+    insurance_cents: int | None = None
 
 
 class ElevationOut(BaseModel):

@@ -1,6 +1,5 @@
 """Response shaping and request filters for the HTTP API."""
 
-import hashlib
 import hmac
 import uuid
 from datetime import UTC, date, datetime, time
@@ -12,6 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from sports_api.changes import parse_uuid_list
 from sports_api.models import (
     EnrollmentWindow,
     Event,
@@ -88,6 +88,8 @@ def _filters(
     price_max_eur: Annotated[float | None, Query(ge=0)] = None,
     youth: Annotated[bool | None, Query()] = None,
     q: str = "",
+    ids: str = "",
+    updated_since: datetime | None = None,
     sort: str = "date",
     cursor: str = "",
     limit: Annotated[int, Query(le=200)] = 50,
@@ -97,6 +99,10 @@ def _filters(
         raise ApiError(400, "bad_radius", "radius must be 25, 50, or 100")
     if sort not in {"date", "-date", "distance_km", "price", "name"}:
         raise ApiError(400, "bad_sort", "sort is not supported")
+    try:
+        parsed_ids = parse_uuid_list(ids)
+    except ValueError as exc:
+        raise ApiError(400, "bad_ids", "ids must be at most 200 uuids") from exc
     return EventFilters(
         event_type=_choices(event_type),
         sub_discipline=sub_discipline,
@@ -123,6 +129,8 @@ def _filters(
         price_max_eur=price_max_eur,
         youth=youth,
         q=q,
+        ids=parsed_ids,
+        updated_since=updated_since,
         sort=sort,
         cursor=cursor,
         limit=limit,
@@ -141,9 +149,7 @@ def _choices(values: list[str] | str | None) -> tuple[str, ...]:
 def _require_key(presented: str) -> None:
     """Require key."""
     expected = current_settings().api_key
-    left = hashlib.sha256(presented.encode()).digest()
-    right = hashlib.sha256(expected.encode()).digest()
-    if not hmac.compare_digest(left, right):
+    if not hmac.compare_digest(presented.encode("utf-8"), expected.encode("utf-8")):
         raise ApiError(401, "unauthorized", "API key was rejected")
 
 
@@ -197,6 +203,13 @@ def _event_summary(session: Session, event: Event) -> EventSummaryOut:
         registration_url=_text(event.registration_url),
         official_url=_text(event.official_url),
         results_url=_text(event.results_url),
+        guia_do_atleta_url=_text(event.guia_do_atleta_url),
+        news_url=_text(event.news_url),
+        results_published_at=(
+            event.results_published_at.isoformat() if event.results_published_at else None
+        ),
+        coords_precision=event.coords_precision,
+        series_key=event.series_key,
         distances=[_distance_out(row) for row in distances],
     )
 
@@ -253,6 +266,11 @@ def _detail_from_summary(
         enrollment_windows=windows,
         regulamento_url=event.regulamento_url,
         results_url=summary.results_url,
+        guia_do_atleta_url=summary.guia_do_atleta_url,
+        news_url=summary.news_url,
+        results_published_at=summary.results_published_at,
+        coords_precision=summary.coords_precision,
+        series_key=summary.series_key,
         logistics=_logistics(event),
         series=series,
         sources=sources,
@@ -292,6 +310,15 @@ def _distance_out(row: RaceDistance) -> DistanceOut:
         aid_stations_count=row.aid_stations_count,
         sub_discipline=_text(row.sub_discipline),
         results_url=_text(row.results_url),
+        start_datetime=row.start_datetime.isoformat() if row.start_datetime else None,
+        max_altitude_m=row.max_altitude_m,
+        surface_type=row.surface_type,
+        course_map_url=row.course_map_url,
+        max_participants=row.max_participants,
+        results_published_at=(
+            row.results_published_at.isoformat() if row.results_published_at else None
+        ),
+        is_active=row.is_active,
     )
 
 
@@ -324,4 +351,6 @@ def _window_out(row: EnrollmentWindow) -> WindowOut:
         opens_at=row.opens_at.isoformat(),
         closes_at=row.closes_at.isoformat(),
         price_eur=cents_to_eur(row.price_cents),
+        federated_price_cents=row.federated_price_cents,
+        insurance_cents=row.insurance_cents,
     )

@@ -22,6 +22,16 @@ from sports_api.schema_health import (
     JobOut,
     JobsPageOut,
     JobStateOut,
+    RunsPageOut,
+    ScrapeRunOut,
+)
+from sports_api.schema_submissions import (
+    EventChangeOut,
+    EventChangePageOut,
+    SubmissionIn,
+    SubmissionOut,
+    SubmissionPageOut,
+    SubmissionReviewBody,
 )
 
 __all__ = [
@@ -30,6 +40,8 @@ __all__ = [
     "EnrollmentPageOut",
     "EnrollmentRowOut",
     "ErrorOut",
+    "EventChangeOut",
+    "EventChangePageOut",
     "EventDetailOut",
     "EventPageOut",
     "EventSummaryOut",
@@ -41,5 +53,11 @@ __all__ = [
     "JobsPageOut",
     "LogisticsOut",
     "MunicipalityOut",
+    "RunsPageOut",
+    "ScrapeRunOut",
+    "SubmissionIn",
+    "SubmissionOut",
+    "SubmissionPageOut",
+    "SubmissionReviewBody",
     "WindowOut",
 ]

@@ -124,9 +124,11 @@ def _insert_event(session: Session, draft: EventDraft) -> Event:
         price_min_cents=_price_span(draft)[0],
         price_max_cents=_price_span(draft)[1],
     )
+    had_coords = draft.latitude is not None and draft.longitude is not None
     event.district, event.latitude, event.longitude = fill_missing(
         event.district, event.latitude, event.longitude, draft.municipality
     )
+    event.coords_precision = _coords_precision(had_coords, event.latitude, event.longitude)
     session.add(event)
     session.flush()
     _ensure_source(session, event, draft)
@@ -172,9 +174,29 @@ def _merge(event: Event, draft: EventDraft) -> None:
     event.price_max_cents = high
     if source_says_cancelled(draft):
         event.status = "cancelled"
+    _update_coords_precision(event, draft)
+
+
+def _update_coords_precision(event: Event, draft: EventDraft) -> None:
+    """Fill missing coordinates and keep ``coords_precision`` consistent."""
+    had_coords = event.latitude is not None and event.longitude is not None
     event.district, event.latitude, event.longitude = fill_missing(
         event.district, event.latitude, event.longitude, draft.municipality
     )
+    draft_has_coords = draft.latitude is not None and draft.longitude is not None
+    if event.coords_precision == "none" or draft_has_coords:
+        event.coords_precision = _coords_precision(
+            draft_has_coords or had_coords,
+            event.latitude,
+            event.longitude,
+        )
+
+
+def _coords_precision(had_exact: bool, lat: float | None, lon: float | None) -> str:
+    """Return the coordinate precision label for stored coordinates."""
+    if lat is None or lon is None:
+        return "none"
+    return "exact" if had_exact else "municipality"
 
 
 def _keep(current: str, incoming: str) -> str:

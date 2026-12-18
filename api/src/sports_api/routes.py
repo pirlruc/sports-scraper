@@ -1,5 +1,6 @@
 """HTTP routes for the versioned API."""
 
+import uuid
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -7,6 +8,7 @@ from fastapi import APIRouter, Depends, Header, Query, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from sports_api.changes import list_event_changes
 from sports_api.elevation import elevation_response
 from sports_api.enrollments import enrollment_pairs, list_enrollments
 from sports_api.gazetteer import search
@@ -30,6 +32,7 @@ from sports_api.schemas import (
     ElevationOut,
     EnrollmentPageOut,
     ErrorOut,
+    EventChangePageOut,
     EventDetailOut,
     EventPageOut,
     FacetsOut,
@@ -38,6 +41,18 @@ from sports_api.schemas import (
     JobsPageOut,
     JobStateOut,
     MunicipalityOut,
+    RunsPageOut,
+    SubmissionIn,
+    SubmissionOut,
+    SubmissionPageOut,
+    SubmissionReviewBody,
+)
+from sports_api.submissions import (
+    approve_submission,
+    create_submission,
+    list_runs,
+    list_submissions,
+    reject_submission,
 )
 
 router = APIRouter(
@@ -135,6 +150,39 @@ def event_facet_counts(session: SessionDep, filters: FiltersDep) -> FacetsOut:
         Counts per modality, district, distance, month, and region.
     """
     return event_facets(session, filters, datetime.now(UTC))
+
+
+@router.get(
+    "/api/v1/events/changes",
+    response_model=EventChangePageOut,
+    response_model_exclude_unset=True,
+)
+def event_changes(
+    session: SessionDep,
+    since: datetime | None = None,
+    event_ids: str = "",
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    cursor: str = "",
+) -> EventChangePageOut:
+    """Return incremental event changes for downstream consumers.
+
+    Args:
+        session: Database session.
+        since: Optional inclusive timestamp lower bound.
+        event_ids: Optional comma-separated event UUID filter (max 200).
+        limit: Page size, capped at 200.
+        cursor: Optional opaque pagination cursor.
+
+    Returns:
+        A page of event changes.
+    """
+    try:
+        items, next_cursor = list_event_changes(
+            session, since=since, event_ids_raw=event_ids, limit=limit, cursor=cursor
+        )
+    except ValueError as exc:
+        raise ApiError(400, "bad_query", "event_ids or cursor is invalid") from exc
+    return EventChangePageOut(items=items, next_cursor=next_cursor)
 
 
 @router.get("/api/v1/events/{event_id}.ics")
@@ -329,3 +377,96 @@ def admin_sync(body: SyncBody, session: SessionDep, api_key: ApiKey = "") -> Job
     session.add(job)
     session.commit()
     return JobOut(job_id=str(job.id))
+
+
+@router.post("/api/v1/submissions", status_code=201, response_model=SubmissionOut)
+def submit_event(body: SubmissionIn, session: SessionDep) -> SubmissionOut:
+    """Submit a race for operator moderation.
+
+    Args:
+        body: Race details without personal contact PII.
+        session: Database session.
+
+    Returns:
+        The created pending submission.
+    """
+    return create_submission(session, body)
+
+
+@router.get("/api/v1/admin/submissions", response_model=SubmissionPageOut)
+def admin_submissions(
+    session: SessionDep,
+    status: str = "",
+    api_key: ApiKey = "",
+) -> SubmissionPageOut:
+    """List community race submissions for moderation.
+
+    Args:
+        session: Database session.
+        status: Optional status filter.
+        api_key: Operator key.
+
+    Returns:
+        Submissions newest-first.
+    """
+    _guard(api_key)
+    return SubmissionPageOut(items=list_submissions(session, status=status))
+
+
+@router.post("/api/v1/admin/submissions/{submission_id}/approve", response_model=SubmissionOut)
+def admin_approve_submission(
+    submission_id: uuid.UUID,
+    session: SessionDep,
+    body: SubmissionReviewBody | None = None,
+    api_key: ApiKey = "",
+) -> SubmissionOut:
+    """Approve a pending submission and create a catalog event.
+
+    Args:
+        submission_id: Submission UUID.
+        session: Database session.
+        body: Optional review note.
+        api_key: Operator key.
+
+    Returns:
+        Updated submission.
+    """
+    _guard(api_key)
+    return approve_submission(session, submission_id, body.review_note if body else "")
+
+
+@router.post("/api/v1/admin/submissions/{submission_id}/reject", response_model=SubmissionOut)
+def admin_reject_submission(
+    submission_id: uuid.UUID,
+    session: SessionDep,
+    body: SubmissionReviewBody | None = None,
+    api_key: ApiKey = "",
+) -> SubmissionOut:
+    """Reject a pending submission.
+
+    Args:
+        submission_id: Submission UUID.
+        session: Database session.
+        body: Optional rejection reason.
+        api_key: Operator key.
+
+    Returns:
+        Updated submission.
+    """
+    _guard(api_key)
+    return reject_submission(session, submission_id, body.review_note if body else "")
+
+
+@router.get("/api/v1/admin/runs", response_model=RunsPageOut)
+def admin_runs(session: SessionDep, api_key: ApiKey = "") -> RunsPageOut:
+    """List recent scrape runs and their recorded errors.
+
+    Args:
+        session: Database session.
+        api_key: Operator key.
+
+    Returns:
+        Up to 100 scrape runs, newest first.
+    """
+    _guard(api_key)
+    return RunsPageOut(items=list_runs(session))

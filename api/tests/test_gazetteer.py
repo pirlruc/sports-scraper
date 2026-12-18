@@ -3,7 +3,7 @@
 from pydantic import TypeAdapter
 from sqlalchemy.orm import Session
 
-from sports_api.gazetteer import lookup
+from sports_api.gazetteer import all_places, lookup
 from sports_api.pipeline import upsert_event
 from sports_api.schemas import MunicipalityOut
 from sports_api.settings import Settings
@@ -22,6 +22,20 @@ def test_agueda_resolves() -> None:
     assert lookup("Nao Existe") is None
 
 
+def test_islands_and_aliases_resolve() -> None:
+    """All 308 municipalities load and Azores/Madeira + aliases resolve."""
+    assert len(all_places()) == 308
+    azores = lookup("P. Delgada")
+    assert azores is not None
+    assert azores.name == "Ponta Delgada"
+    madeira = lookup("Funchal")
+    assert madeira is not None
+    assert madeira.district == "Ilha da Madeira"
+    gaia = lookup("V.N. Gaia")
+    assert gaia is not None
+    assert gaia.name == "Vila Nova de Gaia"
+
+
 def test_a_blank_point_is_filled(session: Session) -> None:
     """A draft without coordinates takes the municipality centroid."""
     draft = _draft("atrp", "Sintra")
@@ -29,6 +43,7 @@ def test_a_blank_point_is_filled(session: Session) -> None:
     assert event.district == "Lisboa"
     assert event.latitude is not None
     assert 38.6 < event.latitude < 39.0
+    assert event.coords_precision == "municipality"
 
 
 def test_municipality_typeahead(settings: Settings) -> None:

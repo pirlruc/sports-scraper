@@ -45,6 +45,26 @@ class JobsPageOut(BaseModel):
     items: list[JobStateOut]
 
 
+class ScrapeRunOut(BaseModel):
+    """One scrape run and its recorded errors."""
+
+    id: str
+    source_id: str
+    started_at: str
+    finished_at: str | None = None
+    status: str
+    error_summary: str
+    events_seen: int
+    events_new: int
+    errors: list[str] = Field(default_factory=list)
+
+
+class RunsPageOut(BaseModel):
+    """Recent scrape runs for the operator."""
+
+    items: list[ScrapeRunOut]
+
+
 class FacetCountOut(BaseModel):
     """One facet bucket and its count."""
 

@@ -110,6 +110,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Event Changes
+         * @description Return incremental event changes for downstream consumers.
+         *
+         *     Args:
+         *         session: Database session.
+         *         since: Optional inclusive timestamp lower bound.
+         *         event_ids: Optional comma-separated event UUID filter (max 200).
+         *         limit: Page size, capped at 200.
+         *         cursor: Optional opaque pagination cursor.
+         *
+         *     Returns:
+         *         A page of event changes.
+         */
+        get: operations["event_changes_api_v1_events_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/{event_id}.ics": {
         parameters: {
             query?: never;
@@ -330,6 +360,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Event
+         * @description Submit a race for operator moderation.
+         *
+         *     Args:
+         *         body: Race details without personal contact PII.
+         *         session: Database session.
+         *
+         *     Returns:
+         *         The created pending submission.
+         */
+        post: operations["submit_event_api_v1_submissions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Submissions
+         * @description List community race submissions for moderation.
+         *
+         *     Args:
+         *         session: Database session.
+         *         status: Optional status filter.
+         *         api_key: Operator key.
+         *
+         *     Returns:
+         *         Submissions newest-first.
+         */
+        get: operations["admin_submissions_api_v1_admin_submissions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/submissions/{submission_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Approve Submission
+         * @description Approve a pending submission and create a catalog event.
+         *
+         *     Args:
+         *         submission_id: Submission UUID.
+         *         session: Database session.
+         *         body: Optional review note.
+         *         api_key: Operator key.
+         *
+         *     Returns:
+         *         Updated submission.
+         */
+        post: operations["admin_approve_submission_api_v1_admin_submissions__submission_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/submissions/{submission_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Reject Submission
+         * @description Reject a pending submission.
+         *
+         *     Args:
+         *         submission_id: Submission UUID.
+         *         session: Database session.
+         *         body: Optional rejection reason.
+         *         api_key: Operator key.
+         *
+         *     Returns:
+         *         Updated submission.
+         */
+        post: operations["admin_reject_submission_api_v1_admin_submissions__submission_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Runs
+         * @description List recent scrape runs and their recorded errors.
+         *
+         *     Args:
+         *         session: Database session.
+         *         api_key: Operator key.
+         *
+         *     Returns:
+         *         Up to 100 scrape runs, newest first.
+         */
+        get: operations["admin_runs_api_v1_admin_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -373,6 +543,29 @@ export interface components {
             sub_discipline?: string | null;
             /** Results Url */
             results_url?: string | null;
+            /** Start Datetime */
+            start_datetime?: string | null;
+            /** Max Altitude M */
+            max_altitude_m?: number | null;
+            /**
+             * Surface Type
+             * @default mixed
+             */
+            surface_type: string;
+            /**
+             * Course Map Url
+             * @default
+             */
+            course_map_url: string;
+            /** Max Participants */
+            max_participants?: number | null;
+            /** Results Published At */
+            results_published_at?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
         };
         /**
          * ElevationOut
@@ -414,6 +607,10 @@ export interface components {
             closes_at: string;
             /** Price Eur */
             price_eur: string;
+            /** Federated Price Cents */
+            federated_price_cents?: number | null;
+            /** Insurance Cents */
+            insurance_cents?: number | null;
             /** Event Id */
             event_id: string;
             /** Name */
@@ -428,6 +625,34 @@ export interface components {
             code: string;
             /** Message */
             message: string;
+        };
+        /**
+         * EventChangeOut
+         * @description One tracked change on an event.
+         */
+        EventChangeOut: {
+            /** Id */
+            id: string;
+            /** Event Id */
+            event_id: string;
+            /** Change Type */
+            change_type: string;
+            /** Old Value */
+            old_value: string;
+            /** New Value */
+            new_value: string;
+            /** Detected At */
+            detected_at: string;
+        };
+        /**
+         * EventChangePageOut
+         * @description A cursor page of event changes.
+         */
+        EventChangePageOut: {
+            /** Items */
+            items: components["schemas"]["EventChangeOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
         };
         /**
          * EventDetailOut
@@ -474,6 +699,22 @@ export interface components {
             official_url?: string | null;
             /** Results Url */
             results_url?: string | null;
+            /** Guia Do Atleta Url */
+            guia_do_atleta_url?: string | null;
+            /** News Url */
+            news_url?: string | null;
+            /** Results Published At */
+            results_published_at?: string | null;
+            /**
+             * Coords Precision
+             * @default none
+             */
+            coords_precision: string;
+            /**
+             * Series Key
+             * @default
+             */
+            series_key: string;
             /** Distance From Km */
             distance_from_km?: number | null;
             /** Distances */
@@ -547,6 +788,22 @@ export interface components {
             official_url?: string | null;
             /** Results Url */
             results_url?: string | null;
+            /** Guia Do Atleta Url */
+            guia_do_atleta_url?: string | null;
+            /** News Url */
+            news_url?: string | null;
+            /** Results Published At */
+            results_published_at?: string | null;
+            /**
+             * Coords Precision
+             * @default none
+             */
+            coords_precision: string;
+            /**
+             * Series Key
+             * @default
+             */
+            series_key: string;
             /** Distance From Km */
             distance_from_km?: number | null;
             /** Distances */
@@ -690,6 +947,38 @@ export interface components {
             longitude: number;
         };
         /**
+         * RunsPageOut
+         * @description Recent scrape runs for the operator.
+         */
+        RunsPageOut: {
+            /** Items */
+            items: components["schemas"]["ScrapeRunOut"][];
+        };
+        /**
+         * ScrapeRunOut
+         * @description One scrape run and its recorded errors.
+         */
+        ScrapeRunOut: {
+            /** Id */
+            id: string;
+            /** Source Id */
+            source_id: string;
+            /** Started At */
+            started_at: string;
+            /** Finished At */
+            finished_at?: string | null;
+            /** Status */
+            status: string;
+            /** Error Summary */
+            error_summary: string;
+            /** Events Seen */
+            events_seen: number;
+            /** Events New */
+            events_new: number;
+            /** Errors */
+            errors?: string[];
+        };
+        /**
          * SourceHealthOut
          * @description The latest successful scrape for one source.
          */
@@ -698,6 +987,135 @@ export interface components {
             last_success: string;
             /** Events Seen */
             events_seen: number;
+        };
+        /**
+         * SubmissionIn
+         * @description Public race submission payload.
+         */
+        SubmissionIn: {
+            /** Name */
+            name: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date?: string | null;
+            /** Event Type */
+            event_type: string;
+            /**
+             * Sub Discipline
+             * @default
+             */
+            sub_discipline: string;
+            /** Region */
+            region: string;
+            /**
+             * District
+             * @default
+             */
+            district: string;
+            /**
+             * Municipality
+             * @default
+             */
+            municipality: string;
+            /**
+             * Official Url
+             * @default
+             */
+            official_url: string;
+            /**
+             * Registration Url
+             * @default
+             */
+            registration_url: string;
+            /**
+             * Regulamento Url
+             * @default
+             */
+            regulamento_url: string;
+            /**
+             * Guia Do Atleta Url
+             * @default
+             */
+            guia_do_atleta_url: string;
+            /**
+             * Organizer Name
+             * @default
+             */
+            organizer_name: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /**
+         * SubmissionOut
+         * @description Stored race submission.
+         */
+        SubmissionOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Start Date */
+            start_date: string;
+            /** End Date */
+            end_date?: string | null;
+            /** Event Type */
+            event_type: string;
+            /** Sub Discipline */
+            sub_discipline: string;
+            /** Region */
+            region: string;
+            /** Status */
+            status: string;
+            /** District */
+            district: string;
+            /** Municipality */
+            municipality: string;
+            /** Official Url */
+            official_url: string;
+            /** Registration Url */
+            registration_url: string;
+            /** Regulamento Url */
+            regulamento_url: string;
+            /** Guia Do Atleta Url */
+            guia_do_atleta_url: string;
+            /** Organizer Name */
+            organizer_name: string;
+            /** Notes */
+            notes: string;
+            /** Review Note */
+            review_note: string;
+            /** Created At */
+            created_at: string;
+            /** Reviewed At */
+            reviewed_at?: string | null;
+            /** Approved Event Id */
+            approved_event_id?: string | null;
+        };
+        /**
+         * SubmissionPageOut
+         * @description Recent submissions for operator review.
+         */
+        SubmissionPageOut: {
+            /** Items */
+            items: components["schemas"]["SubmissionOut"][];
+        };
+        /**
+         * SubmissionReviewBody
+         * @description Optional operator note when approving or rejecting a submission.
+         */
+        SubmissionReviewBody: {
+            /**
+             * Review Note
+             * @default
+             */
+            review_note: string;
         };
         /**
          * SyncBody
@@ -744,6 +1162,10 @@ export interface components {
             closes_at: string;
             /** Price Eur */
             price_eur: string;
+            /** Federated Price Cents */
+            federated_price_cents?: number | null;
+            /** Insurance Cents */
+            insurance_cents?: number | null;
         };
     };
     responses: never;
@@ -887,6 +1309,8 @@ export interface operations {
                 price_max_eur?: number | null;
                 youth?: boolean | null;
                 q?: string;
+                ids?: string;
+                updated_since?: string | null;
                 sort?: string;
                 cursor?: string;
                 limit?: number;
@@ -972,6 +1396,8 @@ export interface operations {
                 price_max_eur?: number | null;
                 youth?: boolean | null;
                 q?: string;
+                ids?: string;
+                updated_since?: string | null;
                 sort?: string;
                 cursor?: string;
                 limit?: number;
@@ -989,6 +1415,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FacetsOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    event_changes_api_v1_events_changes_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                event_ids?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventChangePageOut"];
                 };
             };
             /** @description Bad Request */
@@ -1232,6 +1719,8 @@ export interface operations {
                 price_max_eur?: number | null;
                 youth?: boolean | null;
                 q?: string;
+                ids?: string;
+                updated_since?: string | null;
                 sort?: string;
                 cursor?: string;
                 limit?: number;
@@ -1318,6 +1807,8 @@ export interface operations {
                 price_max_eur?: number | null;
                 youth?: boolean | null;
                 q?: string;
+                ids?: string;
+                updated_since?: string | null;
                 sort?: string;
                 cursor?: string;
                 limit?: number;
@@ -1404,6 +1895,7 @@ export interface operations {
                 price_max_eur?: number | null;
                 youth?: boolean | null;
                 q?: string;
+                updated_since?: string | null;
                 sort?: string;
                 cursor?: string;
                 limit?: number;
@@ -1541,6 +2033,312 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_event_api_v1_submissions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmissionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_submissions_api_v1_admin_submissions_get: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: {
+                "X-API-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionPageOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_approve_submission_api_v1_admin_submissions__submission_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string;
+            };
+            path: {
+                submission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SubmissionReviewBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_reject_submission_api_v1_admin_submissions__submission_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string;
+            };
+            path: {
+                submission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SubmissionReviewBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_runs_api_v1_admin_runs_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunsPageOut"];
                 };
             };
             /** @description Bad Request */

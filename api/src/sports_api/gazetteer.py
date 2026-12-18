@@ -1,9 +1,7 @@
-"""Municipality centroids derived from CAOP 2025.
+"""Municipality centroids for all 308 Portuguese municipalities.
 
-Fonte: Direção-Geral do Território (DGT). The mainland outlines were read from
-``https://ogcapi.dgterritorio.gov.pt/collections/municipios`` on 2026-12-17
-(CAOP 2025, CC BY 4.0). This table stores the computed centroid of each
-polygon, not the outline. The Azores and Madeira are not in that collection.
+Fonte: Direção-Geral do Território (DGT) CAOP 2025 (CC BY 4.0) for Mainland,
+Região Autónoma dos Açores (19), and Região Autónoma da Madeira (11).
 """
 
 import csv
@@ -14,6 +12,30 @@ from sports_api.textutil import normalize_name
 
 _PATH = Path(__file__).with_name("data") / "concelhos.csv"
 _CACHE: list[dict[str, "Place"]] = []
+_ALIASES: dict[str, str] = {
+    "v n gaia": "vila nova de gaia",
+    "v n de gaia": "vila nova de gaia",
+    "vn gaia": "vila nova de gaia",
+    "v n famalicao": "vila nova de famalicao",
+    "v n de famalicao": "vila nova de famalicao",
+    "v n cerveira": "vila nova de cerveira",
+    "v n de cerveira": "vila nova de cerveira",
+    "v n poiares": "vila nova de poiares",
+    "v n barquinha": "vila nova da barquinha",
+    "v n foz coa": "vila nova de foz coa",
+    "st tirso": "santo tirso",
+    "sta maria da feira": "santa maria da feira",
+    "p delgada": "ponta delgada",
+    "angra": "angra do heroismo",
+    "praia da vitoria": "praia da vitoria",
+    "viana": "viana do castelo",
+    "figueira": "figueira da foz",
+    "caldas": "caldas da rainha",
+    "calheta": "calheta madeira",
+    "calheta acores": "calheta acores",
+    "calheta madeira": "calheta madeira",
+    "lagoa acores": "lagoa acores",
+}
 
 
 @dataclass(frozen=True)
@@ -74,7 +96,7 @@ def search(query: str, limit: int = 20) -> list[Place]:
 
 
 def lookup(municipality: str) -> Place | None:
-    """Return the centroid for a municipality name.
+    """Return the centroid for a municipality name or common alias.
 
     Args:
         municipality: Name as published by a calendar. Accents are folded.
@@ -82,10 +104,20 @@ def lookup(municipality: str) -> Place | None:
     Returns:
         The matching place, or None.
     """
-    key = normalize_name(municipality)
+    key = " ".join(normalize_name(municipality).replace(".", " ").split())
     if not key:
         return None
-    return _rows().get(key)
+    canonical = _ALIASES.get(key, key)
+    return _rows().get(canonical)
+
+
+def all_places() -> list[Place]:
+    """Return all loaded municipality centroids.
+
+    Returns:
+        All 308 municipality entries.
+    """
+    return list(_rows().values())
 
 
 def _rows() -> dict[str, Place]:

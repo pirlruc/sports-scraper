@@ -30,6 +30,11 @@ class EventSummaryOut(BaseModel):
     registration_url: str | None = None
     official_url: str | None = None
     results_url: str | None = None
+    guia_do_atleta_url: str | None = None
+    news_url: str | None = None
+    results_published_at: str | None = None
+    coords_precision: str = "none"
+    series_key: str = ""
     distance_from_km: float | None = None
     distances: list[DistanceOut] | None = None
 
