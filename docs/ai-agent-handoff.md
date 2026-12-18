@@ -44,14 +44,14 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 ## Suggested next work
 
 - `v0.1.0` is the annotated tag on `70a3bf0`. Schema v2 is on `main` through pull request 49.
-- Pull request 59 is merged at `c42c450`. Playwright covers the map count, the detail favourite, prazos, and the operator page. The phone project still skips the map.
-- `feature-ci-reuse` calls the commondevops and containerdevops workflows for pins, security, images, and release. `v0.2.0` waits until those checks are green.
-- RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open. RACE-007 through RACE-013 are not in `docs/issues.yml` yet.
+- Pull request 60 is merged at `fa92d7f`. CI reuse is on `main`. Image build stays on a release.
+- `feature-issues-wave3` authors RACE-007 through RACE-013. Lap2Go, Portugal Running, Racefinder, the results README, and the map panel stay open.
+- RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open.
 - Lap2Go still has no site-wide terms page. The Azores and Madeira are not in the CAOP collection.
 
 ## Recent history
 
+- Pull request 60 merged to `main` (`fa92d7f`): shared pin, security, image, and release workflows.
 - Pull request 59 merged to `main` (`c42c450`): map, detail, prazos, and tracked browser specs.
-- Pull request 58 merged to `main` (`db1bd1d`): search, the Madeira filter, load more, the agenda, and an axe check.
 
-*Last updated: 2026-12-18 — page specs are on main. CI reuse is in progress.*
+*Last updated: 2026-12-18 — CI reuse is on main. The wave 3 issue manifest is in progress.*

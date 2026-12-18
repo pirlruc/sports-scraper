@@ -26,3 +26,5 @@ labels:
 milestones:
   - name: Wave 1
     description: Portugal running and trail calendar
+  - name: Wave 3
+    description: Explorer, events-only ingestion, and CI reuse

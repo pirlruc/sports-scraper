@@ -360,3 +360,431 @@ milestones:
                 - web/src/session.ts
             verification:
               - npm run test:coverage
+
+  - name: Wave 3
+    epics:
+      - id: RACE-007
+        status: done
+        title: Close the wave 1 and 2 CI gaps
+        overview:
+          problem: >-
+            The first calendar merge could not meet radon, typed responses, or
+            local parity, so the pull request stayed red.
+          goal: >-
+            Radon, typed OpenAPI responses, the guardrails token, and a local
+            script that matches the hosted jobs.
+        decision: >-
+          In the context of the first calendar merge, facing radon, untyped
+          responses, and a local script that did not match CI, we decided to
+          split the tests, type the responses, and keep the guardrails read
+          token on the hosted jobs, to achieve a green merge, accepting that
+          one TestClient Any remains.
+        acceptance_criteria:
+          - radon stays at or under 8 and the any-expression density stays under 1 per 1k
+          - scripts/check-ci-local.sh is the local parity gate
+        guardrail_refs:
+          - CI-008
+          - CI-018
+          - CI-034
+        tasks:
+          - id: RACE-007-T1
+            status: done
+            title: Split tests so radon stays under the cap
+            instructions:
+              files:
+                - api/tests
+            verification:
+              - uv run radon cc . -s -e '.venv/*,.devops/*,docs/*'
+          - id: RACE-007-T2
+            status: done
+            title: Type the API responses and hold the Any density
+            instructions:
+              files:
+                - api/src/sports_api/schemas.py
+                - api/openapi.json
+            verification:
+              - uv run mypy . --exclude '(\.devops|\.venv|docs/guardrails)'
+            guardrail_refs:
+              - APP-HTTP-004
+          - id: RACE-007-T3
+            status: done
+            title: Read private guardrails with the existing token
+            instructions:
+              files:
+                - .github/workflows/ops.yml
+            verification:
+              - gh secret list
+          - id: RACE-007-T4
+            status: done
+            title: Match the hosted jobs from the local script
+            instructions:
+              files:
+                - scripts/check-ci-local.sh
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - CI-008
+
+      - id: RACE-008
+        status: done
+        title: Record schema v2 and the modality buckets
+        overview:
+          problem: >-
+            Distance and modality filters cannot be indexed while event type
+            and the under-10 km bucket stay free text.
+          goal: >-
+            Migrations, constraints, indexes, and property-tested buckets.
+        decision: >-
+          In the context of explorer filters, facing free-text event types and
+          an under-10 km bucket, we decided schema v2 with constraints, indexes,
+          and named modalities, to achieve database filters, accepting a data
+          migration for the old bucket name.
+        acceptance_criteria:
+          - upgrade and downgrade replay on the test database
+          - modality and distance buckets have property tests
+        guardrail_refs:
+          - APP-DATA-001
+          - APP-SQL-001
+        tasks:
+          - id: RACE-008-T1
+            status: done
+            title: Add the schema v2 migrations, constraints, and indexes
+            instructions:
+              files:
+                - api/alembic
+            verification:
+              - uv run pytest tests/test_schema_v2.py
+            guardrail_refs:
+              - APP-SQL-001
+          - id: RACE-008-T2
+            status: done
+            title: Test modality and distance buckets
+            instructions:
+              files:
+                - api/src/sports_api/textutil.py
+                - api/tests/test_textutil.py
+            verification:
+              - uv run pytest tests/test_modalities.py tests/test_textutil.py
+
+      - id: RACE-009
+        status: open
+        title: Ingest events and link results out
+        overview:
+          problem: >-
+            Several timing sites forbid copying results, and a results table
+            written here would mix two products.
+          goal: >-
+            Events-only adapters, external result links, and a mainland gazetteer.
+        decision: >-
+          In the context of collecting race calendars, facing terms that forbid
+          results collection, we decided events-only adapters with results as
+          external links, to achieve a calendar that does not copy classifications,
+          accepting that Lap2Go, Portugal Running, and Racefinder wait for a
+          recorded terms page.
+        out_of_scope:
+          - Island centroids without a CRS transform
+          - Fetching results.stopandgo.pro or resultados.stopandgo.pro
+        acceptance_criteria:
+          - Stop and Go, Xistarca, and Acorrer stay SkipAdapter
+          - upsert updates last_seen_at and does not delete a referenced row
+          - the mainland CAOP table is the only gazetteer
+        guardrail_refs:
+          - APP-HTTP-001
+          - APP-PARSE-001
+          - PY-SEC-008
+        tasks:
+          - id: RACE-009-T1
+            status: done
+            title: Upsert events and dedup sources
+            instructions:
+              files:
+                - api/src/sports_api/pipeline.py
+            verification:
+              - uv run pytest tests/test_upsert.py
+          - id: RACE-009-T2
+            status: done
+            title: Keep the ATRP calendar adapter
+            instructions:
+              files:
+                - api/src/sports_api/adapters.py
+            verification:
+              - uv run pytest tests/test_adapters.py
+          - id: RACE-009-T3
+            status: done
+            title: Keep the islands calendar
+            instructions:
+              files:
+                - api/src/sports_api/adapters.py
+            verification:
+              - uv run pytest tests/test_adapters.py
+          - id: RACE-009-T4
+            status: done
+            title: Leave Stop and Go, Xistarca, and Acorrer as skips
+            instructions:
+              files:
+                - api/src/sports_api/adapters.py
+                - api/src/sports_api/httpclient.py
+            verification:
+              - uv run pytest tests/test_deny_hosts.py tests/test_adapters.py
+            guardrail_refs:
+              - PY-SEC-008
+          - id: RACE-009-T5
+            status: open
+            title: Record Lap2Go terms before an adapter
+            instructions:
+              files:
+                - api/src/sports_api/adapters.py
+            verification:
+              - the adapter docstring quotes robots.txt and a site-wide terms page with a date
+          - id: RACE-009-T6
+            status: open
+            title: Record Portugal Running and Racefinder terms before adapters
+            instructions:
+              files:
+                - api/src/sports_api/adapters.py
+            verification:
+              - each adapter docstring quotes robots.txt and terms with a date
+          - id: RACE-009-T7
+            status: done
+            title: Vendor the mainland municipality centroids
+            instructions:
+              files:
+                - api/src/sports_api/gazetteer.py
+            verification:
+              - uv run pytest tests/test_gazetteer.py
+
+      - id: RACE-010
+        status: done
+        title: Serve the explorer from the database
+        overview:
+          problem: >-
+            The list, map, and calendar cannot filter in memory without missing
+            rows and breaking the OpenAPI diff.
+          goal: >-
+            Typed filters, facets, geo, calendar feeds, and elevation samples.
+        decision: >-
+          In the context of the public explorer, facing filters that would load
+          the table into memory, we decided keyset queries with repeated
+          parameters, facets, and server-side elevation, to achieve a stable
+          OpenAPI document, accepting that a repeated filter stays both a string
+          and an array.
+        acceptance_criteria:
+          - event_type, weekend, youth, price_max_eur, has_results_link, and sort are queryable
+          - series is year or slug and sources is source_id or url
+          - health adapters stay a string map
+        guardrail_refs:
+          - APP-HTTP-004
+          - APP-SQL-001
+        tasks:
+          - id: RACE-010-T1
+            status: done
+            title: Filter and sort the event list
+            instructions:
+              files:
+                - api/src/sports_api/queries.py
+            verification:
+              - uv run pytest tests/test_sort.py tests/test_search.py
+          - id: RACE-010-T2
+            status: done
+            title: Add facets and the near query
+            instructions:
+              files:
+                - api/src/sports_api/queries_facets.py
+            verification:
+              - uv run pytest tests/test_facets.py tests/test_near.py
+          - id: RACE-010-T3
+            status: done
+            title: Add the calendar feeds and elevation route
+            instructions:
+              files:
+                - api/src/sports_api/icsfeed.py
+                - api/src/sports_api/elevation.py
+            verification:
+              - uv run pytest tests/test_elevation_route.py tests/test_enrollments.py
+
+      - id: RACE-011
+        status: open
+        title: Leave race results to the athlete component
+        overview:
+          problem: >-
+            race_results and the related tables have no writer in this service
+            except demo seed data, so a later reader can mistake them for scraped
+            classifications.
+          goal: >-
+            A written contract that the athlete component owns those tables.
+        decision: >-
+          In the context of stored results, facing a calendar that must not
+          scrape classifications, we decided that race_results and the related
+          tables are written by the future athlete component, to achieve one
+          writer, accepting that ResultDraft stays in the tree until that
+          component exists.
+        acceptance_criteria:
+          - api/README.md names the tables and the future writer
+          - this service does not add a results scraper
+        guardrail_refs:
+          - APP-DATA-001
+          - PY-SEC-008
+        tasks:
+          - id: RACE-011-T1
+            status: open
+            title: Document the results contract
+            instructions:
+              files:
+                - api/README.md
+            verification:
+              - api/README.md names race_results, historical_event_stats, tracked_entities, and result_links
+
+      - id: RACE-012
+        status: open
+        title: Match the explorer screens that are already shipped
+        overview:
+          problem: >-
+            The calendar UI drifted into one file, and the shipped screens were
+            not a decision record.
+          goal: >-
+            Shell, list, detail, agenda, and browser checks, with map and near-me
+            still open.
+        decision: >-
+          In the context of the public calendar UI, facing a single App file and
+          no browser gate, we decided Portuguese screens from the generated
+          client plus Playwright and axe, to achieve a checkable explorer,
+          accepting that the month grid, near-me, and the concelho marker panel
+          stay later work.
+        out_of_scope:
+          - Month grid
+          - Near me
+          - Concelho marker panel
+        acceptance_criteria:
+          - the agenda says the favourites stay in this browser
+          - Playwright covers search, Madeira, load more, agenda, map count, detail, prazos, and tracked
+          - axe reports no serious or critical violation on the catalog page
+        guardrail_refs:
+          - NODE-TEST-004
+          - NODE-TEST-006
+        tasks:
+          - id: RACE-012-T1
+            status: done
+            title: Ship the shell and Portuguese labels
+            instructions:
+              files:
+                - web/src/ui/App.tsx
+                - web/src/i18n/catalog.ts
+            verification:
+              - npm run test:coverage
+          - id: RACE-012-T2
+            status: done
+            title: Ship the explorer list and filters
+            instructions:
+              files:
+                - web/src/filters.ts
+                - web/src/ui/explorer
+            verification:
+              - npm run test:coverage
+          - id: RACE-012-T3
+            status: open
+            title: Add the month grid, near-me, and the concelho marker panel
+            instructions:
+              files:
+                - web/src/ui/explorer
+            verification:
+              - npm run test:coverage
+          - id: RACE-012-T4
+            status: done
+            title: Ship the detail page
+            instructions:
+              files:
+                - web/src/ui/detail/Detail.tsx
+            verification:
+              - npm run test:coverage
+          - id: RACE-012-T5
+            status: done
+            title: Ship the agenda and favourites
+            instructions:
+              files:
+                - web/src/ui/agenda
+            verification:
+              - npm run test:coverage
+          - id: RACE-012-T6
+            status: done
+            title: Cover the shipped pages with Playwright and axe
+            instructions:
+              files:
+                - web/e2e
+            verification:
+              - npx playwright test
+            guardrail_refs:
+              - NODE-TEST-004
+
+      - id: RACE-013
+        status: done
+        title: Call the shared CI, image, and release workflows
+        overview:
+          problem: >-
+            The repo was re-checking gates that commondevops and containerdevops
+            already publish.
+          goal: >-
+            Pinned callers for pins, security, images, and release, with no new
+            reusable workflow in this repo.
+        decision: >-
+          In the context of CI reuse, facing copied local checks, we decided to
+          call the shared workflows on commondevops v6.19.0 and containerdevops
+          6.16.2, to achieve one pin per check, accepting that image build and
+          publish wait for a release because the current bases fail dockle and
+          the nginx age gate.
+        out_of_scope:
+          - A new reusable workflow in this repo
+          - Repinning the Python and nginx bases
+        acceptance_criteria:
+          - ops.yml calls pins, scaffold, threshold drift, and suppressions
+          - security.yml calls dependency review, CodeQL, and Scorecard
+          - images.yml lints and smokes Compose on pull requests
+          - release.yml attaches the supply-chain SBOM and leaves sign false
+        guardrail_refs:
+          - CI-008
+          - CI-018
+          - CI-034
+          - CI-052
+          - DOCKER-PERF-001
+          - SC-LIC-001
+        tasks:
+          - id: RACE-013-T1
+            status: done
+            title: Call the pin, scaffold, drift, and suppression workflows
+            instructions:
+              files:
+                - .github/workflows/ops.yml
+                - docs/pins.yml
+                - scripts/check-pins.sh
+            verification:
+              - sh scripts/check-pins.sh
+              - sh scripts/check-threshold-drift.sh
+          - id: RACE-013-T2
+            status: done
+            title: Call dependency review, CodeQL, and Scorecard
+            instructions:
+              files:
+                - .github/workflows/security.yml
+            verification:
+              - sh scripts/check-workflow-callers.sh
+            guardrail_refs:
+              - SC-LIC-001
+          - id: RACE-013-T3
+            status: done
+            title: Lint images and smoke Compose on pull requests
+            instructions:
+              files:
+                - .github/workflows/images.yml
+                - docker-compose.smoke.yml
+            verification:
+              - sh scripts/check-workflow-callers.sh
+            guardrail_refs:
+              - DOCKER-PERF-001
+              - CI-052
+          - id: RACE-013-T4
+            status: done
+            title: Attach the SBOM from the release workflow
+            instructions:
+              files:
+                - .github/workflows/release.yml
+            verification:
+              - sh scripts/check-workflow-callers.sh
