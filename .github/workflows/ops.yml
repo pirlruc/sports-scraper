@@ -92,9 +92,46 @@ jobs:
           .ci-venv/bin/python tool/scripts/check_workflow_permissions.py caller/.github/workflows || status=$?
           exit "${status}"
 
+  pins:
+    permissions:
+      contents: read
+    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    with:
+      pin_script: scripts/check-pins.sh
+      scripts_ref: 1a22d46de18ac1d0d427c708d455329da387fada
+
+  scaffold-verify:
+    permissions:
+      contents: read
+      issues: read
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    with:
+      blocking: true
+      scripts_ref: 1a22d46de18ac1d0d427c708d455329da387fada
+    secrets:
+      packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+
+  threshold-drift:
+    permissions:
+      contents: read
+    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    with:
+      drift_script: scripts/check-threshold-drift.sh
+      scripts_ref: 1a22d46de18ac1d0d427c708d455329da387fada
+    secrets:
+      checkout_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+
+  suppressions:
+    permissions:
+      contents: read
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    with:
+      blocking: true
+      scripts_ref: 1a22d46de18ac1d0d427c708d455329da387fada
+
   required:
     if: always()
-    needs: [docs, ignore-horizon, workflow-policy]
+    needs: [docs, ignore-horizon, workflow-policy, pins, scaffold-verify, threshold-drift, suppressions]
     permissions: {}
     uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
     with:
