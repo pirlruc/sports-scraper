@@ -1,7 +1,7 @@
 """Source adapters. JSON and JSON-LD are preferred over HTML."""
 
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Protocol
 
@@ -205,6 +205,63 @@ class AcorrerAdapter(SkipAdapter):
         super().__init__("acorrer")
 
 
+class Lap2GoAdapter(SkipAdapter):
+    """Lap2Go is not collected.
+
+    Fetched 2026-12-18. ``https://lap2go.com/robots.txt`` allows event pages
+    and disallows static asset folders. The page at
+    ``https://lap2go.com/pt/page/privacy-policy.html`` is a privacy policy
+    about personal data Lap2Go collects from its own users. It does not
+    authorize copying the public calendar, and it does not forbid it.
+    """
+
+    def __init__(self) -> None:
+        """Register the source as a skip."""
+        super().__init__("lap2go")
+
+
+class PortugalRunningAdapter:
+    """Portugal Running event list.
+
+    Fetched 2026-12-18. ``https://www.portugalrunning.com/robots.txt`` allows
+    ``User-agent: *`` on the calendar and disallows ``/?s=``,
+    ``/export-events/``, and the alert subscribe routes. Named commercial
+    crawlers are denied. The only legal page found is
+    ``https://www.portugalrunning.com/privacy-policy/``. It covers account
+    personal data and does not forbid copying the public calendar. No
+    separate terms-of-use page was found.
+    """
+
+    source_id = "portugal_running"
+
+    def discover(self, page: FetchResult) -> list[EventDraft]:
+        """Parse an EventON list.
+
+        Args:
+            page: HTML calendar page.
+
+        Returns:
+            Draft events.
+        """
+        return _eventon_events(page.body, self.source_id, page.url)
+
+
+class RacefinderAdapter(SkipAdapter):
+    """Racefinder is not collected.
+
+    Fetched 2026-12-18. ``https://racefinder.pt/robots.txt`` disallows filter
+    query strings and allows plain pages. ``https://racefinder.pt/termos-de-uso/``
+    section 7 forbids "Extrair ou recolher dados da Plataforma sem
+    consentimento escrito prévio". Section 8 says users "não podem reproduzir,
+    redistribuir ou explorar comercialmente qualquer conteúdo da Plataforma
+    sem autorização prévia por escrito". Updated May 2026.
+    """
+
+    def __init__(self) -> None:
+        """Register the source as a skip."""
+        super().__init__("racefinder")
+
+
 class IslandsAdapter:
     """JSON-LD watchers for Madeira and the Azores.
 
@@ -255,11 +312,11 @@ def build_registry(islands_config: Path) -> dict[str, Adapter]:
         "stopandgo": StopAndGoAdapter(),
         "xistarca": XistarcaAdapter(),
         "acorrer": AcorrerAdapter(),
+        "lap2go": Lap2GoAdapter(),
+        "portugal_running": PortugalRunningAdapter(),
+        "racefinder": RacefinderAdapter(),
         "islands": IslandsAdapter(islands_config),
     }
-    for source_id in SOURCE_IDS:
-        if source_id not in registry:
-            registry[source_id] = SkipAdapter(source_id)
     return registry
 
 
@@ -349,6 +406,89 @@ def _region_from_text(value: str) -> str:
     if "açor" in folded or "acor" in folded or "ponta delgada" in folded:
         return "azores"
     return "mainland"
+
+
+def _eventon_events(body: bytes, source_id: str, page_url: str) -> list[EventDraft]:
+    """Eventon events."""
+    parser = HTMLParser(body)
+    drafts: list[EventDraft] = []
+    for node in parser.css("div.eventon_list_event"):
+        draft = _eventon_draft(node, source_id, page_url)
+        if draft is not None:
+            drafts.append(draft)
+    return drafts
+
+
+def _eventon_draft(node: lexbor.LexborNode, source_id: str, page_url: str) -> EventDraft | None:
+    """Eventon draft."""
+    title = node.css_first(".evcal_event_title")
+    link = node.css_first("a[href]")
+    if title is None or link is None:
+        return None
+    start = _unix_date(node.attributes.get("data-time") or "")
+    name = title.text(strip=True)
+    if start is None or not name:
+        return None
+    municipality, district = _split_place(_location_name(node))
+    event_type, sub = _kind(_kind_name(node))
+    href = link.attributes.get("href") or page_url
+    return EventDraft(
+        source_id=source_id,
+        external_id=name,
+        source_url=href,
+        name=name,
+        start_date=start,
+        event_type=event_type,
+        sub_discipline=sub,
+        region=_region_from_text(f"{municipality} {district}"),
+        municipality=municipality,
+        district=district,
+        official_url=href,
+    )
+
+
+def _location_name(node: lexbor.LexborNode) -> str:
+    """Location name."""
+    place = node.css_first(".event_location_attrs")
+    if place is None:
+        return ""
+    return place.attributes.get("data-location_name") or ""
+
+
+def _kind_name(node: lexbor.LexborNode) -> str:
+    """Kind name."""
+    typed = node.css_first("[data-v]")
+    if typed is None:
+        return ""
+    return typed.attributes.get("data-v") or ""
+
+
+def _split_place(value: str) -> tuple[str, str]:
+    """Split place."""
+    parts = [part.strip() for part in value.split(",") if part.strip()]
+    if len(parts) >= 2:
+        return parts[0], parts[1]
+    if parts:
+        return parts[0], ""
+    return "", ""
+
+
+def _kind(value: str) -> tuple[str, str]:
+    """Kind."""
+    folded = value.casefold()
+    if "caminh" in folded:
+        return "walk", "walk"
+    if "trail" in folded:
+        return "trail", "trail"
+    return "road", "road"
+
+
+def _unix_date(value: str) -> date | None:
+    """Unix date."""
+    head = value.split("-", 1)[0]
+    if not head.isdigit():
+        return None
+    return datetime.fromtimestamp(int(head), tz=UTC).date()
 
 
 def _article_events(body: bytes, source_id: str, page_url: str) -> list[EventDraft]:

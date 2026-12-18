@@ -7,7 +7,7 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+FROM nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
 LABEL org.opencontainers.image.title="sports-scraper-web" \
       org.opencontainers.image.source="https://github.com/pirlruc/sports-scraper" \
       org.opencontainers.image.licenses="GPL-3.0-only"

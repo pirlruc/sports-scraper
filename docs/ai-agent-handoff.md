@@ -39,14 +39,15 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 - The demo seeder refreshes its enrollment window on startup. A persisted Compose volume otherwise keeps a close date outside the calendar's seven-day window, and Playwright treats the empty list as hidden.
 - The OpenAPI breaking check runs `scripts/openapi-diff.sh` from this repo. commondevops does not check out `scripts_ref`. The first pull request against a `main` that already has `api/openapi.json` fails with exit 127 until that script is present.
 - nginx runs as user `nginx` with its pid and temp paths under `/tmp`.
-- `images.yml` does not build on a pull request. The API image fails dockle `DKL-DI-0005` on the `python:3.13-slim` `apt-get dist-clean` layer, and the web image is `nginx:1.27-alpine` at 610 days with dockle `CIS-DI-0010` on `KEY_SHA512`. The reusable dockle script does not take a caller ignore. Build, scan, and publish run on a release.
+- `images.yml` does not build on a pull request. The API image fails dockle `DKL-DI-0005` on the `python:3.13-slim` `apt-get dist-clean` layer. The web image pin is `nginx:1.30-alpine` `83cc137be609` (about 8 days old on 2026-12-18). That image still fails dockle `CIS-DI-0010` on `KEY_SHA512` in the upstream layer. The reusable dockle script does not take a caller ignore. Build, scan, and publish run on a release.
 
 ## Suggested next work
 
 - `v0.1.0` is the annotated tag on `70a3bf0`. Schema v2 is on `main` through pull request 49.
 - Pull request 96 is merged at `9e268e8`. RACE-007 through RACE-013 are in `docs/issues.yml`.
 - Pull request 97 is merged at `dcda4cc`. The results contract is in `api/README.md`.
-- `feature-web-map-panel` adds the month grid, near-me controls, and the concelho panel. Lap2Go, Portugal Running, and Racefinder stay open.
+- Pull request 98 is merged at `e76577b`. The month grid, near-me, and concelho list are on `main`.
+- `feature-source-terms` records Lap2Go and Racefinder as skips and parses the Portugal Running calendar.
 - RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open.
 - Lap2Go still has no site-wide terms page. The Azores and Madeira are not in the CAOP collection.
 
