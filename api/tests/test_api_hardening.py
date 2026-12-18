@@ -6,9 +6,10 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from sports_api import ratelimit
 from sports_api.app import create_app
 from sports_api.db import make_engine, make_session_factory
-from sports_api.elevation import profile
+from sports_api.elevation import _shared_client, profile
 from sports_api.httpclient import FetchResult
 from sports_api.models import Event, ScrapeRun
 from sports_api.ratelimit import allow_request, reset_limits
@@ -21,14 +22,18 @@ def _client(settings: Settings) -> TestClient:
     return TestClient(create_app(settings, make_session_factory(make_engine(settings))))
 
 
-def test_rate_limiter_enforces_window_and_resets() -> None:
-    """Allow requests up to the limit and reset cleanly."""
+def test_rate_limiter_enforces_window_and_resets(settings: Settings) -> None:
+    """Allow requests up to the limit, expire old stamps, evict keys, and reset cleanly."""
     reset_limits()
-    assert allow_request("test:bucket", "127.0.0.1", limit=2, window_seconds=60) is True
-    assert allow_request("test:bucket", "127.0.0.1", limit=2, window_seconds=60) is True
-    assert allow_request("test:bucket", "127.0.0.1", limit=2, window_seconds=60) is False
+    assert allow_request("test:bucket", "127.0.0.1", limit=2, window_seconds=60, now=100.0) is True
+    assert allow_request("test:bucket", "127.0.0.1", limit=2, window_seconds=60, now=101.0) is True
+    assert allow_request("test:bucket", "127.0.0.1", limit=2, window_seconds=60, now=102.0) is False
+    assert allow_request("test:bucket", "127.0.0.1", limit=2, window_seconds=60, now=161.0) is True
+    ratelimit._evict_oldest()
     reset_limits()
+    ratelimit._evict_oldest()
     assert allow_request("test:bucket", "127.0.0.1", limit=2, window_seconds=60) is True
+    assert _shared_client(settings) is _shared_client(settings)
 
 
 def test_rate_limited_admin_endpoint_returns_429(settings: Settings) -> None:

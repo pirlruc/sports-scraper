@@ -74,6 +74,7 @@ def test_event_change_emission_and_source_count(session: Session) -> None:
     second.results_url = "https://example.test/results-2026"
     second.results_published_at = datetime(2026, 6, 22, tzinfo=UTC)
     second.news_url = "https://example.test/news"
+    second.description = "Evento cancelado"
     upsert_event(session, second)
     third = _draft("trilhoperdido")
     third.start_date = second.start_date
@@ -82,9 +83,11 @@ def test_event_change_emission_and_source_count(session: Session) -> None:
     session.refresh(event)
 
     assert event.source_count == 2
+    assert event.status == "cancelled"
     kinds = {row.change_type for row in session.query(EventChange).filter_by(event_id=event.id)}
     assert {
         "date_changed",
+        "status_changed",
         "regulamento_added",
         "guia_added",
         "results_published",

@@ -4,6 +4,7 @@ from datetime import date, timedelta
 
 import pytest
 
+from sports_api.httpclient_guard import UnsafeAddressError, validate_target_url
 from sports_api.icsfeed import events_ics
 from sports_api.models import Event
 from sports_api.textutil import normalize_name
@@ -11,11 +12,14 @@ from sports_api.urls import require_http_url, safe_http_url
 
 
 def test_url_sanitization_and_requirement() -> None:
-    """Reject non-http schemes and empty URLs."""
+    """Reject non-http schemes, embedded credentials, missing hosts, and empty URLs."""
     assert safe_http_url("https://example.test/race") == "https://example.test/race"
+    assert safe_http_url("https://user:pass@example.test/x") == ""
     assert safe_http_url("javascript:alert(1)") == ""
     assert safe_http_url("ftp://example.test/file.gpx") == ""
     assert safe_http_url("") == ""
+    with pytest.raises(UnsafeAddressError):
+        validate_target_url("https:///nohost")
     url = require_http_url("http://example.test/race", "url", lambda _c, _k, m: ValueError(m))
     assert url == "http://example.test/race"
     with pytest.raises(ValueError, match="http"):
