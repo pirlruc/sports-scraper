@@ -52,7 +52,7 @@ def test_atrp_detail_and_page_cap() -> None:
     assert adapter.detail(_page(b"<html></html>")) is None
     assert len(page_urls("https://example.test/provas", 40)) == PAGE_CAP
     assert page_urls("https://example.test/provas", 2)[1].endswith("?page=2")
-    assert page_urls("https://example.test/provas", 0) == []
+    assert not page_urls("https://example.test/provas", 0)
     assert "page=2" in page_urls("https://example.test/provas?ical=1", 2)[1]
 
 
