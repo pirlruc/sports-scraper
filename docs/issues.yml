@@ -603,7 +603,7 @@ milestones:
               - uv run pytest tests/test_elevation_route.py tests/test_enrollments.py
 
       - id: RACE-011
-        status: open
+        status: done
         title: Leave race results to the athlete component
         overview:
           problem: >-
@@ -626,7 +626,7 @@ milestones:
           - PY-SEC-008
         tasks:
           - id: RACE-011-T1
-            status: open
+            status: done
             title: Document the results contract
             instructions:
               files:
