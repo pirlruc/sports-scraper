@@ -133,6 +133,7 @@ jobs:
       image_name: sports-scraper-api
       sign: true
       tag_latest: true
+      verify_command: /usr/local/bin/python --version
       structure_test_config: ""
       scripts_ref: 0932e93c135aff3a2fc90c358cd45a8cdbc13f4a
       blocking: true
@@ -152,6 +153,7 @@ jobs:
       image_name: sports-scraper-web
       sign: true
       tag_latest: true
+      verify_command: /usr/sbin/nginx -v
       structure_test_config: ""
       scripts_ref: 0932e93c135aff3a2fc90c358cd45a8cdbc13f4a
       blocking: true

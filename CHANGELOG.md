@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-18
+
+### Fixed
+
+- Configured distroless multi-arch `verify_command` in `images.yml` (`/usr/local/bin/python --version` and `/usr/sbin/nginx -v`) so signed `linux/amd64` + `linux/arm64` GHCR publishing verifies without `/bin/true`.
+- Switched `release.yml` supply-chain job to a digest-pinned public GHCR Ubuntu image so tag releases attach SBOMs without private package access.
+
 ## [1.0.0] - 2026-12-18
 
 ### Breaking Changes
