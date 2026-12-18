@@ -7,12 +7,11 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from sports_api import worker
-from sports_api.adapters import build_registry
+from sports_api.adapters import EventDraft, build_registry
 from sports_api.httpclient import FetchResult
 from sports_api.models import Event, SyncJob
 from sports_api.schedule import events_are_due, kind_is_due, lisbon_slot, refresh_is_due
 from sports_api.settings import Settings
-from sports_api.adapters import EventDraft
 from sports_api.worker import (
     _in_window,
     client_fetcher,
