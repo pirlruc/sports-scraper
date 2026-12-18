@@ -3,7 +3,11 @@ import { expect, test } from "@playwright/test";
 test("filter to detail and subscribe", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("tab-trail").click();
-  await page.getByTestId("district").fill("Lisboa");
+  const toggle = page.getByTestId("toggle-filters");
+  if (await toggle.isVisible()) {
+    await toggle.click();
+  }
+  await page.getByTestId("district").selectOption("Lisboa");
   await page.getByTestId("slider-min-elev").fill("100");
   await page.getByTestId("view-map").click();
   await expect(page.getByTestId("map")).toBeVisible();

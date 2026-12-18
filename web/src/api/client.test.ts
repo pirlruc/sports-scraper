@@ -12,6 +12,9 @@ test("client reads events and rejects an error response", async () => {
   const api = createApi("http://127.0.0.1:8000", async (input) => {
     const url = input instanceof Request ? input.url : String(input);
     seen = url;
+    if (url.includes("/events/facets")) {
+      return jsonResponse({ total: 1, missing_coordinates: 0, region: [{ key: "mainland", count: 1 }] });
+    }
     if (url.includes("/events/serra")) {
       return jsonResponse({ name: "Serra", distances: [], logistics: {} });
     }
@@ -44,10 +47,12 @@ test("client reads events and rejects an error response", async () => {
   assert.deepEqual(await api.enrollments(), []);
   assert.equal((await api.municipalities("si"))[0]?.name, "Sintra");
   assert.deepEqual(await api.elevation("d"), [[0, 10], [1, 40]]);
+  assert.equal((await api.facets({})).total, 1);
   const failing = createApi("http://127.0.0.1:8000", async () => jsonResponse({ code: "no" }, 500));
   await assert.rejects(() => failing.events({}));
   await assert.rejects(() => failing.event("x"));
   await assert.rejects(() => failing.enrollments());
   await assert.rejects(() => failing.municipalities("si"));
   await assert.rejects(() => failing.elevation("d"));
+  await assert.rejects(() => failing.facets({}));
 });

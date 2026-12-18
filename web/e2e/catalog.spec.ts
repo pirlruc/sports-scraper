@@ -8,6 +8,10 @@ test("search, region, and load more use the seeded catalog", async ({ page }) =>
   await expect(page.getByTestId("event-trail-da-serra-ficticia-2026-sintra")).toBeVisible();
   await expect(page.getByTestId("result-count")).toHaveText("1 prova encontrada");
   await page.goto("/");
+  const toggle = page.getByTestId("toggle-filters");
+  if (await toggle.isVisible()) {
+    await toggle.click();
+  }
   await page.getByTestId("region-madeira").click();
   await expect(page.getByTestId("result-count")).toHaveText("2 provas encontradas");
   await page.goto("/?limit=2");

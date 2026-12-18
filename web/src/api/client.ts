@@ -5,6 +5,7 @@ import type { components, paths } from "./schema.d.ts";
 export type EventSummary = components["schemas"]["EventSummaryOut"];
 export type EventDetail = components["schemas"]["EventDetailOut"];
 export type EnrollmentRow = components["schemas"]["EnrollmentRowOut"];
+export type FacetsOut = components["schemas"]["FacetsOut"];
 type EventQuery = NonNullable<paths["/api/v1/events"]["get"]["parameters"]["query"]>;
 
 export interface EventPage {
@@ -58,6 +59,13 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
         throw new Error("elevation");
       }
       return data.samples;
+    },
+    async facets(query: EventQuery): Promise<FacetsOut> {
+      const { data, error } = await client.GET("/api/v1/events/facets", { params: { query } });
+      if (error || !data) {
+        throw new Error("facets");
+      }
+      return data;
     },
   };
 }
