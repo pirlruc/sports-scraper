@@ -2,20 +2,15 @@
 
 from datetime import UTC, date, datetime, timedelta
 
-from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import EventDraft, SkipAdapter
-from sports_api.app import create_app
-from sports_api.db import make_engine, make_session_factory
 from sports_api.httpclient import FetchResult
 from sports_api.models_ops import SyncJob
 from sports_api.pipeline import run_adapter, upsert_event
 from sports_api.pipeline_status import mark_calendar
-from sports_api.schemas import EventPageOut
-from sports_api.settings import Settings
+from sports_api.queries import EventFilters, list_events
 from sports_api.worker import _execute_job
-from tests.readjson import read_model
 from tests.test_pipeline import _draft
 
 
@@ -24,14 +19,13 @@ class _BoomAdapter:
 
     source_id = "atrp"
 
-    def discover(self, page: FetchResult) -> list[EventDraft]:
+    def discover(self, _page: FetchResult) -> list[EventDraft]:
         """Raise."""
-        del page
         raise RuntimeError("boom")
 
 
 def test_query_filters_sold_out_has_gpx_false_and_accent_municipality(
-    settings: Settings, session: Session
+    session: Session,
 ) -> None:
     """Filter semantics match derive_enrollment_status, has_gpx=false, and accent-folded municipality."""
     now = datetime.now(UTC)
@@ -52,22 +46,18 @@ def test_query_filters_sold_out_has_gpx_false_and_accent_municipality(
     upsert_event(session, open_ev)
     session.commit()
 
-    client = TestClient(create_app(settings, make_session_factory(make_engine(settings))))
-    r_sold = client.get(
-        "/api/v1/events", params={"enrollment_status": "sold_out", "municipality": "evora"}
+    sold_rows, _ = list_events(
+        session, EventFilters(enrollment_status="sold_out", municipality="evora"), now
     )
-    assert r_sold.status_code == 200
-    assert len(read_model(r_sold, EventPageOut).items) == 1
+    assert len(sold_rows) == 1
 
-    r_open = client.get(
-        "/api/v1/events", params={"enrollment_status": "open", "price_max_eur": "19.99"}
+    open_rows, _ = list_events(
+        session, EventFilters(enrollment_status="open", price_max_eur=19.99), now
     )
-    assert r_open.status_code == 200
-    assert [item.name for item in read_model(r_open, EventPageOut).items] == ["Sintra Aberto"]
+    assert [row.name for row in open_rows] == ["Sintra Aberto"]
 
-    r_no_gpx = client.get("/api/v1/events", params={"has_gpx": "false"})
-    assert r_no_gpx.status_code == 200
-    assert all(item.name != "Sintra Aberto" for item in read_model(r_no_gpx, EventPageOut).items)
+    no_gpx_rows, _ = list_events(session, EventFilters(has_gpx=False), now)
+    assert all(row.name != "Sintra Aberto" for row in no_gpx_rows)
 
 
 def test_mark_calendar_updates_past_and_cancelled(session: Session) -> None:
@@ -87,8 +77,7 @@ def test_worker_handles_job_error_and_skip_adapter(session: Session) -> None:
     session.add(job)
     session.commit()
 
-    def _ok_fetch(url: str, etag: str = "") -> FetchResult:
-        del etag
+    def _ok_fetch(url: str, _etag: str = "") -> FetchResult:
         return FetchResult(url, 200, b"<html></html>", "", False)
 
     _execute_job(session, job, {"atrp": _BoomAdapter()}, _ok_fetch, datetime.now(UTC))

@@ -15,6 +15,7 @@ from sports_api.models import Event, ScrapeRun
 from sports_api.ratelimit import allow_request, reset_limits
 from sports_api.settings import Settings
 from sports_api.textutil import slug_for
+from tests.callapi import call
 
 
 def _client(settings: Settings) -> TestClient:
@@ -41,9 +42,9 @@ def test_rate_limited_admin_endpoint_returns_429(settings: Settings) -> None:
     client = _client(settings)
     headers = {"X-API-Key": settings.api_key}
     for _ in range(60):
-        resp = client.get("/api/v1/admin/runs", headers=headers)
+        resp = call(client, "GET", "/api/v1/admin/runs", headers=headers)
         assert resp.status_code == 200
-    limited = client.get("/api/v1/admin/runs", headers=headers)
+    limited = call(client, "GET", "/api/v1/admin/runs", headers=headers)
     assert limited.status_code == 429
 
 
@@ -58,8 +59,7 @@ def test_elevation_upsert_updates_http_cache_on_conflict(session: Session, tmp_p
         def cache_path(self, _url: str) -> Path:
             return self._path
 
-        def fetch(self, url: str, etag: str = "") -> FetchResult:
-            del etag
+        def fetch(self, url: str, _etag: str = "") -> FetchResult:
             gpx = b'<gpx><trk><trkseg><trkpt lat="38.8" lon="-9.4"><ele>50</ele></trkpt></trkseg></trk></gpx>'
             return FetchResult(url, 200, gpx, self.etag, False)
 
@@ -98,6 +98,6 @@ def test_health_includes_events_new(settings: Settings, session: Session) -> Non
         )
     )
     session.commit()
-    resp = _client(settings).get("/api/v1/health")
+    resp = call(_client(settings), "GET", "/api/v1/health")
     assert resp.status_code == 200
     assert '"events_new":2' in resp.text.replace(" ", "")
