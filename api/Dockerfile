@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS build
+FROM python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e AS build
 COPY --from=ghcr.io/astral-sh/uv:0.9.17@sha256:5cb6b54d2bc3fe2eb9a8483db958a0b9eebf9edff68adedb369df8e7b98711a2 /uv /usr/local/bin/uv
 WORKDIR /src
 COPY pyproject.toml uv.lock README.md ./
@@ -9,15 +9,31 @@ COPY alembic alembic
 COPY alembic.ini ./
 RUN uv sync --frozen --no-dev --no-cache
 
-FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
-LABEL org.opencontainers.image.title="sports-scraper" \
-      org.opencontainers.image.source="https://github.com/pirlruc/sports-scraper" \
-      org.opencontainers.image.licenses="GPL-3.0-only"
-RUN useradd --uid 10001 --create-home app && mkdir -p /opt/sports/.cache && chown 10001:10001 /opt/sports/.cache
+FROM python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e AS runtime
+RUN apk upgrade --no-cache \
+    && apk add --no-cache tzdata=2026f-r0 \
+    && rm -rf /usr/local/lib/python3.13/ensurepip /usr/local/lib/python3.13/site-packages/pip* \
+    && adduser -D -u 10001 app \
+    && mkdir -p /opt/sports/.cache /empty-tmp \
+    && chown 10001:10001 /opt/sports/.cache
 COPY --from=build --chown=10001:10001 /src/.venv /opt/sports/.venv
 COPY --from=build --chown=10001:10001 /src/src /opt/sports/src
 COPY --from=build --chown=10001:10001 /src/alembic /opt/sports/alembic
 COPY --from=build --chown=10001:10001 /src/alembic.ini /opt/sports/alembic.ini
+
+FROM scratch
+LABEL org.opencontainers.image.title="sports-scraper" \
+      org.opencontainers.image.source="https://github.com/pirlruc/sports-scraper" \
+      org.opencontainers.image.licenses="GPL-3.0-only"
+COPY --from=runtime /lib /lib
+COPY --from=runtime /usr/lib /usr/lib
+COPY --from=runtime /usr/local /usr/local
+COPY --from=runtime /usr/share/zoneinfo /usr/share/zoneinfo
+COPY --from=runtime /etc/ssl /etc/ssl
+COPY --from=runtime /etc/passwd /etc/passwd
+COPY --from=runtime /etc/group /etc/group
+COPY --from=runtime --chown=10001:10001 /opt/sports /opt/sports
+COPY --from=runtime --chmod=1777 /empty-tmp /tmp
 ENV PATH=/opt/sports/.venv/bin:/usr/local/bin:/usr/bin:/bin \
     PYTHONPATH=/opt/sports/src \
     PYTHONDONTWRITEBYTECODE=1 \
