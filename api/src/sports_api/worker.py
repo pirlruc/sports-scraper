@@ -9,14 +9,18 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import (
+    PAGE_CAP,
     Adapter,
+    AtrpAdapter,
+    EventDraft,
     IslandsAdapter,
     build_registry,
+    page_urls,
 )
 from sports_api.db import session_scope
 from sports_api.httpclient import FetchResult, SafeClient
 from sports_api.models import JobTick, SyncJob
-from sports_api.pipeline import run_adapter
+from sports_api.pipeline import run_adapter, upsert_event
 from sports_api.pipeline_status import mark_calendar
 from sports_api.schedule import kind_is_due, lock_key
 from sports_api.settings import Settings, load_settings, validate_settings
@@ -156,20 +160,71 @@ def _run_one(
     for url in _urls(adapter):
         page, error = _fetch(fetcher, url)
         run_adapter(session, adapter, page, error, within_days=within_days, now=_now)
+        _enrich(session, adapter, fetcher, page, within_days, _now)
 
 
 def _urls(adapter: Adapter) -> list[str]:
     """Urls."""
     if isinstance(adapter, IslandsAdapter):
-        return adapter.urls()
+        return adapter.urls()[:PAGE_CAP]
     known = {
-        "atrp": "https://atrp.pt/",
+        "atrp": "https://atrp.pt/provas/?ical=1",
         "stopandgo": "https://www.stopandgo.net/",
     }
     found = known.get(adapter.source_id)
     if found is None:
-        return [f"https://example.invalid/{adapter.source_id}"]
-    return [found]
+        return page_urls(f"https://example.invalid/{adapter.source_id}", 1)
+    return page_urls(found, 1)
+
+
+def _enrich(
+    session: Session,
+    adapter: Adapter,
+    fetcher: Fetcher,
+    page: FetchResult | None,
+    within_days: int | None,
+    now: datetime,
+) -> None:
+    """Fetch at most one detail page per listed event, up to the page cap."""
+    if not isinstance(adapter, AtrpAdapter) or page is None:
+        return
+    fetched_count = 0
+    for draft in adapter.discover(page):
+        if fetched_count >= PAGE_CAP:
+            return
+        if _save_detail(session, adapter, fetcher, page, draft, within_days, now):
+            fetched_count += 1
+
+
+def _save_detail(
+    session: Session,
+    adapter: AtrpAdapter,
+    fetcher: Fetcher,
+    page: FetchResult,
+    draft: EventDraft,
+    within_days: int | None,
+    now: datetime,
+) -> bool:
+    """Save detail."""
+    url = draft.source_url
+    if not url or url == page.url:
+        return False
+    fetched, error = _fetch(fetcher, url)
+    if error is not None or fetched is None:
+        return True
+    richer = adapter.detail(fetched)
+    if richer is None or not _in_window(richer, within_days, now):
+        return True
+    upsert_event(session, richer)
+    return True
+
+
+def _in_window(draft: EventDraft, within_days: int | None, now: datetime) -> bool:
+    """In window."""
+    if within_days is None:
+        return True
+    end = now.date() + timedelta(days=within_days)
+    return now.date() <= draft.start_date <= end
 
 
 def _fetch(fetcher: Fetcher, url: str) -> tuple[FetchResult | None, Exception | None]:

@@ -48,7 +48,7 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 - Pull request 97 is merged at `dcda4cc`. The results contract is in `api/README.md`.
 - Pull request 98 is merged at `e76577b`. The month grid, near-me, and concelho list are on `main`.
 - Pull request 99 is merged at `52c7261`. The web image pins nginx 1.30-alpine.
-- A site with no terms-of-use page is not collected. Lap2Go and Portugal Running stay skips. The source record is `docs/sources.md`.
+- A site is collected only when its terms or privacy policy allow copying event fields. ATRP now prefers iCal, then one detail page, and stops at 30 list pages. The source record is `docs/sources.md`.
 - RACE-009-T5 and RACE-009-T6 are done. RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open.
 - `v0.2.0` waits on containerdevops CDO-DOCKLE-002. Dockle still fails the official nginx and Python layers. The Azores and Madeira are not in the CAOP collection.
 
@@ -61,4 +61,4 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 - Pull request 96 merged to `main` (`9e268e8`): wave 3 epics RACE-007 through RACE-013.
 - Pull request 60 merged to `main` (`fa92d7f`): shared pin, security, image, and release workflows.
 
-*Last updated: 2026-12-18 — docs/sources.md records the collect or skip decision. v0.2.0 waits on dockle.*
+*Last updated: 2026-12-18 — ATRP prefers iCal. docs/sources.md links the clauses that forbid copying. v0.2.0 waits on dockle.*

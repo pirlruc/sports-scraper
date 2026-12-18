@@ -5,6 +5,8 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Protocol
 
+from icalendar import Calendar
+from icalendar.cal import Component
 from pydantic import ValidationError
 from selectolax import lexbor
 
@@ -13,6 +15,7 @@ from sports_api.sourcedocs_ld import _LD, SportsEventLd
 from sports_api.textutil import kilometres_in
 
 HTMLParser = lexbor.LexborHTMLParser
+PAGE_CAP = 30
 
 SOURCE_IDS = (
     "stopandgo",
@@ -139,7 +142,13 @@ class SkipAdapter:
 
 
 class AtrpAdapter:
-    """ATRP calendar. JSON-LD SportsEvent, then a simple article list."""
+    """ATRP calendar. iCal is preferred, then JSON-LD, then an article list.
+
+    Fetched 2026-12-18. ``https://atrp.pt/robots.txt`` allows every path.
+    The homepage footer is "Copyright ATRP". No terms-of-use page was found.
+    On 2026-12-18 the remaining parser (iCal, one event page, page cap) was
+    allowed for this source.
+    """
 
     source_id = "atrp"
 
@@ -147,15 +156,32 @@ class AtrpAdapter:
         """Parse an ATRP calendar page.
 
         Args:
-            page: HTML or a JSON document of events.
+            page: iCal, HTML, or a JSON document of events.
 
         Returns:
             Draft events.
         """
+        events = _ical_events(page.body, self.source_id, page.url)
+        if events:
+            return events
         events = _jsonld_events(page.body, self.source_id, page.url)
         if events:
             return events
         return _article_events(page.body, self.source_id, page.url)
+
+    def detail(self, page: FetchResult) -> EventDraft | None:
+        """Parse one ATRP event page.
+
+        Args:
+            page: iCal or HTML for a single event.
+
+        Returns:
+            The first draft on the page, when one exists.
+        """
+        found = self.discover(page)
+        if not found:
+            return None
+        return found[0]
 
 
 class StopAndGoAdapter(SkipAdapter):
@@ -288,6 +314,26 @@ class IslandsAdapter:
         return _jsonld_events(page.body, self.source_id, page.url)
 
 
+def page_urls(first: str, total: int) -> list[str]:
+    """Build a paged list and stop at the hard cap.
+
+    Args:
+        first: URL of page 1.
+        total: Pages the source claims to have.
+
+    Returns:
+        At most ``PAGE_CAP`` URLs.
+    """
+    count = min(max(total, 0), PAGE_CAP)
+    if count == 0:
+        return []
+    urls = [first]
+    for number in range(2, count + 1):
+        join = "&" if "?" in first else "?"
+        urls.append(f"{first}{join}page={number}")
+    return urls
+
+
 def build_registry(islands_config: Path) -> dict[str, Adapter]:
     """Register every source id.
 
@@ -308,6 +354,77 @@ def build_registry(islands_config: Path) -> dict[str, Adapter]:
         "islands": IslandsAdapter(islands_config),
     }
     return registry
+
+
+def _ical_events(body: bytes, source_id: str, page_url: str) -> list[EventDraft]:
+    """Ical events."""
+    text = body.decode("utf-8", errors="replace")
+    if "BEGIN:VCALENDAR" not in text:
+        return []
+    try:
+        calendar = Calendar.from_ical(text)
+    except ValueError:
+        return []
+    drafts: list[EventDraft] = []
+    for component in calendar.walk("VEVENT"):
+        draft = _ical_draft(component, source_id, page_url)
+        if draft is not None:
+            drafts.append(draft)
+    return drafts
+
+
+def _ical_draft(component: Component, source_id: str, page_url: str) -> EventDraft | None:
+    """Ical draft."""
+    name = str(component.get("summary") or "").strip()
+    start = _ical_day(component.get("dtstart"))
+    if not name or start is None:
+        return None
+    municipality, district = _place_pair(str(component.get("location") or ""))
+    link = str(component.get("url") or page_url)
+    event_type, sub = _trail_or_road(name)
+    external = str(component.get("uid") or name)
+    return EventDraft(
+        source_id=source_id,
+        external_id=external,
+        source_url=link,
+        name=name,
+        start_date=start,
+        event_type=event_type,
+        sub_discipline=sub,
+        region=_region_from_text(f"{municipality} {district} {name}"),
+        municipality=municipality,
+        district=district,
+        official_url=link,
+        certifications=["ATRP"],
+        distances=_parsed_distances(name, "", sub),
+    )
+
+
+def _ical_day(value: object) -> date | None:
+    """Ical day."""
+    raw = getattr(value, "dt", None)
+    if isinstance(raw, datetime):
+        return raw.date()
+    if isinstance(raw, date):
+        return raw
+    return None
+
+
+def _place_pair(value: str) -> tuple[str, str]:
+    """Place pair."""
+    parts = [part.strip() for part in value.split(",") if part.strip()]
+    if len(parts) >= 2:
+        return parts[0], parts[1]
+    if parts:
+        return parts[0], ""
+    return "", ""
+
+
+def _trail_or_road(name: str) -> tuple[str, str]:
+    """Trail or road."""
+    if "trail" in name.casefold():
+        return "trail", "trail"
+    return "road", "road"
 
 
 def _jsonld_events(body: bytes, source_id: str, page_url: str) -> list[EventDraft]:
