@@ -70,16 +70,26 @@ def _drop_legacy_tables_and_columns() -> None:
 
 def _add_wave4_columns() -> None:
     """Add Wave 4 columns on events, race_distances, and enrollment_windows."""
-    op.add_column("events", sa.Column("guia_do_atleta_url", sa.Text(), server_default="", nullable=False))
+    op.add_column(
+        "events", sa.Column("guia_do_atleta_url", sa.Text(), server_default="", nullable=False)
+    )
     op.add_column("events", sa.Column("news_url", sa.Text(), server_default="", nullable=False))
-    op.add_column("events", sa.Column("results_published_at", sa.DateTime(timezone=True), nullable=True))
+    op.add_column(
+        "events", sa.Column("results_published_at", sa.DateTime(timezone=True), nullable=True)
+    )
     op.add_column(
         "events",
         sa.Column("coords_precision", sa.String(length=20), server_default="none", nullable=False),
     )
     op.create_check_constraint("events_coords_precision", "events", _COORDS_PRECISION_CHECK)
-    op.add_column("events", sa.Column("extracted_by_model", sa.String(length=120), server_default="", nullable=False))
-    op.add_column("events", sa.Column("extraction_sha256", sa.String(length=64), server_default="", nullable=False))
+    op.add_column(
+        "events",
+        sa.Column("extracted_by_model", sa.String(length=120), server_default="", nullable=False),
+    )
+    op.add_column(
+        "events",
+        sa.Column("extraction_sha256", sa.String(length=64), server_default="", nullable=False),
+    )
 
     op.add_column(
         "race_distances",
@@ -163,7 +173,9 @@ def _create_wave4_tables() -> None:
         sa.ForeignKeyConstraint(["approved_event_id"], ["events.id"], ondelete="SET NULL"),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index("ix_event_submissions_status_created", "event_submissions", ["status", "created_at"])
+    op.create_index(
+        "ix_event_submissions_status_created", "event_submissions", ["status", "created_at"]
+    )
 
 
 def _add_wave4_indexes() -> None:
@@ -177,7 +189,11 @@ def _add_wave4_indexes() -> None:
         ("ix_events_municipality", "events", ["municipality"]),
         ("ix_events_normalized_name_id", "events", ["normalized_name", "id"]),
         ("ix_events_updated_at", "events", ["updated_at"]),
-        ("ix_scrape_runs_source_status_started", "scrape_runs", ["source_id", "status", "started_at"]),
+        (
+            "ix_scrape_runs_source_status_started",
+            "scrape_runs",
+            ["source_id", "status", "started_at"],
+        ),
         ("ix_sync_jobs_created_at", "sync_jobs", ["created_at"]),
     ):
         op.create_index(name, table, cols)
@@ -230,9 +246,16 @@ def _drop_wave4_columns() -> None:
 
 def _restore_legacy_tables_and_columns() -> None:
     """Recreate legacy results/tracked tables and Event columns for downgrade."""
-    op.add_column("events", sa.Column("poster_image_url", sa.Text(), server_default="", nullable=False))
-    op.add_column("events", sa.Column("results_checksum", sa.String(length=64), server_default="", nullable=False))
-    op.add_column("events", sa.Column("results_stable_at", sa.DateTime(timezone=True), nullable=True))
+    op.add_column(
+        "events", sa.Column("poster_image_url", sa.Text(), server_default="", nullable=False)
+    )
+    op.add_column(
+        "events",
+        sa.Column("results_checksum", sa.String(length=64), server_default="", nullable=False),
+    )
+    op.add_column(
+        "events", sa.Column("results_stable_at", sa.DateTime(timezone=True), nullable=True)
+    )
 
     op.create_table(
         "tracked_entities",
@@ -241,7 +264,12 @@ def _restore_legacy_tables_and_columns() -> None:
         sa.Column("display_name", sa.String(length=200), nullable=False),
         sa.Column("aliases", sa.ARRAY(sa.Text()), nullable=False),
         sa.Column("notes", sa.Text(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_table(

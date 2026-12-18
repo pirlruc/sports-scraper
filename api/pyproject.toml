@@ -79,7 +79,7 @@ show_missing = true
 [tool.pylint.main]
 py-version = "3.13"
 source-roots = ["src", "tests"]
-ignore-paths = ["^alembic/.*$", "^tests/.*$"]
+ignore-paths = ["(^|.*/)alembic/.*$", "(^|.*/)tests/.*$"]
 extension-pkg-allow-list = ["selectolax.lexbor"]
 
 [tool.pylint.format]
