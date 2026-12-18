@@ -6,7 +6,7 @@ from datetime import date
 from typing import Protocol
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.selectable import Select
 
@@ -49,6 +49,11 @@ def turn_page(session: Session, stmt: Stmt, filters: _Pageable) -> tuple[list[Ev
     cursor = filters.cursor
     if cursor:
         ordered = ordered.where(_seek(sort, cursor))
+    ordered = ordered.options(
+        selectinload(Event.distances),
+        selectinload(Event.windows),
+        selectinload(Event.sources),
+    )
     rows = list(session.scalars(ordered.limit(limit + 1)))
     page = rows[:limit]
     if len(rows) <= limit:

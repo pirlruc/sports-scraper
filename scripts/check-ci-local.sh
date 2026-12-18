@@ -19,6 +19,7 @@ export POSTGRES_USER="${POSTGRES_USER:-sports}"
 export POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-sports-local-db}"
 export POSTGRES_DB="${POSTGRES_DB:-sports}"
 export DATABASE_URL="${DATABASE_URL:-postgresql+psycopg://sports:sports@127.0.0.1:54330/sports}"
+export SEED_DEMO="${SEED_DEMO:-1}"
 
 if [ "$API_KEY" = "change-me" ] || [ -z "$API_KEY" ]; then
 	echo "error: API_KEY must be set to a value other than change-me" >&2

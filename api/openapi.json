@@ -68,6 +68,16 @@
             },
             "description": "Not Found"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -119,6 +129,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/json": {
                 "schema": {
@@ -622,6 +642,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "422": {
             "description": "Validation Error",
@@ -1129,6 +1159,16 @@
             },
             "description": "Not Found"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1239,6 +1279,16 @@
             },
             "description": "Not Found"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1307,6 +1357,16 @@
             },
             "description": "Not Found"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1323,7 +1383,7 @@
     "/api/v1/distances/{distance_id}/elevation": {
       "get": {
         "summary": "Distance Elevation",
-        "description": "Return a sampled elevation profile for one distance.\n\nArgs:\n    distance_id: Distance UUID.\n    session: Database session.\n\nReturns:\n    At most 200 kilometres-and-elevation samples.",
+        "description": "Return a sampled elevation profile for one distance.\n\nArgs:\n    distance_id: Distance UUID.\n    session: Database session.\n    request: Incoming HTTP request.\n\nReturns:\n    At most 200 kilometres-and-elevation samples.",
         "operationId": "distance_elevation_api_v1_distances__distance_id__elevation_get",
         "parameters": [
           {
@@ -1376,6 +1436,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "422": {
             "description": "Validation Error",
@@ -1446,6 +1516,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "422": {
             "description": "Validation Error",
@@ -1963,6 +2043,16 @@
             },
             "description": "Not Found"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2477,6 +2567,16 @@
             },
             "description": "Not Found"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2981,6 +3081,16 @@
             },
             "description": "Not Found"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2997,7 +3107,7 @@
     "/api/v1/admin/jobs": {
       "get": {
         "summary": "Admin Jobs",
-        "description": "List recent sync jobs.\n\nArgs:\n    session: Database session.\n    api_key: Operator key.\n\nReturns:\n    Up to 200 jobs, newest first.",
+        "description": "List recent sync jobs.\n\nArgs:\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    Up to 200 jobs, newest first.",
         "operationId": "admin_jobs_api_v1_admin_jobs_get",
         "parameters": [
           {
@@ -3052,6 +3162,16 @@
             },
             "description": "Not Found"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -3068,7 +3188,7 @@
     "/api/v1/admin/sync": {
       "post": {
         "summary": "Admin Sync",
-        "description": "Queue a sync job.\n\nArgs:\n    body: Job kind and optional source or event.\n    session: Database session.\n    api_key: Operator key.\n\nReturns:\n    The queued job id.",
+        "description": "Queue a sync job.\n\nArgs:\n    body: Job kind and optional source or event.\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    The queued job id.",
         "operationId": "admin_sync_api_v1_admin_sync_post",
         "parameters": [
           {
@@ -3133,6 +3253,16 @@
             },
             "description": "Not Found"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -3149,7 +3279,7 @@
     "/api/v1/submissions": {
       "post": {
         "summary": "Submit Event",
-        "description": "Submit a race for operator moderation.\n\nArgs:\n    body: Race details without personal contact PII.\n    session: Database session.\n\nReturns:\n    The created pending submission.",
+        "description": "Submit a race for operator moderation.\n\nArgs:\n    body: Race details without personal contact PII.\n    session: Database session.\n    request: Incoming HTTP request.\n\nReturns:\n    The created pending submission.",
         "operationId": "submit_event_api_v1_submissions_post",
         "requestBody": {
           "content": {
@@ -3202,6 +3332,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -3218,7 +3358,7 @@
     "/api/v1/admin/submissions": {
       "get": {
         "summary": "Admin Submissions",
-        "description": "List community race submissions for moderation.\n\nArgs:\n    session: Database session.\n    status: Optional status filter.\n    api_key: Operator key.\n\nReturns:\n    Submissions newest-first.",
+        "description": "List community race submissions for moderation.\n\nArgs:\n    session: Database session.\n    request: Incoming HTTP request.\n    status: Optional status filter.\n    api_key: Operator key.\n\nReturns:\n    Submissions newest-first.",
         "operationId": "admin_submissions_api_v1_admin_submissions_get",
         "parameters": [
           {
@@ -3283,6 +3423,16 @@
             },
             "description": "Not Found"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -3299,7 +3449,7 @@
     "/api/v1/admin/submissions/{submission_id}/approve": {
       "post": {
         "summary": "Admin Approve Submission",
-        "description": "Approve a pending submission and create a catalog event.\n\nArgs:\n    submission_id: Submission UUID.\n    session: Database session.\n    body: Optional review note.\n    api_key: Operator key.\n\nReturns:\n    Updated submission.",
+        "description": "Approve a pending submission and create a catalog event.\n\nArgs:\n    submission_id: Submission UUID.\n    session: Database session.\n    request: Incoming HTTP request.\n    body: Optional review note.\n    api_key: Operator key.\n\nReturns:\n    Updated submission.",
         "operationId": "admin_approve_submission_api_v1_admin_submissions__submission_id__approve_post",
         "parameters": [
           {
@@ -3381,6 +3531,16 @@
             },
             "description": "Not Found"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -3397,7 +3557,7 @@
     "/api/v1/admin/submissions/{submission_id}/reject": {
       "post": {
         "summary": "Admin Reject Submission",
-        "description": "Reject a pending submission.\n\nArgs:\n    submission_id: Submission UUID.\n    session: Database session.\n    body: Optional rejection reason.\n    api_key: Operator key.\n\nReturns:\n    Updated submission.",
+        "description": "Reject a pending submission.\n\nArgs:\n    submission_id: Submission UUID.\n    session: Database session.\n    request: Incoming HTTP request.\n    body: Optional rejection reason.\n    api_key: Operator key.\n\nReturns:\n    Updated submission.",
         "operationId": "admin_reject_submission_api_v1_admin_submissions__submission_id__reject_post",
         "parameters": [
           {
@@ -3479,6 +3639,16 @@
             },
             "description": "Not Found"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -3495,7 +3665,7 @@
     "/api/v1/admin/runs": {
       "get": {
         "summary": "Admin Runs",
-        "description": "List recent scrape runs and their recorded errors.\n\nArgs:\n    session: Database session.\n    api_key: Operator key.\n\nReturns:\n    Up to 100 scrape runs, newest first.",
+        "description": "List recent scrape runs and their recorded errors.\n\nArgs:\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    Up to 100 scrape runs, newest first.",
         "operationId": "admin_runs_api_v1_admin_runs_get",
         "parameters": [
           {
@@ -3549,6 +3719,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "422": {
             "description": "Validation Error",
@@ -4922,6 +5102,11 @@
           "events_seen": {
             "type": "integer",
             "title": "Events Seen"
+          },
+          "events_new": {
+            "type": "integer",
+            "title": "Events New",
+            "default": 0
           }
         },
         "type": "object",

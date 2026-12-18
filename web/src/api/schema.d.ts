@@ -181,6 +181,7 @@ export interface paths {
          *     Args:
          *         distance_id: Distance UUID.
          *         session: Database session.
+         *         request: Incoming HTTP request.
          *
          *     Returns:
          *         At most 200 kilometres-and-elevation samples.
@@ -318,6 +319,7 @@ export interface paths {
          *
          *     Args:
          *         session: Database session.
+         *         request: Incoming HTTP request.
          *         api_key: Operator key.
          *
          *     Returns:
@@ -348,6 +350,7 @@ export interface paths {
          *     Args:
          *         body: Job kind and optional source or event.
          *         session: Database session.
+         *         request: Incoming HTTP request.
          *         api_key: Operator key.
          *
          *     Returns:
@@ -376,6 +379,7 @@ export interface paths {
          *     Args:
          *         body: Race details without personal contact PII.
          *         session: Database session.
+         *         request: Incoming HTTP request.
          *
          *     Returns:
          *         The created pending submission.
@@ -400,6 +404,7 @@ export interface paths {
          *
          *     Args:
          *         session: Database session.
+         *         request: Incoming HTTP request.
          *         status: Optional status filter.
          *         api_key: Operator key.
          *
@@ -431,6 +436,7 @@ export interface paths {
          *     Args:
          *         submission_id: Submission UUID.
          *         session: Database session.
+         *         request: Incoming HTTP request.
          *         body: Optional review note.
          *         api_key: Operator key.
          *
@@ -460,6 +466,7 @@ export interface paths {
          *     Args:
          *         submission_id: Submission UUID.
          *         session: Database session.
+         *         request: Incoming HTTP request.
          *         body: Optional rejection reason.
          *         api_key: Operator key.
          *
@@ -486,6 +493,7 @@ export interface paths {
          *
          *     Args:
          *         session: Database session.
+         *         request: Incoming HTTP request.
          *         api_key: Operator key.
          *
          *     Returns:
@@ -987,6 +995,11 @@ export interface components {
             last_success: string;
             /** Events Seen */
             events_seen: number;
+            /**
+             * Events New
+             * @default 0
+             */
+            events_new: number;
         };
         /**
          * SubmissionIn
@@ -1232,6 +1245,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
         };
     };
     health_api_v1_health_get: {
@@ -1272,6 +1294,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1366,6 +1397,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
         };
     };
     event_facet_counts_api_v1_events_facets_get: {
@@ -1453,6 +1493,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
         };
     };
     event_changes_api_v1_events_changes_get: {
@@ -1514,6 +1563,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
         };
     };
     event_ics_api_v1_events__event_id__ics_get: {
@@ -1570,6 +1628,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -1630,6 +1697,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
         };
     };
     event_detail_api_v1_events__event_id__get: {
@@ -1686,6 +1762,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -1776,6 +1861,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
         };
     };
     enrollments_ics_api_v1_calendar_enrollments_ics_get: {
@@ -1862,6 +1956,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -1951,6 +2054,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
         };
     };
     admin_jobs_api_v1_admin_jobs_get: {
@@ -2007,6 +2119,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -2071,6 +2192,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
         };
     };
     submit_event_api_v1_submissions_post: {
@@ -2131,6 +2261,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
         };
     };
     admin_submissions_api_v1_admin_submissions_get: {
@@ -2189,6 +2328,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -2255,6 +2403,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
         };
     };
     admin_reject_submission_api_v1_admin_submissions__submission_id__reject_post: {
@@ -2319,6 +2476,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
         };
     };
     admin_runs_api_v1_admin_runs_get: {
@@ -2375,6 +2541,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };

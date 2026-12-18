@@ -1,6 +1,5 @@
 """Filtered event queries shared by JSON and iCalendar routes."""
 
-import math
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -11,13 +10,15 @@ from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.selectable import Select
 
 from sports_api.gazetteer import lookup
-from sports_api.models import EnrollmentWindow, Event, RaceDistance
+from sports_api.models import Event, RaceDistance
 from sports_api.queries_cursor import decode_cursor, encode_cursor
+from sports_api.queries_enrollment import apply_enrollment_filter, distance_exists
+from sports_api.queries_geo import haversine_expr, km_between
 from sports_api.queries_page import turn_page
 from sports_api.schedule import next_weekend
-from sports_api.textutil import CLOSING_SOON, OPENING_SOON, search_name
+from sports_api.textutil import search_name
 
-__all__ = ["decode_cursor", "encode_cursor"]
+__all__ = ["decode_cursor", "encode_cursor", "km_between"]
 
 
 @dataclass
@@ -179,35 +180,18 @@ def origin(filters: EventFilters) -> tuple[float, float] | None:
     return place.latitude, place.longitude
 
 
-def km_between(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    """Return the great-circle distance in kilometres.
-
-    Args:
-        lat1: Start latitude.
-        lon1: Start longitude.
-        lat2: End latitude.
-        lon2: End longitude.
-
-    Returns:
-        Distance in kilometres.
-    """
-    rlat1, rlon1, rlat2, rlon2 = (math.radians(value) for value in (lat1, lon1, lat2, lon2))
-    inner = math.cos(rlat1) * math.cos(rlat2) * math.cos(rlon2 - rlon1)
-    inner += math.sin(rlat1) * math.sin(rlat2)
-    clamped = min(1.0, max(-1.0, inner))
-    return 6371 * math.acos(clamped)
-
-
 def _near(stmt: Stmt, filters: EventFilters) -> Stmt:
     """Near."""
     if filters.municipality and filters.near_lat is None and filters.radius_km is None:
         place = lookup(filters.municipality)
         name = place.name if place is not None else filters.municipality
-        stmt = stmt.where(Event.municipality == name)
+        stmt = stmt.where(
+            func.unaccent(func.lower(Event.municipality)) == func.unaccent(func.lower(name))
+        )
     point = origin(filters)
     if point is None or filters.radius_km is None:
         return stmt
-    distance = _haversine(point[0], point[1])
+    distance = haversine_expr(point[0], point[1])
     return stmt.where(
         Event.latitude.is_not(None),
         Event.longitude.is_not(None),
@@ -215,28 +199,24 @@ def _near(stmt: Stmt, filters: EventFilters) -> Stmt:
     )
 
 
-def _haversine(lat: float, lon: float) -> ColumnElement[float]:
-    """Haversine."""
-    lat1 = func.radians(lat)
-    lon1 = func.radians(lon)
-    lat2 = func.radians(Event.latitude)
-    lon2 = func.radians(Event.longitude)
-    inner = func.cos(lat1) * func.cos(lat2) * func.cos(lon2 - lon1)
-    inner += func.sin(lat1) * func.sin(lat2)
-    clamped = func.least(1.0, func.greatest(-1.0, inner))
-    return 6371 * func.acos(clamped)
-
-
 def _flags(stmt: Stmt, filters: EventFilters) -> Stmt:
     """Flags."""
-    if filters.has_gpx:
-        stmt = stmt.where(_distance_exists(RaceDistance.gpx_url != ""))
-    if filters.has_regulamento:
-        stmt = stmt.where(Event.regulamento_url != "")
+    if filters.has_gpx is not None:
+        has_gpx = distance_exists(RaceDistance.gpx_url != "")
+        stmt = stmt.where(has_gpx if filters.has_gpx else ~has_gpx)
+    if filters.has_regulamento is not None:
+        stmt = stmt.where(
+            Event.regulamento_url != "" if filters.has_regulamento else Event.regulamento_url == ""
+        )
     if filters.has_results_link is not None:
         stmt = stmt.where(_results_link() if filters.has_results_link else ~_results_link())
+    return _flag_price_youth(stmt, filters)
+
+
+def _flag_price_youth(stmt: Stmt, filters: EventFilters) -> Stmt:
+    """Filter by maximum price and youth flag."""
     if filters.price_max_eur is not None:
-        cents = int(filters.price_max_eur * 100)
+        cents = round(filters.price_max_eur * 100)
         stmt = stmt.where(Event.price_min_cents.is_not(None), Event.price_min_cents <= cents)
     if filters.youth is not None:
         stmt = stmt.where(Event.is_youth.is_(filters.youth))
@@ -254,39 +234,4 @@ def _results_link() -> ColumnElement[bool]:
 
 def _enrollment(stmt: Stmt, status: str, now: datetime) -> Stmt:
     """Enrollment."""
-    if status == "open":
-        return stmt.where(_open_window(now, None))
-    if status == "closing_soon":
-        return stmt.where(_open_window(now, now + CLOSING_SOON))
-    if status == "opening_soon":
-        return stmt.where(_opens_soon(now))
-    if status in {"cancelled", "completed", "sold_out", "upcoming", "closed"}:
-        return stmt.where(Event.status == status)
-    return stmt
-
-
-def _distance_exists(predicate: ColumnElement[bool]) -> ColumnElement[bool]:
-    """Distance exists."""
-    return exists().where(RaceDistance.event_id == Event.id, predicate)
-
-
-def _open_window(now: datetime, closes_before: datetime | None) -> ColumnElement[bool]:
-    """Open window."""
-    clauses = [
-        EnrollmentWindow.event_id == Event.id,
-        EnrollmentWindow.opens_at <= now,
-        EnrollmentWindow.closes_at > now,
-    ]
-    if closes_before is not None:
-        clauses.append(EnrollmentWindow.closes_at <= closes_before)
-    return exists().where(*clauses)
-
-
-def _opens_soon(now: datetime) -> ColumnElement[bool]:
-    """Opens soon."""
-    horizon = now + OPENING_SOON
-    return exists().where(
-        EnrollmentWindow.event_id == Event.id,
-        EnrollmentWindow.opens_at > now,
-        EnrollmentWindow.opens_at <= horizon,
-    )
+    return apply_enrollment_filter(stmt, status, now)

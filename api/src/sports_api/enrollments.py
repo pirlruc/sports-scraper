@@ -72,7 +72,7 @@ def enrollment_pairs(
         Event and window pairs ordered by close time.
     """
     stmt = _matching(filters, now, include_closed=include_closed)
-    ordered = stmt.order_by(EnrollmentWindow.closes_at, EnrollmentWindow.id)
+    ordered = stmt.order_by(EnrollmentWindow.closes_at, EnrollmentWindow.id).limit(500)
     return _pairs(session, ordered)
 
 

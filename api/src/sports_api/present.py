@@ -9,7 +9,7 @@ from fastapi import Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from sports_api.changes import parse_uuid_list
 from sports_api.models import (
@@ -28,6 +28,7 @@ from sports_api.schemas import (
     WindowOut,
 )
 from sports_api.textutil import cents_to_eur, derive_enrollment_status
+from sports_api.urls import safe_http_url
 
 
 class ApiError(Exception):
@@ -163,23 +164,27 @@ def _event_or_404(session: Session, event_id: str) -> Event:
 
 def _by_slug_or_id(session: Session, event_id: str) -> Event | None:
     """By slug or id."""
+    opts = (
+        selectinload(Event.distances),
+        selectinload(Event.windows),
+        selectinload(Event.sources),
+    )
     try:
         ident = uuid.UUID(event_id)
     except ValueError:
         ident = None
     if ident is not None:
-        found = session.get(Event, ident)
+        found = session.scalars(select(Event).options(*opts).where(Event.id == ident)).first()
         if found is not None:
             return found
-    return session.scalars(select(Event).where(Event.slug == event_id)).first()
+    return session.scalars(select(Event).options(*opts).where(Event.slug == event_id)).first()
 
 
 def _event_summary(session: Session, event: Event) -> EventSummaryOut:
     """Event summary."""
-    distances = session.scalars(select(RaceDistance).where(RaceDistance.event_id == event.id)).all()
-    windows = session.scalars(
-        select(EnrollmentWindow).where(EnrollmentWindow.event_id == event.id)
-    ).all()
+    _ = session
+    distances = [row for row in event.distances if row.is_active]
+    windows = event.windows
     spots = [row.spots_remaining for row in distances]
     pairs = [(row.opens_at, row.closes_at) for row in windows]
     return EventSummaryOut(
@@ -200,11 +205,11 @@ def _event_summary(session: Session, event: Event) -> EventSummaryOut:
         start_time=_clock(event.start_time),
         price_min_eur=_money(event.price_min_cents),
         price_max_eur=_money(event.price_max_cents),
-        registration_url=_text(event.registration_url),
-        official_url=_text(event.official_url),
-        results_url=_text(event.results_url),
-        guia_do_atleta_url=_text(event.guia_do_atleta_url),
-        news_url=_text(event.news_url),
+        registration_url=_url(event.registration_url),
+        official_url=_url(event.official_url),
+        results_url=_url(event.results_url),
+        guia_do_atleta_url=_url(event.guia_do_atleta_url),
+        news_url=_url(event.news_url),
         results_published_at=(
             event.results_published_at.isoformat() if event.results_published_at else None
         ),
@@ -217,15 +222,11 @@ def _event_summary(session: Session, event: Event) -> EventSummaryOut:
 def _event_detail(session: Session, event: Event) -> EventDetailOut:
     """Event detail."""
     summary = _event_summary(session, event)
-    distances = session.scalars(select(RaceDistance).where(RaceDistance.event_id == event.id)).all()
-    windows = session.scalars(
-        select(EnrollmentWindow).where(EnrollmentWindow.event_id == event.id)
-    ).all()
     return _detail_from_summary(
         summary,
         event,
-        [_distance_out(row) for row in distances],
-        [_window_out(row) for row in windows],
+        list(summary.distances or ()),
+        [_window_out(row) for row in event.windows],
         series_labels(session, event),
         source_labels(session, event),
         ics_path(event),
@@ -264,7 +265,7 @@ def _detail_from_summary(
         official_url=summary.official_url,
         distances=distances,
         enrollment_windows=windows,
-        regulamento_url=event.regulamento_url,
+        regulamento_url=safe_http_url(event.regulamento_url),
         results_url=summary.results_url,
         guia_do_atleta_url=summary.guia_do_atleta_url,
         news_url=summary.news_url,
@@ -302,18 +303,18 @@ def _distance_out(row: RaceDistance) -> DistanceOut:
         distance_bucket=row.distance_bucket,
         elevation_gain_m=row.elevation_gain_m,
         elevation_loss_m=row.elevation_loss_m,
-        gpx_url=row.gpx_url,
+        gpx_url=safe_http_url(row.gpx_url),
         itra_points=row.itra_points,
         utmb_index_category=row.utmb_index_category,
         spots_remaining=row.spots_remaining,
         cutoff_minutes=row.cutoff_minutes,
         aid_stations_count=row.aid_stations_count,
         sub_discipline=_text(row.sub_discipline),
-        results_url=_text(row.results_url),
+        results_url=_url(row.results_url),
         start_datetime=row.start_datetime.isoformat() if row.start_datetime else None,
         max_altitude_m=row.max_altitude_m,
         surface_type=row.surface_type,
-        course_map_url=row.course_map_url,
+        course_map_url=safe_http_url(row.course_map_url),
         max_participants=row.max_participants,
         results_published_at=(
             row.results_published_at.isoformat() if row.results_published_at else None
@@ -339,6 +340,11 @@ def _money(cents: int | None) -> str | None:
 def _text(value: str) -> str | None:
     """Text."""
     return value or None
+
+
+def _url(value: str) -> str | None:
+    """Sanitize an optional http/https URL for API output."""
+    return safe_http_url(value) or None
 
 
 def _window_out(row: EnrollmentWindow) -> WindowOut:

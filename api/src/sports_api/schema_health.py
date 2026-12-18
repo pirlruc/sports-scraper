@@ -8,6 +8,7 @@ class SourceHealthOut(BaseModel):
 
     last_success: str
     events_seen: int
+    events_new: int = 0
 
 
 class HealthOut(BaseModel):

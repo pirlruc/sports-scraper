@@ -1,6 +1,8 @@
 """Server-side GPX profiles so the browser never fetches a track itself."""
 
 import hashlib
+import os
+import tempfile
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -10,6 +12,7 @@ from typing import Protocol
 import httpx
 from defusedxml.common import DefusedXmlException
 from defusedxml.ElementTree import fromstring
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from sports_api.httpclient import (
@@ -50,6 +53,19 @@ class _Tracks(Protocol):
         """Cache path."""
 
 
+_CLIENTS: dict[tuple[Path, float, int], SafeClient] = {}
+
+
+def _shared_client(settings: Settings) -> SafeClient:
+    """Return a cached SafeClient for the given settings."""
+    key = (settings.cache_dir, settings.http_delay_seconds, settings.body_limit_bytes)
+    client = _CLIENTS.get(key)
+    if client is None:
+        client = SafeClient(settings)
+        _CLIENTS[key] = client
+    return client
+
+
 def elevation_response(session: Session, distance_id: str, settings: Settings) -> ElevationOut:
     """Load one distance and return its sampled profile.
 
@@ -62,11 +78,7 @@ def elevation_response(session: Session, distance_id: str, settings: Settings) -
         At most 200 samples.
     """
     distance = _distance(session, distance_id)
-    client = SafeClient(settings)
-    try:
-        return profile(session, client, distance.gpx_url)
-    finally:
-        client.close()
+    return profile(session, _shared_client(settings), distance.gpx_url)
 
 
 def profile(session: Session, tracks: _Tracks, url: str) -> ElevationOut:
@@ -151,6 +163,19 @@ def _distance(session: Session, distance_id: str) -> RaceDistance:
     return row
 
 
+def _write_atomic(path: Path, data: bytes) -> None:
+    """Write bytes atomically into the cache directory."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+        os.replace(tmp_name, path)
+    except BaseException:
+        Path(tmp_name).unlink(missing_ok=True)
+        raise
+
+
 def _body(session: Session, tracks: _Tracks, url: str) -> bytes:
     """Body."""
     stored = session.get(HttpCache, url)
@@ -161,31 +186,32 @@ def _body(session: Session, tracks: _Tracks, url: str) -> bytes:
         return path.read_bytes()
     if result.status_code != 200 or not result.body:
         raise httpx.HTTPError("gpx response was empty")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(result.body)
+    _write_atomic(path, result.body)
     _remember(session, url, result)
     return result.body
 
 
 def _remember(session: Session, url: str, result: FetchResult) -> None:
     """Remember."""
-    row = session.get(HttpCache, url)
+    now = datetime.now(UTC)
     digest = hashlib.sha256(result.body).hexdigest()
-    if row is None:
-        session.add(
-            HttpCache(
-                url=url,
-                etag=result.etag,
-                body_sha256=digest,
-                fetched_at=datetime.now(UTC),
-                status_code=result.status_code,
-            ),
-        )
-    else:
-        row.etag = result.etag
-        row.body_sha256 = digest
-        row.fetched_at = datetime.now(UTC)
-        row.status_code = result.status_code
+    stmt = pg_insert(HttpCache).values(
+        url=url,
+        etag=result.etag,
+        body_sha256=digest,
+        fetched_at=now,
+        status_code=result.status_code,
+    )
+    stmt = stmt.on_conflict_do_update(
+        index_elements=[HttpCache.url],
+        set_={
+            "etag": result.etag,
+            "body_sha256": digest,
+            "fetched_at": now,
+            "status_code": result.status_code,
+        },
+    )
+    session.execute(stmt)
     session.commit()
 
 

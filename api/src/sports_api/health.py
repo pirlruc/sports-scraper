@@ -25,20 +25,25 @@ def health_report(session: Session) -> HealthOut:
         events_total=int(total or 0),
         last_full_sync=_full_sync(session),
         sources={
-            key: SourceHealthOut(last_success=_stamp(run), events_seen=run.events_seen)
+            key: SourceHealthOut(
+                last_success=_stamp(run),
+                events_seen=run.events_seen,
+                events_new=run.events_new,
+            )
             for key, run in latest.items()
         },
     )
 
 
 def _latest_success(session: Session) -> dict[str, ScrapeRun]:
-    """Latest success."""
-    runs = session.scalars(select(ScrapeRun).order_by(ScrapeRun.started_at.desc())).all()
-    latest: dict[str, ScrapeRun] = {}
-    for run in runs:
-        if run.status == "success" and run.source_id not in latest:
-            latest[run.source_id] = run
-    return latest
+    """Return the newest successful run per source using PostgreSQL DISTINCT ON."""
+    stmt = (
+        select(ScrapeRun)
+        .where(ScrapeRun.status == "success")
+        .distinct(ScrapeRun.source_id)
+        .order_by(ScrapeRun.source_id, ScrapeRun.finished_at.desc().nullslast())
+    )
+    return {run.source_id: run for run in session.scalars(stmt).all()}
 
 
 def _full_sync(session: Session) -> str | None:
