@@ -27,6 +27,10 @@ export function QueryControls({
 }) {
   return (
     <div data-testid="query-controls">
+      <label>
+        {t("search")}
+        <input data-testid="search" value={filters.q} onChange={(event) => onChange({ q: event.target.value })} />
+      </label>
       <nav data-testid="tabs">
         {EVENT_TYPES.map((code) => (
           <button

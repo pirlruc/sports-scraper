@@ -1,6 +1,10 @@
 /** Portuguese copy. Keys are stable and covered by the catalog test. */
 export const catalog = {
   title: "Calendário de corridas",
+  search: "Pesquisar",
+  minKm: "Distância mínima",
+  maxKm: "Distância máxima",
+  minElev: "Desnível mínimo",
   tabRoad: "Estrada",
   tabTrail: "Trail",
   tabAll: "Todas",

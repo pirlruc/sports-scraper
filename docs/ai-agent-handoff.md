@@ -43,14 +43,14 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 ## Suggested next work
 
 - `v0.1.0` is the annotated tag on `70a3bf0`. Schema v2 is on `main` through pull request 49.
-- Pull request 56 is merged at `c9f11d6`. `/agenda` lists browser favourites grouped by month.
-- `feature-web-seed` inserts 12 fictional races: 3 regions, 6 modalities, 2 years, and one event without coordinates. The Serra demo slug is unchanged.
+- Pull request 57 is merged at `56b083c`. The demo seed is 12 fictional races.
+- `feature-web-e2e` adds a search box and Playwright coverage for the catalog, agenda, and axe on desktop and a Pixel 7 project.
 - RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open. RACE-007 through RACE-013 are not in `docs/issues.yml` yet.
 - Lap2Go still has no site-wide terms page. The Azores and Madeira are not in the CAOP collection.
 
 ## Recent history
 
+- Pull request 57 merged to `main` (`56b083c`): the demo seed inserts 12 fictional races.
 - Pull request 56 merged to `main` (`c9f11d6`): the favourites agenda, grouped by month, with an `.ics` export.
-- Pull request 55 merged to `main` (`63bc3ce`): the elevation chart comes from the API, with other editions and logistics.
 
-*Last updated: 2026-12-18 — the favourites agenda is on main. The demo seed is expanding to 12 races.*
+*Last updated: 2026-12-18 — the 12-race seed is on main. Playwright coverage of the catalog is in progress.*
