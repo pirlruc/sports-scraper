@@ -1,4 +1,4 @@
-"""Relational schema for events, results, and the watchlist."""
+"""Relational schema for the zero-PII race catalog."""
 
 import uuid
 from datetime import date, datetime, time
@@ -20,8 +20,15 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from sports_api.models_base import Base
 from sports_api.models_children import EnrollmentWindow, EventSource, RaceDistance
-from sports_api.models_ops import HttpCache, JobTick, ScrapeRun, ScrapeRunError, SyncJob
-from sports_api.models_records import HistoricalEventStats, RaceResult, ResultLink, TrackedEntity
+from sports_api.models_ops import (
+    EventChange,
+    EventSubmission,
+    HttpCache,
+    JobTick,
+    ScrapeRun,
+    ScrapeRunError,
+    SyncJob,
+)
 
 
 class Event(Base):
@@ -48,11 +55,18 @@ class Event(Base):
     official_url: Mapped[str] = mapped_column(Text, default="")
     registration_url: Mapped[str] = mapped_column(Text, default="")
     regulamento_url: Mapped[str] = mapped_column(Text, default="")
+    guia_do_atleta_url: Mapped[str] = mapped_column(Text, default="")
+    news_url: Mapped[str] = mapped_column(Text, default="")
     results_url: Mapped[str] = mapped_column(Text, default="")
+    results_published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     photo_gallery_url: Mapped[str] = mapped_column(Text, default="")
     organizer_name: Mapped[str] = mapped_column(String(200), default="")
     organizer_social_urls: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
-    poster_image_url: Mapped[str] = mapped_column(Text, default="")
+    coords_precision: Mapped[str] = mapped_column(String(20), default="none")
+    extracted_by_model: Mapped[str] = mapped_column(String(120), default="")
+    extraction_sha256: Mapped[str] = mapped_column(String(64), default="")
     status: Mapped[str] = mapped_column(String(40), default="upcoming")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -73,11 +87,6 @@ class Event(Base):
     includes_tshirt: Mapped[bool] = mapped_column(Boolean, default=False)
     includes_medal: Mapped[bool] = mapped_column(Boolean, default=False)
     refund_transfer_policy: Mapped[str] = mapped_column(Text, default="")
-    # Written by the athlete component. This service does not scrape results.
-    results_checksum: Mapped[str] = mapped_column(String(64), default="")
-    results_stable_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
     distances: Mapped[list["RaceDistance"]] = relationship(back_populates="event")
     windows: Mapped[list["EnrollmentWindow"]] = relationship(back_populates="event")
     sources: Mapped[list["EventSource"]] = relationship(back_populates="event")
@@ -87,15 +96,13 @@ __all__ = [
     "Base",
     "EnrollmentWindow",
     "Event",
+    "EventChange",
     "EventSource",
-    "HistoricalEventStats",
+    "EventSubmission",
     "HttpCache",
     "JobTick",
     "RaceDistance",
-    "RaceResult",
-    "ResultLink",
     "ScrapeRun",
     "ScrapeRunError",
     "SyncJob",
-    "TrackedEntity",
 ]

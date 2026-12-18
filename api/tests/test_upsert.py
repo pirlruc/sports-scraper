@@ -1,30 +1,22 @@
-"""Distance rows that already have results survive a later sync."""
+"""Upsert and StopAndGo skip behavior."""
 
 from sqlalchemy.orm import Session
 
-from sports_api.adapters import DistanceDraft, ResultDraft, StopAndGoAdapter
+from sports_api.adapters import DistanceDraft, StopAndGoAdapter
 from sports_api.httpclient import FetchResult
 from sports_api.models import RaceDistance
-from sports_api.pipeline import run_adapter, store_results, upsert_event
+from sports_api.pipeline import run_adapter, upsert_event
 from tests.test_pipeline import _draft
 
 
-def test_a_distance_with_results_is_kept(session: Session) -> None:
-    """A later sync does not delete a distance that already has results."""
+def test_upsert_replaces_distances(session: Session) -> None:
+    """Upserting an event with a new distance list updates stored distances."""
     event = upsert_event(session, _draft("atrp"))
-    distance = session.query(RaceDistance).filter_by(event_id=event.id).one()
-    store_results(
-        session,
-        event,
-        distance,
-        [ResultDraft(bib_number="1", athlete_name="Ana Ficticia", status="finished")],
-        "https://example.test/results",
-    )
     replacement = _draft("atrp")
     replacement.distances = [DistanceDraft(name="Longo", distance_km=42, sub_discipline="trail")]
     upsert_event(session, replacement)
     names = {row.name for row in session.query(RaceDistance).filter_by(event_id=event.id)}
-    assert names == {"Curto", "Longo"}
+    assert names == {"Longo"}
 
 
 def test_stopandgo_discover_is_skipped(session: Session) -> None:

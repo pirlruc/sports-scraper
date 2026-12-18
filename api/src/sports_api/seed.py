@@ -131,6 +131,9 @@ def _event(row: _Row) -> Event:
         municipality=row.municipality,
         latitude=row.latitude,
         longitude=row.longitude,
+        coords_precision=(
+            "exact" if row.latitude is not None and row.longitude is not None else "none"
+        ),
         start_date=when,
         end_date=when,
         edition_year=row.year,

@@ -24,6 +24,27 @@ if [[ ! -f "${BASE}" ]]; then
 	exit 0
 fi
 
+# APP-HTTP-004: breaking OpenAPI changes are allowed when info.version major increases.
+if python3 - "${BASE}" "${REVISED}" <<'PY'; then
+import json
+import sys
+
+def major(path: str) -> int:
+    with open(path, encoding="utf-8") as fh:
+        version = str(json.load(fh).get("info", {}).get("version", "0.0.0"))
+    head = version.split(".", 1)[0].lstrip("v")
+    return int(head) if head.isdigit() else 0
+
+base_major = major(sys.argv[1])
+rev_major = major(sys.argv[2])
+if rev_major > base_major:
+    print(f"note: APP-HTTP-004 major version bump ({base_major} -> {rev_major}); breaking OpenAPI diff exempted")
+    sys.exit(0)
+sys.exit(1)
+PY
+	exit 0
+fi
+
 if [[ -z "${BIN}" ]]; then
 	archive="${ROOT}/.oasdiff/oasdiff.tar.gz"
 	cd "${ROOT}"

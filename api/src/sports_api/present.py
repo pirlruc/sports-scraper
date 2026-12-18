@@ -8,14 +8,13 @@ from typing import Annotated
 
 from fastapi import Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from sports_api.models import (
     EnrollmentWindow,
     Event,
-    HistoricalEventStats,
     RaceDistance,
 )
 from sports_api.present_links import ics_path, series_labels, source_labels
@@ -26,7 +25,6 @@ from sports_api.schemas import (
     EventDetailOut,
     EventSummaryOut,
     LogisticsOut,
-    StatsOut,
     WindowOut,
 )
 from sports_api.textutil import cents_to_eur, derive_enrollment_status
@@ -47,15 +45,6 @@ class ApiError(Exception):
         self.code = code
         self.message = message
         super().__init__(message)
-
-
-class TrackedBody(BaseModel):
-    """Watchlist create or update body."""
-
-    entity_type: str
-    display_name: str
-    aliases: list[str] = Field(default_factory=list)
-    notes: str = ""
 
 
 class SyncBody(BaseModel):
@@ -95,7 +84,6 @@ def _filters(
     certification: str = "",
     has_gpx: bool | None = None,
     has_regulamento: bool | None = None,
-    has_results: bool | None = None,
     has_results_link: Annotated[bool | None, Query()] = None,
     price_max_eur: Annotated[float | None, Query(ge=0)] = None,
     youth: Annotated[bool | None, Query()] = None,
@@ -131,7 +119,6 @@ def _filters(
         certification=certification,
         has_gpx=has_gpx,
         has_regulamento=has_regulamento,
-        has_results=has_results,
         has_results_link=has_results_link,
         price_max_eur=price_max_eur,
         youth=youth,
@@ -210,7 +197,6 @@ def _event_summary(session: Session, event: Event) -> EventSummaryOut:
         registration_url=_text(event.registration_url),
         official_url=_text(event.official_url),
         results_url=_text(event.results_url),
-        poster_image_url=_text(event.poster_image_url),
         distances=[_distance_out(row) for row in distances],
     )
 
@@ -222,15 +208,11 @@ def _event_detail(session: Session, event: Event) -> EventDetailOut:
     windows = session.scalars(
         select(EnrollmentWindow).where(EnrollmentWindow.event_id == event.id)
     ).all()
-    stats = session.scalars(
-        select(HistoricalEventStats).where(HistoricalEventStats.event_id == event.id)
-    ).all()
     return _detail_from_summary(
         summary,
         event,
         [_distance_out(row) for row in distances],
         [_window_out(row) for row in windows],
-        [_stats_out(row) for row in stats],
         series_labels(session, event),
         source_labels(session, event),
         ics_path(event),
@@ -242,7 +224,6 @@ def _detail_from_summary(
     event: Event,
     distances: list[DistanceOut],
     windows: list[WindowOut],
-    stats: list[StatsOut],
     series: list[str],
     sources: list[str],
     calendar_url: str,
@@ -268,10 +249,8 @@ def _detail_from_summary(
         price_max_eur=summary.price_max_eur,
         registration_url=summary.registration_url,
         official_url=summary.official_url,
-        poster_image_url=summary.poster_image_url,
         distances=distances,
         enrollment_windows=windows,
-        historical_stats=stats,
         regulamento_url=event.regulamento_url,
         results_url=summary.results_url,
         logistics=_logistics(event),
@@ -345,15 +324,4 @@ def _window_out(row: EnrollmentWindow) -> WindowOut:
         opens_at=row.opens_at.isoformat(),
         closes_at=row.closes_at.isoformat(),
         price_eur=cents_to_eur(row.price_cents),
-    )
-
-
-def _stats_out(row: HistoricalEventStats) -> StatsOut:
-    """Stats out."""
-    return StatsOut(
-        race_distance_id=str(row.race_distance_id),
-        finisher_count=row.finisher_count,
-        dnf_rate_pct=row.dnf_rate_pct,
-        winning_time_seconds=row.winning_time_seconds,
-        median_time_seconds=row.median_time_seconds,
     )

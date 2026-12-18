@@ -1,12 +1,10 @@
 """Upsert distances and enrollment windows without deleting referenced rows."""
 
-import uuid
-
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import DistanceDraft
-from sports_api.models import EnrollmentWindow, Event, RaceDistance, RaceResult
+from sports_api.models import EnrollmentWindow, Event, RaceDistance
 from sports_api.textutil import distance_bucket, normalize_name
 
 
@@ -24,7 +22,7 @@ def replace_children(session: Session, event: Event, draft_distances: list[Dista
     for distance in session.scalars(
         select(RaceDistance).where(RaceDistance.event_id == event.id)
     ).all():
-        if distance.normalized_name in kept or _distance_has_results(session, distance.id):
+        if distance.normalized_name in kept:
             continue
         session.query(EnrollmentWindow).filter(
             EnrollmentWindow.race_distance_id == distance.id
@@ -78,12 +76,6 @@ def _upsert_window(
     window.opens_at = item.opens_at
     window.closes_at = item.closes_at
     window.price_cents = item.price_cents
-
-
-def _distance_has_results(session: Session, distance_id: uuid.UUID) -> bool:
-    """Distance has results."""
-    stmt = select(RaceResult.id).where(RaceResult.race_distance_id == distance_id)
-    return session.scalars(stmt).first() is not None
 
 
 def _add_distance(session: Session, event: Event, item: DistanceDraft) -> None:

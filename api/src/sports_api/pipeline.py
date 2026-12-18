@@ -1,9 +1,5 @@
-"""Dedup, result stats, and scrape-run isolation."""
+"""Dedup and scrape-run isolation."""
 
-import hashlib
-import statistics
-import uuid
-from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
@@ -13,16 +9,12 @@ from sports_api.adapters import (
     Adapter,
     AdapterNotImplementedError,
     EventDraft,
-    ResultDraft,
 )
 from sports_api.gazetteer import fill_missing
 from sports_api.httpclient import FetchResult
 from sports_api.models import (
     Event,
     EventSource,
-    HistoricalEventStats,
-    RaceDistance,
-    RaceResult,
     ScrapeRun,
     ScrapeRunError,
 )
@@ -30,8 +22,6 @@ from sports_api.pipeline_children import replace_children
 from sports_api.pipeline_status import source_says_cancelled
 from sports_api.textutil import (
     normalize_name,
-    pace_sec_per_km,
-    parse_clock,
     series_key,
     slug_for,
 )
@@ -218,116 +208,6 @@ def _ensure_source(session: Session, event: Event, draft: EventDraft) -> None:
             external_id=draft.external_id,
         ),
     )
-
-
-def store_results(
-    session: Session,
-    event: Event,
-    distance: RaceDistance,
-    rows: list[ResultDraft],
-    source_url: str,
-) -> str:
-    """Replace results for one distance and recompute stats.
-
-    Args:
-        session: Open database session.
-        event: Parent event.
-        distance: Distance the rows belong to.
-        rows: Parsed leaderboard.
-        source_url: Page the rows came from.
-
-    Returns:
-        A checksum of the stored rows.
-    """
-    session.query(RaceResult).filter(RaceResult.race_distance_id == distance.id).delete()
-    for row in rows:
-        session.add(_result_row(event, distance, row, source_url))
-    session.flush()
-    _recompute_stats(session, event.id, distance)
-    checksum = hashlib.sha256(
-        repr([(row.athlete_name, row.finish_clock) for row in rows]).encode()
-    ).hexdigest()
-    now = datetime.now(UTC)
-    if checksum == event.results_checksum and event.results_stable_at is not None:
-        return checksum
-    event.results_checksum = checksum
-    event.results_stable_at = now
-    if rows:
-        event.status = "completed"
-    return checksum
-
-
-def results_are_stable(event: Event, now: datetime) -> bool:
-    """Return whether a completed checksum has been unchanged for a day.
-
-    Args:
-        event: Event under consideration.
-        now: Current clock.
-
-    Returns:
-        True when polling can stop.
-    """
-    if event.results_stable_at is None or not event.results_checksum:
-        return False
-    return now - event.results_stable_at >= timedelta(hours=24)
-
-
-def _result_row(
-    event: Event, distance: RaceDistance, row: ResultDraft, source_url: str
-) -> RaceResult:
-    """Result row."""
-    finish = parse_clock(row.finish_clock) if row.finish_clock else None
-    pace = None
-    if finish is not None:
-        pace = pace_sec_per_km(finish, distance.distance_km)
-    return RaceResult(
-        event_id=event.id,
-        race_distance_id=distance.id,
-        bib_number=row.bib_number,
-        athlete_name=row.athlete_name,
-        normalized_athlete_name=normalize_name(row.athlete_name),
-        team_name=row.team_name,
-        normalized_team_name=normalize_name(row.team_name),
-        gender=row.gender,
-        age_category=row.age_category,
-        overall_rank=row.overall_rank,
-        gender_rank=row.gender_rank,
-        category_rank=row.category_rank,
-        finish_time_seconds=finish,
-        chip_time_seconds=finish,
-        pace_sec_per_km=pace,
-        status=row.status,
-        source_result_url=source_url,
-    )
-
-
-def _recompute_stats(session: Session, event_id: uuid.UUID, distance: RaceDistance) -> None:
-    """Recompute stats."""
-    rows = session.scalars(
-        select(RaceResult).where(RaceResult.race_distance_id == distance.id)
-    ).all()
-    finished = _finish_times(rows)
-    dnf = [row for row in rows if row.status == "dnf"]
-    total = len(rows) or 1
-    stats = session.scalars(
-        select(HistoricalEventStats).where(HistoricalEventStats.race_distance_id == distance.id),
-    ).first()
-    if stats is None:
-        stats = HistoricalEventStats(event_id=event_id, race_distance_id=distance.id)
-        session.add(stats)
-    stats.finisher_count = len(finished)
-    stats.dnf_rate_pct = round(100 * len(dnf) / total, 2)
-    stats.winning_time_seconds = min(finished) if finished else None
-    stats.median_time_seconds = int(statistics.median(finished)) if finished else None
-
-
-def _finish_times(rows: Sequence[RaceResult]) -> list[int]:
-    """Finish times."""
-    found: list[int] = []
-    for row in rows:
-        if row.status == "finished" and row.finish_time_seconds:
-            found.append(row.finish_time_seconds)
-    return found
 
 
 def run_adapter(

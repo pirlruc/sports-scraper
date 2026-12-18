@@ -65,7 +65,7 @@ def session(settings: Settings) -> Iterator[Session]:  # pylint: disable=redefin
     db.execute(
         text(
             "TRUNCATE events, event_sources, race_distances, enrollment_windows, "
-            "race_results, historical_event_stats, tracked_entities, result_links, "
+            "event_changes, event_submissions, "
             "scrape_runs, scrape_run_errors, http_cache, sync_jobs, job_ticks CASCADE",
         ),
     )

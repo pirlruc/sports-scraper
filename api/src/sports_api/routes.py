@@ -1,6 +1,5 @@
 """HTTP routes for the versioned API."""
 
-import uuid
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -13,12 +12,10 @@ from sports_api.enrollments import enrollment_pairs, list_enrollments
 from sports_api.gazetteer import search
 from sports_api.health import health_report
 from sports_api.icsfeed import enrollment_ics, events_ics
-from sports_api.matching import refresh_links
-from sports_api.models import SyncJob, TrackedEntity
+from sports_api.models import SyncJob
 from sports_api.present import (
     ApiError,
     SyncBody,
-    TrackedBody,
     _event_detail,
     _event_or_404,
     _event_summary,
@@ -26,15 +23,6 @@ from sports_api.present import (
     _require_key,
 )
 from sports_api.present_links import calendar_events, events_for_ids
-from sports_api.present_results import (
-    _filter_results,
-    _result_out,
-    _search_results,
-)
-from sports_api.present_tracked import (
-    _tracked_out,
-    _tracked_summary,
-)
 from sports_api.queries import EventFilters, count_events, km_between, list_events, origin
 from sports_api.queries_facets import event_facets
 from sports_api.runtime import current_settings, open_session
@@ -50,10 +38,6 @@ from sports_api.schemas import (
     JobsPageOut,
     JobStateOut,
     MunicipalityOut,
-    ResultPageOut,
-    TrackedOut,
-    TrackedPageOut,
-    TrackedSummaryOut,
 )
 
 router = APIRouter(
@@ -188,7 +172,7 @@ def distance_elevation(distance_id: str, session: SessionDep) -> ElevationOut:
     response_model_exclude_unset=True,
 )
 def event_detail(event_id: str, session: SessionDep) -> EventDetailOut:
-    """Return one event with distances, windows, and stats.
+    """Return one event with distances and enrollment windows.
 
     Args:
         event_id: UUID or slug.
@@ -284,209 +268,6 @@ def events_feed(
     except ValueError as exc:
         raise ApiError(400, "bad_cursor", "cursor is invalid") from exc
     return Response(content=events_ics(rows), media_type="text/calendar")
-
-
-@router.get(
-    "/api/v1/events/{event_id}/results",
-    response_model=ResultPageOut,
-    response_model_exclude_unset=True,
-)
-def event_results(
-    event_id: str,
-    session: SessionDep,
-    race_distance_id: uuid.UUID | None = None,
-    athlete: str = "",
-    team: str = "",
-    gender: str = "",
-    category: str = "",
-    status: str = "",
-    limit: LimitQuery = 50,
-) -> ResultPageOut:
-    """List results for one event.
-
-    Args:
-        event_id: UUID or slug.
-        session: Database session.
-        race_distance_id: Optional distance filter.
-        athlete: Athlete name fragment.
-        team: Team name fragment.
-        gender: Gender code.
-        category: Age category.
-        status: Result status.
-        limit: Page size, capped at 200.
-
-    Returns:
-        Result rows.
-    """
-    event = _event_or_404(session, event_id)
-    rows = _filter_results(
-        session,
-        event.id,
-        race_distance_id,
-        athlete,
-        team,
-        gender,
-        category,
-        status,
-    )
-    return ResultPageOut(items=[_result_out(row) for row in rows[:limit]])
-
-
-@router.get(
-    "/api/v1/results/search",
-    response_model=ResultPageOut,
-    response_model_exclude_unset=True,
-)
-def search_results(
-    session: SessionDep,
-    athlete_name: str = "",
-    team_name: str = "",
-    limit: LimitQuery = 50,
-) -> ResultPageOut:
-    """Search results by athlete or team.
-
-    Args:
-        session: Database session.
-        athlete_name: Athlete fragment.
-        team_name: Team fragment.
-        limit: Page size, capped at 200.
-
-    Returns:
-        Matching result rows.
-    """
-    rows = _search_results(session, athlete_name, team_name)
-    return ResultPageOut(items=[_result_out(row) for row in rows[:limit]])
-
-
-@router.get("/api/v1/tracked", response_model=TrackedPageOut, response_model_exclude_unset=True)
-def list_tracked(session: SessionDep, api_key: ApiKey = "") -> TrackedPageOut:
-    """List watchlist entities.
-
-    Args:
-        session: Database session.
-        api_key: Operator key.
-
-    Returns:
-        Tracked entities.
-    """
-    _guard(api_key)
-    rows = session.scalars(select(TrackedEntity).order_by(TrackedEntity.created_at)).all()
-    return TrackedPageOut(items=[_tracked_out(row) for row in rows])
-
-
-@router.post(
-    "/api/v1/tracked",
-    status_code=201,
-    response_model=TrackedOut,
-    response_model_exclude_unset=True,
-)
-def create_tracked(body: TrackedBody, session: SessionDep, api_key: ApiKey = "") -> TrackedOut:
-    """Add a watchlist entity and rebuild links.
-
-    Args:
-        body: Entity fields.
-        session: Database session.
-        api_key: Operator key.
-
-    Returns:
-        The stored entity.
-    """
-    _guard(api_key)
-    row = TrackedEntity(
-        entity_type=body.entity_type,
-        display_name=body.display_name,
-        aliases=body.aliases,
-        notes=body.notes,
-    )
-    session.add(row)
-    session.commit()
-    refresh_links(session, current_settings())
-    session.commit()
-    return _tracked_out(row)
-
-
-@router.patch(
-    "/api/v1/tracked/{entity_id}",
-    response_model=TrackedOut,
-    response_model_exclude_unset=True,
-)
-def update_tracked(
-    entity_id: uuid.UUID,
-    body: TrackedBody,
-    session: SessionDep,
-    api_key: ApiKey = "",
-) -> TrackedOut:
-    """Replace a watchlist entity and rebuild links.
-
-    Args:
-        entity_id: Entity UUID.
-        body: Replacement fields.
-        session: Database session.
-        api_key: Operator key.
-
-    Returns:
-        The updated entity.
-    """
-    _guard(api_key)
-    row = session.get(TrackedEntity, entity_id)
-    if row is None:
-        raise ApiError(404, "not_found", "tracked entity was not found")
-    row.entity_type = body.entity_type
-    row.display_name = body.display_name
-    row.aliases = body.aliases
-    row.notes = body.notes
-    session.commit()
-    refresh_links(session, current_settings())
-    session.commit()
-    return _tracked_out(row)
-
-
-@router.delete("/api/v1/tracked/{entity_id}", status_code=204)
-def delete_tracked(entity_id: uuid.UUID, session: SessionDep, api_key: ApiKey = "") -> Response:
-    """Delete a watchlist entity.
-
-    Args:
-        entity_id: Entity UUID.
-        session: Database session.
-        api_key: Operator key.
-
-    Returns:
-        An empty response.
-    """
-    _guard(api_key)
-    row = session.get(TrackedEntity, entity_id)
-    if row is None:
-        raise ApiError(404, "not_found", "tracked entity was not found")
-    session.delete(row)
-    session.commit()
-    return Response(status_code=204)
-
-
-@router.get(
-    "/api/v1/tracked/{entity_id}/results",
-    response_model=TrackedSummaryOut,
-    response_model_exclude_unset=True,
-)
-def tracked_results(
-    entity_id: uuid.UUID,
-    session: SessionDep,
-    api_key: ApiKey = "",
-) -> TrackedSummaryOut:
-    """Return linked results and the cross-event summary.
-
-    Args:
-        entity_id: Entity UUID.
-        session: Database session.
-        api_key: Operator key.
-
-    Returns:
-        Summary payload.
-    """
-    _guard(api_key)
-    row = session.get(TrackedEntity, entity_id)
-    if row is None:
-        raise ApiError(404, "not_found", "tracked entity was not found")
-    return _tracked_summary(session, row)
 
 
 @router.get("/api/v1/admin/jobs", response_model=JobsPageOut)

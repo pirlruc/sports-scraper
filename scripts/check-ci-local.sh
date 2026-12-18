@@ -100,7 +100,7 @@ echo "==> api gates"
 	uv run ruff format --check src tests
 	# Same tree CI typechecks. pydevops 3.11.4 High mypy_any_per_kloc_lt is 1.0.
 	uv run mypy . --exclude '(\.devops|\.venv|docs/guardrails)' --any-exprs-report /tmp/sports-mypy
-	uv run pylint src
+	uv run pylint ./src ./alembic ./scripts
 	uv run interrogate src
 	uv run pydoclint .
 	uv run bandit -c pyproject.toml -r src

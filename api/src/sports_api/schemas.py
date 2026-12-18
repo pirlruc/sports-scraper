@@ -6,10 +6,15 @@ from sports_api.schema_bits import (
     ErrorOut,
     LogisticsOut,
     MunicipalityOut,
-    StatsOut,
     WindowOut,
 )
-from sports_api.schema_events import EventDetailOut, EventPageOut, EventSummaryOut
+from sports_api.schema_events import (
+    EnrollmentPageOut,
+    EnrollmentRowOut,
+    EventDetailOut,
+    EventPageOut,
+    EventSummaryOut,
+)
 from sports_api.schema_health import (
     FacetCountOut,
     FacetsOut,
@@ -17,15 +22,6 @@ from sports_api.schema_health import (
     JobOut,
     JobsPageOut,
     JobStateOut,
-)
-from sports_api.schema_results import (
-    EnrollmentPageOut,
-    EnrollmentRowOut,
-    ResultOut,
-    ResultPageOut,
-    TrackedOut,
-    TrackedPageOut,
-    TrackedSummaryOut,
 )
 
 __all__ = [
@@ -45,11 +41,5 @@ __all__ = [
     "JobsPageOut",
     "LogisticsOut",
     "MunicipalityOut",
-    "ResultOut",
-    "ResultPageOut",
-    "StatsOut",
-    "TrackedOut",
-    "TrackedPageOut",
-    "TrackedSummaryOut",
     "WindowOut",
 ]
