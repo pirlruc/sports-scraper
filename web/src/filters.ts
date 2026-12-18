@@ -17,6 +17,10 @@ export interface Filters {
   minElevationM: string;
   region: string;
   district: string;
+  municipality: string;
+  nearLat: string;
+  nearLon: string;
+  radiusKm: string;
   q: string;
   dateFrom: string;
   dateTo: string;
@@ -38,6 +42,10 @@ export const emptyFilters: Filters = {
   minElevationM: "",
   region: "",
   district: "",
+  municipality: "",
+  nearLat: "",
+  nearLon: "",
+  radiusKm: "",
   q: "",
   dateFrom: "",
   dateTo: "",
@@ -58,6 +66,10 @@ type ScalarKey =
   | "minElevationM"
   | "region"
   | "district"
+  | "municipality"
+  | "nearLat"
+  | "nearLon"
+  | "radiusKm"
   | "q"
   | "dateFrom"
   | "dateTo"
@@ -71,6 +83,10 @@ const SCALAR: Record<string, ScalarKey> = {
   min_elevation_m: "minElevationM",
   region: "region",
   district: "district",
+  municipality: "municipality",
+  near_lat: "nearLat",
+  near_lon: "nearLon",
+  radius_km: "radiusKm",
   q: "q",
   date_from: "dateFrom",
   date_to: "dateTo",
@@ -242,6 +258,9 @@ function writeQueryText(query: EventQuery, filters: Filters): void {
   if (filters.q) {
     query.q = filters.q;
   }
+  if (filters.municipality && !filters.nearLat) {
+    query.municipality = filters.municipality;
+  }
 }
 
 export function pageLimit(params: URLSearchParams): { limit?: number } {
@@ -264,6 +283,14 @@ function writeQueryNumbers(query: EventQuery, filters: Filters): void {
   }
   if (minElev !== undefined) {
     query.min_elevation_m = minElev;
+  }
+  const latitude = optionalNumber(filters.nearLat);
+  const longitude = optionalNumber(filters.nearLon);
+  const radius = optionalNumber(filters.radiusKm);
+  if (latitude !== undefined && longitude !== undefined && radius !== undefined) {
+    query.near_lat = latitude;
+    query.near_lon = longitude;
+    query.radius_km = radius;
   }
 }
 
