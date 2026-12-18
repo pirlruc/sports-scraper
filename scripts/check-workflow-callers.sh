@@ -4,8 +4,8 @@ set -eu
 
 ROOT="$(git rev-parse --show-toplevel)"
 cd "${ROOT}"
-COMMON=1a22d46de18ac1d0d427c708d455329da387fada
-CONTAINER=c486e0b3ac95a4e7b648f5b9897c7993f38dcca1
+COMMON=b42163fe5b4b922f545fb1811d0397ac1d70af08
+CONTAINER=0932e93c135aff3a2fc90c358cd45a8cdbc13f4a
 
 require() {
 	file=$1

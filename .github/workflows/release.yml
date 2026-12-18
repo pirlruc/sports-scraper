@@ -20,16 +20,16 @@ jobs:
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       blocking: true
-      scripts_ref: 1a22d46de18ac1d0d427c708d455329da387fada
+      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
 
   release:
     needs: supply-chain
     permissions:
       contents: write
-    uses: pirlruc/commondevops/.github/workflows/common-release.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    uses: pirlruc/commondevops/.github/workflows/common-release.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       tag: ${{ github.ref_name }}
       attach_sbom: true

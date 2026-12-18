@@ -1,21 +1,23 @@
 # sports-api
 
-HTTP API and ingestion worker for the Portugal running calendar.
+HTTP API and ingestion worker for the zero-PII Portugal running and trail running catalog.
 
 Copyright (C) 2026 pirlruc. SPDX-License-Identifier: GPL-3.0-only.
 
 ```bash
 uv sync
+uv run alembic upgrade head
 uv run uvicorn sports_api.main:app --host 127.0.0.1 --port 8000
 uv run python -m sports_api.worker
 ```
 
 Copy `.env.example` to `.env` and replace `API_KEY`. The process refuses to start while the key is missing or `change-me`.
 
-## Results
+## Scope and Results Links
 
-The calendar stores `results_url` on an event and on each distance. It does not download classifications.
+This service is strictly an event catalog with zero athlete or personal data. It stores external `results_url` links and `results_published_at` timestamps on events and distances so downstream services can discover published classifications without storing athlete records here.
 
-`race_results` and `historical_event_stats` are written by a future athlete component. `ResultDraft` is the row that component will pass to `store_results`. The worker does not call that function, and the demo seed does not insert those rows.
+## Optional Environment Flags
 
-`tracked_entities` is the operator watchlist. The tracked routes in this API create and list those rows. `result_links` joins a watchlist entry to a `race_results` row. That join stays empty until the athlete component writes results.
+- `SCRAPER_PRIVATE_NONCOMMERCIAL=true`: enables opt-in Tier 1B adapters restricted to private/non-commercial use (see `docs/sources.md`).
+- `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_DAILY_CALL_BUDGET`: enables server-side hash-cached structured extraction for unstructured race documents (`regulamento` HTML/PDF). Never exposed to browsers.
