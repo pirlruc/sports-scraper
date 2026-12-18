@@ -27,3 +27,8 @@ test("share copies the url when the platform cannot share", async () => {
   assert.equal(result, "copied");
   assert.equal(copied, "http://example.test/provas");
 });
+
+test("share returns unsupported when neither share nor clipboard is available", async () => {
+  const result = await shareUrl("http://example.test/provas", {});
+  assert.equal(result, "unsupported");
+});

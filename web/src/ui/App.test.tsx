@@ -74,12 +74,20 @@ function fakeApi(events: EventSummary[] = [event]): Api {
       event_id: event.id,
       name: event.name,
       phase_name: "Regular",
-      opens_at: "2026-12-20T00:00:00Z",
-      closes_at: "2026-12-16T00:00:00Z",
+      opens_at: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+      closes_at: new Date(Date.now() + 2 * 86_400_000).toISOString(),
       price_eur: "25.00",
     }],
     elevation: async () => [],
     municipalities: async () => [],
+    facets: async () => ({
+      total: 1,
+      missing_coordinates: 0,
+      region: [{ key: "mainland", count: 1 }],
+      event_type: [{ key: "trail", count: 1 }],
+      distance_bucket: [{ key: "short_trail", count: 1 }],
+      district: [{ key: "Lisboa", count: 1 }],
+    }),
   };
 }
 
@@ -347,7 +355,11 @@ test("explorer sends the new filters and loads the next page", async () => {
     });
   }
   await act(async () => {
+    fillControl(view.host, "[data-testid=search]", "serra", "input");
     fillControl(view.host, "[data-testid=price-max]", "15", "input");
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 140));
   });
   await act(async () => {
     fillControl(view.host, "[data-testid=sort]", "name", "change");
@@ -357,6 +369,7 @@ test("explorer sends the new filters and loads the next page", async () => {
   });
   const last = seen.at(-1);
   assert.equal(view.host.querySelector<HTMLInputElement>("[data-testid=price-max]")?.value, "15");
+  assert.equal(last?.q, "serra");
   assert.equal(last?.event_type, "road");
   assert.equal(last?.weekend, true);
   assert.equal(last?.youth, true);
@@ -546,4 +559,54 @@ test("month grid, concelho panel, and a location search", async () => {
     bare.host.querySelector<HTMLButtonElement>("[data-testid=near-me]")?.click();
   });
   bare.unmount();
+});
+
+test("explorer toggles chips off, clears filters, toggles mobile drawer, and handles errors", async () => {
+  const view = await render("/?region=mainland&distance_bucket=short_trail&radius_km=50");
+  assert.ok(view.host.querySelector("[data-testid=clear-filters]"));
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=toggle-filters]")?.click();
+    view.host.querySelector<HTMLButtonElement>("[data-testid=region-mainland]")?.click();
+    view.host.querySelector<HTMLButtonElement>("[data-testid=bucket-short_trail]")?.click();
+    view.host.querySelector<HTMLButtonElement>("[data-testid=radius-50]")?.click();
+  });
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=region-madeira]")?.click();
+  });
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=clear-filters]")?.click();
+  });
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText: async () => undefined },
+  });
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=share-search]")?.click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  assert.equal(view.host.querySelector("[data-testid=share-search]")?.textContent, "Ligação copiada");
+  Reflect.deleteProperty(navigator, "clipboard");
+  view.unmount();
+
+  let fail = true;
+  const errApi: Api = {
+    ...fakeApi(),
+    events: async () => {
+      if (fail) {
+        throw new Error("boom");
+      }
+      return page([event]);
+    },
+  };
+  const broken = await render("/", errApi);
+  assert.ok(broken.host.querySelector("[data-testid=error-state]"));
+  fail = false;
+  await act(async () => {
+    broken.host.querySelector<HTMLButtonElement>("[data-testid=retry-button]")?.click();
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+  assert.equal(broken.host.querySelector("[data-testid=error-state]"), null);
+  broken.unmount();
 });

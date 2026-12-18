@@ -5,6 +5,7 @@ import fc from "fast-check";
 import {
   emptyFilters,
   fromSearchParams,
+  hasActiveFilters,
   icsHref,
   monthBounds,
   pageLimit,
@@ -129,4 +130,8 @@ test("event query repeats modalities and omits defaults", () => {
   assert.deepEqual(pageLimit(new URLSearchParams("limit=nope")), {});
   assert.deepEqual(pageLimit(new URLSearchParams()), {});
   assert.equal(fromSearchParams(new URLSearchParams("view=nope")).view, "list");
+  assert.equal(toEventQuery({ ...emptyFilters, municipality: "Sintra", radiusKm: "50" }).radius_km, 50);
+  assert.equal(hasActiveFilters(emptyFilters), false);
+  assert.equal(hasActiveFilters({ ...emptyFilters, region: "madeira" }), true);
+  assert.equal(hasActiveFilters({ ...emptyFilters, hasResultsLink: true }), true);
 });

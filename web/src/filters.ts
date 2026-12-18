@@ -287,11 +287,37 @@ function writeQueryNumbers(query: EventQuery, filters: Filters): void {
   const latitude = optionalNumber(filters.nearLat);
   const longitude = optionalNumber(filters.nearLon);
   const radius = optionalNumber(filters.radiusKm);
-  if (latitude !== undefined && longitude !== undefined && radius !== undefined) {
+  if (latitude !== undefined && longitude !== undefined) {
     query.near_lat = latitude;
     query.near_lon = longitude;
+  }
+  if (radius !== undefined && ((latitude !== undefined && longitude !== undefined) || filters.municipality !== "")) {
     query.radius_km = radius;
   }
+}
+
+export function hasActiveFilters(filters: Filters): boolean {
+  return (
+    filters.eventTypes.length > 0 ||
+    filters.distanceBucket !== "" ||
+    filters.minDistanceKm !== "" ||
+    filters.maxDistanceKm !== "" ||
+    filters.minElevationM !== "" ||
+    filters.region !== "" ||
+    filters.district !== "" ||
+    filters.municipality !== "" ||
+    filters.nearLat !== "" ||
+    filters.radiusKm !== "" ||
+    filters.q !== "" ||
+    filters.dateFrom !== "" ||
+    filters.dateTo !== "" ||
+    filters.enrollmentStatus !== "" ||
+    filters.certification !== "" ||
+    filters.weekend ||
+    filters.youth ||
+    filters.priceMaxEur !== "" ||
+    filters.hasResultsLink
+  );
 }
 
 function optionalNumber(value: string): number | undefined {

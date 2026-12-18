@@ -108,6 +108,17 @@ export const catalog = {
   removeAll: "Remover todas",
   confirm: "Confirmar",
   cancel: "Cancelar",
+  clearFilters: "Limpar filtros",
+  filters: "Filtros",
+  loading: "A carregar provas…",
+  errorLoad: "Não foi possível carregar as provas.",
+  retry: "Tentar novamente",
+  guide: "Guia do atleta",
+  news: "Notícias",
+  ops: "Estado",
+  submit: "Submeter prova",
+  copied: "Ligação copiada",
+  allDistricts: "Todos os distritos",
 } as const;
 
 type MessageKey = keyof typeof catalog;
