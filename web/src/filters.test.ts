@@ -7,6 +7,7 @@ import {
   fromSearchParams,
   icsHref,
   monthBounds,
+  pageLimit,
   parseSort,
   toEventQuery,
   toSearchParams,
@@ -23,6 +24,7 @@ test("filter serializer keeps the fields the API understands", () => {
     minElevationM: fc.constantFrom("", "100"),
     region: fc.constantFrom("", "mainland", "madeira", "azores"),
     district: fc.constantFrom("", "Lisboa"),
+    q: fc.constantFrom("", "serra"),
     dateFrom: fc.constantFrom("", "2026-01-01"),
     dateTo: fc.constantFrom("", "2026-12-31"),
     enrollmentStatus: fc.constantFrom("", "open"),
@@ -111,5 +113,9 @@ test("event query repeats modalities and omits defaults", () => {
   assert.equal(parsed.weekend, true);
   assert.equal(parsed.youth, false);
   assert.equal(fromSearchParams(new URLSearchParams("view=map")).view, "map");
+  assert.deepEqual(pageLimit(new URLSearchParams("limit=2")), { limit: 2 });
+  assert.deepEqual(pageLimit(new URLSearchParams("limit=0")), {});
+  assert.deepEqual(pageLimit(new URLSearchParams("limit=nope")), {});
+  assert.deepEqual(pageLimit(new URLSearchParams()), {});
   assert.equal(fromSearchParams(new URLSearchParams("view=nope")).view, "list");
 });

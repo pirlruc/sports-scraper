@@ -4,7 +4,7 @@ import { Link, Route, Routes, useParams, useSearchParams } from "react-router";
 
 import type { Api, EventSummary, TrackedSummary } from "../api/client.ts";
 import { readFavorites } from "../favorites.ts";
-import { fromSearchParams, icsHref, monthBounds, toEventQuery, toSearchParams, type Filters } from "../filters.ts";
+import { fromSearchParams, icsHref, monthBounds, pageLimit, toEventQuery, toSearchParams, type Filters } from "../filters.ts";
 import { formatDate, formatEur } from "../format.ts";
 import { shareUrl } from "../share.ts";
 import { distanceLabel, enrollmentLabel, foundLabel, regionLabel, showingLabel, t, viewLabel } from "../i18n/catalog.ts";
@@ -63,7 +63,7 @@ function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
   const query = useInfiniteQuery({
     queryKey: ["events", params.toString()],
     initialPageParam: "",
-    queryFn: ({ pageParam }) => api.events(toEventQuery(filters, pageParam)),
+    queryFn: ({ pageParam }) => api.events({ ...toEventQuery(filters, pageParam), ...pageLimit(params) }),
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
   const events = query.data?.pages.flatMap((page) => page.items) ?? [];
@@ -96,26 +96,56 @@ function Chips({ filters, onChange }: { filters: Filters; onChange: (patch: Part
       {(["mainland", "madeira", "azores"] as const).map((region) => (
         <button key={region} type="button" data-testid={`region-${region}`} onClick={() => onChange({ region })}>{regionLabel(region)}</button>
       ))}
-      <input data-testid="slider-min-km" type="range" min="0" max="200" value={filters.minDistanceKm || "0"} onChange={(event) => onChange({ minDistanceKm: event.target.value })} />
-      <input data-testid="min-km" value={filters.minDistanceKm} onChange={(event) => onChange({ minDistanceKm: event.target.value })} />
-      <input data-testid="slider-max-km" type="range" min="0" max="200" value={filters.maxDistanceKm || "0"} onChange={(event) => onChange({ maxDistanceKm: event.target.value })} />
-      <input data-testid="max-km" value={filters.maxDistanceKm} onChange={(event) => onChange({ maxDistanceKm: event.target.value })} />
-      <input data-testid="slider-min-elev" type="range" min="0" max="5000" value={filters.minElevationM || "0"} onChange={(event) => onChange({ minElevationM: event.target.value })} />
-      <input data-testid="min-elev" value={filters.minElevationM} onChange={(event) => onChange({ minElevationM: event.target.value })} />
-      <input data-testid="district" value={filters.district} placeholder={t("district")} onChange={(event) => onChange({ district: event.target.value })} />
-      <input data-testid="month" type="month" onChange={(event) => onChange(monthBounds(event.target.value))} />
+      <label>
+        {t("minKm")}
+        <input data-testid="slider-min-km" type="range" min="0" max="200" value={filters.minDistanceKm || "0"} onChange={(event) => onChange({ minDistanceKm: event.target.value })} />
+      </label>
+      <label>
+        {t("minKm")}
+        <input data-testid="min-km" value={filters.minDistanceKm} onChange={(event) => onChange({ minDistanceKm: event.target.value })} />
+      </label>
+      <label>
+        {t("maxKm")}
+        <input data-testid="slider-max-km" type="range" min="0" max="200" value={filters.maxDistanceKm || "0"} onChange={(event) => onChange({ maxDistanceKm: event.target.value })} />
+      </label>
+      <label>
+        {t("maxKm")}
+        <input data-testid="max-km" value={filters.maxDistanceKm} onChange={(event) => onChange({ maxDistanceKm: event.target.value })} />
+      </label>
+      <label>
+        {t("minElev")}
+        <input data-testid="slider-min-elev" type="range" min="0" max="5000" value={filters.minElevationM || "0"} onChange={(event) => onChange({ minElevationM: event.target.value })} />
+      </label>
+      <label>
+        {t("minElev")}
+        <input data-testid="min-elev" value={filters.minElevationM} onChange={(event) => onChange({ minElevationM: event.target.value })} />
+      </label>
+      <label>
+        {t("district")}
+        <input data-testid="district" value={filters.district} onChange={(event) => onChange({ district: event.target.value })} />
+      </label>
+      <label>
+        {t("month")}
+        <input data-testid="month" type="month" onChange={(event) => onChange(monthBounds(event.target.value))} />
+      </label>
+      <label>
+        {t("enrollment")}
       <select data-testid="enrollment" value={filters.enrollmentStatus} onChange={(event) => onChange({ enrollmentStatus: event.target.value })}>
         <option value="">{t("enrollment")}</option>
         {["open", "opening_soon", "closing_soon", "sold_out"].map((status) => (
           <option key={status} value={status}>{enrollmentLabel(status)}</option>
         ))}
       </select>
+      </label>
+      <label>
+        {t("certification")}
       <select data-testid="certification" value={filters.certification} onChange={(event) => onChange({ certification: event.target.value })}>
         <option value="">{t("certification")}</option>
         {["ATRP", "FPA_certified", "World_Athletics", "UTMB_Index", "ITRA"].map((name) => (
           <option key={name} value={name}>{name}</option>
         ))}
       </select>
+      </label>
     </div>
   );
 }

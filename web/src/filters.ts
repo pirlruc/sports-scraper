@@ -17,6 +17,7 @@ export interface Filters {
   minElevationM: string;
   region: string;
   district: string;
+  q: string;
   dateFrom: string;
   dateTo: string;
   enrollmentStatus: string;
@@ -37,6 +38,7 @@ export const emptyFilters: Filters = {
   minElevationM: "",
   region: "",
   district: "",
+  q: "",
   dateFrom: "",
   dateTo: "",
   enrollmentStatus: "",
@@ -56,6 +58,7 @@ type ScalarKey =
   | "minElevationM"
   | "region"
   | "district"
+  | "q"
   | "dateFrom"
   | "dateTo"
   | "enrollmentStatus"
@@ -68,6 +71,7 @@ const SCALAR: Record<string, ScalarKey> = {
   min_elevation_m: "minElevationM",
   region: "region",
   district: "district",
+  q: "q",
   date_from: "dateFrom",
   date_to: "dateTo",
   enrollment_status: "enrollmentStatus",
@@ -235,6 +239,17 @@ function writeQueryText(query: EventQuery, filters: Filters): void {
   if (filters.certification) {
     query.certification = filters.certification;
   }
+  if (filters.q) {
+    query.q = filters.q;
+  }
+}
+
+export function pageLimit(params: URLSearchParams): { limit?: number } {
+  const parsed = Number(params.get("limit"));
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 200) {
+    return {};
+  }
+  return { limit: parsed };
 }
 
 function writeQueryNumbers(query: EventQuery, filters: Filters): void {
