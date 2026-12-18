@@ -47,14 +47,16 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 - Pull request 96 is merged at `9e268e8`. RACE-007 through RACE-013 are in `docs/issues.yml`.
 - Pull request 97 is merged at `dcda4cc`. The results contract is in `api/README.md`.
 - Pull request 98 is merged at `e76577b`. The month grid, near-me, and concelho list are on `main`.
-- `feature-source-terms` records Lap2Go and Racefinder as skips and parses the Portugal Running calendar.
-- RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open.
-- Lap2Go still has no site-wide terms page. The Azores and Madeira are not in the CAOP collection.
+- Pull request 99 is merged at `52c7261`. Portugal Running parses EventON cards. Lap2Go and Racefinder stay skips. The web image pins nginx 1.30-alpine.
+- RACE-009-T5 stays open. RACE-009-T6 is done. RACE-005-T2, RACE-005-T3, and RACE-005-T4 stay open.
+- `v0.2.0` waits on containerdevops CDO-DOCKLE-002. Dockle still fails the official nginx and Python layers. The Azores and Madeira are not in the CAOP collection.
 
 ## Recent history
 
+- Pull request 99 merged to `main` (`52c7261`): Portugal Running adapter, Lap2Go and Racefinder skips, nginx 1.30-alpine pin.
+- Pull request 98 merged to `main` (`e76577b`): month grid, near-me, and the concelho list.
 - Pull request 97 merged to `main` (`dcda4cc`): the results contract names the athlete component.
 - Pull request 96 merged to `main` (`9e268e8`): wave 3 epics RACE-007 through RACE-013.
 - Pull request 60 merged to `main` (`fa92d7f`): shared pin, security, image, and release workflows.
 
-*Last updated: 2026-12-18 — the results contract is on main. The map panel is in progress.*
+*Last updated: 2026-12-18 — pull request 99 is on main. Portugal Running is parsed. Lap2Go and Racefinder stay skips. v0.2.0 waits on dockle.*
