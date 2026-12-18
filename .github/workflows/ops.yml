@@ -1,5 +1,5 @@
 # Copied from .github/scaffold/templates/ci-ops.yml at scaffold 1.20.0.
-# Pin is commondevops v6.19.0. scripts_ref must equal that SHA (CI-034).
+# Pin is commondevops v6.20.1. scripts_ref must equal that SHA (CI-034).
 # Named ops so it does not share the ci workflow name or concurrency group.
 # Guardrails is PRIVATE; the token is required.
 # Secrets and supply-chain stay on python-quality. Do not add those callers here.
@@ -22,9 +22,9 @@ jobs:
   docs:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
-      scripts_ref: 1a22d46de18ac1d0d427c708d455329da387fada
+      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
 
   ignore-horizon:
     runs-on: ubuntu-24.04
@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: pirlruc/commondevops
-          ref: 1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+          ref: b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
           path: tool
           persist-credentials: false
           sparse-checkout: scripts/check_ignore_horizon.py
@@ -74,7 +74,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: pirlruc/commondevops
-          ref: 1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+          ref: b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
           path: tool
           persist-credentials: false
           sparse-checkout: |
@@ -95,44 +95,44 @@ jobs:
   pins:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       pin_script: scripts/check-pins.sh
-      scripts_ref: 1a22d46de18ac1d0d427c708d455329da387fada
+      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
 
   scaffold-verify:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       blocking: true
-      scripts_ref: 1a22d46de18ac1d0d427c708d455329da387fada
+      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
     secrets:
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
   threshold-drift:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       drift_script: scripts/check-threshold-drift.sh
-      scripts_ref: 1a22d46de18ac1d0d427c708d455329da387fada
+      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
     secrets:
       checkout_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       blocking: true
-      scripts_ref: 1a22d46de18ac1d0d427c708d455329da387fada
+      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
 
   required:
     if: always()
     needs: [docs, ignore-horizon, workflow-policy, pins, scaffold-verify, threshold-drift, suppressions]
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       results: ${{ toJSON(needs) }}

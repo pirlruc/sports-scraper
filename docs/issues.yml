@@ -4,7 +4,7 @@ milestones:
   - name: Wave 1
     epics:
       - id: RACE-001
-        status: open
+        status: done
         title: Bootstrap the public calendar repo
         overview:
           problem: >-
@@ -75,7 +75,7 @@ milestones:
               - python3 .github/scaffold/scripts/issues-sync.py --repo pirlruc/sports-scraper --yaml docs/issues.yml --dry-run
 
       - id: RACE-002
-        status: open
+        status: done
         title: Store races in a queryable schema
         overview:
           problem: >-
@@ -119,7 +119,7 @@ milestones:
               - PY-TEST-004
 
       - id: RACE-003
-        status: open
+        status: done
         title: Ingest two sources without a browser
         overview:
           problem: >-
@@ -185,7 +185,7 @@ milestones:
               - uv run pytest tests/test_support.py
 
       - id: RACE-004
-        status: open
+        status: done
         title: Publish the calendar API
         overview:
           problem: >-
@@ -245,7 +245,7 @@ milestones:
               - test -s api/openapi.json
 
       - id: RACE-005
-        status: open
+        status: done
         title: Build the explorer UI
         overview:
           problem: >-
@@ -278,7 +278,7 @@ milestones:
             verification:
               - npm run typecheck
           - id: RACE-005-T2
-            status: open
+            status: done
             title: Add explorer filters
             instructions:
               files:
@@ -287,7 +287,7 @@ milestones:
             verification:
               - npm run test:coverage
           - id: RACE-005-T3
-            status: open
+            status: done
             title: Add the event detail
             instructions:
               files:
@@ -295,7 +295,7 @@ milestones:
             verification:
               - npm run test:coverage
           - id: RACE-005-T4
-            status: open
+            status: done
             title: Add the calendar page and map
             instructions:
               files:
@@ -315,7 +315,8 @@ milestones:
               - NODE-TEST-006
 
       - id: RACE-006
-        status: open
+        status: rejected
+        resolution: Superseded by RACE-014 zero-PII catalog scope
         title: Track an athlete across timing sites
         overview:
           problem: >-
@@ -467,7 +468,7 @@ milestones:
               - uv run pytest tests/test_modalities.py tests/test_textutil.py
 
       - id: RACE-009
-        status: open
+        status: done
         title: Ingest events and link results out
         overview:
           problem: >-
@@ -637,7 +638,7 @@ milestones:
               - api/README.md names race_results, historical_event_stats, tracked_entities, and result_links
 
       - id: RACE-012
-        status: open
+        status: done
         title: Match the explorer screens that are already shipped
         overview:
           problem: >-
@@ -789,7 +790,7 @@ milestones:
   - name: Wave 4
     epics:
       - id: RACE-014
-        status: open
+        status: done
         title: Scope zero-PII catalog, drop results/tracked tables, and bump OpenAPI to 1.0.0
         overview:
           problem: >-
@@ -819,7 +820,7 @@ milestones:
           - PY-SEC-008
         tasks:
           - id: RACE-014-T1
-            status: open
+            status: done
             title: Bump OpenAPI to 1.0.0, add APP-HTTP-004 exemption, and drop unused icalendar
             instructions:
               files:
@@ -831,7 +832,7 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
           - id: RACE-014-T2
-            status: open
+            status: done
             title: Migrate schema to zero-PII catalog v1 and remove results/tracked code
             instructions:
               files:
@@ -844,7 +845,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-015
-        status: open
+        status: done
         title: Enhance API v1 responses, change feed, batch sync, submissions, and 308 centroids
         overview:
           problem: >-
@@ -871,7 +872,7 @@ milestones:
           - APP-DATA-001
         tasks:
           - id: RACE-015-T1
-            status: open
+            status: done
             title: Expose catalog fields, change feed, batch sync, and submission endpoints
             instructions:
               files:
@@ -881,7 +882,7 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
           - id: RACE-015-T2
-            status: open
+            status: done
             title: Expand concelhos.csv to 308 municipalities with Azores/Madeira and alias map
             instructions:
               files:
@@ -891,7 +892,7 @@ milestones:
               - uv run pytest tests/test_gazetteer.py
 
       - id: RACE-016
-        status: open
+        status: done
         title: Harden queries, pipeline, worker, HTTP security, elevation, and Compose
         overview:
           problem: >-
@@ -920,7 +921,7 @@ milestones:
           - DOCKER-SEC-002
         tasks:
           - id: RACE-016-T1
-            status: open
+            status: done
             title: Fix N+1 queries, stable distance soft-delete, event_changes, and worker lifecycle
             instructions:
               files:
@@ -932,7 +933,7 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
           - id: RACE-016-T2
-            status: open
+            status: done
             title: Harden SafeClient, URL validation, rate limits, RFC 5545, elevation, Compose, and nginx
             instructions:
               files:
@@ -946,7 +947,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-017
-        status: open
+        status: done
         title: Implement Tier 1A/1B sources, modality classifier, and server-side LLM extraction
         overview:
           problem: >-
@@ -974,7 +975,7 @@ milestones:
           - APP-HTTP-003
         tasks:
           - id: RACE-017-T1
-            status: open
+            status: done
             title: Revise docs/sources.md and implement Tier 1A/1B adapters and modality classifier
             instructions:
               files:
@@ -984,7 +985,7 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
           - id: RACE-017-T2
-            status: open
+            status: done
             title: Wire server-side LLM extraction, offline eval suite, and live worker smoke
             instructions:
               files:
@@ -996,7 +997,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-018
-        status: open
+        status: done
         title: Overhaul web UI design system, explorer filters, calendar grid, and map clustering
         overview:
           problem: >-
@@ -1021,7 +1022,7 @@ milestones:
           - NODE-TEST-004
         tasks:
           - id: RACE-018-T1
-            status: open
+            status: done
             title: Split App.tsx, add Tailwind design system, and complete explorer, calendar, and map views
             instructions:
               files:
@@ -1032,7 +1033,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-019
-        status: open
+        status: done
         title: Complete detail page, prazos, agenda, ops, submit, and Playwright/axe/Stryker gates
         overview:
           problem: >-
@@ -1056,7 +1057,7 @@ milestones:
           - NODE-TEST-004
         tasks:
           - id: RACE-019-T1
-            status: open
+            status: done
             title: Ship detail, prazos, agenda, ops, submit views and Playwright/axe/Stryker coverage
             instructions:
               files:
@@ -1069,7 +1070,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-020
-        status: open
+        status: done
         title: Repin ops workflows, enable PR image scans, reconcile backlog, and release v1.0.0
         overview:
           problem: >-
@@ -1096,7 +1097,7 @@ milestones:
           - DOCKER-SEC-002
         tasks:
           - id: RACE-020-T1
-            status: open
+            status: done
             title: Repin ops workflows, enable PR image scans, resolve PR #61, and release v1.0.0
             instructions:
               files:
