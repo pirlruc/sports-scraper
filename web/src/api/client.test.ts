@@ -7,7 +7,7 @@ function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 }
 
-test("client reads events and rejects an error response", async () => {
+test("client reads catalog, ops, and submission endpoints and rejects errors", async () => {
   let seen = "";
   const api = createApi("http://127.0.0.1:8000", async (input) => {
     const url = input instanceof Request ? input.url : String(input);
@@ -26,6 +26,30 @@ test("client reads events and rejects an error response", async () => {
     }
     if (url.includes("/geo/municipalities")) {
       return jsonResponse([{ name: "Sintra", district: "Lisboa", latitude: 38.8, longitude: -9.4 }]);
+    }
+    if (url.endsWith("/health")) {
+      return jsonResponse({ database: "ok", adapters: {}, events_total: 1, sources: {} });
+    }
+    if (url.endsWith("/admin/jobs")) {
+      return jsonResponse({ items: [{ id: "j1", kind: "full", source_id: "", status: "done", error: "", created_at: "2026-01-01" }] });
+    }
+    if (url.endsWith("/admin/runs")) {
+      return jsonResponse({ items: [{ id: "r1", source_id: "atrp", started_at: "2026-01-01", status: "ok", error_summary: "", events_seen: 2, events_new: 1, errors: [] }] });
+    }
+    if (url.endsWith("/admin/sync")) {
+      return jsonResponse({ job_id: "j2" });
+    }
+    if (url.endsWith("/admin/submissions")) {
+      return jsonResponse({ items: [{ id: "s1", name: "Nova", status: "pending" }] });
+    }
+    if (url.endsWith("/approve")) {
+      return jsonResponse({ id: "s1", name: "Nova", status: "approved" });
+    }
+    if (url.endsWith("/reject")) {
+      return jsonResponse({ id: "s1", name: "Nova", status: "rejected" });
+    }
+    if (url.endsWith("/submissions")) {
+      return jsonResponse({ id: "s1", name: "Nova", status: "pending" }, 201);
     }
     return jsonResponse({ items: [{ id: "1", name: "Serra" }], next_cursor: "", total: 2 });
   });
@@ -48,6 +72,31 @@ test("client reads events and rejects an error response", async () => {
   assert.equal((await api.municipalities("si"))[0]?.name, "Sintra");
   assert.deepEqual(await api.elevation("d"), [[0, 10], [1, 40]]);
   assert.equal((await api.facets({})).total, 1);
+  assert.equal((await api.health()).database, "ok");
+  assert.equal((await api.adminJobs("k"))[0]?.id, "j1");
+  assert.equal((await api.adminRuns("k"))[0]?.id, "r1");
+  assert.equal(await api.triggerSync("k"), "j2");
+  assert.equal(await api.triggerSync("k", "atrp"), "j2");
+  assert.equal((await api.adminSubmissions("k"))[0]?.id, "s1");
+  assert.equal((await api.approveSubmission("k", "s1")).status, "approved");
+  assert.equal((await api.rejectSubmission("k", "s1")).status, "rejected");
+  const subPayload = {
+    name: "Nova",
+    start_date: "2026-09-20",
+    event_type: "trail",
+    sub_discipline: "",
+    region: "mainland",
+    district: "Lisboa",
+    municipality: "Sintra",
+    official_url: "",
+    registration_url: "",
+    regulamento_url: "",
+    guia_do_atleta_url: "",
+    organizer_name: "",
+    notes: "",
+  };
+  assert.equal((await api.createSubmission(subPayload)).id, "s1");
+
   const failing = createApi("http://127.0.0.1:8000", async () => jsonResponse({ code: "no" }, 500));
   await assert.rejects(() => failing.events({}));
   await assert.rejects(() => failing.event("x"));
@@ -55,4 +104,12 @@ test("client reads events and rejects an error response", async () => {
   await assert.rejects(() => failing.municipalities("si"));
   await assert.rejects(() => failing.elevation("d"));
   await assert.rejects(() => failing.facets({}));
+  await assert.rejects(() => failing.health());
+  await assert.rejects(() => failing.adminJobs("k"));
+  await assert.rejects(() => failing.adminRuns("k"));
+  await assert.rejects(() => failing.triggerSync("k"));
+  await assert.rejects(() => failing.adminSubmissions("k"));
+  await assert.rejects(() => failing.approveSubmission("k", "s1"));
+  await assert.rejects(() => failing.rejectSubmission("k", "s1"));
+  await assert.rejects(() => failing.createSubmission(subPayload));
 });

@@ -1,9 +1,15 @@
-const KEY = "sports-api-key";
+/** In-memory operator API key (never persisted to web storage). */
 
-export function readApiKey(storage: Storage): string {
-  return storage.getItem(KEY) ?? "";
+let operatorKey = "";
+
+export function getOperatorKey(): string {
+  return operatorKey;
 }
 
-export function writeApiKey(storage: Storage, value: string): void {
-  storage.setItem(KEY, value);
+export function setOperatorKey(value: string): void {
+  operatorKey = value.trim();
+}
+
+export function clearOperatorKey(): void {
+  operatorKey = "";
 }

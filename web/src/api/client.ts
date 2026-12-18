@@ -1,17 +1,25 @@
 import createClient from "openapi-fetch";
-
 import type { components, paths } from "./schema.d.ts";
 
 export type EventSummary = components["schemas"]["EventSummaryOut"];
 export type EventDetail = components["schemas"]["EventDetailOut"];
 export type EnrollmentRow = components["schemas"]["EnrollmentRowOut"];
 export type FacetsOut = components["schemas"]["FacetsOut"];
+type HealthOut = components["schemas"]["HealthOut"];
+type JobStateOut = components["schemas"]["JobStateOut"];
+type ScrapeRunOut = components["schemas"]["ScrapeRunOut"];
+export type SubmissionIn = components["schemas"]["SubmissionIn"];
+type SubmissionOut = components["schemas"]["SubmissionOut"];
 type EventQuery = NonNullable<paths["/api/v1/events"]["get"]["parameters"]["query"]>;
 
 export interface EventPage {
   items: EventSummary[];
   nextCursor: string | null;
   total: number;
+}
+
+function authHeader(apiKey: string): Record<string, string> {
+  return { "X-API-Key": apiKey };
 }
 
 export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
@@ -64,6 +72,73 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       const { data, error } = await client.GET("/api/v1/events/facets", { params: { query } });
       if (error || !data) {
         throw new Error("facets");
+      }
+      return data;
+    },
+    async health(): Promise<HealthOut> {
+      const { data, error } = await client.GET("/api/v1/health");
+      if (error || !data) {
+        throw new Error("health");
+      }
+      return data;
+    },
+    async adminJobs(apiKey: string): Promise<JobStateOut[]> {
+      const { data, error } = await client.GET("/api/v1/admin/jobs", { headers: authHeader(apiKey) });
+      if (error || !data) {
+        throw new Error("adminJobs");
+      }
+      return data.items;
+    },
+    async adminRuns(apiKey: string): Promise<ScrapeRunOut[]> {
+      const { data, error } = await client.GET("/api/v1/admin/runs", { headers: authHeader(apiKey) });
+      if (error || !data) {
+        throw new Error("adminRuns");
+      }
+      return data.items;
+    },
+    async triggerSync(apiKey: string, sourceId = ""): Promise<string> {
+      const { data, error } = await client.POST("/api/v1/admin/sync", {
+        headers: authHeader(apiKey),
+        body: { kind: sourceId ? "source" : "full", source_id: sourceId },
+      });
+      if (error || !data) {
+        throw new Error("triggerSync");
+      }
+      return data.job_id;
+    },
+    async adminSubmissions(apiKey: string): Promise<SubmissionOut[]> {
+      const { data, error } = await client.GET("/api/v1/admin/submissions", { headers: authHeader(apiKey) });
+      if (error || !data) {
+        throw new Error("adminSubmissions");
+      }
+      return data.items;
+    },
+    async approveSubmission(apiKey: string, id: string): Promise<SubmissionOut> {
+      const { data, error } = await client.POST("/api/v1/admin/submissions/{submission_id}/approve", {
+        headers: authHeader(apiKey),
+        params: { path: { submission_id: id } },
+        body: { review_note: "" },
+      });
+      if (error || !data) {
+        throw new Error("approveSubmission");
+      }
+      return data;
+    },
+    async rejectSubmission(apiKey: string, id: string): Promise<SubmissionOut> {
+      const { data, error } = await client.POST("/api/v1/admin/submissions/{submission_id}/reject", {
+        headers: authHeader(apiKey),
+        params: { path: { submission_id: id } },
+        body: { review_note: "" },
+      });
+      if (error || !data) {
+        throw new Error("rejectSubmission");
+      }
+      return data;
+    },
+    async createSubmission(body: SubmissionIn): Promise<SubmissionOut> {
+      const { data, error } = await client.POST("/api/v1/submissions", { body });
+      if (error || !data) {
+        throw new Error("createSubmission");
       }
       return data;
     },

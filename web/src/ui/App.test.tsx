@@ -7,6 +7,7 @@ import { MemoryRouter } from "react-router";
 import type { Api, EventDetail, EventPage, EventSummary } from "../api/client.ts";
 import type { EventQuery } from "../filters.ts";
 import { addFavorite, clearFavorites } from "../favorites.ts";
+import { clearOperatorKey } from "../session.ts";
 import { App } from "./App.tsx";
 
 const event: EventSummary = {
@@ -87,6 +88,79 @@ function fakeApi(events: EventSummary[] = [event]): Api {
       event_type: [{ key: "trail", count: 1 }],
       distance_bucket: [{ key: "short_trail", count: 1 }],
       district: [{ key: "Lisboa", count: 1 }],
+    }),
+    health: async () => ({
+      database: "ok",
+      adapters: { atrp: "2026-06-01T00:00:00Z" },
+      events_total: 12,
+      sources: { atrp: { last_success: "2026-06-01T00:00:00Z", events_seen: 12, events_new: 3 } },
+    }),
+    adminJobs: async () => [{ id: "j1", kind: "full", source_id: "", status: "done", error: "", created_at: "2026-06-01T00:00:00Z" }],
+    adminRuns: async () => [{ id: "r1", source_id: "atrp", started_at: "2026-06-01T00:00:00Z", status: "ok", error_summary: "", events_seen: 12, events_new: 3, errors: [] }],
+    triggerSync: async () => "job-42",
+    adminSubmissions: async () => [{
+      id: "s1",
+      name: "Prova Comunitaria",
+      start_date: "2026-09-20",
+      event_type: "trail",
+      sub_discipline: "",
+      region: "mainland",
+      status: "pending",
+      district: "Lisboa",
+      municipality: "Sintra",
+      official_url: "",
+      registration_url: "",
+      regulamento_url: "",
+      guia_do_atleta_url: "",
+      organizer_name: "",
+      notes: "",
+      review_note: "",
+      created_at: "2026-06-01T00:00:00Z",
+    }],
+    approveSubmission: async (_k, id) => ({
+      id,
+      name: "Prova Comunitaria",
+      start_date: "2026-09-20",
+      event_type: "trail",
+      sub_discipline: "",
+      region: "mainland",
+      status: "approved",
+      district: "Lisboa",
+      municipality: "Sintra",
+      official_url: "",
+      registration_url: "",
+      regulamento_url: "",
+      guia_do_atleta_url: "",
+      organizer_name: "",
+      notes: "",
+      review_note: "",
+      created_at: "2026-06-01T00:00:00Z",
+    }),
+    rejectSubmission: async (_k, id) => ({
+      id,
+      name: "Prova Comunitaria",
+      start_date: "2026-09-20",
+      event_type: "trail",
+      sub_discipline: "",
+      region: "mainland",
+      status: "rejected",
+      district: "Lisboa",
+      municipality: "Sintra",
+      official_url: "",
+      registration_url: "",
+      regulamento_url: "",
+      guia_do_atleta_url: "",
+      organizer_name: "",
+      notes: "",
+      review_note: "",
+      created_at: "2026-06-01T00:00:00Z",
+    }),
+    createSubmission: async (body) => ({
+      ...body,
+      id: "s-new",
+      status: "pending",
+      review_note: "",
+      created_at: "2026-06-01T00:00:00Z",
     }),
   };
 }
@@ -178,8 +252,26 @@ test("detail action links use the stored urls", async () => {
       start_time: "09:30",
       registration_url: "https://example.invalid/join",
       official_url: "https://example.invalid/site",
+      guia_do_atleta_url: "https://example.invalid/guia.pdf",
+      news_url: "https://example.invalid/news",
       results_url: "https://example.invalid/results",
       ics_url: "https://example.invalid/serra.ics",
+      distances: [{
+        ...detail.distances[0],
+        max_altitude_m: 520,
+        max_participants: 600,
+        course_map_url: "https://example.invalid/map",
+        start_datetime: "2026-06-14T09:30:00Z",
+      }],
+      enrollment_windows: [{
+        id: "w1",
+        phase_name: "Fase 1",
+        opens_at: "2026-03-01T00:00:00Z",
+        closes_at: "2026-05-01T00:00:00Z",
+        price_eur: "20.00",
+        federated_price_cents: 1800,
+        insurance_cents: 250,
+      }],
       series: ["2025|serra-2025", "2024", "|only-slug"],
       logistics: {
         ...detail.logistics,
@@ -198,6 +290,17 @@ test("detail action links use the stored urls", async () => {
   assert.equal(view.host.querySelector("[data-testid=register-detail]")?.getAttribute("href"), "https://example.invalid/join");
   assert.equal(view.host.querySelector("[data-testid=official]")?.getAttribute("href"), "https://example.invalid/site");
   assert.equal(view.host.querySelector("[data-testid=results-link]")?.getAttribute("href"), "https://example.invalid/results");
+  assert.equal(view.host.querySelector("[data-testid=guia-atleta]")?.getAttribute("href"), "https://example.invalid/guia.pdf");
+  assert.equal(view.host.querySelector("[data-testid=news-link]")?.getAttribute("href"), "https://example.invalid/news");
+  assert.equal(view.host.querySelector("[data-testid=course-map-link]")?.getAttribute("href"), "https://example.invalid/map");
+  assert.match(view.host.querySelector("[data-testid=max-altitude]")?.textContent ?? "", /520/);
+  assert.match(view.host.querySelector("[data-testid=max-participants]")?.textContent ?? "", /600/);
+  assert.match(view.host.querySelector("[data-testid=timeline]")?.textContent ?? "", /Fase 1/);
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=share-event]")?.click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  assert.equal(view.host.querySelector("[data-testid=share-event]")?.textContent, "Ligação copiada");
   assert.equal(view.host.querySelector("[data-testid=event-ics]")?.getAttribute("href"), "https://example.invalid/serra.ics");
   assert.equal(view.host.querySelector("[data-testid=edition-serra-2025]")?.textContent, "2025");
   assert.equal(view.host.querySelector("[data-testid=edition-2024]")?.getAttribute("href"), "/events/2024");
@@ -450,19 +553,18 @@ test("agenda lists saved events and removes them after a confirm", async () => {
   addFavorite(window.localStorage, "1");
   addFavorite(window.localStorage, "2");
   addFavorite(window.localStorage, "missing");
-  const july: EventDetail = { ...detail, id: "2", slug: "julho", name: "Prova de Julho", start_date: "2026-07-02" };
+  const july: EventSummary = { ...event, id: "2", slug: "julho", name: "Prova de Julho", start_date: "2026-07-02" };
   const view = await render("/agenda", {
     ...fakeApi(),
-    event: async (id: string) => {
-      if (id === "missing") {
-        throw new Error("event");
-      }
-      return id === "2" ? july : detail;
+    events: async (query) => {
+      const requested = (query.ids ?? "").split(",").filter(Boolean);
+      const items = [event, july].filter((row) => requested.includes(row.id));
+      return { items, nextCursor: null, total: items.length };
     },
   });
   assert.equal(view.host.querySelector("[data-testid=month-2026-06]")?.textContent, "junho de 2026");
   assert.equal(view.host.querySelector("[data-testid=month-2026-07]")?.textContent, "julho de 2026");
-  assert.match(view.host.querySelector("[data-testid=agenda-ics]")?.getAttribute("href") ?? "", /ids=1,2,missing/);
+  assert.match(view.host.querySelector("[data-testid=agenda-ics]")?.getAttribute("href") ?? "", /ids=1,2/);
   await act(async () => {
     view.host.querySelector<HTMLButtonElement>("[data-testid=remove-2]")?.click();
     await new Promise((resolve) => setTimeout(resolve, 30));
@@ -517,6 +619,8 @@ test("month grid, concelho panel, and a location search", async () => {
   assert.equal(view.host.querySelector("[data-testid=day-2026-01-15]")?.getAttribute("data-count"), "1");
   assert.match(view.host.querySelector("[data-testid=away-serra]")?.textContent ?? "", /3\.2/);
   await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=prev-month]")?.click();
+    view.host.querySelector<HTMLButtonElement>("[data-testid=next-month]")?.click();
     view.host.querySelector<HTMLButtonElement>("[data-testid=day-2026-01-15]")?.click();
   });
   await act(async () => {
@@ -609,4 +713,87 @@ test("explorer toggles chips off, clears filters, toggles mobile drawer, and han
   });
   assert.equal(broken.host.querySelector("[data-testid=error-state]"), null);
   broken.unmount();
+});
+
+test("ops page shows health, unlocks in memory, triggers sync, and moderates submissions", async () => {
+  clearOperatorKey();
+  let approved = "";
+  let rejected = "";
+  const api: Api = {
+    ...fakeApi(),
+    approveSubmission: async (_k, id) => {
+      approved = id;
+      return (await fakeApi().approveSubmission(_k, id));
+    },
+    rejectSubmission: async (_k, id) => {
+      rejected = id;
+      return (await fakeApi().rejectSubmission(_k, id));
+    },
+  };
+  const view = await render("/ops", api);
+  assert.equal(view.host.querySelector("[data-testid=health-db]")?.textContent, "ok");
+  assert.ok(view.host.querySelector("[data-testid=source-atrp]"));
+  await act(async () => {
+    fillControl(view.host, "[data-testid=ops-key-input]", "op-secret", "input");
+  });
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=ops-unlock]")?.click();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+  });
+  assert.equal(window.sessionStorage.length, 0);
+  assert.match(view.host.querySelector("[data-testid=ops-jobs]")?.textContent ?? "", /full/);
+  assert.match(view.host.querySelector("[data-testid=ops-runs]")?.textContent ?? "", /atrp/);
+  await act(async () => {
+    fillControl(view.host, "[data-testid=ops-source-input]", "atrp", "input");
+    view.host.querySelector<HTMLButtonElement>("[data-testid=ops-trigger-sync]")?.click();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+  assert.match(view.host.querySelector("[data-testid=ops-notice]")?.textContent ?? "", /job-42/);
+  await act(async () => {
+    view.host.querySelector<HTMLButtonElement>("[data-testid=approve-s1]")?.click();
+    view.host.querySelector<HTMLButtonElement>("[data-testid=reject-s1]")?.click();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+  assert.equal(approved, "s1");
+  assert.equal(rejected, "s1");
+  clearOperatorKey();
+  view.unmount();
+});
+
+test("submit page posts a race submission and handles errors", async () => {
+  let fail = false;
+  const api: Api = {
+    ...fakeApi(),
+    createSubmission: async (body) => {
+      if (fail) {
+        throw new Error("bad");
+      }
+      return fakeApi().createSubmission(body);
+    },
+  };
+  const view = await render("/submit", api);
+  await act(async () => {
+    fillControl(view.host, "[data-testid=sub-name]", "Trail Novo", "input");
+    fillControl(view.host, "[data-testid=sub-date]", "2026-10-10", "input");
+    fillControl(view.host, "[data-testid=sub-type]", "road", "change");
+    fillControl(view.host, "[data-testid=sub-region]", "madeira", "change");
+    fillControl(view.host, "[data-testid=sub-district]", "Funchal", "input");
+    fillControl(view.host, "[data-testid=sub-municipality]", "Funchal", "input");
+    fillControl(view.host, "[data-testid=sub-official]", "https://example.invalid", "input");
+    fillControl(view.host, "[data-testid=sub-registration]", "https://example.invalid/reg", "input");
+    fillControl(view.host, "[data-testid=sub-regulamento]", "https://example.invalid/reg.pdf", "input");
+    fillControl(view.host, "[data-testid=sub-organizer]", "Clube", "input");
+  });
+  await act(async () => {
+    view.host.querySelector<HTMLFormElement>("form")?.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+  assert.ok(view.host.querySelector("[data-testid=sub-ok]"));
+  fail = true;
+  await act(async () => {
+    view.host.querySelector<HTMLFormElement>("form")?.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+  assert.ok(view.host.querySelector("[data-testid=sub-error]"));
+  view.unmount();
 });

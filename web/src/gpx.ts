@@ -26,3 +26,39 @@ export function previewPath(samples: number[]): string {
     })
     .join(" ");
 }
+
+interface ElevationStats {
+  minM: number;
+  maxM: number;
+  gainM: number;
+  maxKm: number;
+}
+
+export function elevationStats(samples: readonly [number, number][]): ElevationStats | null {
+  if (samples.length === 0) {
+    return null;
+  }
+  let minM = samples[0]![1];
+  let maxM = minM;
+  let gainM = 0;
+  let prev = minM;
+  for (const [, ele] of samples) {
+    if (ele < minM) {
+      minM = ele;
+    }
+    if (ele > maxM) {
+      maxM = ele;
+    }
+    if (ele > prev) {
+      gainM += ele - prev;
+    }
+    prev = ele;
+  }
+  const maxKm = samples[samples.length - 1]![0];
+  return {
+    minM: Math.round(minM),
+    maxM: Math.round(maxM),
+    gainM: Math.round(gainM),
+    maxKm: Math.round(maxKm * 10) / 10,
+  };
+}
