@@ -5,8 +5,6 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Protocol
 
-from icalendar import Calendar
-from icalendar.cal import Component
 from pydantic import ValidationError
 from selectolax import lexbor
 
@@ -361,31 +359,54 @@ def _ical_events(body: bytes, source_id: str, page_url: str) -> list[EventDraft]
     text = body.decode("utf-8", errors="replace")
     if "BEGIN:VCALENDAR" not in text:
         return []
-    try:
-        calendar = Calendar.from_ical(text)
-    except ValueError:
-        return []
     drafts: list[EventDraft] = []
-    for component in calendar.walk("VEVENT"):
-        draft = _ical_draft(component, source_id, page_url)
+    for block in _vevent_blocks(text):
+        draft = _ical_draft(_ical_fields(block), source_id, page_url)
         if draft is not None:
             drafts.append(draft)
     return drafts
 
 
-def _ical_draft(component: Component, source_id: str, page_url: str) -> EventDraft | None:
+def _vevent_blocks(text: str) -> list[str]:
+    """Vevent blocks."""
+    blocks: list[str] = []
+    current: list[str] = []
+    inside = False
+    for line in text.splitlines():
+        if line.startswith("BEGIN:VEVENT"):
+            inside = True
+            current = []
+        elif line.startswith("END:VEVENT"):
+            inside = False
+            blocks.append("\n".join(current))
+        elif inside:
+            current.append(line)
+    return blocks
+
+
+def _ical_fields(block: str) -> dict[str, str]:
+    """Ical fields."""
+    fields: dict[str, str] = {}
+    for line in block.splitlines():
+        if ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        fields[key.split(";", 1)[0]] = value.strip()
+    return fields
+
+
+def _ical_draft(fields: dict[str, str], source_id: str, page_url: str) -> EventDraft | None:
     """Ical draft."""
-    name = str(component.get("summary") or "").strip()
-    start = _ical_day(component.get("dtstart"))
+    name = fields.get("SUMMARY", "").strip()
+    start = _ical_day(fields.get("DTSTART", ""))
     if not name or start is None:
         return None
-    municipality, district = _place_pair(str(component.get("location") or ""))
-    link = str(component.get("url") or page_url)
+    municipality, district = _place_pair(fields.get("LOCATION", ""))
+    link = fields.get("URL", page_url)
     event_type, sub = _trail_or_road(name)
-    external = str(component.get("uid") or name)
     return EventDraft(
         source_id=source_id,
-        external_id=external,
+        external_id=fields.get("UID", name),
         source_url=link,
         name=name,
         start_date=start,
@@ -400,14 +421,12 @@ def _ical_draft(component: Component, source_id: str, page_url: str) -> EventDra
     )
 
 
-def _ical_day(value: object) -> date | None:
+def _ical_day(value: str) -> date | None:
     """Ical day."""
-    raw = getattr(value, "dt", None)
-    if isinstance(raw, datetime):
-        return raw.date()
-    if isinstance(raw, date):
-        return raw
-    return None
+    head = value.split("T", 1)[0]
+    if len(head) != 8 or not head.isdigit():
+        return None
+    return date(int(head[0:4]), int(head[4:6]), int(head[6:8]))
 
 
 def _place_pair(value: str) -> tuple[str, str]:
