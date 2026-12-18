@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 
-import type { Api, EventDetail, ResultRow } from "../../api/client.ts";
+import type { Api, EventDetail } from "../../api/client.ts";
 import { addFavorite, readFavorites, removeFavorite } from "../../favorites.ts";
 import { formatDate, formatEur } from "../../format.ts";
 import { previewPath } from "../../gpx.ts";
@@ -12,18 +12,12 @@ import { shareUrl } from "../../share.ts";
 export function Detail({ api, baseUrl }: { api: Api; baseUrl: string }) {
   const params = useParams();
   const [picked, setPicked] = useState("");
-  const [tab, setTab] = useState("info");
   const [saved, setSaved] = useState<boolean | null>(null);
   const query = useQuery({
     queryKey: ["event", params.id],
     queryFn: () => api.event(params.id ?? ""),
   });
   const event = query.data;
-  const results = useQuery({
-    queryKey: ["results", params.id, tab],
-    queryFn: () => api.results(params.id ?? ""),
-    enabled: tab === "results",
-  });
   if (!event) {
     return <p data-testid="detail-empty">{t("empty")}</p>;
   }
@@ -53,8 +47,6 @@ export function Detail({ api, baseUrl }: { api: Api; baseUrl: string }) {
           <li key={row.phase_name}>{row.phase_name} {formatEur(row.price_eur)} {row.opens_at}</li>
         ))}
       </ul>
-      <button type="button" data-testid="tab-results" onClick={() => setTab("results")}>{t("results")}</button>
-      {tab === "results" ? <ResultsPanel rows={results.data ?? []} stats={event.historical_stats} /> : null}
       <p data-testid="disclaimer">{t("disclaimer")}</p>
     </article>
   );
@@ -147,23 +139,6 @@ function LogisticsPanel({ logistics }: { logistics: EventDetail["logistics"] }) 
       {logistics.bib_pickup_info ? <p data-testid="bib-pickup">{logistics.bib_pickup_info}</p> : null}
       <p data-testid="gear">{logistics.mandatory_gear_summary}</p>
       {logistics.refund_transfer_policy ? <p data-testid="refund">{logistics.refund_transfer_policy}</p> : null}
-    </section>
-  );
-}
-
-function ResultsPanel({
-  rows,
-  stats,
-}: {
-  rows: ResultRow[];
-  stats: EventDetail["historical_stats"];
-}) {
-  return (
-    <section data-testid="results-panel">
-      <p data-testid="stats">{stats[0]?.finisher_count ?? 0}</p>
-      <ul>
-        {rows.map((row) => <li key={row.athlete_name}>{row.athlete_name}</li>)}
-      </ul>
     </section>
   );
 }

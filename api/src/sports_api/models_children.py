@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -56,6 +56,10 @@ class RaceDistance(Base):
     utmb_index_category: Mapped[str] = mapped_column(String(40), default="")
     max_participants: Mapped[int | None] = mapped_column(Integer, nullable=True)
     spots_remaining: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    results_published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     event: Mapped[Event] = relationship(back_populates="distances")
 
 
@@ -74,4 +78,6 @@ class EnrollmentWindow(Base):
     opens_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     closes_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     price_cents: Mapped[int] = mapped_column(Integer)
+    federated_price_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    insurance_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
     event: Mapped[Event] = relationship(back_populates="windows")

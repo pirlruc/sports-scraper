@@ -79,23 +79,6 @@ class EventDraft:
     distances: list[DistanceDraft] = field(default_factory=list)
 
 
-@dataclass
-class ResultDraft:
-    """One leaderboard row."""
-
-    bib_number: str
-    athlete_name: str
-    status: str
-    team_name: str = ""
-    gender: str = ""
-    age_category: str = ""
-    overall_rank: int | None = None
-    gender_rank: int | None = None
-    category_rank: int | None = None
-    finish_clock: str = ""
-    distance_name: str = ""
-
-
 class Adapter(Protocol):
     """A timing site or calendar."""
 

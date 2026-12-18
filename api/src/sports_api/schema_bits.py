@@ -49,16 +49,6 @@ class WindowOut(BaseModel):
     price_eur: str
 
 
-class StatsOut(BaseModel):
-    """Aggregates stored for a later athlete component."""
-
-    race_distance_id: str
-    finisher_count: int
-    dnf_rate_pct: float
-    winning_time_seconds: int | None = None
-    median_time_seconds: int | None = None
-
-
 class ElevationOut(BaseModel):
     """At most 200 distance and elevation samples from a GPX track."""
 

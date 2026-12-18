@@ -1,9 +1,9 @@
 """Scrape bookkeeping and the sync queue."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -72,3 +72,48 @@ class JobTick(Base):
 
     name: Mapped[str] = mapped_column(String(40), primary_key=True)
     last_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class EventChange(Base):
+    """Change event emitted when key catalog attributes are added or modified."""
+
+    __tablename__ = "event_changes"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
+    change_type: Mapped[str] = mapped_column(String(40))
+    old_value: Mapped[str] = mapped_column(Text, default="")
+    new_value: Mapped[str] = mapped_column(Text, default="")
+    detected_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class EventSubmission(Base):
+    """Community or organizer race submission awaiting moderation."""
+
+    __tablename__ = "event_submissions"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(300))
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    event_type: Mapped[str] = mapped_column(String(40))
+    sub_discipline: Mapped[str] = mapped_column(String(40), default="")
+    region: Mapped[str] = mapped_column(String(20))
+    district: Mapped[str] = mapped_column(String(80), default="")
+    municipality: Mapped[str] = mapped_column(String(120), default="")
+    official_url: Mapped[str] = mapped_column(Text, default="")
+    registration_url: Mapped[str] = mapped_column(Text, default="")
+    regulamento_url: Mapped[str] = mapped_column(Text, default="")
+    guia_do_atleta_url: Mapped[str] = mapped_column(Text, default="")
+    organizer_name: Mapped[str] = mapped_column(String(200), default="")
+    notes: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="pending")
+    review_note: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    approved_event_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("events.id", ondelete="SET NULL"),
+        nullable=True,
+    )

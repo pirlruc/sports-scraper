@@ -45,8 +45,8 @@ def test_worker_edges(session: Session, settings: Settings) -> None:
     assert run_once(session, empty, lambda url: FetchResult(url, 200, b"", "", False)) == 0
 
 
-def test_stable_results_skip_the_fetch(session: Session) -> None:
-    """A results job does not fetch once every event checksum is a day old."""
+def test_results_job_skips_the_fetch(session: Session) -> None:
+    """A results job does zero fetches because this service does not scrape results."""
     session.add(
         Event(
             name="Estavel",
@@ -57,8 +57,6 @@ def test_stable_results_skip_the_fetch(session: Session) -> None:
             region="mainland",
             start_date=datetime.now(UTC).date(),
             edition_year=2026,
-            results_checksum="abc",
-            results_stable_at=datetime.now(UTC),
         ),
     )
     session.add(SyncJob(kind="results", source_id="atrp", status="queued"))

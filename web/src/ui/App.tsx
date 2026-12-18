@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { Link, Route, Routes, useParams, useSearchParams } from "react-router";
+import { Link, Route, Routes, useSearchParams } from "react-router";
 
-import type { Api, EventSummary, TrackedSummary } from "../api/client.ts";
+import type { Api, EventSummary } from "../api/client.ts";
 import { readFavorites } from "../favorites.ts";
 import { fromSearchParams, icsHref, monthBounds, pageLimit, toEventQuery, toSearchParams, type Filters } from "../filters.ts";
 import { formatDate, formatEur } from "../format.ts";
@@ -13,7 +13,6 @@ import { gridAnchor, monthGrid } from "../calendar/month.ts";
 import { regionBounds } from "../map/bounds.ts";
 import { groupByMunicipality } from "../map/groups.ts";
 import { mountLeaflet } from "../map/leaflet.ts";
-import { readApiKey, writeApiKey } from "../session.ts";
 import { Agenda } from "./agenda/Agenda.tsx";
 import { Detail } from "./detail/Detail.tsx";
 import { NearMe } from "./explorer/NearMe.tsx";
@@ -44,7 +43,6 @@ export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
       <header>
         <Link to="/" data-testid="nav-explorer">{t("title")}</Link>
         <Link to="/calendar" data-testid="nav-calendar">{t("calendar")}</Link>
-        <Link to="/tracked" data-testid="nav-tracked">{t("tracked")}</Link>
         <AgendaCount />
         <button type="button" data-testid="share-search" onClick={() => { void shareUrl(window.location.href, navigator); }}>{t("subscribe")}</button>
       </header>
@@ -53,8 +51,6 @@ export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
         <Route path="/events/:id" element={<Detail api={api} baseUrl={baseUrl} />} />
         <Route path="/agenda" element={<Agenda api={api} baseUrl={baseUrl} />} />
         <Route path="/calendar" element={<CalendarPage api={api} baseUrl={baseUrl} />} />
-        <Route path="/tracked/:id" element={<Tracked api={api} />} />
-        <Route path="/tracked" element={<Tracked api={api} />} />
       </Routes>
     </QueryClientProvider>
   );
@@ -284,52 +280,6 @@ function CalendarPage({ api, baseUrl }: { api: Api; baseUrl: string }) {
       </ul>
       <a data-testid="calendar-ics" href={icsHref(baseUrl, filters)}>{t("subscribe")}</a>
     </main>
-  );
-}
-
-function Tracked({ api }: { api: Api }) {
-  const params = useParams();
-  const [name, setName] = useState("Ana Ficticia");
-  const [key, setKey] = useState(() => readApiKey(sessionStorage));
-  const [created, setCreated] = useState("");
-  const summary = useQuery({
-    queryKey: ["tracked", params.id, key],
-    queryFn: () => api.trackedSummary(key, params.id ?? ""),
-    enabled: Boolean(params.id && key),
-  });
-  return (
-    <form
-      data-testid="tracked-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        writeApiKey(sessionStorage, key);
-        void api.createTracked(key, name).then((row) => setCreated(row.id));
-      }}
-    >
-      <label>
-        {t("apiKey")}
-        <input data-testid="api-key" value={key} onChange={(event) => setKey(event.target.value)} />
-      </label>
-      <label>
-        {t("addAthlete")}
-        <input data-testid="athlete-name" value={name} onChange={(event) => setName(event.target.value)} />
-      </label>
-      <button type="submit" data-testid="save-athlete">{t("save")}</button>
-      <p data-testid="tracked-id">{created}</p>
-      {summary.data ? <TrackedDashboard summary={summary.data} /> : null}
-    </form>
-  );
-}
-
-function TrackedDashboard({ summary }: { summary: TrackedSummary }) {
-  return (
-    <section data-testid="tracked-dashboard">
-      <p data-testid="races">{t("races")}: {summary.races_completed}</p>
-      <p data-testid="total-km">{t("totalKm")}: {summary.total_km}</p>
-      <p data-testid="gain">{t("elevation")}: {summary.total_elevation_gain_m}</p>
-      <p data-testid="podiums">{t("podiums")}: {summary.podiums}</p>
-      <p data-testid="pace">{t("pace")}: {summary.average_pace_sec_per_km ?? 0}</p>
-    </section>
   );
 }
 

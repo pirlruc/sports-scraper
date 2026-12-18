@@ -21,7 +21,6 @@ def _card(session: Session) -> Event:
     event.price_max_cents = 3200
     event.registration_url = "https://example.invalid/join"
     event.official_url = "https://example.invalid/site"
-    event.poster_image_url = "https://example.invalid/poster.jpg"
     distance = session.scalars(select(RaceDistance).where(RaceDistance.event_id == event.id)).one()
     distance.sub_discipline = "trail"
     distance.results_url = "https://example.invalid/distance"
@@ -38,7 +37,6 @@ def test_list_card_fields(session: Session, settings: Settings) -> None:
     assert row.price_max_eur == "32.00"
     assert row.registration_url == "https://example.invalid/join"
     assert row.official_url == "https://example.invalid/site"
-    assert row.poster_image_url == "https://example.invalid/poster.jpg"
 
 
 def test_list_card_distances(session: Session, settings: Settings) -> None:

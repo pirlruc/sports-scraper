@@ -7,7 +7,6 @@ import { MemoryRouter } from "react-router";
 import type { Api, EventDetail, EventPage, EventSummary } from "../api/client.ts";
 import type { EventQuery } from "../filters.ts";
 import { addFavorite, clearFavorites } from "../favorites.ts";
-import { writeApiKey } from "../session.ts";
 import { App } from "./App.tsx";
 
 const event: EventSummary = {
@@ -55,7 +54,6 @@ const detail: EventDetail = {
     refund_transfer_policy: "",
   },
   regulamento_url: "https://example.invalid/regulamento",
-  historical_stats: [{ race_distance_id: "d", finisher_count: 3, dnf_rate_pct: 0 }],
 };
 
 function page(events: EventSummary[], nextCursor: string | null = null, total = events.length) {
@@ -77,33 +75,6 @@ function fakeApi(events: EventSummary[] = [event]): Api {
     }],
     elevation: async () => [],
     municipalities: async () => [],
-    results: async () => [{
-      id: "r",
-      event_id: event.id,
-      race_distance_id: "d",
-      bib_number: "",
-      athlete_name: "Ana Ficticia",
-      team_name: "",
-      gender: "",
-      age_category: "",
-      finish_time_seconds: 6000,
-      status: "finished",
-    }],
-    trackedSummary: async () => ({
-      entity: { id: "tracked-1", entity_type: "athlete", display_name: "Ana", notes: "" },
-      results: [],
-      races_completed: 2,
-      total_km: 18,
-      total_elevation_gain_m: 700,
-      podiums: 1,
-      average_pace_sec_per_km: 300,
-    }),
-    createTracked: async () => ({
-      id: "tracked-1",
-      entity_type: "athlete",
-      display_name: "Ana",
-      notes: "",
-    }),
   };
 }
 
@@ -226,7 +197,7 @@ test("detail action links use the stored urls", async () => {
   view.unmount();
 });
 
-test("detail, calendar, and tracked athlete", async () => {
+test("detail and calendar", async () => {
   const detailView = await render("/events/serra");
   assert.match(detailView.host.querySelector("[data-testid=distance]")?.textContent ?? "", /18/);
   assert.equal(detailView.host.querySelector("[data-testid=enrollment-badge]")?.textContent, "A fechar");
@@ -242,18 +213,12 @@ test("detail, calendar, and tracked athlete", async () => {
     detailView.host.querySelector<HTMLButtonElement>("[data-testid=favourite]")?.click();
   });
   assert.equal(detailView.host.querySelector("[data-testid=favourite]")?.getAttribute("aria-pressed"), "false");
-  await act(async () => {
-    detailView.host.querySelector<HTMLButtonElement>("[data-testid=tab-results]")?.click();
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  });
-  assert.ok(detailView.host.querySelector("[data-testid=results-panel]"));
   detailView.unmount();
   const sparse = await render("/events/serra", {
     ...fakeApi(),
     event: async () => ({
       ...detail,
       distances: [{ ...detail.distances[0], elevation_gain_m: null }],
-      historical_stats: [],
     }),
   });
   assert.match(sparse.host.querySelector("[data-testid=distance]")?.textContent ?? "", /0/);
@@ -267,21 +232,6 @@ test("detail, calendar, and tracked athlete", async () => {
   const calendar = await render("/calendar");
   assert.match(calendar.host.querySelector("[data-testid=calendar-ics]")?.getAttribute("href") ?? "", /events\.ics/);
   calendar.unmount();
-  const tracked = await render("/tracked");
-  const key = tracked.host.querySelector<HTMLInputElement>("[data-testid=api-key]");
-  assert.ok(key);
-  await act(async () => {
-    key.value = "test-api-key-0123456789";
-    key.dispatchEvent(new window.Event("input", { bubbles: true }));
-    tracked.host.querySelector("form")?.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  });
-  assert.equal(tracked.host.querySelector("[data-testid=tracked-id]")?.textContent, "tracked-1");
-  tracked.unmount();
-  writeApiKey(sessionStorage, "test-api-key-0123456789");
-  const dashboard = await render("/tracked/tracked-1");
-  assert.ok(dashboard.host.querySelector("[data-testid=tracked-dashboard]"));
-  dashboard.unmount();
 });
 
 test("server elevation draws the preview", async () => {
@@ -323,7 +273,6 @@ test("sparse distance fields and an empty calendar still render", async () => {
         },
         { ...detail.distances[0], id: "b", name: "Longo" },
       ],
-      historical_stats: [],
     }),
   });
   const original = globalThis.fetch;
@@ -342,21 +291,6 @@ test("sparse distance fields and an empty calendar still render", async () => {
   const calendar = await render("/calendar", { ...fakeApi(), enrollments: async () => [] });
   assert.equal(calendar.host.querySelectorAll("[data-testid=opening-soon] li").length, 0);
   calendar.unmount();
-  writeApiKey(sessionStorage, "test-api-key-0123456789");
-  const tracked = await render("/tracked/tracked-1", {
-    ...fakeApi(),
-    trackedSummary: async () => ({
-      entity: { id: "tracked-1", entity_type: "athlete", display_name: "Ana", notes: "" },
-      results: [],
-      races_completed: 0,
-      total_km: 0,
-      total_elevation_gain_m: 0,
-      podiums: 0,
-      average_pace_sec_per_km: null,
-    }),
-  });
-  assert.match(tracked.host.querySelector("[data-testid=pace]")?.textContent ?? "", /0/);
-  tracked.unmount();
 });
 
 test("detail waits while the event is missing", async () => {

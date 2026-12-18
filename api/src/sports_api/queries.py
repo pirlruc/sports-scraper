@@ -10,7 +10,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.selectable import Select
 
 from sports_api.gazetteer import lookup
-from sports_api.models import EnrollmentWindow, Event, RaceDistance, RaceResult
+from sports_api.models import EnrollmentWindow, Event, RaceDistance
 from sports_api.queries_cursor import decode_cursor, encode_cursor
 from sports_api.queries_page import turn_page
 from sports_api.schedule import next_weekend
@@ -44,7 +44,6 @@ class EventFilters:
     certification: str = ""
     has_gpx: bool | None = None
     has_regulamento: bool | None = None
-    has_results: bool | None = None
     has_results_link: bool | None = None
     price_max_eur: float | None = None
     youth: bool | None = None
@@ -221,8 +220,6 @@ def _flags(stmt: Stmt, filters: EventFilters) -> Stmt:
         stmt = stmt.where(_distance_exists(RaceDistance.gpx_url != ""))
     if filters.has_regulamento:
         stmt = stmt.where(Event.regulamento_url != "")
-    if filters.has_results:
-        stmt = stmt.where((Event.results_url != "") | _result_exists())
     if filters.has_results_link is not None:
         stmt = stmt.where(_results_link() if filters.has_results_link else ~_results_link())
     if filters.price_max_eur is not None:
@@ -258,11 +255,6 @@ def _enrollment(stmt: Stmt, status: str, now: datetime) -> Stmt:
 def _distance_exists(predicate: ColumnElement[bool]) -> ColumnElement[bool]:
     """Distance exists."""
     return exists().where(RaceDistance.event_id == Event.id, predicate)
-
-
-def _result_exists() -> ColumnElement[bool]:
-    """Result exists."""
-    return exists().where(RaceResult.event_id == Event.id)
 
 
 def _open_window(now: datetime, closes_before: datetime | None) -> ColumnElement[bool]:

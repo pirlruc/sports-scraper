@@ -1,6 +1,5 @@
-"""Query filters and empty tracked lookups."""
+"""Query filters and cancelled status checks."""
 
-import uuid
 from datetime import UTC, date, datetime, timedelta
 
 from fastapi import FastAPI
@@ -10,15 +9,9 @@ from sqlalchemy.orm import Session
 
 from sports_api.app import create_app
 from sports_api.db import make_engine, make_session_factory
-from sports_api.models import (
-    EnrollmentWindow,
-    Event,
-    HistoricalEventStats,
-    RaceDistance,
-    RaceResult,
-)
-from sports_api.present import _stats_out, _window_out
-from sports_api.schemas import EventPageOut, ResultPageOut
+from sports_api.models import EnrollmentWindow, Event, RaceDistance
+from sports_api.present import _window_out
+from sports_api.schemas import EventPageOut
 from sports_api.settings import Settings
 from sports_api.textutil import normalize_name, slug_for
 from tests.callapi import call
@@ -89,16 +82,6 @@ def test_queries_and_summary(session: Session, settings: Settings) -> None:
             price_cents=100,
         ),
     )
-    session.add(
-        RaceResult(
-            event_id=event.id,
-            race_distance_id=distance.id,
-            athlete_name="Carlos",
-            normalized_athlete_name="carlos",
-            status="finished",
-            overall_rank=8,
-        ),
-    )
     session.commit()
     engine = make_engine(settings)
     client = TestClient(create_app_from(settings, engine))
@@ -125,23 +108,11 @@ def test_queries_and_summary(session: Session, settings: Settings) -> None:
             call(client, "GET", "/api/v1/events", params={**params, "cursor": cursor}).status_code
             == 200
         )
-    filtered = call(
-        client,
-        "GET",
-        f"/api/v1/events/{event.id}/results",
-        params={
-            "race_distance_id": str(distance.id),
-            "team": "nope",
-            "category": "M40",
-            "status": "dnf",
-        },
-    )
-    assert read_model(filtered, ResultPageOut).items == []
     engine.dispose()
 
 
-def test_missing_tracked_and_empty_stats(session: Session, settings: Settings) -> None:
-    """Test missing tracked and empty stats."""
+def test_cancelled_event_and_window_out(session: Session) -> None:
+    """Cancelled events store their status and event-wide windows keep null distance_id."""
     event = Event(
         name="Outro",
         slug=slug_for("Outro", 2026, "Funchal"),
@@ -173,23 +144,8 @@ def test_missing_tracked_and_empty_stats(session: Session, settings: Settings) -
         ),
     )
     session.commit()
-    engine = make_engine(settings)
-    client = TestClient(create_app_from(settings, engine))
-    assert read_model(call(client, "GET", "/api/v1/results/search"), ResultPageOut).items == []
-    missing = uuid.uuid4()
-    headers = {"X-API-Key": settings.api_key}
-    assert call(client, "DELETE", f"/api/v1/tracked/{missing}", headers=headers).status_code == 404
-    assert (
-        call(client, "GET", f"/api/v1/tracked/{missing}/results", headers=headers).status_code
-        == 404
-    )
     window = session.query(EnrollmentWindow).one()
     assert _window_out(window).race_distance_id is None
-    stats = HistoricalEventStats(
-        event_id=event.id, race_distance_id=distance.id, finisher_count=0, dnf_rate_pct=0
-    )
-    assert _stats_out(stats).finisher_count == 0
-    engine.dispose()
 
 
 def create_app_from(settings: Settings, engine: Engine) -> FastAPI:

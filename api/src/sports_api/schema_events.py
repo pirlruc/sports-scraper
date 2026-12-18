@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from sports_api.schema_bits import DistanceOut, LogisticsOut, StatsOut, WindowOut
+from sports_api.schema_bits import DistanceOut, LogisticsOut, WindowOut
 
 
 class EventSummaryOut(BaseModel):
@@ -30,7 +30,6 @@ class EventSummaryOut(BaseModel):
     registration_url: str | None = None
     official_url: str | None = None
     results_url: str | None = None
-    poster_image_url: str | None = None
     distance_from_km: float | None = None
     distances: list[DistanceOut] | None = None
 
@@ -40,7 +39,6 @@ class EventDetailOut(EventSummaryOut):
 
     distances: list[DistanceOut]
     enrollment_windows: list[WindowOut]
-    historical_stats: list[StatsOut]
     regulamento_url: str
     logistics: LogisticsOut
     series: list[str] | None = None
@@ -52,5 +50,20 @@ class EventPageOut(BaseModel):
     """A keyset page of events."""
 
     items: list[EventSummaryOut]
+    next_cursor: str | None = None
+    total: int | None = None
+
+
+class EnrollmentRowOut(WindowOut):
+    """An enrollment window joined to its event name."""
+
+    event_id: str
+    name: str
+
+
+class EnrollmentPageOut(BaseModel):
+    """Enrollment windows for the calendar page."""
+
+    items: list[EnrollmentRowOut]
     next_cursor: str | None = None
     total: int | None = None

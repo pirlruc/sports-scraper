@@ -7,13 +7,12 @@ from sqlalchemy.orm import Session
 
 from sports_api.app import create_app
 from sports_api.db import make_engine, make_session_factory
-from sports_api.models import EnrollmentWindow, Event, RaceDistance, RaceResult, ScrapeRun
+from sports_api.models import EnrollmentWindow, Event, RaceDistance, ScrapeRun
 from sports_api.schemas import (
     EnrollmentPageOut,
     EventDetailOut,
     EventPageOut,
     HealthOut,
-    ResultPageOut,
 )
 from sports_api.settings import Settings
 from sports_api.textutil import normalize_name, slug_for
@@ -72,22 +71,6 @@ def _event(session: Session, name: str = "Trail Ficticio", region: str = "mainla
             price_cents=2500,
         ),
     )
-    session.add(
-        RaceResult(
-            event_id=event.id,
-            race_distance_id=distance.id,
-            athlete_name="Ana Ficticia",
-            normalized_athlete_name=normalize_name("Ana Ficticia"),
-            team_name="Clube Ficticio",
-            normalized_team_name=normalize_name("Clube Ficticio"),
-            gender="F",
-            age_category="F35",
-            overall_rank=1,
-            finish_time_seconds=3600,
-            pace_sec_per_km=200,
-            status="finished",
-        ),
-    )
     session.add(ScrapeRun(source_id="atrp", status="success", finished_at=now))
     session.commit()
     return event
@@ -122,19 +105,10 @@ def test_event_detail_by_slug_and_id(session: Session, settings: Settings) -> No
     assert call(client, "GET", "/api/v1/events/missing").status_code == 404
 
 
-def test_calendars_and_results(session: Session, settings: Settings) -> None:
-    """Test calendars and results."""
-    event = _event(session)
+def test_calendars(session: Session, settings: Settings) -> None:
+    """Test calendars."""
+    _event(session)
     client = _client(settings)
     assert read_model(call(client, "GET", "/api/v1/calendar/enrollments"), EnrollmentPageOut).items
     assert b"BEGIN:VCALENDAR" in call(client, "GET", "/api/v1/calendar/enrollments.ics").content
     assert b"BEGIN:VCALENDAR" in call(client, "GET", "/api/v1/calendar/events.ics").content
-    results = call(
-        client,
-        "GET",
-        f"/api/v1/events/{event.id}/results",
-        params={"athlete": "Ana", "gender": "F"},
-    )
-    assert read_model(results, ResultPageOut).items[0].athlete_name == "Ana Ficticia"
-    found = call(client, "GET", "/api/v1/results/search", params={"team_name": "Clube"})
-    assert read_model(found, ResultPageOut).items

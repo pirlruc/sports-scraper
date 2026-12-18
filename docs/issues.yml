@@ -603,7 +603,8 @@ milestones:
               - uv run pytest tests/test_elevation_route.py tests/test_enrollments.py
 
       - id: RACE-011
-        status: done
+        status: rejected
+        resolution: Superseded by RACE-014 zero-PII catalog scope
         title: Leave race results to the athlete component
         overview:
           problem: >-
@@ -626,7 +627,8 @@ milestones:
           - PY-SEC-008
         tasks:
           - id: RACE-011-T1
-            status: done
+            status: rejected
+            resolution: Superseded by RACE-014 zero-PII catalog scope
             title: Document the results contract
             instructions:
               files:
@@ -766,8 +768,6 @@ milestones:
                 - .github/workflows/security.yml
             verification:
               - sh scripts/check-workflow-callers.sh
-            guardrail_refs:
-              - SC-LIC-001
           - id: RACE-013-T3
             status: done
             title: Lint images and smoke Compose on pull requests
@@ -777,9 +777,6 @@ milestones:
                 - docker-compose.smoke.yml
             verification:
               - sh scripts/check-workflow-callers.sh
-            guardrail_refs:
-              - DOCKER-PERF-001
-              - CI-052
           - id: RACE-013-T4
             status: done
             title: Attach the SBOM from the release workflow
@@ -788,3 +785,326 @@ milestones:
                 - .github/workflows/release.yml
             verification:
               - sh scripts/check-workflow-callers.sh
+
+  - name: Wave 4
+    epics:
+      - id: RACE-014
+        status: open
+        title: Scope zero-PII catalog, drop results/tracked tables, and bump OpenAPI to 1.0.0
+        overview:
+          problem: >-
+            Athlete results, watchlist tracking, and poster images live in this
+            catalog service even though a separate Team & Athlete component owns
+            them, and breaking OpenAPI 1.0.0 cleanup is blocked without
+            APP-HTTP-004 major-version exemption.
+          goal: >-
+            Drop all PII/results/tracked tables, routes, and UI views, bump
+            OpenAPI to 1.0.0, add Wave 4 schema foundations, and enforce
+            APP-HTTP-004 in openapi-diff.sh.
+        decision: >-
+          In the context of separating the Portugal race catalog from the
+          external Team & Athlete service, facing legacy results/watchlist tables
+          and OpenAPI 0.1.0 compatibility shims, we decided to drop all
+          results/tracked code, add event_changes and event_submissions tables,
+          and bump OpenAPI info.version to 1.0.0 while keeping /api/v1 URLs, to
+          achieve a clean zero-PII catalog contract, accepting one breaking
+          schema migration and removing unused icalendar.
+        acceptance_criteria:
+          - result_links, race_results, historical_event_stats, and tracked_entities dropped cleanly with reversible Alembic downgrade
+          - /api/v1/results/*, /api/v1/tracked/*, and /tracked UI route removed
+          - OpenAPI info.version is 1.0.0 and scripts/openapi-diff.sh honors APP-HTTP-004 major-version exemption
+        guardrail_refs:
+          - APP-HTTP-004
+          - APP-DATA-001
+          - PY-SEC-008
+        tasks:
+          - id: RACE-014-T1
+            status: open
+            title: Bump OpenAPI to 1.0.0, add APP-HTTP-004 exemption, and drop unused icalendar
+            instructions:
+              files:
+                - api/pyproject.toml
+                - api/src/sports_api/app.py
+                - web/package.json
+                - scripts/openapi-diff.sh
+                - scripts/check-ci-local.sh
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-014-T2
+            status: open
+            title: Migrate schema to zero-PII catalog v1 and remove results/tracked code
+            instructions:
+              files:
+                - api/alembic/versions/e5c3a2b18d09_wave4_zero_pii_and_catalog_v1.py
+                - api/src/sports_api/models.py
+                - api/src/sports_api/routes.py
+                - web/src/ui/App.tsx
+            verification:
+              - uv run alembic upgrade head && uv run alembic downgrade base && uv run alembic upgrade head
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-015
+        status: open
+        title: Enhance API v1 responses, change feed, batch sync, submissions, and 308 centroids
+        overview:
+          problem: >-
+            Downstream services lack an incremental event change feed, batch UUID
+            sync, community race submissions, and Azores/Madeira municipality
+            centroids.
+          goal: >-
+            Expose full Event/Distance/Window metadata, /events/changes,
+            ids=/updated_since=, moderated submissions, and all 308 Portuguese
+            municipalities with an alias map.
+        decision: >-
+          In the context of downstream calendar consumers and island coverage,
+          facing missing fields, no change feed, and mainland-only centroids, we
+          decided to expose all catalog metadata, add GET /api/v1/events/changes,
+          batch ids=/updated_since=, moderated /submissions, and 308 CAOP
+          centroids with alias normalization, to achieve complete Portugal
+          coverage, accepting an explicit 200-ID batch limit.
+        acceptance_criteria:
+          - EventSummaryOut, EventDetailOut, DistanceOut, and WindowOut expose all catalog fields
+          - GET /api/v1/events/changes, ids=/updated_since=, and submission moderation routes pass tests
+          - gazetteer.py resolves all 308 Portuguese municipalities plus common aliases
+        guardrail_refs:
+          - APP-HTTP-001
+          - APP-DATA-001
+        tasks:
+          - id: RACE-015-T1
+            status: open
+            title: Expose catalog fields, change feed, batch sync, and submission endpoints
+            instructions:
+              files:
+                - api/src/sports_api/schema_bits.py
+                - api/src/sports_api/schema_events.py
+                - api/src/sports_api/routes.py
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-015-T2
+            status: open
+            title: Expand concelhos.csv to 308 municipalities with Azores/Madeira and alias map
+            instructions:
+              files:
+                - api/src/sports_api/data/concelhos.csv
+                - api/src/sports_api/gazetteer.py
+            verification:
+              - uv run pytest tests/test_gazetteer.py
+
+      - id: RACE-016
+        status: open
+        title: Harden queries, pipeline, worker, HTTP security, elevation, and Compose
+        overview:
+          problem: >-
+            Production queries have N+1 loads and filter mismatches, worker ticks
+            fetch denied/disabled hosts and drop distance attributes, httpclient
+            buffers before checking body limits, and Docker elevation fails as
+            UID 10001.
+          goal: >-
+            Fix all query, worker, pipeline, HTTP security, RFC 5545, elevation,
+            Compose, and nginx hardening defects.
+        decision: >-
+          In the context of production reliability and SSRF/XSS protection,
+          facing N+1 queries, non-streaming HTTP reads, non-atomic elevation
+          cache, and worker edge bugs, we decided to harden SafeClient with
+          streaming limits and DNS pinning, add rate limiting, soft-deactivate
+          distances with event_changes tracking, and separate Alembic into a
+          Compose init service, to achieve resilient operations, accepting stricter
+          URL validation on ingested links.
+        acceptance_criteria:
+          - present.py, health.py, pipeline_status.py, and queries.py eliminate N+1 and filter bugs
+          - pipeline_children.py soft-deactivates distances and emits event_changes
+          - httpclient.py enforces streaming limits, DNS pinning, DENY_HOSTS, and TDM checks
+        guardrail_refs:
+          - APP-HTTP-003
+          - PY-SEC-001
+          - DOCKER-SEC-002
+        tasks:
+          - id: RACE-016-T1
+            status: open
+            title: Fix N+1 queries, stable distance soft-delete, event_changes, and worker lifecycle
+            instructions:
+              files:
+                - api/src/sports_api/present.py
+                - api/src/sports_api/pipeline.py
+                - api/src/sports_api/pipeline_children.py
+                - api/src/sports_api/queries.py
+                - api/src/sports_api/worker.py
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-016-T2
+            status: open
+            title: Harden SafeClient, URL validation, rate limits, RFC 5545, elevation, Compose, and nginx
+            instructions:
+              files:
+                - api/src/sports_api/httpclient.py
+                - api/src/sports_api/elevation.py
+                - api/src/sports_api/icsfeed.py
+                - api/Dockerfile
+                - docker-compose.yml
+                - web/nginx.conf
+            verification:
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-017
+        status: open
+        title: Implement Tier 1A/1B sources, modality classifier, and server-side LLM extraction
+        overview:
+          problem: >-
+            Wave 3 excluded compliant first-party Portuguese sources due to an
+            inverted no-ToS rule, used a binary trail-vs-road classifier, and left
+            server-side LLM extraction unwired.
+          goal: >-
+            Update docs/sources.md, implement Tier 1A and opt-in Tier 1B adapters,
+            classify all modalities, and wire hash-cached server-side LLM
+            extraction with offline evaluation.
+        decision: >-
+          In the context of legal and ethical Portuguese race collection, facing
+          missing ToS pages on first-party organizers and unstructured
+          regulamentos, we decided to enable Low-risk Tier 1A sources by
+          default, gate Tier 1B behind SCRAPER_PRIVATE_NONCOMMERCIAL=true, keep
+          DENY_HOSTS enforced, and wire a strict Pydantic-validated OpenAI-compatible
+          LLM extractor gated by body_sha256, to achieve broad coverage without PII
+          or ToS violations, accepting zero automated scraping of excluded hosts.
+        acceptance_criteria:
+          - docs/sources.md and Tier 1A/1B adapters verified with live worker smoke and zero DENY_HOSTS requests
+          - Modality classifier handles all 6 event types and trail sub-disciplines
+          - Server-side LLM extractor passes offline eval suite (APP-LLM-001)
+        guardrail_refs:
+          - APP-LLM-001
+          - APP-HTTP-003
+        tasks:
+          - id: RACE-017-T1
+            status: open
+            title: Revise docs/sources.md and implement Tier 1A/1B adapters and modality classifier
+            instructions:
+              files:
+                - docs/sources.md
+                - api/src/sports_api/modalities.py
+                - api/src/sports_api/adapters.py
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-017-T2
+            status: open
+            title: Wire server-side LLM extraction, offline eval suite, and live worker smoke
+            instructions:
+              files:
+                - api/src/sports_api/llm.py
+                - api/src/sports_api/worker.py
+                - api/tests/test_llm_eval.py
+            verification:
+              - uv run pytest tests/test_llm_eval.py
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-018
+        status: open
+        title: Overhaul web UI design system, explorer filters, calendar grid, and map clustering
+        overview:
+          problem: >-
+            web/src/ui/App.tsx is monolithic and unstyled, calendar falls
+            through to EventList, map remounts without clustering, and filters
+            lack facet counts and radius_km persistence.
+          goal: >-
+            Modularize web UI components under Tailwind v4 with responsive
+            sidebar/drawer, real month grid, clustered map, and full filter
+            ergonomics.
+        decision: >-
+          In the context of public race discovery on desktop and mobile, facing
+          monolithic UI code and incomplete views, we decided to split App.tsx
+          into domain modules with Tailwind v4 styling, debounced search, live
+          facet counts, month grid calendar, and concelho-clustered Leaflet map,
+          to achieve a polished explorer, accepting a two-PR UI rollout.
+        acceptance_criteria:
+          - App.tsx split into modular directories under web/src/ui/
+          - Explorer, Calendar month grid, and clustered Map pass unit + coverage >= 95%
+          - radius_km persists with municipality filter and sessionStorage key persistence is removed
+        guardrail_refs:
+          - NODE-TEST-004
+        tasks:
+          - id: RACE-018-T1
+            status: open
+            title: Split App.tsx, add Tailwind design system, and complete explorer, calendar, and map views
+            instructions:
+              files:
+                - web/src/filters.ts
+                - web/src/session.ts
+                - web/src/ui/App.tsx
+            verification:
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-019
+        status: open
+        title: Complete detail page, prazos, agenda, ops, submit, and Playwright/axe/Stryker gates
+        overview:
+          problem: >-
+            Detail page renders broken elevation SVG and missing link guards,
+            /calendar lacks /prazos naming and filtered subscribe URLs, /ops and
+            /submit do not exist, and Pixel 7 mobile + axe lack full coverage.
+          goal: >-
+            Deliver complete detail, /prazos, /agenda, /ops, and /submit routes
+            with Playwright desktop + Pixel 7 + zero axe violations and Stryker
+            mutation checks.
+        decision: >-
+          In the context of end-to-end UI completeness and accessibility, facing
+          missing ops/submission views and mobile test gaps, we decided to ship
+          /prazos, batch /agenda, in-memory-auth /ops, public /submit, and
+          Playwright Pixel 7 + axe tests across all routes, to achieve WCAG and
+          mutation quality gates, accepting in-memory-only operator auth.
+        acceptance_criteria:
+          - Detail, /prazos, /agenda, /ops, and /submit pass unit coverage >= 95%
+          - Playwright desktop and Pixel 7 mobile suites pass with zero serious/critical axe violations
+        guardrail_refs:
+          - NODE-TEST-004
+        tasks:
+          - id: RACE-019-T1
+            status: open
+            title: Ship detail, prazos, agenda, ops, submit views and Playwright/axe/Stryker coverage
+            instructions:
+              files:
+                - web/src/ui/detail/Detail.tsx
+                - web/src/ui/prazos
+                - web/src/ui/ops
+                - web/src/ui/submit
+                - web/e2e
+            verification:
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-020
+        status: open
+        title: Repin ops workflows, enable PR image scans, reconcile backlog, and release v1.0.0
+        overview:
+          problem: >-
+            Workflows pin older ops tags and skip PR image build/scan due to the
+            resolved dockle/base-image issue, Dependabot PR #61 is open, and
+            Wave 1/3/4 issues need reconciliation before tagging v1.0.0.
+          goal: >-
+            Pin latest ops releases, enable PR image build+scan, resolve PR #61,
+            reconcile issues, and publish signed v1.0.0 GHCR images.
+        decision: >-
+          In the context of shipping sports-scraper v1.0.0, facing stale ops
+          pins and disabled PR image scans, we decided to repin commondevops
+          v6.20.1, containerdevops 6.17.1, and latest nodedevops, re-enable
+          api-build/web-build/api-scan/web-scan on pull requests, and tag
+          v1.0.0, to achieve attested production container releases, accepting
+          longer PR CI duration for full image verification.
+        acceptance_criteria:
+          - images.yml builds and scans API and Web images cleanly on pull requests
+          - v1.0.0 tagged, GHCR images published, and gh attestation verify passes
+          - Wave 1/3/4 issues reconciled and handoff/CHANGELOG updated
+        guardrail_refs:
+          - CI-034
+          - DOCKER-BUILD-006
+          - DOCKER-SEC-002
+        tasks:
+          - id: RACE-020-T1
+            status: open
+            title: Repin ops workflows, enable PR image scans, resolve PR #61, and release v1.0.0
+            instructions:
+              files:
+                - .github/workflows/images.yml
+                - docs/pins.yml
+                - docs/issues.yml
+                - CHANGELOG.md
+                - docs/ai-agent-handoff.md
+            verification:
+              - sh scripts/check-ci-local.sh
+              - gh attestation verify

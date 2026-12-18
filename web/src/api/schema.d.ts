@@ -173,7 +173,7 @@ export interface paths {
         };
         /**
          * Event Detail
-         * @description Return one event with distances, windows, and stats.
+         * @description Return one event with distances and enrollment windows.
          *
          *     Args:
          *         event_id: UUID or slug.
@@ -267,177 +267,6 @@ export interface paths {
          *         A calendar response.
          */
         get: operations["events_feed_api_v1_calendar_events_ics_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/events/{event_id}/results": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Event Results
-         * @description List results for one event.
-         *
-         *     Args:
-         *         event_id: UUID or slug.
-         *         session: Database session.
-         *         race_distance_id: Optional distance filter.
-         *         athlete: Athlete name fragment.
-         *         team: Team name fragment.
-         *         gender: Gender code.
-         *         category: Age category.
-         *         status: Result status.
-         *         limit: Page size, capped at 200.
-         *
-         *     Returns:
-         *         Result rows.
-         */
-        get: operations["event_results_api_v1_events__event_id__results_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/results/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Search Results
-         * @description Search results by athlete or team.
-         *
-         *     Args:
-         *         session: Database session.
-         *         athlete_name: Athlete fragment.
-         *         team_name: Team fragment.
-         *         limit: Page size, capped at 200.
-         *
-         *     Returns:
-         *         Matching result rows.
-         */
-        get: operations["search_results_api_v1_results_search_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tracked": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Tracked
-         * @description List watchlist entities.
-         *
-         *     Args:
-         *         session: Database session.
-         *         api_key: Operator key.
-         *
-         *     Returns:
-         *         Tracked entities.
-         */
-        get: operations["list_tracked_api_v1_tracked_get"];
-        put?: never;
-        /**
-         * Create Tracked
-         * @description Add a watchlist entity and rebuild links.
-         *
-         *     Args:
-         *         body: Entity fields.
-         *         session: Database session.
-         *         api_key: Operator key.
-         *
-         *     Returns:
-         *         The stored entity.
-         */
-        post: operations["create_tracked_api_v1_tracked_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tracked/{entity_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Delete Tracked
-         * @description Delete a watchlist entity.
-         *
-         *     Args:
-         *         entity_id: Entity UUID.
-         *         session: Database session.
-         *         api_key: Operator key.
-         *
-         *     Returns:
-         *         An empty response.
-         */
-        delete: operations["delete_tracked_api_v1_tracked__entity_id__delete"];
-        options?: never;
-        head?: never;
-        /**
-         * Update Tracked
-         * @description Replace a watchlist entity and rebuild links.
-         *
-         *     Args:
-         *         entity_id: Entity UUID.
-         *         body: Replacement fields.
-         *         session: Database session.
-         *         api_key: Operator key.
-         *
-         *     Returns:
-         *         The updated entity.
-         */
-        patch: operations["update_tracked_api_v1_tracked__entity_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/tracked/{entity_id}/results": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Tracked Results
-         * @description Return linked results and the cross-event summary.
-         *
-         *     Args:
-         *         entity_id: Entity UUID.
-         *         session: Database session.
-         *         api_key: Operator key.
-         *
-         *     Returns:
-         *         Summary payload.
-         */
-        get: operations["tracked_results_api_v1_tracked__entity_id__results_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -645,16 +474,12 @@ export interface components {
             official_url?: string | null;
             /** Results Url */
             results_url?: string | null;
-            /** Poster Image Url */
-            poster_image_url?: string | null;
             /** Distance From Km */
             distance_from_km?: number | null;
             /** Distances */
             distances: components["schemas"]["DistanceOut"][];
             /** Enrollment Windows */
             enrollment_windows: components["schemas"]["WindowOut"][];
-            /** Historical Stats */
-            historical_stats: components["schemas"]["StatsOut"][];
             /** Regulamento Url */
             regulamento_url: string;
             logistics: components["schemas"]["LogisticsOut"];
@@ -722,8 +547,6 @@ export interface components {
             official_url?: string | null;
             /** Results Url */
             results_url?: string | null;
-            /** Poster Image Url */
-            poster_image_url?: string | null;
             /** Distance From Km */
             distance_from_km?: number | null;
             /** Distances */
@@ -867,52 +690,6 @@ export interface components {
             longitude: number;
         };
         /**
-         * ResultOut
-         * @description One stored result row. Written by the future athlete component.
-         */
-        ResultOut: {
-            /** Id */
-            id: string;
-            /** Event Id */
-            event_id: string;
-            /** Race Distance Id */
-            race_distance_id: string;
-            /** Bib Number */
-            bib_number: string;
-            /** Athlete Name */
-            athlete_name: string;
-            /** Team Name */
-            team_name: string;
-            /** Gender */
-            gender: string;
-            /** Age Category */
-            age_category: string;
-            /** Overall Rank */
-            overall_rank?: number | null;
-            /** Gender Rank */
-            gender_rank?: number | null;
-            /** Category Rank */
-            category_rank?: number | null;
-            /** Finish Time Seconds */
-            finish_time_seconds?: number | null;
-            /** Pace Sec Per Km */
-            pace_sec_per_km?: number | null;
-            /** Status */
-            status: string;
-        };
-        /**
-         * ResultPageOut
-         * @description A page of result rows.
-         */
-        ResultPageOut: {
-            /** Items */
-            items: components["schemas"]["ResultOut"][];
-            /** Next Cursor */
-            next_cursor?: string | null;
-            /** Total */
-            total?: number | null;
-        };
-        /**
          * SourceHealthOut
          * @description The latest successful scrape for one source.
          */
@@ -921,22 +698,6 @@ export interface components {
             last_success: string;
             /** Events Seen */
             events_seen: number;
-        };
-        /**
-         * StatsOut
-         * @description Aggregates stored for a later athlete component.
-         */
-        StatsOut: {
-            /** Race Distance Id */
-            race_distance_id: string;
-            /** Finisher Count */
-            finisher_count: number;
-            /** Dnf Rate Pct */
-            dnf_rate_pct: number;
-            /** Winning Time Seconds */
-            winning_time_seconds?: number | null;
-            /** Median Time Seconds */
-            median_time_seconds?: number | null;
         };
         /**
          * SyncBody
@@ -952,69 +713,6 @@ export interface components {
             source_id: string;
             /** Event Id */
             event_id?: string | null;
-        };
-        /**
-         * TrackedBody
-         * @description Watchlist create or update body.
-         */
-        TrackedBody: {
-            /** Entity Type */
-            entity_type: string;
-            /** Display Name */
-            display_name: string;
-            /** Aliases */
-            aliases?: string[];
-            /**
-             * Notes
-             * @default
-             */
-            notes: string;
-        };
-        /**
-         * TrackedOut
-         * @description A watchlist entity.
-         */
-        TrackedOut: {
-            /** Id */
-            id: string;
-            /** Entity Type */
-            entity_type: string;
-            /** Display Name */
-            display_name: string;
-            /** Aliases */
-            aliases?: string[];
-            /**
-             * Notes
-             * @default
-             */
-            notes: string;
-        };
-        /**
-         * TrackedPageOut
-         * @description Watchlist entities.
-         */
-        TrackedPageOut: {
-            /** Items */
-            items: components["schemas"]["TrackedOut"][];
-        };
-        /**
-         * TrackedSummaryOut
-         * @description Linked results and totals for one watchlist entity.
-         */
-        TrackedSummaryOut: {
-            entity: components["schemas"]["TrackedOut"];
-            /** Results */
-            results: components["schemas"]["ResultOut"][];
-            /** Races Completed */
-            races_completed: number;
-            /** Total Km */
-            total_km: number;
-            /** Total Elevation Gain M */
-            total_elevation_gain_m: number;
-            /** Podiums */
-            podiums: number;
-            /** Average Pace Sec Per Km */
-            average_pace_sec_per_km?: number | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -1185,7 +883,6 @@ export interface operations {
                 certification?: string;
                 has_gpx?: boolean | null;
                 has_regulamento?: boolean | null;
-                has_results?: boolean | null;
                 has_results_link?: boolean | null;
                 price_max_eur?: number | null;
                 youth?: boolean | null;
@@ -1271,7 +968,6 @@ export interface operations {
                 certification?: string;
                 has_gpx?: boolean | null;
                 has_regulamento?: boolean | null;
-                has_results?: boolean | null;
                 has_results_link?: boolean | null;
                 price_max_eur?: number | null;
                 youth?: boolean | null;
@@ -1532,7 +1228,6 @@ export interface operations {
                 certification?: string;
                 has_gpx?: boolean | null;
                 has_regulamento?: boolean | null;
-                has_results?: boolean | null;
                 has_results_link?: boolean | null;
                 price_max_eur?: number | null;
                 youth?: boolean | null;
@@ -1619,7 +1314,6 @@ export interface operations {
                 certification?: string;
                 has_gpx?: boolean | null;
                 has_regulamento?: boolean | null;
-                has_results?: boolean | null;
                 has_results_link?: boolean | null;
                 price_max_eur?: number | null;
                 youth?: boolean | null;
@@ -1706,7 +1400,6 @@ export interface operations {
                 certification?: string;
                 has_gpx?: boolean | null;
                 has_regulamento?: boolean | null;
-                has_results?: boolean | null;
                 has_results_link?: boolean | null;
                 price_max_eur?: number | null;
                 youth?: boolean | null;
@@ -1728,434 +1421,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    event_results_api_v1_events__event_id__results_get: {
-        parameters: {
-            query?: {
-                race_distance_id?: string | null;
-                athlete?: string;
-                team?: string;
-                gender?: string;
-                category?: string;
-                status?: string;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                event_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResultPageOut"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    search_results_api_v1_results_search_get: {
-        parameters: {
-            query?: {
-                athlete_name?: string;
-                team_name?: string;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResultPageOut"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_tracked_api_v1_tracked_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrackedPageOut"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_tracked_api_v1_tracked_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TrackedBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrackedOut"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_tracked_api_v1_tracked__entity_id__delete: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
-            path: {
-                entity_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_tracked_api_v1_tracked__entity_id__patch: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
-            path: {
-                entity_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TrackedBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrackedOut"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    tracked_results_api_v1_tracked__entity_id__results_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
-            path: {
-                entity_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrackedSummaryOut"];
                 };
             };
             /** @description Bad Request */
