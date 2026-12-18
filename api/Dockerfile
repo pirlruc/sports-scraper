@@ -15,7 +15,9 @@ RUN apk upgrade --no-cache \
     && rm -rf /usr/local/lib/python3.13/ensurepip /usr/local/lib/python3.13/site-packages/pip* \
     && adduser -D -u 10001 app \
     && mkdir -p /opt/sports/.cache /empty-tmp \
-    && chown 10001:10001 /opt/sports/.cache
+    && touch /empty-tmp/.keep \
+    && chown -R 10001:10001 /opt/sports/.cache /empty-tmp \
+    && chmod 1777 /empty-tmp
 COPY --from=build --chown=10001:10001 /src/.venv /opt/sports/.venv
 COPY --from=build --chown=10001:10001 /src/src /opt/sports/src
 COPY --from=build --chown=10001:10001 /src/alembic /opt/sports/alembic
@@ -33,7 +35,7 @@ COPY --from=runtime /etc/ssl /etc/ssl
 COPY --from=runtime /etc/passwd /etc/passwd
 COPY --from=runtime /etc/group /etc/group
 COPY --from=runtime --chown=10001:10001 /opt/sports /opt/sports
-COPY --from=runtime --chmod=1777 /empty-tmp /tmp
+COPY --from=runtime --chown=10001:10001 --chmod=1777 /empty-tmp /tmp
 ENV PATH=/opt/sports/.venv/bin:/usr/local/bin:/usr/bin:/bin \
     PYTHONPATH=/opt/sports/src \
     PYTHONDONTWRITEBYTECODE=1 \

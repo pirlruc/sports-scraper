@@ -12,6 +12,9 @@ RUN apk upgrade --no-cache \
     && apk add --no-cache nginx=1.30.9-r0 \
     && adduser -D -u 10001 app \
     && mkdir -p /rootfs/etc/nginx /rootfs/lib /rootfs/usr/lib /rootfs/usr/sbin /rootfs/var/lib/nginx/logs /rootfs/tmp \
+    && touch /rootfs/tmp/.keep /rootfs/var/lib/nginx/logs/.keep \
+    && chown -R 10001:10001 /rootfs/var /rootfs/tmp \
+    && chmod 1777 /rootfs/tmp \
     && cp /usr/sbin/nginx /rootfs/usr/sbin/nginx \
     && cp -a /lib/ld-musl-*.so.1 /rootfs/lib/ \
     && cp -a /usr/lib/libpcre2-8.so.* /usr/lib/libssl.so.* /usr/lib/libcrypto.so.* /usr/lib/libz.so.* /rootfs/usr/lib/ \
@@ -27,9 +30,9 @@ COPY --from=runtime /rootfs/etc /etc
 COPY --from=runtime /rootfs/lib /lib
 COPY --from=runtime /rootfs/usr /usr
 COPY --from=runtime --chown=10001:10001 /rootfs/var /var
-COPY --from=runtime --chmod=1777 /rootfs/tmp /tmp
+COPY --from=runtime --chown=10001:10001 --chmod=1777 /rootfs/tmp /tmp
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /src/dist /usr/share/nginx/html
 EXPOSE 8080
 USER 10001:10001
-CMD ["/usr/sbin/nginx", "-g", "daemon off;"]
+CMD ["/usr/sbin/nginx", "-e", "stderr", "-g", "daemon off;"]
