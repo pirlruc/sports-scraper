@@ -149,9 +149,7 @@ def _choices(values: list[str] | str | None) -> tuple[str, ...]:
 def _require_key(presented: str) -> None:
     """Require key."""
     expected = current_settings().api_key
-    left = hmac.digest(b"sports-api-key", presented.encode("utf-8"), "sha256")
-    right = hmac.digest(b"sports-api-key", expected.encode("utf-8"), "sha256")
-    if not hmac.compare_digest(left, right):
+    if not hmac.compare_digest(presented.encode("utf-8"), expected.encode("utf-8")):
         raise ApiError(401, "unauthorized", "API key was rejected")
 
 
