@@ -1,20 +1,26 @@
 """Server-side OpenAI-compatible structured extraction with content-hash caching."""
 
 import hashlib
-import threading
-from datetime import UTC, date, datetime
 
 import httpx
 from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy.orm import Session
 
 from sports_api.adapters_types import HTMLParser
+from sports_api.llm_budget import DailyBudget, consume_llm_slot, reset_llm_budget
 from sports_api.llm_merge import apply_llm_extraction
 from sports_api.llm_schema import LlmExtractionOut, scrub_pii
 from sports_api.models import Event
 from sports_api.pdftext import PdfRejectedError, extract_pdf_text
 from sports_api.prose import RulesExtractor, model_id_for
 from sports_api.settings import Settings
+
+__all__ = [
+    "DailyBudget",
+    "enrich_event_from_document",
+    "extract_structured_from_text",
+    "reset_llm_budget",
+]
 
 _SYSTEM_PROMPT = (
     "Extract factual Portuguese running/trail race metadata as strict JSON matching "
@@ -45,50 +51,6 @@ class _ChatResponse(BaseModel):
     choices: list[_Choice] = []
 
 
-class DailyBudget:
-    """Thread-safe daily call counter for server-side LLM enrichment."""
-
-    def __init__(self) -> None:
-        """Initialize an empty daily counter."""
-        self._lock = threading.Lock()
-        self._day: date = datetime.now(UTC).date()
-        self._used = 0
-
-    def consume(self, limit: int, *, today: date | None = None) -> bool:
-        """Consume one call when under ``limit`` for ``today``.
-
-        Args:
-            limit: Maximum LLM calls allowed per UTC day.
-            today: Optional date override for tests.
-
-        Returns:
-            True if a call slot was granted, False if budget is exhausted.
-        """
-        day = today or datetime.now(UTC).date()
-        with self._lock:
-            if day != self._day:
-                self._day = day
-                self._used = 0
-            if limit <= 0 or self._used >= limit:
-                return False
-            self._used += 1
-            return True
-
-    def reset(self) -> None:
-        """Reset the budget counter (for tests)."""
-        with self._lock:
-            self._day = datetime.now(UTC).date()
-            self._used = 0
-
-
-_BUDGET = DailyBudget()
-
-
-def reset_llm_budget() -> None:
-    """Reset the module-level daily LLM budget counter."""
-    _BUDGET.reset()
-
-
 def extract_structured_from_text(
     text: str,
     settings: Settings,
@@ -108,7 +70,7 @@ def extract_structured_from_text(
     model = model_id_for(settings.llm_base_url, settings.llm_model, settings.llm_api_key)
     if not model or not text.strip():
         return None
-    if not _BUDGET.consume(settings.llm_daily_budget):
+    if not consume_llm_slot(settings.llm_daily_budget):
         return None
     clipped = text.strip()[: settings.llm_max_chars]
     endpoint = f"{settings.llm_base_url.rstrip('/')}/chat/completions"

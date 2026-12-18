@@ -1,96 +1,37 @@
-"""Shared HTML, Portuguese date, and document-link helpers for source adapters."""
+"""Shared HTML card and document-link parsing helpers for source adapters."""
 
-import re
 from datetime import date
 from urllib.parse import urljoin
 
 from selectolax import lexbor
 
-from sports_api.adapters_types import DistanceDraft, EventDraft, HTMLParser
+from sports_api.adapters_dates import build_distances, parse_pt_date, region_from_text
+from sports_api.adapters_types import EventDraft, HTMLParser
 from sports_api.httpclient import FetchResult
-from sports_api.modalities import classify_distance, classify_event
-from sports_api.textutil import kilometres_in, normalize_name
+from sports_api.modalities import classify_event
+from sports_api.textutil import normalize_name
 from sports_api.urls import safe_http_url
 
-_MONTHS = {
-    "jan": 1,
-    "janeiro": 1,
-    "fev": 2,
-    "fevereiro": 2,
-    "mar": 3,
-    "marco": 3,
-    "abr": 4,
-    "abril": 4,
-    "mai": 5,
-    "maio": 5,
-    "jun": 6,
-    "junho": 6,
-    "jul": 7,
-    "julho": 7,
-    "ago": 8,
-    "agosto": 8,
-    "set": 9,
-    "setembro": 9,
-    "out": 10,
-    "outubro": 10,
-    "nov": 11,
-    "novembro": 11,
-    "dez": 12,
-    "dezembro": 12,
-}
-
-_ISO_RE = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
-_DMY_RE = re.compile(r"\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b")
-_PT_RE = re.compile(r"(?<!\d)(\d{1,2})\s*(?:de\s+)?([a-z]{3,10})\s*(?:de\s+)?(\d{4})(?!\d)")
-
+__all__ = [
+    "HtmlNode",
+    "build_distances",
+    "detail_from_html",
+    "extract_doc_links",
+    "html_card_drafts",
+    "make_event_draft",
+    "parse_pt_date",
+    "region_from_text",
+]
 
 HtmlNode = lexbor.LexborNode
 
-
-def parse_pt_date(raw: str) -> date | None:
-    """Parse an ISO, slash-DMY, or Portuguese month-name date string.
-
-    Args:
-        raw: Candidate date text.
-
-    Returns:
-        Parsed ``date`` or ``None``.
-    """
-    iso = _ISO_RE.search(raw)
-    if iso:
-        return _safe_date(int(iso.group(1)), int(iso.group(2)), int(iso.group(3)))
-    dmy = _DMY_RE.search(raw)
-    if dmy:
-        return _safe_date(int(dmy.group(3)), int(dmy.group(2)), int(dmy.group(1)))
-    pt = _PT_RE.search(normalize_name(raw))
-    if pt and pt.group(2) in _MONTHS:
-        return _safe_date(int(pt.group(3)), _MONTHS[pt.group(2)], int(pt.group(1)))
-    return None
-
-
-def _safe_date(year: int, month: int, day: int) -> date | None:
-    """Safe date."""
-    try:
-        return date(year, month, day)
-    except ValueError:
-        return None
-
-
-def region_from_text(value: str) -> str:
-    """Infer Portugal region from text.
-
-    Args:
-        value: Location or event text.
-
-    Returns:
-        ``"madeira"``, ``"azores"``, or ``"mainland"``.
-    """
-    folded = value.casefold()
-    if any(word in folded for word in ("madeira", "santana", "funchal", "porto moniz")):
-        return "madeira"
-    if any(word in folded for word in ("açor", "acor", "ponta delgada", "angra")):
-        return "azores"
-    return "mainland"
+_LINK_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("regulamento_url", ("regulamento",)),
+    ("guia_do_atleta_url", ("guia",)),
+    ("gpx_url", (".gpx", "track")),
+    ("results_url", ("resultado", "classificac")),
+    ("registration_url", ("inscr", "regist")),
+)
 
 
 def extract_doc_links(parser: HTMLParser, base_url: str) -> dict[str, str]:
@@ -113,46 +54,12 @@ def extract_doc_links(parser: HTMLParser, base_url: str) -> dict[str, str]:
     return found
 
 
-_LINK_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("regulamento_url", ("regulamento",)),
-    ("guia_do_atleta_url", ("guia",)),
-    ("gpx_url", (".gpx", "track")),
-    ("results_url", ("resultado", "classificac")),
-    ("registration_url", ("inscr", "regist")),
-)
-
-
 def _classify_link(found: dict[str, str], label: str, href: str) -> None:
     """Classify one anchor into a catalog link field."""
     for key, keywords in _LINK_RULES:
         if key not in found and any(word in label for word in keywords):
             found[key] = href
             return
-
-
-def build_distances(
-    name: str, description: str, sub: str, gpx_url: str = ""
-) -> list[DistanceDraft]:
-    """Build distance drafts from text tokens.
-
-    Args:
-        name: Event title.
-        description: Event prose.
-        sub: Parent sub-discipline.
-        gpx_url: Optional GPX link.
-
-    Returns:
-        Parsed distance drafts.
-    """
-    return [
-        DistanceDraft(
-            name=f"{km:g} km",
-            distance_km=km,
-            sub_discipline=classify_distance(name, km, sub),
-            gpx_url=gpx_url,
-        )
-        for km in kilometres_in(f"{name} {description}")
-    ]
 
 
 def html_card_drafts(
