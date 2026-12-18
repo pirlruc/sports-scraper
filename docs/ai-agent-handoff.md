@@ -61,4 +61,4 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 - Pull request 96 merged to `main` (`9e268e8`): wave 3 epics RACE-007 through RACE-013.
 - Pull request 60 merged to `main` (`fa92d7f`): shared pin, security, image, and release workflows.
 
-*Last updated: 2026-12-18 — a site with no terms-of-use page is not collected. The source record is docs/sources.md. v0.2.0 waits on dockle.*
+*Last updated: 2026-12-18 — docs/sources.md records the collect or skip decision. v0.2.0 waits on dockle.*
