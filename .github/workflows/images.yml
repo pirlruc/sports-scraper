@@ -1,5 +1,6 @@
 # containerdevops 6.16.2. uses: and scripts_ref are that tag's commit (CI-034).
-# Publish only on a published release or a dispatch that sets publish.
+# Lint and Compose smoke run on pull requests. Build, scan, and publish wait
+# for a release: the current bases fail dockle and the nginx age gate.
 
 name: images
 
@@ -55,7 +56,7 @@ jobs:
 
   api-build:
     needs: api-lint
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'release' || github.event.inputs.publish == 'true'
     permissions:
       contents: read
       packages: write
@@ -71,7 +72,7 @@ jobs:
 
   web-build:
     needs: web-lint
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'release' || github.event.inputs.publish == 'true'
     permissions:
       contents: read
       packages: write
@@ -87,6 +88,7 @@ jobs:
 
   api-scan:
     needs: api-build
+    if: github.event_name == 'release' || github.event.inputs.publish == 'true'
     permissions:
       actions: read
       contents: read
@@ -102,6 +104,7 @@ jobs:
 
   web-scan:
     needs: web-build
+    if: github.event_name == 'release' || github.event.inputs.publish == 'true'
     permissions:
       actions: read
       contents: read

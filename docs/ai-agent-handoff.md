@@ -39,6 +39,7 @@ Last green local run: `sh scripts/check-ci-local.sh` passed on 2026-12-13, inclu
 - The demo seeder refreshes its enrollment window on startup. A persisted Compose volume otherwise keeps a close date outside the calendar's seven-day window, and Playwright treats the empty list as hidden.
 - The OpenAPI breaking check runs `scripts/openapi-diff.sh` from this repo. commondevops does not check out `scripts_ref`. The first pull request against a `main` that already has `api/openapi.json` fails with exit 127 until that script is present.
 - nginx runs as user `nginx` with its pid and temp paths under `/tmp`.
+- `images.yml` does not build on a pull request. The API image fails dockle `DKL-DI-0005` on the `python:3.13-slim` `apt-get dist-clean` layer, and the web image is `nginx:1.27-alpine` at 610 days with dockle `CIS-DI-0010` on `KEY_SHA512`. The reusable dockle script does not take a caller ignore. Build, scan, and publish run on a release.
 
 ## Suggested next work
 
