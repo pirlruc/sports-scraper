@@ -124,7 +124,7 @@ def _rewrite_keys(parse: Callable[[str], tuple[int | None, str]], *, with_editio
     last = uuid.UUID(int=0)
     while True:
         batch = sa.select(ident, name, key).where(ident > last).order_by(ident).limit(_BATCH)
-        rows = bind.execute(batch).tuples().all()
+        rows = bind.execute(batch).all()
         if not rows:
             return
         for event_id, label, stored in rows:

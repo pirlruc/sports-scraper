@@ -3,7 +3,7 @@
 import re
 
 from sports_api.adapters_types import EventDraft
-from sports_api.gazetteer import Place, lookup
+from sports_api.gazetteer import Place, lookup, lookup_parish
 from sports_api.textutil import normalize_name
 
 _SPLIT = re.compile(r"[,;/|·()\u2013\u2014]|\s-\s")
@@ -14,25 +14,43 @@ _PREFIX = re.compile(
 _AZORES = re.compile(r"\b(?:acores|azores|sao miguel|sao jorge)\b")
 
 
-def find_municipality(text: str) -> Place | None:
+def find_municipality(text: str, region: str = "") -> Place | None:
     """Find the municipality in a place such as ``Baltar, Paredes``.
+
+    Municipalities in any part of the text come before parishes, so ``Fátima, Ourém``
+    and ``Ourém, Fátima`` give the same answer.
 
     Args:
         text: Place as the source writes it.
+        region: Region of the event when the source is about one. Blank accepts any.
 
     Returns:
-        The first part that is a municipality, or None.
+        The municipality, or None.
     """
     folded = normalize_name(text)
     # Lagoa and Calheta exist twice. The islands decide which one is meant.
-    suffix = " acores" if _AZORES.search(folded) else ""
-    for part in (folded, *_SPLIT.split(folded)):
-        name = part.strip()
-        place = (lookup(name + suffix) if suffix else None) or lookup(name)
-        place = place or lookup(_PREFIX.sub("", name))
+    wanted = "azores" if _AZORES.search(folded) else region
+    parts = [part.strip() for part in (folded, *_SPLIT.split(folded))]
+    for part in parts:
+        place = _municipality(part, azores=wanted == "azores")
         if place is not None:
             return place
+    return _parish_town(parts, wanted)
+
+
+def _parish_town(parts: list[str], region: str) -> Place | None:
+    """Return the municipality of the first parish named, within the region when there is one."""
+    for part in parts:
+        place = lookup_parish(part) or lookup_parish(_PREFIX.sub("", part))
+        if place is not None and region in {"", region_of(place.district)}:
+            return place
     return None
+
+
+def _municipality(name: str, *, azores: bool) -> Place | None:
+    """Look up one part of a place, with and without a prefix such as ``vila de``."""
+    place = lookup(f"{name} acores") if azores else None
+    return place or lookup(name) or lookup(_PREFIX.sub("", name))
 
 
 def region_of(district: str) -> str:
@@ -55,7 +73,9 @@ def settle_place(draft: EventDraft) -> None:
     Args:
         draft: Event whose municipality may be a locality, a list, or an alias.
     """
-    place = find_municipality(draft.municipality)
+    # "mainland" is also the default of a draft, so only the islands are evidence.
+    region = draft.region if draft.region != "mainland" else ""
+    place = find_municipality(draft.municipality, region)
     if place is None:
         return
     draft.municipality = place.name

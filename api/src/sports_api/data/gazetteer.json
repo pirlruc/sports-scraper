@@ -1,0 +1,14 @@
+{
+  "source": "Direção-Geral do Território, CAOP 2025",
+  "licence": "CC-BY-4.0",
+  "method": "centroid of the largest polygon, GRS80, five decimals",
+  "archives": {
+    "https://geo2.dgterritorio.gov.pt/caop/CAOP_Continente_2025-gpkg.zip": "87cd67f4b1fbadf23d9324e6fb231ff05531e4db347af36ccc7c6cbabe3ecd1d",
+    "https://geo2.dgterritorio.gov.pt/caop/CAOP_RAA_2025-gpkg.zip": "b0e3b4fe5544647eb4593e0222c6430fae7e50c97f953d8ceae10707c4df9dcf",
+    "https://geo2.dgterritorio.gov.pt/caop/CAOP_RAM_2025-gpkg.zip": "ae568ca2006e91205601309ff46bc8ae0cc73236165f095f8aa99a5b9a17e5d6"
+  },
+  "tables": {
+    "concelhos.csv": "b7779c794c5f3970373518f9642ccc0e03e88714239aa5cf79bb4199eb25bf11",
+    "freguesias.csv": "ce4643b5391c3fdff08b98ff74ae6c026ddc772fae5eea2b539f5e11476109b4"
+  }
+}

@@ -1,7 +1,7 @@
 """Municipality centroids for all 308 Portuguese municipalities.
 
-Fonte: Direção-Geral do Território (DGT) CAOP 2025 (CC BY 4.0) for Mainland,
-Região Autónoma dos Açores (19), and Região Autónoma da Madeira (11).
+Fonte: Direção-Geral do Território (DGT), CAOP 2025 (CC BY 4.0). ``data/gazetteer.json``
+records the files, and ``scripts/build_gazetteer.py`` rebuilds the tables from them.
 """
 
 import csv
@@ -10,9 +10,10 @@ from pathlib import Path
 
 from sports_api.textutil import normalize_name
 
-_PATH = Path(__file__).with_name("data") / "concelhos.csv"
+_DATA = Path(__file__).with_name("data")
 _CACHE: list[dict[str, "Place"]] = []
-_ALIASES: dict[str, str] = {
+_PARISHES: dict[str, str] = {}
+ALIASES: dict[str, str] = {
     "v n gaia": "vila nova de gaia",
     "v n de gaia": "vila nova de gaia",
     "vn gaia": "vila nova de gaia",
@@ -33,6 +34,9 @@ _ALIASES: dict[str, str] = {
     "praia da vitoria": "praia da vitoria",
     "viana": "viana do castelo",
     "figueira": "figueira da foz",
+    "famalicao": "vila nova de famalicao",
+    "vila das aves": "santo tirso",
+    "vila real santo antonio": "vila real de santo antonio",
     "caldas": "caldas da rainha",
     "calheta": "calheta (madeira)",
     "calheta acores": "calheta (acores)",
@@ -110,8 +114,24 @@ def lookup(municipality: str) -> Place | None:
     key = " ".join(normalize_name(municipality).replace(".", " ").split())
     if not key:
         return None
-    canonical = _ALIASES.get(key, key)
+    canonical = ALIASES.get(key, key)
     return _rows().get(canonical)
+
+
+def lookup_parish(name: str) -> Place | None:
+    """Return the municipality of a parish whose name is used only once.
+
+    Args:
+        name: Parish or former parish, such as ``Querença``.
+
+    Returns:
+        The municipality, or None.
+    """
+    if not _PARISHES:
+        with (_DATA / "freguesias.csv").open(encoding="utf-8", newline="") as handle:
+            for raw in csv.DictReader(handle):
+                _PARISHES[normalize_name(raw["parish"])] = normalize_name(raw["municipality"])
+    return _rows().get(_PARISHES.get(normalize_name(name), ""))
 
 
 def all_places() -> list[Place]:
@@ -128,7 +148,7 @@ def _rows() -> dict[str, Place]:
     if _CACHE:
         return _CACHE[0]
     found: dict[str, Place] = {}
-    with _PATH.open(encoding="utf-8", newline="") as handle:
+    with (_DATA / "concelhos.csv").open(encoding="utf-8", newline="") as handle:
         for raw in csv.DictReader(handle):
             place = Place(
                 name=raw["name"],

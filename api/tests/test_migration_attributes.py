@@ -60,3 +60,29 @@ def test_stored_rows_get_the_keys_of_this_release(session: Session, settings: Se
     # A row that already had its key is not sent again to clients that sync by date.
     assert rows["27ª Corrida do Tejo"][3] is True
     assert rows["v trail"][3] is False
+
+
+def test_island_events_move_to_the_official_point(session: Session, settings: Settings) -> None:
+    """A point from the municipality moves. An exact point of the source stays."""
+    placed = _draft("werun", municipality="Funchal")
+    exact = _draft("xistarca", municipality="Machico")
+    exact.name, exact.latitude, exact.longitude = "Exata", 32.7, -16.8
+    upsert_event(session, placed)
+    upsert_event(session, exact)
+    session.commit()
+    session.close()
+    os.environ["DATABASE_URL"] = settings.database_url
+    config = Config("alembic.ini")
+    engine = make_engine(settings)
+    try:
+        command.downgrade(config, "a2b8d3e05f41")
+        with engine.begin() as link:
+            link.execute(text("UPDATE events SET latitude = 32.666 WHERE name <> 'Exata'"))
+        command.upgrade(config, "head")
+        with engine.connect() as link:
+            read = text("SELECT municipality, latitude FROM events ORDER BY municipality")
+            rows = [tuple(row) for row in link.execute(read)]
+    finally:
+        command.upgrade(config, "head")
+        engine.dispose()
+    assert rows == [("Funchal", 32.67884), ("Machico", 32.7)]
