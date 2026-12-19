@@ -63,6 +63,9 @@ class ScrapeRunOut(BaseModel):
     events_new: int
     raw_cards_found: int = 0
     pages_fetched: int = 0
+    rejected: dict[str, int] = Field(
+        default_factory=dict, description="Pages that search discovery turned down, by reason."
+    )
     errors: list[str] = Field(default_factory=list)
 
 

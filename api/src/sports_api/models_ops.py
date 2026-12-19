@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime
 
 from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text, func
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from sports_api.models_base import Base
@@ -25,6 +25,8 @@ class ScrapeRun(Base):
     events_new: Mapped[int] = mapped_column(Integer, default=0)
     raw_cards_found: Mapped[int] = mapped_column(Integer, default=0)
     pages_fetched: Mapped[int] = mapped_column(Integer, default=0)
+    # How many pages search discovery turned down, by reason.
+    rejected: Mapped[dict[str, int]] = mapped_column(JSONB, default=dict, server_default="{}")
 
 
 class ScrapeRunError(Base):

@@ -12,9 +12,11 @@ from sqlalchemy import select, text, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from sports_api.adapters import Adapter, build_registry, is_adapter_disabled
+from sports_api.adapters import Adapter, DiscoveryAdapter, build_registry, is_adapter_disabled
 from sports_api.crawl import Fetcher, refresh_event, run_source
 from sports_api.db import make_engine, make_session_factory
+from sports_api.discovery import run_discovery
+from sports_api.discovery_store import cede_to_calendars
 from sports_api.httpcache import cached_fetcher
 from sports_api.httpclient import SafeClient
 from sports_api.models import JobTick, ScrapeRun, SyncJob
@@ -74,7 +76,10 @@ def _enqueue_due(
         session.add(tick)
     if not kind_is_due(kind, now, tick.last_started_at, cadence):
         return
-    session.add(SyncJob(kind=kind, status="queued"))
+    if kind == "discovery":
+        session.add(SyncJob(kind="source", source_id="search_discovery", status="queued"))
+    else:
+        session.add(SyncJob(kind=kind, status="queued"))
     tick.last_started_at = now
 
 
@@ -177,16 +182,30 @@ def _steps(
         return []
     if job.event_id is not None:
         return [partial(refresh_event, session, job.event_id, registry, fetcher)]
-    chosen = list(registry.values())
     if job.source_id:
         adapter = registry.get(job.source_id)
         if adapter is None or is_adapter_disabled(adapter):
             return [partial(_refuse_source, job.source_id)]
-        chosen = [adapter]
+        return [_read_step(session, adapter, registry, fetcher, now, job.kind, settings)]
     return [
         partial(run_source, session, adapter, fetcher, now, job.kind, settings)
-        for adapter in chosen
+        for adapter in registry.values()
     ]
+
+
+def _read_step(
+    session: Session,
+    adapter: Adapter,
+    registry: dict[str, Adapter],
+    fetcher: Fetcher,
+    now: datetime,
+    kind: str,
+    settings: Settings | None,
+) -> Callable[[], None]:
+    """Return the step that reads one source. Search discovery has no calendar to read."""
+    if isinstance(adapter, DiscoveryAdapter):
+        return partial(run_discovery, session, adapter, registry, now, settings or Settings())
+    return partial(run_source, session, adapter, fetcher, now, kind, settings)
 
 
 def _refuse_source(source_id: str) -> None:
@@ -195,7 +214,11 @@ def _refuse_source(source_id: str) -> None:
 
 
 def run_once(
-    session: Session, settings: Settings, fetcher: Fetcher, now: datetime | None = None
+    session: Session,
+    settings: Settings,
+    fetcher: Fetcher,
+    now: datetime | None = None,
+    plain: Fetcher | None = None,
 ) -> int:
     """Enqueue due work and process the queue under the advisory lock.
 
@@ -204,6 +227,7 @@ def run_once(
         settings: Used to locate the island watcher file.
         fetcher: URL downloader.
         now: Clock. Defaults to the current UTC time.
+        plain: Downloader that stores nothing. Search discovery reads with it.
 
     Returns:
         Jobs finished. Zero when the lock is held elsewhere.
@@ -212,7 +236,13 @@ def run_once(
     if not settings.database_url:
         return 0
     registry = build_registry(
-        _islands_path(), private_noncommercial=settings.scraper_private_noncommercial
+        _islands_path(),
+        private_noncommercial=settings.scraper_private_noncommercial,
+        discovery=DiscoveryAdapter(
+            plain or fetcher,
+            enabled=settings.search_max_urls_per_run > 0,
+            minimum=settings.search_min_confidence,
+        ),
     )
     finished = 0
     for kind in LANES:
@@ -235,8 +265,11 @@ def _run_kind(
         cadence = _cadence(settings)
         if settings is None or settings.schedule_enabled:
             _enqueue_due(session, kind, now, cadence)
+            if kind == "events" and not is_adapter_disabled(registry["search_discovery"]):
+                _enqueue_due(session, "discovery", now, cadence)
         finished = _process_kind(session, registry, fetcher, now, kind, settings)
         if kind == "events":
+            cede_to_calendars(session)
             mark_calendar(session, now, 2 * cadence.events + timedelta(days=1))
         session.commit()
         return finished
@@ -263,7 +296,10 @@ def _process_kind(
     """Process kind."""
     expire_stuck(session, now)
     jobs = session.scalars(
-        select(SyncJob).where(SyncJob.status == "queued", SyncJob.kind.in_(LANES[kind]))
+        select(SyncJob)
+        .where(SyncJob.status == "queued", SyncJob.kind.in_(LANES[kind]))
+        # Jobs of one tick share a time. The calendars go before discovery.
+        .order_by(SyncJob.created_at, SyncJob.kind)
     ).all()
     for job in jobs:
         _execute_job(session, job, registry, fetcher, now, settings)
@@ -310,7 +346,7 @@ def serve(
         """Tick."""
         session = factory()
         try:
-            run_once(session, settings, cached_fetcher(session, client))
+            run_once(session, settings, cached_fetcher(session, client), plain=client.fetch)
         except SQLAlchemyError:
             session.rollback()
             _LOG.exception("worker tick failed")

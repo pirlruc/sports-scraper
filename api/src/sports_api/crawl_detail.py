@@ -74,7 +74,7 @@ def _store_detail(crawl: Crawl, page: FetchResult, listed: EventDraft) -> None:
         crawl.fail(listed.source_url, exc)
         return
     if crawl.settings is not None:
-        _enrich_event_docs(crawl, saved, page)
+        enrich_event(crawl, saved, page)
 
 
 def merge_detail(listed: EventDraft, richer: EventDraft) -> EventDraft:
@@ -115,8 +115,14 @@ def _better_place(listed: str, richer: str) -> str:
     return richer if richer and find_municipality(richer) is not None else listed or richer
 
 
-def _enrich_event_docs(crawl: Crawl, event: Event, page: FetchResult) -> None:
-    """Read the event page and its regulamento by rules and the optional LLM."""
+def enrich_event(crawl: Crawl, event: Event, page: FetchResult) -> None:
+    """Read the event page and its regulamento by rules and the optional LLM.
+
+    Args:
+        crawl: The running scrape.
+        event: Stored event.
+        page: Its fetched page.
+    """
     _enrich_one(crawl, event, page.url, page.body)
     reg_url = event.regulamento_url
     if reg_url and not url_is_denied(reg_url, crawl.settings):

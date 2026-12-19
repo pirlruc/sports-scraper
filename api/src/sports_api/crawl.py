@@ -105,10 +105,13 @@ def run_source(
     """
     if is_adapter_disabled(adapter) or not isinstance(adapter, CalendarAdapter):
         return
+    entries = adapter.calendar_urls()
+    if not entries:
+        return
     crawl = Crawl(session, adapter, fetcher, now, open_run(session, adapter.source_id), settings)
     session.commit()
     within_days = REFRESH_DAYS if kind == "refresh" else None
-    listed, failure = _read_calendars(crawl, adapter.calendar_urls(), within_days)
+    listed, failure = _read_calendars(crawl, entries, within_days)
     read_details(crawl, listed)
     failure = "" if crawl.run.pages_fetched else failure or "no calendar page"
     close_run(crawl.run, failure, understood=crawl.understood)

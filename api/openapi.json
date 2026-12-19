@@ -5422,6 +5422,7 @@
               "portugal_running",
               "aminhacorrida",
               "acorrer",
+              "search_discovery",
               "stopandgo",
               "racefinder"
             ],
@@ -5475,6 +5476,14 @@
             "type": "integer",
             "title": "Pages Fetched",
             "default": 0
+          },
+          "rejected": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Rejected",
+            "description": "Pages that search discovery turned down, by reason."
           },
           "errors": {
             "items": {

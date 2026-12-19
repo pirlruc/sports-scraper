@@ -31,6 +31,7 @@ SOURCE_IDS = (
     "portugal_running",
     "aminhacorrida",
     "acorrer",
+    "search_discovery",
     "stopandgo",
     "racefinder",
 )

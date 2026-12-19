@@ -226,6 +226,7 @@ def list_runs(session: Session) -> list[ScrapeRunOut]:
             events_new=run.events_new,
             raw_cards_found=run.raw_cards_found,
             pages_fetched=run.pages_fetched,
+            rejected=run.rejected,
             errors=by_run.get(run.id, []),
         )
         for run in runs

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from sports_api.adapters import AtrpAdapter
 from sports_api.crawl_context import Crawl
-from sports_api.crawl_detail import _enrich_event_docs
+from sports_api.crawl_detail import enrich_event
 from sports_api.httpclient import FetchResult
 from sports_api.llm import (
     LlmBudgetError,
@@ -151,7 +151,7 @@ def test_apply_llm_inserts_missing_distances_and_fills_gaps(session: Session) ->
     assert rows[0].gpx_url == "https://example.test/20k.gpx"
 
 
-def test_worker_enrich_event_docs_fetches_regulamento(session: Session) -> None:
+def test_workerenrich_event_fetches_regulamento(session: Session) -> None:
     """Worker enriches both detail body and linked regulamento page."""
     draft = _draft("atrp")
     draft.regulamento_url = "https://example.test/reg.html"
@@ -171,6 +171,6 @@ def test_worker_enrich_event_docs_fetches_regulamento(session: Session) -> None:
         open_run(session, "atrp"),
         Settings(api_key="test-api-key-0123456789"),
     )
-    _enrich_event_docs(crawl, event, FetchResult("https://example.test/p", 200, body, "", False))
+    enrich_event(crawl, event, FetchResult("https://example.test/p", 200, body, "", False))
     assert "manta" in event.mandatory_gear_summary
     assert "7 dias" in event.refund_transfer_policy

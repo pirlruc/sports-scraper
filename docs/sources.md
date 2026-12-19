@@ -42,6 +42,28 @@ block on them, no TDM reservation, and no terms that restrict reading facts:
 Event pages of several of these sites link a list of entrants. Those links are
 never followed or stored.
 
+## Search Discovery (`search_discovery`)
+
+Once a week the worker looks for races that none of these calendars carries. It
+starts from three places, and needs no key:
+
+1. The home pages of sites that stored races link to, and at most five race links on each.
+2. The sitemaps of the Tier 1A sources, limited to the folders that hold their race pages.
+3. The pages of races it found before, which are read again.
+
+Every page goes through the same client as the calendars, so `robots.txt`, TDM
+reservations, the deny list, and the Tier 1B opt-in apply. A page is kept only when
+it announces **one** race with a future date and a Portuguese municipality, and
+scores at least `SEARCH_MIN_CONFIDENCE` points out of 10. `SEARCH_MAX_URLS_PER_RUN`
+limits the new pages of a run, and 0 turns discovery off.
+
+- A page that lists several races is turned down. It may be the work of another calendar.
+- Names of people and organizers are never taken, and the page text is not stored.
+- A page never changes a race that a calendar lists. When a calendar starts to list a
+  discovered race, the calendar takes it over.
+- The address of a rejected page is not stored. A SHA-256 digest keeps it from being
+  read again for 28 days. `/ops` counts the rejections by reason.
+
 ## Tier 1B — Opt-in (`SCRAPER_PRIVATE_NONCOMMERCIAL=true`)
 
 Disabled by default (`SCRAPER_PRIVATE_NONCOMMERCIAL=false`). When disabled, the
