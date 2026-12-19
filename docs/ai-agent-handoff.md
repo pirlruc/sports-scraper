@@ -32,6 +32,8 @@ Pinned reusable workflows:
 - The browser uses one origin. nginx forwards `/api/` to the address in `api-upstream.conf`, which a deployment can mount. The CSP allows only `'self'` and the two tile hosts.
 - The API document publishes closed code lists. Adding a code to a list in a response is a breaking change for the gate, and `x-extensible-enum` does not clear it. A new calendar source needs a plan for `source_id` in `/api/v1/admin/runs`, such as a new field or a major version.
 - Web tests need Node 24. On Node 22 several files fail to load.
+- The release that `release.yml` creates does not start the image publish, because its token raises no event. A manual `images` run on the tag cancels one of its two lint jobs ([containerdevops #303](https://github.com/pirlruc/containerdevops/issues/303)). Until that is fixed, publish the release with a user token: `gh release edit <tag> --draft`, then `gh release edit <tag> --draft=false`.
+- Run `issues-sync.py` right after a merge that marks issues as done. `scaffold-verify` fails on `main` while the backlog and GitHub differ.
 - A test must not depend on the current day. Pass the day in, or build dates from it.
 - Operator API key on `/ops` is strictly in-memory (`web/src/session.ts`); never reintroduce `sessionStorage` or `localStorage` persistence for secrets.
 - `scripts/openapi-diff.sh` honors `APP-HTTP-004` major-version bump exemptions when `info.version` major increments.
