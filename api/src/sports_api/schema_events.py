@@ -3,7 +3,13 @@
 from pydantic import BaseModel, ConfigDict, Field
 
 from sports_api.schema_bits import DistanceOut, LogisticsOut, WindowOut
-from sports_api.vocab import CertificationCode, EnrollmentCode, EventTypeCode, RegionCode
+from sports_api.vocab import (
+    CertificationCode,
+    CompetitionCode,
+    EnrollmentCode,
+    EventTypeCode,
+    RegionCode,
+)
 
 
 class EventSummaryOut(BaseModel):
@@ -25,6 +31,12 @@ class EventSummaryOut(BaseModel):
     status: str
     enrollment_status: EnrollmentCode
     certifications: list[CertificationCode] = Field(default_factory=list)
+    competitions: list[CompetitionCode] = Field(default_factory=list)
+    edition_number: int | None = None
+    organizer_slug: str | None = None
+    timing_provider: str | None = None
+    has_chip_timing: bool | None = None
+    has_pacers: bool | None = None
     start_time: str | None = None
     price_min_eur: str | None = None
     price_max_eur: str | None = None
@@ -56,20 +68,5 @@ class EventPageOut(BaseModel):
     """A keyset page of events."""
 
     items: list[EventSummaryOut]
-    next_cursor: str | None = None
-    total: int | None = None
-
-
-class EnrollmentRowOut(WindowOut):
-    """An enrollment window joined to its event name."""
-
-    event_id: str
-    name: str
-
-
-class EnrollmentPageOut(BaseModel):
-    """Enrollment windows for the calendar page."""
-
-    items: list[EnrollmentRowOut]
     next_cursor: str | None = None
     total: int | None = None

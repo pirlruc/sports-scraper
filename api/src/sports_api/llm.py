@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy.orm import Session
 
 from sports_api.adapters_types import HTMLParser
+from sports_api.attributes import TextFacts, facts_in_text
 from sports_api.httpcache import RETRY, extraction_mark, set_extraction_mark
 from sports_api.llm_budget import DailyBudget, consume_llm_slot, reset_llm_budget
 from sports_api.llm_merge import apply_llm_extraction
@@ -26,12 +27,14 @@ __all__ = [
 ]
 
 # Change this when the prompt or the schema changes, so stored documents are read again.
-_EXTRACTION_VERSION = "1"
+_EXTRACTION_VERSION = "2"
 
 _SYSTEM_PROMPT = (
     "Extract factual Portuguese running/trail race metadata as strict JSON matching "
-    "event_type, sub_discipline, is_youth, regulamento_url, guia_do_atleta_url, "
+    "event_type, sub_discipline, is_youth, edition_number, timing_provider (company), "
+    "has_chip_timing, has_pacers, regulamento_url, guia_do_atleta_url, "
     "mandatory_gear_summary, bib_pickup_info, refund_transfer_policy, and distances. "
+    "Each distance can have is_youth and min_age. Leave out what the text does not say. "
     "Never include athlete names, emails, or phone numbers."
 )
 
@@ -207,3 +210,18 @@ def _apply_rules(event: Event, text: str) -> None:
         event.bib_pickup_info = scrub_pii(found.bib_pickup_info)
     if not event.refund_transfer_policy and found.refund_transfer_policy:
         event.refund_transfer_policy = scrub_pii(found.refund_transfer_policy)
+    _apply_facts(event, facts_in_text(text))
+
+
+def _apply_facts(event: Event, facts: TextFacts) -> None:
+    """Store what the text states. A named company is better than the guess from the source."""
+    event.edition_number = event.edition_number or facts.edition_number
+    event.competitions = sorted({*event.competitions, *facts.competitions})
+    event.timing_provider = facts.timing_provider or event.timing_provider
+    if facts.has_chip_timing is not None:
+        event.has_chip_timing = facts.has_chip_timing
+    if facts.has_pacers is not None:
+        event.has_pacers = facts.has_pacers
+    for distance in event.distances:
+        if distance.min_age is None and not distance.is_youth:
+            distance.min_age = facts.min_age

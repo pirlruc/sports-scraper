@@ -42,6 +42,7 @@ export const detail: EventDetail = {
     surface_type: "trail",
     course_map_url: "",
     is_active: true,
+    is_youth: false,
   }],
   enrollment_windows: [],
   logistics: {

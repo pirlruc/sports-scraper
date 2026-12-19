@@ -95,6 +95,19 @@ def sounds_like_running(name: str) -> bool:
     return classify_event(name)[0] != "road" or any(word in folded for word in _RUNNING)
 
 
+def is_youth_name(name: str) -> bool:
+    """Return whether a name belongs to a race for children or juniors.
+
+    Args:
+        name: Event or race name.
+
+    Returns:
+        True when the name has a youth category.
+    """
+    folded = normalize_name(name)
+    return any(term in folded for term in _YOUTH_TERMS)
+
+
 def classify_event(
     name: str,
     description: str = "",

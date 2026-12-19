@@ -29,6 +29,20 @@ ENROLLMENT_CODES = (
     "completed",
 )
 CERTIFICATION_CODES = ("ATRP", "FPA_certified", "World_Athletics", "UTMB_Index", "ITRA")
+COMPETITION_CODES = (
+    "fpa_national_trail_ultra_endurance",
+    "fpa_national_trail_ultra",
+    "fpa_national_trail",
+    "fpa_national_marathon",
+    "fpa_national_half_marathon",
+    "fpa_national_road",
+    "fpa_national_cross_country",
+    "atrp_national_trail_ultra_endurance",
+    "atrp_national_trail_ultra",
+    "atrp_national_trail",
+    "regional_championship",
+    "regional_circuit",
+)
 JOB_STATUS_CODES = ("queued", "running", "done", "error")
 JOB_KIND_CODES = ("full", "source", "events", "refresh")
 RUN_STATUS_CODES = ("running", "success", "warning", "skipped", "error", "failed")
@@ -38,6 +52,7 @@ EventTypeCode = Annotated[str, Field(json_schema_extra=_listed(EVENT_TYPE_CODES)
 RegionCode = Annotated[str, Field(json_schema_extra=_listed(REGION_CODES))]
 EnrollmentCode = Annotated[str, Field(json_schema_extra=_listed(ENROLLMENT_CODES))]
 CertificationCode = Annotated[str, Field(json_schema_extra=_listed(CERTIFICATION_CODES))]
+CompetitionCode = Annotated[str, Field(json_schema_extra=_listed(COMPETITION_CODES))]
 JobStatusCode = Annotated[str, Field(json_schema_extra=_listed(JOB_STATUS_CODES))]
 JobKindCode = Annotated[str, Field(json_schema_extra=_listed(JOB_KIND_CODES))]
 RunStatusCode = Annotated[str, Field(json_schema_extra=_listed(RUN_STATUS_CODES))]

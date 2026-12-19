@@ -27,8 +27,10 @@ from sports_api.present import (
 from sports_api.present_links import calendar_events, events_for_ids
 from sports_api.queries import EventFilters, count_events, km_between, list_events, origin
 from sports_api.queries_facets import event_facets
+from sports_api.queries_series import list_series
 from sports_api.ratelimit import allow_request
 from sports_api.runtime import current_settings, open_session
+from sports_api.schema_series import SeriesPageOut
 from sports_api.schemas import (
     ElevationOut,
     EnrollmentPageOut,
@@ -69,6 +71,7 @@ SessionDep = Annotated[Session, Depends(open_session)]
 NameQuery = Annotated[str, Query(max_length=80)]
 FiltersDep = Annotated[EventFilters, Depends(_filters)]
 ApiKey = Annotated[str, Header(alias="X-API-Key")]
+PageSize = Annotated[int, Query(ge=1, le=200)]
 LimitQuery = Annotated[int, Query(le=200)]
 
 
@@ -117,6 +120,31 @@ def health(session: SessionDep) -> HealthOut:
         Health payload.
     """
     return health_report(session)
+
+
+@router.get("/api/v1/series", response_model=SeriesPageOut)
+def series(
+    session: SessionDep, q: NameQuery = "", limit: PageSize = 50, cursor: str = ""
+) -> SeriesPageOut:
+    """List race series, which group the editions of a race by name.
+
+    Args:
+        session: Database session.
+        q: Text to find in the name. Blank lists every series.
+        limit: Page size, capped at 200.
+        cursor: Value from a previous page.
+
+    Returns:
+        A page of series in name order.
+
+    Raises:
+        ApiError: The cursor is invalid.
+    """
+    try:
+        items, following, total = list_series(session, q, limit, cursor)
+    except ValueError as exc:
+        raise ApiError(400, "bad_cursor", "cursor is invalid") from exc
+    return SeriesPageOut(items=items, next_cursor=following, total=total)
 
 
 @router.get("/api/v1/events", response_model=EventPageOut, response_model_exclude_unset=True)

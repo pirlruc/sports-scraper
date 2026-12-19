@@ -3,7 +3,8 @@
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from sports_api.textutil import EVENT_TYPES, distance_bucket, is_modality, kilometres_in, series_key
+from sports_api.editions import series_key
+from sports_api.textutil import EVENT_TYPES, distance_bucket, is_modality, kilometres_in
 
 _ROAD_CODES = frozenset(
     {"5k", "under_10k", "10k", "15k", "half_marathon", "marathon", "other_road"}

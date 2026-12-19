@@ -46,6 +46,8 @@ class RaceDistance(Base):
     elevation_gain_m: Mapped[int | None] = mapped_column(Integer, nullable=True)
     elevation_loss_m: Mapped[int | None] = mapped_column(Integer, nullable=True)
     max_altitude_m: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    is_youth: Mapped[bool] = mapped_column(Boolean, default=False)
+    min_age: Mapped[int | None] = mapped_column(Integer, nullable=True)
     surface_type: Mapped[str] = mapped_column(String(40), default="mixed")
     start_datetime: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     cutoff_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)

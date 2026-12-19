@@ -72,6 +72,8 @@ class DistanceDraft:
     itra_points: int | None = None
     utmb_index_category: str = ""
     max_participants: int | None = None
+    is_youth: bool = False
+    min_age: int | None = None
     spots_remaining: int | None = None
     results_url: str = ""
     results_published_at: datetime | None = None

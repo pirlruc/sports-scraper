@@ -41,6 +41,8 @@ class DistanceOut(BaseModel):
     surface_type: str = "mixed"
     course_map_url: str = ""
     max_participants: int | None = None
+    is_youth: bool = False
+    min_age: int | None = None
     results_published_at: str | None = None
     is_active: bool = True
 

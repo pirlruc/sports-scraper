@@ -7,12 +7,14 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from sports_api.attributes import competitions_in_name
+from sports_api.editions import edition_and_key
 from sports_api.gazetteer import fill_missing
 from sports_api.models import Event, EventSubmission, ScrapeRun, ScrapeRunError
 from sports_api.pipeline import unique_event_slug
 from sports_api.present import ApiError
 from sports_api.schemas import ScrapeRunOut, SubmissionIn, SubmissionOut
-from sports_api.textutil import normalize_name, series_key, slug_for
+from sports_api.textutil import normalize_name, slug_for
 from sports_api.urls import require_http_url
 
 _EVENT_TYPES = frozenset({"road", "trail", "walk", "cross_country", "track", "ocr"})
@@ -123,6 +125,7 @@ def approve_submission(
         raise ApiError(409, "duplicate_event", "matching event already exists")
     district, lat, lon = fill_missing(row.district, None, None, row.municipality)
     slug = unique_event_slug(session, slug_for(row.name, row.start_date.year, row.municipality))
+    edition, key = edition_and_key(row.name)
     event = Event(
         name=row.name,
         slug=slug,
@@ -144,7 +147,9 @@ def approve_submission(
         regulamento_url=row.regulamento_url,
         guia_do_atleta_url=row.guia_do_atleta_url,
         organizer_name=row.organizer_name,
-        series_key=series_key(row.name),
+        series_key=key,
+        edition_number=edition,
+        competitions=competitions_in_name(row.name),
         status="upcoming",
     )
     session.add(event)

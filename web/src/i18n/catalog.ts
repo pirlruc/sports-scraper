@@ -6,6 +6,7 @@ type EventTypeCode = Schemas["EventSummaryOut"]["event_type"];
 type RegionCode = Schemas["EventSummaryOut"]["region"];
 type EnrollmentCode = Schemas["EventSummaryOut"]["enrollment_status"];
 type CertificationCode = NonNullable<Schemas["EventSummaryOut"]["certifications"]>[number];
+type CompetitionCode = NonNullable<Schemas["EventSummaryOut"]["competitions"]>[number];
 type SourceCode = Schemas["ScrapeRunOut"]["source_id"];
 type RunStatusCode = Schemas["ScrapeRunOut"]["status"];
 type JobStatusCode = Schemas["JobStateOut"]["status"];
@@ -188,6 +189,16 @@ export const catalog = {
   moreRaces: "mais",
   never: "Nunca",
   online: "Operacional",
+  aboutRace: "Sobre a prova",
+  edition: "Edição",
+  countsFor: "Conta para",
+  timing: "Cronometragem",
+  chipTiming: "Tempo por chip",
+  pacers: "Marcadores de ritmo",
+  minAge: "Idade mínima",
+  years: "anos",
+  yes: "Sim",
+  no: "Não",
 } as const;
 
 type MessageKey = keyof typeof catalog;
@@ -245,6 +256,21 @@ const certifications: Record<CertificationCode, string> = {
   World_Athletics: "World Athletics",
   UTMB_Index: "UTMB Index",
   ITRA: "ITRA",
+};
+
+const competitions: Record<CompetitionCode, string> = {
+  fpa_national_trail_ultra_endurance: "Campeonato Nacional de Trail Ultra Endurance",
+  fpa_national_trail_ultra: "Campeonato Nacional de Trail Ultra",
+  fpa_national_trail: "Campeonato Nacional de Trail",
+  fpa_national_marathon: "Campeonato Nacional de Maratona",
+  fpa_national_half_marathon: "Campeonato Nacional de Meia Maratona",
+  fpa_national_road: "Campeonato Nacional de Estrada",
+  fpa_national_cross_country: "Campeonato Nacional de Corta-Mato",
+  atrp_national_trail_ultra_endurance: "Circuito Nacional de Trail Ultra Endurance",
+  atrp_national_trail_ultra: "Circuito Nacional de Trail Ultra",
+  atrp_national_trail: "Circuito Nacional de Trail",
+  regional_championship: "Campeonato regional",
+  regional_circuit: "Circuito regional",
 };
 
 const surfaces: Record<string, string> = {
@@ -359,6 +385,10 @@ export function certificationLabel(code: string): string {
 /** Return the surface, or nothing when the source does not say. The API default is "mixed". */
 export function surfaceLabel(code: string): string {
   return code === "mixed" ? "" : plain(surfaces, code);
+}
+
+export function competitionLabel(code: string): string {
+  return plain(competitions, code);
 }
 
 export function sourceLabel(code: string): string {

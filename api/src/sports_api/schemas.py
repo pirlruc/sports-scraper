@@ -8,9 +8,8 @@ from sports_api.schema_bits import (
     MunicipalityOut,
     WindowOut,
 )
+from sports_api.schema_enrollments import EnrollmentPageOut, EnrollmentRowOut
 from sports_api.schema_events import (
-    EnrollmentPageOut,
-    EnrollmentRowOut,
     EventDetailOut,
     EventPageOut,
     EventSummaryOut,

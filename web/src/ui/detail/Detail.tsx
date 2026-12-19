@@ -5,7 +5,7 @@ import type { Api, EventDetail } from "../../api/client.ts";
 import { addFavorite, readFavorites, removeFavorite } from "../../favorites.ts";
 import { formatDate, formatEur, formatInstant, formatInstantDay, formatKm, formatMetres } from "../../format.ts";
 import { elevationStats, previewPath } from "../../gpx.ts";
-import { enrollmentLabel, eventTypeLabel, regionLabel, surfaceLabel, t } from "../../i18n/catalog.ts";
+import { certificationLabel, competitionLabel, enrollmentLabel, eventTypeLabel, regionLabel, sourceLabel, surfaceLabel, t } from "../../i18n/catalog.ts";
 import { shareUrl } from "../../share.ts";
 import { safeHref } from "../../urls.ts";
 
@@ -73,6 +73,7 @@ export function Detail({ api, baseUrl }: { api: Api; baseUrl: string }) {
         {distance ? <DistanceFacts api={api} distance={distance} /> : null}
       </section>
 
+      <RaceFacts event={event} />
       <Editions labels={event.series ?? []} />
       <LogisticsPanel logistics={event.logistics} />
 
@@ -137,9 +138,60 @@ function ActionBar({ event, baseUrl, saved, onToggle }: { event: EventDetail; ba
 
 type Distance = EventDetail["distances"][number];
 
-/** List what the source says about a race. What it does not say is left out. */
-function distanceFacts(row: Distance): { id: string; label: string; value: string }[] {
-  const facts: [string, string, string | null][] = [
+interface Fact {
+  id: string;
+  label: string;
+  value: string;
+}
+
+function FactList({ facts }: { facts: readonly Fact[] }) {
+  return (
+    <dl className="grid gap-x-6 gap-y-1 text-sm text-slate-700 sm:grid-cols-2">
+      {facts.map((fact) => (
+        <div key={fact.id} data-testid={fact.id} className="flex gap-1.5">
+          <dt>{fact.label}:</dt>
+          <dd className="font-semibold text-slate-900">{fact.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Keep what the source says. What it does not say is left out. */
+function stated(rows: readonly [string, string, string | null][]): Fact[] {
+  return rows.flatMap(([id, label, value]) => (value ? [{ id, label, value }] : []));
+}
+
+function yesNo(value: boolean | null | undefined): string | null {
+  return known(value, (answer) => t(answer ? "yes" : "no"));
+}
+
+function raceFacts(event: EventDetail): Fact[] {
+  return stated([
+    ["edition", t("edition"), known(event.edition_number, (number) => `${number}.ª`)],
+    ["competitions", t("countsFor"), (event.competitions ?? []).map(competitionLabel).join(", ")],
+    ["certifications", t("certification"), (event.certifications ?? []).map(certificationLabel).join(", ")],
+    ["timing", t("timing"), known(event.timing_provider, sourceLabel)],
+    ["chip", t("chipTiming"), yesNo(event.has_chip_timing)],
+    ["pacers", t("pacers"), yesNo(event.has_pacers)],
+  ]);
+}
+
+function RaceFacts({ event }: { event: EventDetail }) {
+  const facts = raceFacts(event);
+  if (facts.length === 0) {
+    return null;
+  }
+  return (
+    <section data-testid="race-facts" className="rounded-xl border border-slate-200 bg-white p-5">
+      <h2 className="mb-3 text-base font-semibold text-slate-900">{t("aboutRace")}</h2>
+      <FactList facts={facts} />
+    </section>
+  );
+}
+
+function distanceFacts(row: Distance): Fact[] {
+  return stated([
     ["distance", t("raceDistance"), formatKm(row.distance_km)],
     ["climb", t("climb"), known(row.elevation_gain_m, formatMetres)],
     ["descent", t("descent"), known(row.elevation_loss_m, formatMetres)],
@@ -151,8 +203,9 @@ function distanceFacts(row: Distance): { id: string; label: string; value: strin
     ["utmb", t("utmb"), row.utmb_index_category],
     ["surface", t("surface"), surfaceLabel(row.surface_type)],
     ["max-participants", t("maxParticipants"), known(row.max_participants, String)],
-  ];
-  return facts.flatMap(([id, label, value]) => (value ? [{ id, label, value }] : []));
+    ["youth", t("youth"), row.is_youth ? t("yes") : null],
+    ["min-age", t("minAge"), known(row.min_age, (age) => `${age} ${t("years")}`)],
+  ]);
 }
 
 function known<T>(value: T | null | undefined, show: (value: T) => string): string | null {
@@ -164,14 +217,7 @@ function DistanceFacts({ api, distance }: { api: Api; distance: Distance }) {
   const mapHref = safeHref(distance.course_map_url);
   return (
     <div className="space-y-2 text-sm text-slate-700">
-      <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
-        {distanceFacts(distance).map((fact) => (
-          <div key={fact.id} data-testid={fact.id} className="flex gap-1.5">
-            <dt>{fact.label}:</dt>
-            <dd className="font-semibold text-slate-900">{fact.value}</dd>
-          </div>
-        ))}
-      </dl>
+      <FactList facts={distanceFacts(distance)} />
       <div className="flex flex-wrap gap-3 pt-1">
         {mapHref ? <a data-testid="course-map-link" href={mapHref} target="_blank" rel="noopener noreferrer" className="font-medium text-emerald-800 hover:underline">{t("courseMap")}</a> : null}
         {gpxHref ? <a data-testid="gpx-link" href={gpxHref} target="_blank" rel="noopener noreferrer" className="font-medium text-emerald-800 hover:underline">{t("gpx")}</a> : null}
