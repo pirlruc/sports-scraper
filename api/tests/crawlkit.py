@@ -11,6 +11,7 @@ from sports_api.models import ScrapeRunError
 from sports_api.settings import Settings
 from tests.test_pipeline import _draft
 
+CALENDAR = "https://lap2go.com/pt/event/list"
 NOW = datetime(2026, 6, 1, 8, 0, tzinfo=UTC)
 LLM = Settings(
     api_key="test-api-key-0123456789",
@@ -41,7 +42,7 @@ class FixedAdapter(Lap2GoAdapter):
 
     def discover(self, page: FetchResult) -> list[EventDraft]:
         """List the drafts on the calendar page only."""
-        return self.drafts if "lap2go.com" in page.url else []
+        return self.drafts if page.url == CALENDAR else []
 
     def detail(self, page: FetchResult) -> EventDraft | None:
         """Return or raise the configured detail."""
