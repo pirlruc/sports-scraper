@@ -1113,7 +1113,7 @@ milestones:
   - name: Wave 5
     epics:
       - id: RACE-021
-        status: open
+        status: done
         title: Make the ingest pipeline keep what it learns and report what it loses
         overview:
           problem: >-
@@ -1141,7 +1141,7 @@ milestones:
           - APP-HTTP-004
         tasks:
           - id: RACE-021-T1
-            status: open
+            status: done
             title: Correct HTTP status, robots, deny, and conditional fetch handling
             instructions:
               files:
@@ -1151,7 +1151,7 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
           - id: RACE-021-T2
-            status: open
+            status: done
             title: Cache extraction per URL on success only, merge distances, and commit per source
             instructions:
               files:
@@ -1164,7 +1164,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-022
-        status: open
+        status: done
         title: Make every Tier 1A adapter return the events its site lists
         overview:
           problem: >-
@@ -1187,7 +1187,7 @@ milestones:
           - PY-TEST-004
         tasks:
           - id: RACE-022-T1
-            status: open
+            status: done
             title: Give adapters their own entry URLs, paging cap, and raw card counts
             instructions:
               files:
@@ -1196,7 +1196,7 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
           - id: RACE-022-T2
-            status: open
+            status: done
             title: Add site-specific list and detail parsers with offline fixtures
             instructions:
               files:
@@ -1206,7 +1206,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-023
-        status: open
+        status: done
         title: Add audited Portuguese federation, organizer, and island sources
         overview:
           problem: >-
@@ -1228,7 +1228,7 @@ milestones:
           - PY-TEST-004
         tasks:
           - id: RACE-023-T1
-            status: open
+            status: done
             title: Audit candidates and add the allowed adapters
             instructions:
               files:
@@ -1239,7 +1239,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-024
-        status: open
+        status: done
         title: Extend the catalog with competition, edition, organizer, and youth fields
         overview:
           problem: >-
@@ -1262,7 +1262,7 @@ milestones:
           - APP-HTTP-004
         tasks:
           - id: RACE-024-T1
-            status: open
+            status: done
             title: Add the catalog columns, schema, and backfill
             instructions:
               files:
@@ -1272,7 +1272,7 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
           - id: RACE-024-T2
-            status: open
+            status: done
             title: Add the series endpoint and regenerate island centroids
             instructions:
               files:
@@ -1282,7 +1282,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-025
-        status: open
+        status: done
         title: Discover races beyond the known calendars
         overview:
           problem: >-
@@ -1305,7 +1305,7 @@ milestones:
           - PY-TEST-004
         tasks:
           - id: RACE-025-T1
-            status: open
+            status: done
             title: Collect candidates from sitemaps and federation links
             instructions:
               files:
@@ -1314,7 +1314,7 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
           - id: RACE-025-T2
-            status: open
+            status: done
             title: Add the budgeted search providers
             instructions:
               files:
@@ -1324,7 +1324,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-026
-        status: open
+        status: done
         title: Fix the web map, proxy, filters, and labels
         overview:
           problem: >-
@@ -1347,7 +1347,7 @@ milestones:
           - NODE-TEST-004
         tasks:
           - id: RACE-026-T1
-            status: open
+            status: done
             title: Serve the API from the web origin and fix the security headers
             instructions:
               files:
@@ -1356,7 +1356,7 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
           - id: RACE-026-T2
-            status: open
+            status: done
             title: Keep the map instance, and fix filter controls and labels
             instructions:
               files:
@@ -1366,7 +1366,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-027
-        status: open
+        status: done
         title: Refine the web layout, add dark mode, and fix what a full UI review finds
         overview:
           problem: >-
@@ -1391,7 +1391,7 @@ milestones:
           - NODE-TEST-004
         tasks:
           - id: RACE-027-T1
-            status: open
+            status: done
             title: Rework layout, filters, and theme
             instructions:
               files:
@@ -1400,7 +1400,7 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
           - id: RACE-027-T2
-            status: open
+            status: done
             title: Finish the deadlines and operations views
             instructions:
               files:
@@ -1409,7 +1409,7 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
           - id: RACE-027-T3
-            status: open
+            status: done
             title: Review every route on real data and fix the findings
             instructions:
               files:
@@ -1419,7 +1419,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-028
-        status: open
+        status: done
         title: Release v1.1.0
         overview:
           problem: >-
@@ -1428,8 +1428,8 @@ milestones:
             v1.1.0 is tagged, published, and attested.
         decision: >-
           In the context of additive API changes, facing users on v1.0.1, we
-          decided on a minor release, to achieve a safe upgrade, accepting two
-          forward migrations.
+          decided on a minor release, to achieve a safe upgrade, accepting
+          that the new migrations run forward on deploy.
         acceptance_criteria:
           - v1.1.0 images pass attestation verification
           - The changelog, handoff, and backlog match the release
@@ -1437,7 +1437,7 @@ milestones:
           - CI-034
         tasks:
           - id: RACE-028-T1
-            status: open
+            status: done
             title: Tag and publish v1.1.0
             instructions:
               files:

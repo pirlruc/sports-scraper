@@ -1,6 +1,6 @@
 [project]
 name = "sports-api"
-version = "1.0.0"
+version = "1.1.0"
 description = "Portugal running and trail-running calendar API."
 readme = "README.md"
 requires-python = ">=3.13"

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-19
+
 ### Added
 
 - Search discovery: once a week the worker follows the sites that races link to and the sitemaps of the open sources, checks each page, and adds the races that no calendar carries. It needs no key. `SEARCH_MAX_URLS_PER_RUN` and `SEARCH_MIN_CONFIDENCE` set its limits. `GET /api/v1/admin/discovery-runs` and `/ops` count the pages turned down by reason.
