@@ -4,13 +4,13 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { NotFoundError, type Api, type EventDetail } from "../../api/client.ts";
-import { formatDate, formatEur, formatInstant, formatInstantDay, formatKm, formatMetres } from "../../format.ts";
+import { formatEur, formatInstant, formatInstantDay, formatKm, formatMetres, formatRaceDay } from "../../format.ts";
 import { elevationStats, previewPath } from "../../gpx.ts";
 import { certificationLabel, competitionLabel, enrollmentLabel, eventTypeLabel, sourceLabel, surfaceLabel, t } from "../../i18n/catalog.ts";
 import { distanceName, placeText } from "../../place.ts";
 import { safeHref } from "../../urls.ts";
 import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
-import { PANEL, QUIET_BUTTON } from "../styles.ts";
+import { choiceClass, PANEL, QUIET_BUTTON } from "../styles.ts";
 import { modalityTone, statusTone } from "../tones.ts";
 import { ActionBar } from "./ActionBar.tsx";
 
@@ -59,7 +59,7 @@ function Race({ api, baseUrl, event }: { api: Api; baseUrl: string; event: Event
         <h1 className="text-2xl font-bold break-words text-ink">{event.name}</h1>
         <p data-testid="detail-when" className="flex items-center gap-1.5 text-sm font-medium text-ink tabular-nums">
           <CalendarDays aria-hidden="true" className="size-4 text-soft" />
-          {formatDate(event.start_date)}
+          {formatRaceDay(event.start_date)}
           {event.start_time ? <span data-testid="detail-time"> {event.start_time}</span> : null}
         </p>
         <p data-testid="detail-where" className="flex items-center gap-1.5 text-sm text-soft">
@@ -71,22 +71,16 @@ function Race({ api, baseUrl, event }: { api: Api; baseUrl: string; event: Event
 
       {distance ? (
         <section className={`${PANEL} space-y-4 p-5`}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-ink">{event.distances.length > 1 ? t("distances") : distanceName(distance.name)}</h2>
-            {event.distances.length > 1 ? (
-              <select
-                data-testid="distance-select"
-                aria-label={t("distances")}
-                value={distance.id}
-                onChange={(item) => setPicked(item.target.value)}
-                className="min-h-11 max-w-full rounded-lg border border-edge bg-surface px-3 text-sm text-ink"
-              >
-                {event.distances.map((row) => (
-                  <option key={row.id} value={row.id}>{distanceName(row.name)}</option>
-                ))}
-              </select>
-            ) : null}
-          </div>
+          <h2 className="text-base font-semibold text-ink">{event.distances.length > 1 ? t("distances") : distanceName(distance.name)}</h2>
+          {event.distances.length > 1 ? (
+            <div role="group" aria-label={t("distances")} data-testid="distance-choice" className="flex flex-wrap gap-1.5">
+              {event.distances.map((row) => (
+                <button key={row.id} type="button" data-testid={`distance-${row.id}`} aria-pressed={row.id === distance.id} onClick={() => setPicked(row.id)} className={`${choiceClass(row.id === distance.id, "tab")} max-w-full shrink text-left`}>
+                  {distanceName(row.name)}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <DistanceFacts api={api} distance={distance} />
         </section>
       ) : null}

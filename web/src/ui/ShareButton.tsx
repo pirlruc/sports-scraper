@@ -40,9 +40,9 @@ export function ShareButton({ testId, compact = false }: { testId: string; compa
       onClick={() => {
         void onShare();
       }}
-      className={`${QUIET_BUTTON} ${compact ? "min-w-11 sm:min-w-42" : "min-w-42"}`}
+      className={`${QUIET_BUTTON} ${compact ? "min-w-11 sm:min-w-42" : "sm:min-w-42"}`}
     >
-      <Icon aria-hidden="true" className="size-4" />
+      <Icon aria-hidden="true" className="size-4 shrink-0" />
       <span aria-live="polite" className={compact ? "max-sm:sr-only" : ""}>
         {t(outcome || "share")}
       </span>

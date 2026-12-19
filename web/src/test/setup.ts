@@ -36,6 +36,9 @@ Object.defineProperty(view, "matchMedia", {
   value: () => Object.assign(new view.EventTarget(), { matches: false }),
 });
 
+// jsdom has no layout, so there is nothing to scroll.
+Object.defineProperty(view, "scrollTo", { value: () => undefined, configurable: true, writable: true });
+
 install("window", view);
 install("document", view.document);
 install("navigator", view.navigator);

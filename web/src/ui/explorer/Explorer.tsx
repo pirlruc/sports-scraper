@@ -62,13 +62,14 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
   const active = activeFilters(filters);
 
   const loaded = query.data !== undefined;
+  const isList = filters.view === "list" || filters.view === "card";
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-6">
       <PageTitle name={t("pageTitle")} />
       <h1 className="sr-only">{t("pageTitle")}</h1>
-      <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <aside className="space-y-3 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
+      <div className="grid gap-4 lg:gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <aside className="grid gap-3 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
           <button
             type="button"
             data-testid="toggle-filters"
@@ -95,7 +96,7 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
           <div className="relative flex flex-wrap items-center justify-between gap-3 pb-2">
             <div className="flex flex-wrap items-baseline gap-x-3 text-sm text-soft tabular-nums">
               <p data-testid="result-count" aria-live="polite" className="font-semibold text-ink">
-                {loaded ? foundLabel(total) : ""}
+                {loaded ? foundLabel(total) : t(query.isError ? "noAnswer" : "loading")}
               </p>
               {loaded && events.length < total ? <p data-testid="result-window">{showingLabel(events.length, total)}</p> : null}
             </div>
@@ -119,7 +120,7 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
             ) : null}
           </div>
 
-          {query.isLoading ? <LoadingPanel testId="loading-skeletons" rows={4} /> : null}
+          {query.isLoading && isList ? <LoadingPanel testId="loading-skeletons" rows={4} /> : null}
 
           {query.isError ? (
             <ErrorPanel
@@ -144,11 +145,11 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
 
           {filters.view === "map" ? <MapView events={events} region={filters.region} /> : null}
 
-          {filters.view === "calendar" ? (
-            <CalendarView events={events} dateFrom={filters.dateFrom} onMonth={(dateFrom, dateTo) => change({ dateFrom, dateTo })} />
+          {filters.view === "calendar" && !query.isError ? (
+            <CalendarView loading={query.isLoading} events={events} dateFrom={filters.dateFrom} onMonth={(dateFrom, dateTo) => change({ dateFrom, dateTo })} />
           ) : null}
 
-          {filters.view === "list" || filters.view === "card" ? <EventList events={events} view={filters.view} /> : null}
+          {isList ? <EventList events={events} view={filters.view} /> : null}
 
           <LoadMore
             visible={hasNextPage && !wantsMore}

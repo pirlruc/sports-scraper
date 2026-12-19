@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { agendaIcs, groupByMonth } from "../../agenda.ts";
 import type { Api, EventSummary } from "../../api/client.ts";
 import { clearFavorites, readFavorites, removeFavorite } from "../../favorites.ts";
-import { formatDate } from "../../format.ts";
+import { formatRaceDay } from "../../format.ts";
 import { t } from "../../i18n/catalog.ts";
 import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
 import { MAIN_BUTTON, PANEL, QUIET_BUTTON } from "../styles.ts";
@@ -56,7 +56,7 @@ export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
                   <Link to={`/events/${event.slug}`} data-testid={`agenda-${event.slug}`} className="font-semibold text-link hover:underline">
                     {event.name}
                   </Link>
-                  <span className="ml-2 text-soft">{formatDate(event.start_date)}</span>
+                  <span className="ml-2 text-soft">{formatRaceDay(event.start_date)}</span>
                 </div>
                 <button
                   type="button"

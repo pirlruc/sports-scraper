@@ -14,6 +14,7 @@ export function OpsPage({ api }: { api: Api }) {
   const [activeKey, setActiveKey] = useState(() => getOperatorKey());
   const [sourceId, setSourceId] = useState("");
   const [notice, setNotice] = useState("");
+  const [moderated, setModerated] = useState("");
 
   const jobs = useQuery({ queryKey: ["admin-jobs", activeKey], queryFn: () => api.adminJobs(activeKey), enabled: Boolean(activeKey) });
   const runs = useQuery({ queryKey: ["admin-runs", activeKey], queryFn: () => api.adminRuns(activeKey), enabled: Boolean(activeKey) });
@@ -30,10 +31,11 @@ export function OpsPage({ api }: { api: Api }) {
   }
 
   async function onModerate(id: string, approve: boolean) {
-    if (approve) {
-      await api.approveSubmission(activeKey, id);
-    } else {
-      await api.rejectSubmission(activeKey, id);
+    try {
+      await (approve ? api.approveSubmission : api.rejectSubmission)(activeKey, id);
+      setModerated("");
+    } catch {
+      setModerated(t("moderateFailed"));
     }
     await subs.refetch();
   }
@@ -112,6 +114,7 @@ export function OpsPage({ api }: { api: Api }) {
 
             <div>
               <h2 className="mb-1 text-base font-semibold text-ink">{t("submissions")}</h2>
+              {moderated ? <p data-testid="ops-moderated" role="alert" className="mb-2 text-sm text-danger-ink">{moderated}</p> : null}
               <ul data-testid="ops-submissions" className="space-y-2 text-sm text-soft">
                 {(subs.data ?? []).map((sub) => (
                   <li key={sub.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2">

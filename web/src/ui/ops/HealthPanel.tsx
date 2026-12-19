@@ -23,7 +23,7 @@ export function HealthPanel({ api }: { api: Api }) {
     );
   }
   if (health.data === undefined) {
-    return <LoadingPanel testId="health-loading" rows={1} />;
+    return <LoadingPanel testId="health-loading" rows={5} />;
   }
   const { database, events_total: total, last_full_sync: lastSync } = health.data;
   const sources = Object.entries(health.data.sources ?? {});

@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Race dates show the weekday. The page of a race shows its distances as buttons, and its first button is the registration or, without one, the official page.
+- The menu has labels on a phone. A skip link passes the filters. The submission form says what is required and cannot be sent twice.
 - The map is created once. New filters replace the markers and keep the place and zoom; only a region change or `Ver região toda` moves it. A concelho button opens its place on the map.
 - The map and the month view read every page of results, not only the first 50 races.
 - Distance, climb, and price limits show their unit, wait until the value settles, and treat the end of the scale as no limit. The smallest distance stays at or below the largest.
@@ -42,6 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A race opened from the middle of the list starts at the top of its page.
+- The calendar, the map, and `/ops` no longer move while they load, and the calendar does not claim an empty month before the races arrive.
+- `/ops` reports a moderation decision that the API refused.
 - A redirect or a linked document can no longer reach a Tier 1B host while `SCRAPER_PRIVATE_NONCOMMERCIAL` is off.
 - A page that reserves its text with a `tdm-reservation` meta tag is not read. A response body that takes more than 60 seconds is given up.
 - JSON-LD under `@graph`, with several types, or beside a node that does not fit is read. One odd node used to hide every event of the page.
