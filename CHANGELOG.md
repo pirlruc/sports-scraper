@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A place given as a parish, such as `Querença` or `Leça da Palmeira`, resolves to its municipality when only one place in the country has that name. `scripts/build_gazetteer.py` rebuilds the tables from the official map.
 - Events have the edition number, the championships and circuits they count for, the timing company, chip timing, pacers, and a short code of the organizer. Each distance says whether it is for children or juniors, and its minimum age. The page of a race shows them.
 - `GET /api/v1/series?q=` lists race series with their editions, years, and towns. The name is not an identity: towns can share one.
 - Series keys ignore editions written as `27.ª`, `XII`, `12.ª Edição`, or `ed. 12`. The migration rewrites stored keys and marks only the changed events as updated.
@@ -39,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The points of the 30 island municipalities were rounded and up to 9 km away. All 308 now come from the official map, and stored events are moved.
 - Map tiles and the location button work in the web image. The policy blocked the tile address and the location.
 - The registration filter returns the races whose card shows that state. `upcoming` also returned open races, and `unconfirmed` returned everything.
 - Choosing a modality clears a distance group it cannot have, and the month field follows the filters.

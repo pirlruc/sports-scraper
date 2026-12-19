@@ -20,3 +20,10 @@ SPDX-PackageName = "CAOP 2025 municipality centroids"
 license = "CC-BY-4.0"
 copyright = "Copyright Direção-Geral do Território"
 path = "api/src/sports_api/data/concelhos.csv"
+
+[[package]]
+name = "caop-parishes"
+SPDX-PackageName = "CAOP 2025 parish names"
+license = "CC-BY-4.0"
+copyright = "Copyright Direção-Geral do Território"
+path = "api/src/sports_api/data/freguesias.csv"
