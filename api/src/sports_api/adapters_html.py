@@ -90,8 +90,9 @@ def node_lines(node: HtmlNode | None) -> list[str]:
     """
     if node is None or node.html is None:
         return []
-    body = HTMLParser(mark_lines(node.html)).body
-    return split_lines(body.text(separator="")) if body is not None else []
+    page = HTMLParser(mark_lines(node.html))
+    page.strip_tags(["script", "style", "template", "noscript"])
+    return split_lines(page.body.text(separator="")) if page.body is not None else []
 
 
 def extract_doc_links(parser: HTMLParser | HtmlNode, base_url: str) -> dict[str, str]:

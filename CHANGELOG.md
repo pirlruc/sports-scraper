@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A distance that the organizer withdrew no longer matches filters, facets, or the distance sort.
 - Refreshing one event fails when a source cannot be read, and names it. The other sources are kept.
 - `LLM_DAILY_BUDGET` is counted in the database, so a restart does not start it again.
+- When sources disagree about a date, the race keeps its date until one of them changes what it says. Before, each sync moved it twice and reported both moves.
+- Text inside scripts is no longer read as page text. It marked races as cancelled, and the migration restores them.
 - A single-race site of `islands.yml` gives the day it repeats most, not the first date on the page.
 - The local gate runs in its own Compose project, so it no longer replaces a running stack.
 

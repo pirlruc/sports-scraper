@@ -77,7 +77,7 @@ def upsert_event_with_flag(session: Session, draft: EventDraft) -> tuple[Event, 
     if existing is None:
         return _insert_event(session, draft), True
     with tracked(session, existing):
-        _ensure_source(session, existing, draft)
+        settle_dates(existing, draft, _ensure_source(session, existing, draft))
         merge_event_draft(existing, draft)
         replace_children(session, existing, draft.distances, complete=draft.distances_complete)
     return existing, False
@@ -236,7 +236,7 @@ def _insert_event(session: Session, draft: EventDraft) -> Event:
     event.coords_precision = coords_precision(had_coords, event.latitude, event.longitude)
     session.add(event)
     session.flush()
-    _ensure_source(session, event, draft)
+    settle_dates(event, draft, _ensure_source(session, event, draft))
     replace_children(session, event, draft.distances)
     return event
 
@@ -257,8 +257,27 @@ def _unique_slug(session: Session, draft: EventDraft) -> str:
     return unique_event_slug(session, base)
 
 
-def _ensure_source(session: Session, event: Event, draft: EventDraft) -> None:
-    """Ensure source link exists and refresh ``Event.source_count``."""
+def settle_dates(event: Event, draft: EventDraft, link: EventSource) -> None:
+    """Keep the date of the race unless this source changed what it says.
+
+    Two sources can disagree for months. Without this, each crawl would move the
+    race twice and report both moves.
+
+    Args:
+        event: Stored event.
+        draft: Incoming event. It takes the stored dates when they stand.
+        link: The source, with what it said before.
+    """
+    said = (draft.start_date, draft.end_date or draft.start_date)
+    before = (link.announced_start, link.announced_end)
+    link.announced_start, link.announced_end = said
+    news = before[0] is not None and before != said
+    if event.source_count > 1 and not news:
+        draft.start_date, draft.end_date = event.start_date, event.end_date
+
+
+def _ensure_source(session: Session, event: Event, draft: EventDraft) -> EventSource:
+    """Return the source link, stored if needed, and refresh ``Event.source_count``."""
     stmt = select(EventSource).where(
         EventSource.source_id == draft.source_id,
         EventSource.external_id == draft.external_id,
@@ -268,19 +287,19 @@ def _ensure_source(session: Session, event: Event, draft: EventDraft) -> None:
         _archive_link(session, link)
         link = None
     if link is None:
-        session.add(
-            EventSource(
-                event_id=event.id,
-                source_id=draft.source_id,
-                source_url=safe_http_url(draft.source_url),
-                external_id=draft.external_id,
-            ),
+        link = EventSource(
+            event_id=event.id,
+            source_id=draft.source_id,
+            source_url=safe_http_url(draft.source_url),
+            external_id=draft.external_id,
         )
+        session.add(link)
         session.flush()
     counted = session.scalar(
         select(func.count()).select_from(EventSource).where(EventSource.event_id == event.id)
     )
     event.source_count = int(counted or 0)
+    return link
 
 
 def _archive_link(session: Session, link: EventSource) -> None:

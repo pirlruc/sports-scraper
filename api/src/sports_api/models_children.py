@@ -3,10 +3,20 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -27,6 +37,9 @@ class EventSource(Base):
     source_id: Mapped[str] = mapped_column(String(40))
     source_url: Mapped[str] = mapped_column(Text, default="")
     external_id: Mapped[str] = mapped_column(String(120))
+    # What this source said last. Null for a link from before the dates were kept.
+    announced_start: Mapped[date | None] = mapped_column(Date, nullable=True)
+    announced_end: Mapped[date | None] = mapped_column(Date, nullable=True)
     event: Mapped[Event] = relationship(back_populates="sources")
 
 

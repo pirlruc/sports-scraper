@@ -47,6 +47,7 @@ Pinned reusable workflows:
 - Search providers (`SEARCH_API_KEY`) are tested offline only. Check the first live run in `/ops`.
 - Discovery without a key found no new race on the first live run: 45 candidates, mostly past or already listed races.
 - `pipeline_changes.py` alone writes the change feed and moves `updated_at`. Wrap a new writer of events in `tracked()`.
+- `settle_dates` in `pipeline.py` decides which source moves a date. Each link stores what its source said last.
 - The next edition of a finished race is a new event. `is_next_edition` in `pipeline.py` decides: the stored race is over and the date is 180 days or more later.
 
 ## Suggested next work
