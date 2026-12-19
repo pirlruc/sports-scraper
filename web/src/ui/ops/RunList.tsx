@@ -54,7 +54,7 @@ export function DiscoveryRunList({ runs }: { runs: readonly DiscoveryRunOut[] })
             <Status code={run.status} label={runStatusLabel(run.status)} />
             <span className="tabular-nums">{formatInstant(run.started_at)}</span>
             <span className="tabular-nums">
-              {t("candidates")} {run.candidates} · {t("pages")} {run.pages_fetched} · {t("seen")} {run.events_seen} · {t("created")} {run.events_new}
+              {run.queries_used > 0 ? `${t("queries")} ${run.queries_used} · ` : ""}{t("candidates")} {run.candidates} · {t("pages")} {run.pages_fetched} · {t("seen")} {run.events_seen} · {t("created")} {run.events_new}
             </span>
           </div>
           {run.rejected.length > 0 ? (

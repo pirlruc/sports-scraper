@@ -25,6 +25,7 @@ class ScrapeRun(Base):
     events_new: Mapped[int] = mapped_column(Integer, default=0)
     raw_cards_found: Mapped[int] = mapped_column(Integer, default=0)
     pages_fetched: Mapped[int] = mapped_column(Integer, default=0)
+    queries_used: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # How many pages search discovery turned down, by reason.
     rejected: Mapped[dict[str, int]] = mapped_column(JSONB, default=dict, server_default="{}")
 

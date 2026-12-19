@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from sports_api.adapters_types import CalendarAdapter, EventDraft
 from sports_api.discovery_page import SOURCE_ID, verify
 from sports_api.httpclient import FetchResult
+from sports_api.search_provider import SearchProvider
 
 
 class DiscoveryAdapter(CalendarAdapter):
@@ -19,6 +20,7 @@ class DiscoveryAdapter(CalendarAdapter):
         *,
         enabled: bool = True,
         minimum: int = 6,
+        search: SearchProvider | None = None,
     ) -> None:
         """Store the downloader and the limits.
 
@@ -26,10 +28,12 @@ class DiscoveryAdapter(CalendarAdapter):
             fetch: Downloader that stores nothing it reads. Without one the source is off.
             enabled: False stops every request of the source.
             minimum: Lowest confidence accepted, from 0 to 10.
+            search: Official search API. Without one, only links and sitemaps are used.
         """
         self.fetch = fetch
         self.enabled = enabled and fetch is not None
         self.minimum = minimum
+        self.search = search
 
     def discover(self, page: FetchResult) -> list[EventDraft]:
         """Read the race of one page, when it is sure enough.

@@ -4,7 +4,7 @@ import time
 from collections import deque
 from collections.abc import Mapping
 from datetime import datetime
-from itertools import zip_longest
+from itertools import count, zip_longest
 
 from sqlalchemy.orm import Session
 
@@ -19,6 +19,7 @@ from sports_api.discovery_store import examined_digests, known_digests, purge
 from sports_api.discovery_urls import Rules, own_hosts
 from sports_api.httpclient import FetchResult
 from sports_api.pipeline import close_run, open_run
+from sports_api.search_lane import SearchLane
 from sports_api.settings import Settings
 
 _MAX_SECONDS = 3600.0
@@ -60,21 +61,44 @@ def run_discovery(
     give_up_at = time.monotonic() + _MAX_SECONDS
     for url in own_pages(session, today, settings.detail_page_cap):
         consider(search, Candidate(url, "own"))
-    _read_new(search, search.attempts + settings.search_max_urls_per_run, give_up_at)
+    if adapter.search is not None:
+        search.may_remember = adapter.search.may_remember
+    lane = SearchLane(
+        session,
+        adapter.search,
+        crawl.run,
+        settings.search_max_queries_per_day,
+        search.known | search.skip,
+    )
+    _read_new(search, lane, search.attempts + settings.search_max_urls_per_run, give_up_at)
     failed = search.attempts and not crawl.run.pages_fetched
     close_run(crawl.run, "no page could be read" if failed else "")
+    if lane.stopped and not failed:
+        crawl.run.status = "warning"
+        crawl.run.error_summary = f"search stopped: {lane.stopped}"
     session.commit()
 
 
-def _read_new(search: Search, most: int, give_up_at: float) -> None:
+def _read_new(search: Search, lane: SearchLane, most: int, give_up_at: float) -> None:
     """Read new addresses until the cap or the time is reached."""
     waiting = _candidates(search)
-    while waiting and search.attempts < most and time.monotonic() < give_up_at:
-        candidate = waiting.popleft()
+    for turn in count():
+        over = search.attempts >= most or time.monotonic() > give_up_at
+        candidate = None if over else _next(waiting, lane, turn)
+        if candidate is None:
+            return
         page = consider(search, candidate)
         if page is not None and candidate.lane == "home":
             links = race_links(page, search.crawl.now.date())
             waiting.extendleft(Candidate(url, "link") for url in reversed(links))
+
+
+def _next(waiting: deque[Candidate], lane: SearchLane, turn: int) -> Candidate | None:
+    """Return the next address. Search has every other turn, and the rest at the end."""
+    found = lane.next_url() if turn % 2 or not waiting else ""
+    if found:
+        return Candidate(found, "search")
+    return waiting.popleft() if waiting else None
 
 
 def _candidates(search: Search) -> deque[Candidate]:

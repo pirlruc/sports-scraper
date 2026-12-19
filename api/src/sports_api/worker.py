@@ -22,6 +22,7 @@ from sports_api.httpclient import SafeClient
 from sports_api.models import JobTick, ScrapeRun, SyncJob
 from sports_api.pipeline_status import mark_calendar
 from sports_api.schedule import Cadence, kind_is_due, lock_key
+from sports_api.search_choice import search_provider
 from sports_api.settings import Settings, load_settings, validate_settings
 from sports_api.syncjobs import CALENDAR_KINDS, LANES
 
@@ -242,6 +243,7 @@ def run_once(
             plain or fetcher,
             enabled=settings.search_max_urls_per_run > 0,
             minimum=settings.search_min_confidence,
+            search=search_provider(settings),
         ),
     )
     finished = 0

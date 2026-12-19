@@ -3968,6 +3968,10 @@
             "type": "string",
             "title": "Error Summary"
           },
+          "queries_used": {
+            "type": "integer",
+            "title": "Queries Used"
+          },
           "candidates": {
             "type": "integer",
             "title": "Candidates"
@@ -4005,6 +4009,7 @@
           "started_at",
           "status",
           "error_summary",
+          "queries_used",
           "candidates",
           "pages_fetched",
           "events_seen",

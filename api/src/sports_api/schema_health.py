@@ -87,6 +87,7 @@ class DiscoveryRunOut(BaseModel):
     finished_at: str | None = None
     status: RunStatusCode
     error_summary: str
+    queries_used: int
     candidates: int
     pages_fetched: int
     events_seen: int

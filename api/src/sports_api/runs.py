@@ -57,6 +57,7 @@ def list_discovery_runs(session: Session) -> list[DiscoveryRunOut]:
             finished_at=_finished(run),
             status=run.status,
             error_summary=run.error_summary,
+            queries_used=run.queries_used,
             candidates=run.raw_cards_found,
             pages_fetched=run.pages_fetched,
             events_seen=run.events_seen,

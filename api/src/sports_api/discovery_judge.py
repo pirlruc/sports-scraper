@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from sports_api.adapters_types import Adapter, CalendarAdapter, EventDraft
 from sports_api.crawl_context import Crawl, fetch_page
 from sports_api.crawl_detail import enrich_event
+from sports_api.discovery_model import GAPS, read_with_model
 from sports_api.discovery_page import SOURCE_ID, Verdict, verify
 from sports_api.discovery_store import listed_elsewhere, remember
 from sports_api.discovery_urls import Rules, refusal, url_digest
@@ -19,6 +20,7 @@ from sports_api.httpclient import (
     RobotsDeniedError,
     UnsafeAddressError,
 )
+from sports_api.llm import document_text
 from sports_api.models import Event
 from sports_api.pipeline import find_existing, upsert_event_with_flag
 from sports_api.textutil import normalize_name
@@ -50,6 +52,8 @@ class Search:
     skip: set[str]
     seen: set[str] = field(default_factory=set)
     attempts: int = 0
+    # The terms of a search API can forbid any trace of its results.
+    may_remember: bool = True
 
     def reject(self, reason: str) -> None:
         """Count a page that was turned down. The address is not kept."""
@@ -86,11 +90,17 @@ def consider(search: Search, candidate: Candidate) -> FetchResult | None:
         reason = _judge(search, candidate, page)
     if reason:
         search.reject(reason)
-        if candidate.lane != "own":
-            rest = _REST.get(reason, _REST_DEFAULT)
-            remember(search.crawl.session, digest, search.crawl.now + rest)
+        _rest(search, candidate, digest, reason)
     search.crawl.session.commit()
     return page
+
+
+def _rest(search: Search, candidate: Candidate, digest: str, reason: str) -> None:
+    """Skip a rejected page for a while, when its lane allows a trace of it."""
+    if candidate.lane == "own" or (candidate.lane == "search" and not search.may_remember):
+        return
+    rest = _REST.get(reason, _REST_DEFAULT)
+    remember(search.crawl.session, digest, search.crawl.now + rest)
 
 
 def _before_reading(search: Search, candidate: Candidate, digest: str) -> str:
@@ -128,7 +138,14 @@ def _verdict(search: Search, candidate: Candidate, page: FetchResult) -> Verdict
     """Judge a page, with the help of the adapter when the site has one."""
     adapter = search.registry.get(candidate.source_id)
     known = adapter.detail(page) if isinstance(adapter, CalendarAdapter) else None
-    return verify(page, search.crawl.now.date(), search.minimum, known)
+    today, settings = search.crawl.now.date(), search.crawl.settings
+    verdict = verify(page, today, search.minimum, known)
+    if verdict.reason not in GAPS or settings is None:
+        return verdict
+    found = read_with_model(document_text(page.body), settings)
+    if found is None or found.start_date < today:
+        return verdict
+    return verify(page, today, search.minimum, found, by_model=True)
 
 
 def _store(search: Search, draft: EventDraft, page: FetchResult) -> str:

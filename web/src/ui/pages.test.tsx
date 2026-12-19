@@ -146,7 +146,7 @@ test("the operator sees the counters, the failures, and a refused key", async ()
       return [{ id: "j", kind: "source", source_id: "werun", status: "error", error: "source is not enabled", created_at: "2026-06-01T00:00:00Z" }];
     },
     adminRuns: async () => [{ id: "r", source_id: "adac", started_at: "2026-06-01T00:00:00Z", status: "warning", error_summary: "no race read", events_seen: 0, events_new: 0, raw_cards_found: 9, pages_fetched: 2, errors: ["HTTP 500"] }],
-    discoveryRuns: async () => [{ id: "d", started_at: "2026-06-01T00:00:00Z", status: "success", error_summary: "", candidates: 6, pages_fetched: 5, events_seen: 2, events_new: 1, errors: [], rejected: [{ reason: "past", pages: 3 }, { reason: "no_date", pages: 1 }] }],
+    discoveryRuns: async () => [{ id: "d", started_at: "2026-06-01T00:00:00Z", status: "success", error_summary: "", queries_used: 4, candidates: 6, pages_fetched: 5, events_seen: 2, events_new: 1, errors: [], rejected: [{ reason: "past", pages: 3 }, { reason: "no_date", pages: 1 }] }],
     triggerSync: () => Promise.reject(new Error("down")),
   };
   const view = await render("/ops", api);
@@ -163,7 +163,7 @@ test("the operator sees the counters, the failures, and a refused key", async ()
   await click(view, "ops-unlock");
   assert.match(text(view, "ops-jobs"), /ErroUma fonteWeRun.*source is not enabled/);
   assert.match(text(view, "run-r"), /Páginas 2 · Lidas 9 · Vistas 0 · Novas 0no race readErros \(1\)HTTP 500/);
-  assert.match(text(view, "discovery-d"), /Candidatas 6 · Páginas 5 · Vistas 2 · Novas 1Páginas rejeitadas: prova passada \(3\), sem data \(1\)$/);
+  assert.match(text(view, "discovery-d"), /Pesquisas 4 · Candidatas 6 · Páginas 5 · Vistas 2 · Novas 1Páginas rejeitadas: prova passada \(3\), sem data \(1\)$/);
   await click(view, "ops-trigger-sync");
   assert.match(text(view, "ops-notice"), /Não foi possível/);
   clearOperatorKey();

@@ -152,6 +152,7 @@ export const catalog = {
   seen: "Vistas",
   created: "Novas",
   turnedDown: "Páginas rejeitadas",
+  queries: "Pesquisas",
   operatorKey: "Chave de operador (apenas em memória)",
   unlock: "Carregar consola",
   triggerSync: "Iniciar sincronização",
