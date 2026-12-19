@@ -201,6 +201,8 @@ if size > limit:
 PY
 
 echo "==> root compose"
+# The browser checks count seeded races, and a check must not crawl real sites.
+export SCHEDULE_ENABLED=false
 docker compose up --wait --build
 
 echo "==> postgres dump and restore"

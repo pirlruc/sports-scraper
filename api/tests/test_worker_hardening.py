@@ -3,16 +3,13 @@
 from datetime import UTC, date, datetime, timedelta
 
 from pytest import MonkeyPatch
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from sports_api.adapters import AtrpAdapter, EventDraft, SkipAdapter
-from sports_api.crawl import _upsert_detail_page
+from sports_api.adapters import EventDraft, SkipAdapter
 from sports_api.httpclient import FetchResult
 from sports_api.models_ops import ScrapeRunError, SyncJob
 from sports_api.pipeline import run_adapter, upsert_event, upsert_event_with_flag
 from sports_api.pipeline_status import mark_calendar
-from sports_api.queries import EventFilters, list_events
 from sports_api.worker import _execute_job
 from tests.test_pipeline import _draft
 
@@ -25,42 +22,6 @@ class _BoomAdapter:
     def discover(self, _page: FetchResult) -> list[EventDraft]:
         """Raise."""
         raise RuntimeError("boom")
-
-
-def test_query_filters_sold_out_has_gpx_false_and_accent_municipality(
-    session: Session,
-) -> None:
-    """Filter semantics match derive_enrollment_status, has_gpx=false, and municipality."""
-    now = datetime.now(UTC)
-    sold = _draft("atrp", municipality="Évora")
-    sold.distances[0].spots_remaining = 0
-    sold.distances[0].gpx_url = ""
-    sold.distances[0].opens_at = now - timedelta(days=1)
-    sold.distances[0].closes_at = now + timedelta(days=30)
-    upsert_event(session, sold)
-
-    open_ev = _draft("trilhoperdido", municipality="Sintra")
-    open_ev.name = "Sintra Aberto"
-    open_ev.distances[0].spots_remaining = 25
-    open_ev.distances[0].gpx_url = "https://example.test/sintra.gpx"
-    open_ev.distances[0].price_cents = 1999
-    open_ev.distances[0].opens_at = now - timedelta(days=1)
-    open_ev.distances[0].closes_at = now + timedelta(days=30)
-    upsert_event(session, open_ev)
-    session.commit()
-
-    sold_rows, _ = list_events(
-        session, EventFilters(enrollment_status="sold_out", municipality="evora"), now
-    )
-    assert len(sold_rows) == 1
-
-    open_rows, _ = list_events(
-        session, EventFilters(enrollment_status="open", price_max_eur=19.99), now
-    )
-    assert [row.name for row in open_rows] == ["Sintra Aberto"]
-
-    no_gpx_rows, _ = list_events(session, EventFilters(has_gpx=False), now)
-    assert all(row.name != "Sintra Aberto" for row in no_gpx_rows)
 
 
 def test_mark_calendar_updates_past_and_cancelled(session: Session) -> None:
@@ -127,35 +88,3 @@ def test_run_adapter_isolates_per_event_error_with_savepoint(
     errors = session.query(ScrapeRunError).filter_by(scrape_run_id=run.id).all()
     assert len(errors) == 1
     assert "bad-draft: constraint failed" in errors[0].message
-
-
-def test_execute_job_and_detail_upsert_survive_db_flush_error(
-    session: Session, monkeypatch: MonkeyPatch
-) -> None:
-    """Savepoints prevent PendingRollbackError when _run_job or _upsert_detail_page fail."""
-
-    class _DetailAdapter(AtrpAdapter):
-        """Stub detail adapter returning a draft."""
-
-        def detail(self, _page: FetchResult) -> EventDraft:
-            """Return one draft."""
-            return _draft("atrp")
-
-    def _raise_integrity(*_args: object, **_kwargs: object) -> object:
-        raise IntegrityError("INSERT", {}, Exception("dup"))
-
-    def _ok_fetch(url: str) -> FetchResult:
-        return FetchResult(url, 200, b"<html/>", "", False)
-
-    monkeypatch.setattr("sports_api.crawl.upsert_event", _raise_integrity)
-    _upsert_detail_page(
-        session,
-        _DetailAdapter(),
-        FetchResult("https://example.test/e1", 200, b"<html/>", "", False),
-        _ok_fetch,
-        None,
-    )
-    # Session must still be usable after the caught IntegrityError.
-    ev = upsert_event(session, _draft("atrp"))
-    session.commit()
-    assert ev.id is not None

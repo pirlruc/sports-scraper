@@ -983,6 +983,16 @@ export interface components {
             events_seen: number;
             /** Events New */
             events_new: number;
+            /**
+             * Raw Cards Found
+             * @default 0
+             */
+            raw_cards_found: number;
+            /**
+             * Pages Fetched
+             * @default 0
+             */
+            pages_fetched: number;
             /** Errors */
             errors?: string[];
         };
@@ -1000,6 +1010,16 @@ export interface components {
              * @default 0
              */
             events_new: number;
+            /**
+             * Raw Cards Found
+             * @default 0
+             */
+            raw_cards_found: number;
+            /**
+             * Pages Fetched
+             * @default 0
+             */
+            pages_fetched: number;
         };
         /**
          * SubmissionIn

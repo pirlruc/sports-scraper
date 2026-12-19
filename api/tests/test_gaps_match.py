@@ -8,7 +8,7 @@ from sports_api.httpclient import FetchResult
 from sports_api.main import __getattr__ as load_attr
 from sports_api.pipeline import upsert_event
 from sports_api.settings import Settings
-from sports_api.worker import run_once, try_lock
+from sports_api.worker import job_lock, run_once
 from tests.test_pipeline import _draft
 
 
@@ -28,8 +28,12 @@ def test_merge_edges(session: Session) -> None:
 def test_lock_busy_and_idle(session: Session, settings: Settings) -> None:
     """A busy advisory lock skips the worker tick and missing main attrs raise."""
     other = make_session_factory(make_engine(settings))()
-    assert try_lock(other, "events")
-    assert run_once(session, settings, lambda url: FetchResult(url, 200, b"", "", False)) == 0
+    with job_lock(other, "events") as locked:
+        assert locked
+        other.commit()  # The lock outlives the work session's transactions.
+        assert run_once(session, settings, lambda url: FetchResult(url, 200, b"", "", False)) == 0
+    with job_lock(session, "events") as free:
+        assert free
     other.close()
     with pytest.raises(AttributeError):
         load_attr("missing")

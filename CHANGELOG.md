@@ -7,14 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `raw_cards_found` and `pages_fetched` on scrape runs and source health. OpenAPI is now 1.1.0.
+- `SCHEDULE_ENABLED=false` keeps the worker from crawling on its own. Jobs queued by hand still run. Smoke and local checks use it, so they no longer call real sites.
+- `DETAIL_PAGE_CAP` (default 60) limits event pages per source and run. Pages never read come first, then the oldest. Races within 30 days are read again daily, others weekly.
+
 ### Changed
 
+- Each source commits on its own, so a crash keeps the sources before it and `/ops` shows progress. The advisory lock has its own connection.
+- One scrape run covers all pages of a source.
+- An event that a source lists again leaves the `unconfirmed` state. An event is unconfirmed after two missed syncs.
 - The worker runs a full sync every 48 hours and a refresh of near events every 24 hours. `SYNC_INTERVAL_HOURS` and `REFRESH_INTERVAL_HOURS` change that. It was daily and every 6 hours.
 - The worker sends `If-None-Match` and reuses the stored body on a 304.
 - Compose passes the `LLM_*`, `SCRAPER_PRIVATE_NONCOMMERCIAL`, delay, and interval settings to the worker.
 
 ### Fixed
 
+- A failed or over-budget LLM call is retried. It was cached as done. The cache key is now the visible text, the model, and the prompt version, per document URL.
+- A page that does not state a value keeps the stored one. Before, a re-scrape erased elevation, cutoff, and points. Distances are switched off only by a complete page of the event's only source.
+- Failures on event pages, regulamentos, and LLM calls are listed on the scrape run.
+- An event page is merged under its calendar entry, so a different identifier no longer creates a duplicate, and page text no longer marks a race as youth-only.
+- Refreshing one event no longer stores the first entry of the calendar page instead.
+- The same race from two sources is merged when one of them omits the municipality.
+- Policy text about cancelled enrollments no longer cancels a race.
 - A response other than 200 fails the run. Its body is no longer parsed as a calendar.
 - Subdomains of a denied host are denied, and `cronosport.pt` is now on the list.
 - An unreachable robots.txt, or one that answers 429 or 5xx, refuses the host for 30 minutes. Robots redirects are followed and `Crawl-delay` is honoured up to 60 seconds.

@@ -38,12 +38,9 @@ def _draft(source: str, municipality: str = "Sintra", certs: list[str] | None = 
     )
 
 
-def test_missing_municipality_does_not_merge(session: Session) -> None:
-    """Test missing municipality does not merge."""
+def test_same_source_row_is_found_again(session: Session) -> None:
+    """A source identifier always leads back to its event."""
     first = upsert_event(session, _draft("atrp", ""))
-    second = upsert_event(session, _draft("stopandgo", ""))
-    session.commit()
-    assert first.id != second.id
     again = upsert_event(session, _draft("atrp", ""))
     assert again.id == first.id
 

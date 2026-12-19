@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy.orm import Session
 
 from sports_api.adapters_types import HTMLParser
+from sports_api.httpcache import RETRY, extraction_mark, set_extraction_mark
 from sports_api.llm_budget import DailyBudget, consume_llm_slot, reset_llm_budget
 from sports_api.llm_merge import apply_llm_extraction
 from sports_api.llm_schema import LlmExtractionOut, scrub_pii
@@ -17,10 +18,15 @@ from sports_api.settings import Settings
 
 __all__ = [
     "DailyBudget",
+    "LlmBudgetError",
+    "LlmError",
     "enrich_event_from_document",
     "extract_structured_from_text",
     "reset_llm_budget",
 ]
+
+# Change this when the prompt or the schema changes, so stored documents are read again.
+_EXTRACTION_VERSION = "1"
 
 _SYSTEM_PROMPT = (
     "Extract factual Portuguese running/trail race metadata as strict JSON matching "
@@ -28,6 +34,14 @@ _SYSTEM_PROMPT = (
     "mandatory_gear_summary, bib_pickup_info, refund_transfer_policy, and distances. "
     "Never include athlete names, emails, or phone numbers."
 )
+
+
+class LlmError(Exception):
+    """The model did not return a usable extraction."""
+
+
+class LlmBudgetError(LlmError):
+    """The daily call budget is spent."""
 
 
 class _ChoiceMessage(BaseModel):
@@ -65,13 +79,18 @@ def extract_structured_from_text(
         transport: Optional httpx transport for offline tests.
 
     Returns:
-        Validated ``LlmExtractionOut`` or ``None`` if disabled, over budget, or invalid.
+        Validated ``LlmExtractionOut``, or ``None`` when no model is configured or the
+        text is empty.
+
+    Raises:
+        LlmBudgetError: The daily budget is spent.
+        LlmError: The call failed or the answer was not valid.
     """
     model = model_id_for(settings.llm_base_url, settings.llm_model, settings.llm_api_key)
     if not model or not text.strip():
         return None
     if not consume_llm_slot(settings.llm_daily_budget):
-        return None
+        raise LlmBudgetError("LLM daily budget is spent")
     clipped = text.strip()[: settings.llm_max_chars]
     endpoint = f"{settings.llm_base_url.rstrip('/')}/chat/completions"
     payload = {
@@ -87,14 +106,21 @@ def extract_structured_from_text(
     try:
         with httpx.Client(transport=transport, timeout=30) as client:
             response = client.post(endpoint, json=payload, headers=headers)
-        if response.status_code != 200:
-            return None
-        parsed = _ChatResponse.model_validate_json(response.content)
-        if not parsed.choices or not parsed.choices[0].message.content:
-            return None
-        return LlmExtractionOut.model_validate_json(parsed.choices[0].message.content)
-    except (httpx.HTTPError, ValidationError):
-        return None
+        return _read_answer(response)
+    except httpx.HTTPError as exc:
+        raise LlmError(f"LLM request failed: {type(exc).__name__}") from exc
+    except ValidationError as exc:
+        raise LlmError(f"LLM answer was invalid: {exc.error_count()} errors") from exc
+
+
+def _read_answer(response: httpx.Response) -> LlmExtractionOut:
+    """Validate a chat completion response."""
+    if response.status_code != 200:
+        raise LlmError(f"LLM endpoint answered HTTP {response.status_code}")
+    parsed = _ChatResponse.model_validate_json(response.content)
+    if not parsed.choices or not parsed.choices[0].message.content:
+        raise LlmError("LLM answer was empty")
+    return LlmExtractionOut.model_validate_json(parsed.choices[0].message.content)
 
 
 def _document_text(body: bytes, *, is_pdf: bool) -> str:
@@ -113,43 +139,63 @@ def _document_text(body: bytes, *, is_pdf: bool) -> str:
 def enrich_event_from_document(
     session: Session,
     event: Event,
+    url: str,
     body: bytes,
     settings: Settings,
     *,
     is_pdf: bool = False,
     transport: httpx.BaseTransport | None = None,
 ) -> bool:
-    """Enrich ``event`` deterministically first, then via LLM only on hash change.
+    """Enrich ``event`` by rules first, then by LLM, once per document version.
+
+    The document is marked as done only after the model answered. After a failure
+    the rule results stay and the document is marked for another attempt.
 
     Args:
         session: Open database session.
         event: Target event row.
+        url: Document URL. The digest is kept per URL.
         body: Raw HTML or PDF bytes.
         settings: Server-side LLM configuration.
         is_pdf: Force PDF text extraction when True.
         transport: Optional httpx transport for offline tests.
 
     Returns:
-        True if enrichment ran, False if skipped by content-hash cache or empty text.
+        True if enrichment ran, False if the text is empty or was already read.
+
+    Raises:
+        LlmError: The model failed. Rule results are kept on ``event``.
     """
     if not body:
-        return False
-    digest = hashlib.sha256(body).hexdigest()
-    if event.extraction_sha256 == digest:
         return False
     text = _document_text(body, is_pdf=is_pdf)
     if not text.strip():
         return False
-    _apply_rules(event, text)
     model = model_id_for(settings.llm_base_url, settings.llm_model, settings.llm_api_key)
-    extracted = extract_structured_from_text(text, settings, transport=transport) if model else None
+    digest = _digest(text, model)
+    if extraction_mark(session, url) == digest:
+        return False
+    _apply_rules(event, text)
+    event.extracted_by_model = event.extracted_by_model or "rules"
+    try:
+        extracted = extract_structured_from_text(text, settings, transport=transport)
+    except LlmError:
+        set_extraction_mark(session, url, RETRY)
+        raise
     if extracted is not None:
         apply_llm_extraction(session, event, extracted)
         event.extracted_by_model = model
-    else:
-        event.extracted_by_model = event.extracted_by_model or "rules"
-    event.extraction_sha256 = digest
+    set_extraction_mark(session, url, digest)
     return True
+
+
+def _digest(text: str, model: str) -> str:
+    """Identify one reading: the visible text, the model, and the prompt version.
+
+    The text is used rather than the bytes because pages carry per-request tokens.
+    """
+    folded = " ".join(text.split())
+    return hashlib.sha256(f"{_EXTRACTION_VERSION}\n{model}\n{folded}".encode()).hexdigest()
 
 
 def _apply_rules(event: Event, text: str) -> None:

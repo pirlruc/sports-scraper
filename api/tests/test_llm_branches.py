@@ -1,13 +1,19 @@
 """Additional branch coverage tests for LLM extraction, validation, and worker docs."""
 
+from datetime import UTC, datetime
+
 import httpx
 import pytest
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
-from sports_api.crawl import _enrich_event_docs
+from sports_api.adapters import AtrpAdapter
+from sports_api.crawl_context import Crawl
+from sports_api.crawl_detail import _enrich_event_docs
 from sports_api.httpclient import FetchResult
 from sports_api.llm import (
+    LlmBudgetError,
+    LlmError,
     enrich_event_from_document,
     extract_structured_from_text,
     reset_llm_budget,
@@ -15,7 +21,7 @@ from sports_api.llm import (
 from sports_api.llm_merge import apply_llm_extraction
 from sports_api.llm_schema import LlmExtractionOut
 from sports_api.models import RaceDistance
-from sports_api.pipeline import upsert_event
+from sports_api.pipeline import open_run, upsert_event
 from sports_api.settings import Settings
 from tests.test_pipeline import _draft
 
@@ -38,8 +44,13 @@ def test_llm_error_branches_and_empty_inputs(session: Session) -> None:
     session.commit()
     cfg = _cfg(budget=5)
 
-    assert enrich_event_from_document(session, event, b"", cfg) is False
-    assert enrich_event_from_document(session, event, b"%PDF-broken", cfg, is_pdf=True) is False
+    assert enrich_event_from_document(session, event, "https://example.test/p", b"", cfg) is False
+    assert (
+        enrich_event_from_document(
+            session, event, "https://example.test/p", b"%PDF-broken", cfg, is_pdf=True
+        )
+        is False
+    )
     assert extract_structured_from_text("   ", cfg) is None
 
     def _err(_req: httpx.Request) -> httpx.Response:
@@ -48,9 +59,22 @@ def test_llm_error_branches_and_empty_inputs(session: Session) -> None:
     def _empty(_req: httpx.Request) -> httpx.Response:
         return httpx.Response(200, content=b'{"choices":[]}')
 
-    assert extract_structured_from_text("text", cfg, transport=httpx.MockTransport(_err)) is None
-    assert extract_structured_from_text("text", cfg, transport=httpx.MockTransport(_empty)) is None
-    assert extract_structured_from_text("text", _cfg(budget=0)) is None
+    def _prose(_req: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=b'{"choices":[{"message":{"content":"nao sei"}}]}')
+
+    def _down(_req: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("down")
+
+    for handler, reason in (
+        (_err, "HTTP 500"),
+        (_empty, "empty"),
+        (_prose, "invalid"),
+        (_down, "ConnectError"),
+    ):
+        with pytest.raises(LlmError, match=reason):
+            extract_structured_from_text("text", cfg, transport=httpx.MockTransport(handler))
+    with pytest.raises(LlmBudgetError):
+        extract_structured_from_text("text", _cfg(budget=0))
 
     with pytest.raises(ValidationError):
         LlmExtractionOut.model_validate({"sub_discipline": "invalid"})
@@ -138,12 +162,15 @@ def test_worker_enrich_event_docs_fetches_regulamento(session: Session) -> None:
         body = b"<html><body><p>Reembolso: ate 7 dias antes.</p></body></html>"
         return FetchResult(url, 200, body, "", False)
 
-    _enrich_event_docs(
+    body = b"<html><body><p>Equipamento obrigatorio: manta.</p></body></html>"
+    crawl = Crawl(
         session,
-        event,
-        b"<html><body><p>Equipamento obrigatorio: manta.</p></body></html>",
+        AtrpAdapter(),
         _ok_fetch,
+        datetime(2026, 6, 1, tzinfo=UTC),
+        open_run(session, "atrp"),
         Settings(api_key="test-api-key-0123456789"),
     )
+    _enrich_event_docs(crawl, event, FetchResult("https://example.test/p", 200, body, "", False))
     assert "manta" in event.mandatory_gear_summary
     assert "7 dias" in event.refund_transfer_policy

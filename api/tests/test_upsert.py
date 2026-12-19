@@ -16,6 +16,10 @@ def test_upsert_replaces_distances(session: Session) -> None:
     replacement.distances = [DistanceDraft(name="Longo", distance_km=42, sub_discipline="trail")]
     upsert_event(session, replacement)
     rows = session.query(RaceDistance).filter_by(event_id=event.id).all()
+    assert all(row.is_active for row in rows), "a partial page switches nothing off"
+    replacement.distances_complete = True
+    upsert_event(session, replacement)
+    rows = session.query(RaceDistance).filter_by(event_id=event.id).all()
     assert {row.name for row in rows if row.is_active} == {"Longo"}
     assert len([row for row in rows if not row.is_active]) == 1
 
