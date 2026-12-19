@@ -56,6 +56,13 @@ _NOT_RUNNING = (
     "swim",
     "canoagem",
     "bicicleta",
+    # Field events, and federation days that are not races.
+    "lancamento",
+    "lan disco",
+    "provas combinadas",
+    "pentatlo",
+    "formacao",
+    "estagio",
 )
 _RUNNING = ("corrida", "maratona", "milha", "run", "km", "silvestre", "grande premio", "estafeta")
 
@@ -108,11 +115,18 @@ def classify_event(
     folded = normalize_name(f"{name} {sport_hint} {description}")
     is_youth = any(term in folded for term in _YOUTH_TERMS)
     for keywords, event_type, sub in _RULES:
-        if any(word in folded for word in keywords):
+        if _matches(folded, keywords, sub):
             if sub == "trail" and distance_km is not None and distance_km >= 42.0:
                 return "trail", "ultra_trail", is_youth
             return event_type, sub, is_youth
     return "road", "road", is_youth
+
+
+def _matches(folded: str, keywords: tuple[str, ...], sub: str) -> bool:
+    """Return whether a rule applies. ``Corrida e Caminhada`` is a run first."""
+    if sub == "walk" and -1 < folded.find("corrida") < folded.find("caminhada"):
+        return False
+    return any(word in folded for word in keywords)
 
 
 def classify_distance(name: str, distance_km: float, event_sub: str) -> str:

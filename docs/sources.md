@@ -2,7 +2,7 @@
 
 Which Portuguese running and trail calendars this service collects, the legal and
 technical basis for each decision, and the runtime tier gates. All source pages
-listed below were audited on 2026-12-18 unless otherwise noted.
+listed below were audited on 2026-12-19 unless otherwise noted.
 
 ## Scope, License & Premises
 
@@ -16,22 +16,31 @@ listed below were audited on 2026-12-18 unless otherwise noted.
 - **Technical controls:** Every outbound request enforces `http`/`https`, global
   IP pinning, `User-Agent: sports-scraper/1.0`, `robots.txt` compliance,
   `TDM-Reservation: 1` / `/.well-known/tdmrep.json` checks, polite rate limits
-  (`>= 3s` + jitter), and `PAGE_CAP = 30`.
+  (`>= 3s` + jitter), and `PAGE_CAP` (20 calendar pages per source).
 
 ## Tier 1A — Enabled by Default
 
-Permissive or factual organizer/federation/timing sources with no `robots.txt`
-blocks on calendar/event pages:
+Organizers, federations, and timing sites with public calendars, no `robots.txt`
+block on them, no TDM reservation, and no terms that restrict reading facts:
 
-| Source ID | Platform | Parsing Strategy | Notes |
+| Source ID | Platform | What is read | Notes |
 |---|---|---|---|
-| `atrp` | ATRP | iCal (`?ical=1`), JSON-LD, HTML fallback | `robots.txt` allows all; factual federation calendar |
-| `islands` | Madeira & Azores watchers | JSON-LD + HTML card fallback | `aaram.pt` removed 2026-12-17 (NXDOMAIN) |
-| `lap2go` | Lap2Go | JSON-LD + HTML event cards/detail | `robots.txt` allows event pages; factual metadata only |
-| `trilhoperdido` | Trilho Perdido | ASP.NET/HTML event cards + detail | Factual metadata + regulamento links |
-| `recordepessoal` | Recorde Pessoal | ASP.NET/HTML event cards + detail | Shares ASP.NET/card parsing patterns |
-| `xistarca` | Xistarca | WordPress REST JSON + JSON-LD + HTML | `robots.txt` allows `/eventos/` |
-| `fpatletismo` | FPA (Federação Portuguesa de Atletismo) | TablePress HTML + JSON-LD | Official federation calendar |
+| `atrp` | ATRP | iCal, JSON-LD, or cards | The calendar had no future event on the audit date. The feed is then blank, so the calendar page is read |
+| `lap2go` | Lap2Go | Single list page, then event pages | Most of the list is past races |
+| `trilhoperdido` | Trilho Perdido | Numbered list pages, then event pages | `robots.txt` refuses the regulamento files, so they are linked and not read |
+| `recordepessoal` | Recorde Pessoal | Trail and athletics lists, then event pages | Cycling is left out |
+| `xistarca` | Xistarca | Season page, then event pages | The WordPress API only has post dates, so it is not used |
+| `werun` | WeRun / WeTiming | Event cards, then event pages | No `robots.txt` and no terms page. Dates have no year |
+| `runporto` | Runporto | The calendar page of the year | The event list has no dates |
+| `maratonaclube` | Maratona Clube de Portugal | Race slider, one page per weekend, then race pages | All races are in Lisbon |
+| `aaporto` | Associação de Atletismo do Porto | Season table | No event pages. Races abroad are left out |
+| `aaalgarve` | Associação de Atletismo do Algarve | Event cards, then event pages | Postponed races are left out until they have a date |
+| `adac` | Associação Distrital de Atletismo de Coimbra | Home page and event list, then event pages | Other months need a form post, so coverage is partial |
+| `aamadeira` | Associação de Atletismo da Região Autónoma da Madeira | JSON-LD, month by month | The organizer is typed as a person, so it is not stored |
+| `islands` | Sites in `islands.yml` | The announced date of single-race sites | `aaram.pt` removed 2026-12-17 (no DNS) |
+
+Event pages of several of these sites link a list of entrants. Those links are
+never followed or stored.
 
 ## Tier 1B — Opt-in (`SCRAPER_PRIVATE_NONCOMMERCIAL=true`)
 
@@ -40,9 +49,27 @@ worker performs **zero** HTTP requests to these hosts:
 
 | Source ID | Platform | Basis for Gating |
 |---|---|---|
+| `fpatletismo` | Portal of the Federação Portuguesa de Atletismo | The terms prohibit reproduction, distribution, and commercial use without written permission. Until 2026-12-19 this id read `fpatletismo.pt/calendario`, which has no calendar |
+| `all4running` | All4Running | The terms prohibit copying and redistribution |
 | `portugal_running` | Portugal Running | Disallows `/export-events/` and named crawlers in `robots.txt`; private/non-commercial use only |
 | `aminhacorrida` | A Minha Corrida | Terms allow links/short quotes with attribution; gated for private non-commercial deployments |
 | `acorrer` | Acorrer | Terms restrict reproduction; gated for private non-commercial deployments |
+
+## Checked and Not Added
+
+| Site | Verdict on 2026-12-19 |
+|---|---|
+| `aalisboa.com.pt` | Home page is 22 MB, over the 2 MB limit |
+| `aabraga.pt` | Calendar is built by a script, and the page has no dates |
+| `aal.pt`, `visitazores.com` | Refuse automated requests (403) |
+| `fullsport.pt` | Out of service (503) |
+| `epictrailrunazores.com`, `funchalmarathon.com` | Refuse automated requests (403) or fail (520) |
+| `offcronics.pt` | Domain does not resolve |
+| `madeiratrail.com`, Maxi-Race Madeira | No dated race |
+| `aab.pt`, `aac.pt` | Unrelated organizations |
+
+Azores coverage stays thin: the only dated source found is the national portal,
+which is opt-in.
 
 ## Excluded & Denied (`DENY_HOSTS`)
 

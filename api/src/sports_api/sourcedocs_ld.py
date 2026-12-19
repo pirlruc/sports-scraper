@@ -1,4 +1,4 @@
-"""JSON-LD SportsEvent documents."""
+"""JSON-LD event documents."""
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
@@ -20,17 +20,23 @@ class AddressLd(_Ignore):
     """JSON-LD postal address."""
 
     addressLocality: str = ""
+    addressRegion: str = ""
 
 
 class PlaceLd(_Ignore):
     """JSON-LD place."""
 
+    name: str = ""
     address: AddressLd | None = None
     geo: GeoLd | None = None
 
 
 class SportsEventLd(_Ignore):
-    """JSON-LD SportsEvent. Extra keys are ignored."""
+    """JSON-LD Event or SportsEvent.
+
+    Extra keys are ignored. ``organizer`` is left out because sites type it as a
+    person.
+    """
 
     model_config = ConfigDict(extra="ignore", populate_by_name=True)
 
@@ -38,7 +44,8 @@ class SportsEventLd(_Ignore):
     external_id: str = Field(default="", alias="@id")
     name: str = ""
     startDate: str = ""
-    sport: str = "trail"
+    endDate: str = ""
+    sport: str = ""
     url: str = ""
     description: str = ""
     location: PlaceLd | None = None

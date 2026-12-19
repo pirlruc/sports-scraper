@@ -8,7 +8,6 @@ import pytest
 from sports_api.adapters import (
     AcorrerAdapter,
     AMinhaCorridaAdapter,
-    FpAtletismoAdapter,
     PortugalRunningAdapter,
     build_registry,
     is_adapter_disabled,
@@ -24,7 +23,15 @@ def _page(body: bytes, url: str = "https://example.test/eventos") -> FetchResult
 def test_tier1b_disabled_by_default_and_tier1a_enabled() -> None:
     """Default registry disables Tier 1B and excluded hosts while enabling Tier 1A."""
     off = build_registry(Path("src/sports_api/islands.yml"), private_noncommercial=False)
-    disabled = ("portugal_running", "aminhacorrida", "acorrer", "stopandgo", "racefinder")
+    disabled = (
+        "fpatletismo",
+        "all4running",
+        "portugal_running",
+        "aminhacorrida",
+        "acorrer",
+        "stopandgo",
+        "racefinder",
+    )
     enabled = (
         "atrp",
         "islands",
@@ -32,7 +39,13 @@ def test_tier1b_disabled_by_default_and_tier1a_enabled() -> None:
         "trilhoperdido",
         "recordepessoal",
         "xistarca",
-        "fpatletismo",
+        "werun",
+        "runporto",
+        "maratonaclube",
+        "aaporto",
+        "aaalgarve",
+        "adac",
+        "aamadeira",
     )
     assert all(is_adapter_disabled(off[sid]) for sid in disabled)
     assert all(not is_adapter_disabled(off[sid]) for sid in enabled)
@@ -60,7 +73,6 @@ def test_tier1b_enabled_parses_sitemap_cards_and_details() -> None:
             PortugalRunningAdapter(enabled=True),
             AMinhaCorridaAdapter(enabled=True),
             AcorrerAdapter(enabled=True),
-            FpAtletismoAdapter(),
         )
     )
     with pytest.raises(Exception, match="stopandgo"):

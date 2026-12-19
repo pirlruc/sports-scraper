@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from sports_api.adapters_dates import MONTHS, safe_date
-from sports_api.adapters_lines import MAX_LINE
+from sports_api.adapters_lines import MAX_LINE, named_length
 from sports_api.textutil import normalize_name
 
 _EXTRA = re.compile(r"opcional|almoco|camisola|t-shirt|seguro|jantar|refeicao|caucao|chip|desconto")
@@ -37,6 +37,14 @@ class Phase:
     closes: date
     prices: dict[str, int] = field(default_factory=dict)
 
+    def name_prices(self, race: str) -> None:
+        """Give the prices without a race name to a race.
+
+        Args:
+            race: Folded race name. Empty keeps them for every race.
+        """
+        self.prices = {name or race: cents for name, cents in self.prices.items()}
+
 
 def price_phases(lines: list[str], event_day: date) -> list[Phase]:
     """Read price phases such as ``Até 2 de setembro`` and the prices below them.
@@ -50,17 +58,40 @@ def price_phases(lines: list[str], event_day: date) -> list[Phase]:
     """
     phases: list[Phase] = []
     open_for = 0
-    for line in lines:
+    race = ""
+    for full in lines:
+        # The lines after ``10km: até 31 de outubro 11€`` are about that race too.
+        race, line = _race_prefix(full, race if open_for else "")
         folded = normalize_name(line).replace("ª", "a")
         started = _phase_from(line, folded, event_day)
         if started is not None:
+            started.name_prices(race)
             phases.append(started)
             open_for = _MAX_GAP
         elif open_for and _add_price(phases[-1], folded):
             open_for = 1
         elif open_for:
             open_for -= 1
-    return link_phases([phase for phase in phases if phase.prices])
+    return link_phases(_merged(phases))
+
+
+def _race_prefix(line: str, race: str) -> tuple[str, str]:
+    """Split ``Caminhada 5 km: até 31 de outubro 8€`` into the race and the rest.
+
+    A line without a race keeps the one given.
+    """
+    head, found, rest = line.partition(":")
+    if not found or named_length(head) is None or _PHASE.match(normalize_name(rest)) is None:
+        return race, line
+    return normalize_name(head), rest.strip()
+
+
+def _merged(phases: list[Phase]) -> list[Phase]:
+    """Join the phases that several races share, in date order."""
+    joined: dict[tuple[date | None, date], Phase] = {}
+    for phase in (phase for phase in phases if phase.prices):
+        joined.setdefault((phase.opens, phase.closes), phase).prices.update(phase.prices)
+    return sorted(joined.values(), key=lambda phase: phase.closes)
 
 
 def _phase_from(line: str, folded: str, event_day: date) -> Phase | None:

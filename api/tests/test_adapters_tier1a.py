@@ -5,10 +5,9 @@ from pathlib import Path
 
 from sports_api.adapters import (
     AtrpAdapter,
-    FpAtletismoAdapter,
     IslandsAdapter,
 )
-from sports_api.adapters_html import parse_pt_date
+from sports_api.adapters_html import detail_from_html, parse_pt_date
 from sports_api.httpclient import FetchResult
 
 
@@ -55,7 +54,7 @@ def test_generic_event_page_links_and_lengths() -> None:
         b'<a href="/tracks/25k.gpx">GPX</a>'
         b'<a href="/inscricao">Inscrever</a><a href="/resultados">Resultados</a></main></body></html>'
     )
-    detail = FpAtletismoAdapter().detail(_page(body, "https://example.test/prova/1"))
+    detail = detail_from_html(_page(body, "https://example.test/prova/1"), "x")
     assert detail is not None
     assert detail.regulamento_url.endswith("regulamento.pdf")
     assert detail.guia_do_atleta_url.endswith("guia-atleta.pdf")
@@ -63,18 +62,9 @@ def test_generic_event_page_links_and_lengths() -> None:
     assert detail.distances[0].gpx_url.endswith("25k.gpx")
 
 
-def test_fpa_and_islands_adapters() -> None:
-    """FPA TablePress and Islands HTML fallback parse drafts."""
+def test_islands_html_fallback() -> None:
+    """A calendar without structured data is read by its cards."""
     card = b'<article><h3><a href="/p">Trail do Mar 25 km</a></h3><span>15/07/2026</span></article>'
-
-    fpa_html = (
-        b'<table class="tablepress"><tbody><tr><td>10/10/2026</td>'
-        b'<td><a href="/prova">Corta-Mato Nacional</a></td><td>Coimbra</td></tr></tbody></table>'
-    )
-    fpa = FpAtletismoAdapter().discover(_page(fpa_html))
-    assert (
-        len(fpa) == 1 and fpa[0].event_type == "cross_country" and fpa[0].certifications == ["FPA"]
-    )
 
     islands = IslandsAdapter(Path("src/sports_api/islands.yml"))
     assert islands.discover(_page(card))[0].name == "Trail do Mar 25 km"

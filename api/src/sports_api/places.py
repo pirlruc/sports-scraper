@@ -7,7 +7,10 @@ from sports_api.gazetteer import Place, lookup
 from sports_api.textutil import normalize_name
 
 _SPLIT = re.compile(r"[,;/|·()\u2013\u2014]|\s-\s")
-_PREFIX = re.compile(r"^(?:concelho|municipio|cidade|vila)\s+d[aeo]s?\s+")
+_PREFIX = re.compile(
+    r"^(?:(?:concelho|municipio|cidade|vila|baia|estadio|pista|parque|centro|municipal)\s+)+"
+    r"d[aeo]s?\s+"
+)
 _AZORES = re.compile(r"\b(?:acores|azores|sao miguel|sao jorge)\b")
 
 
