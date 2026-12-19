@@ -1,11 +1,17 @@
 """Dedup, change tracking, and scrape-run isolation."""
 
-from datetime import UTC, datetime, timedelta
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from sports_api.adapters import Adapter, AdapterNotImplementedError, EventDraft
+from sports_api.adapters import (
+    Adapter,
+    AdapterNotImplementedError,
+    CalendarAdapter,
+    EventDraft,
+)
 from sports_api.gazetteer import fill_missing
 from sports_api.httpclient import FetchResult
 from sports_api.models import Event, EventSource, ScrapeRun, ScrapeRunError
@@ -18,8 +24,20 @@ from sports_api.pipeline_merge import (
     price_span,
 )
 from sports_api.pipeline_status import source_says_cancelled
-from sports_api.textutil import normalize_name, series_key, slug_for
+from sports_api.places import settle_place
+from sports_api.textutil import normalize_name, series_key, slug_for, tidy_name
 from sports_api.urls import safe_http_url
+
+# A calendar may list its whole archive. Older races are not stored.
+_RECENT = timedelta(days=30)
+
+
+@dataclass(frozen=True)
+class IngestedPage:
+    """What one calendar page gave."""
+
+    drafts: list[EventDraft]
+    understood: bool
 
 
 def upsert_event(session: Session, draft: EventDraft) -> Event:
@@ -46,12 +64,14 @@ def upsert_event_with_flag(session: Session, draft: EventDraft) -> tuple[Event, 
     Returns:
         Stored event and whether it was newly inserted.
     """
+    settle_place(draft)
+    draft.name = tidy_name(draft.name)
     existing = _find_existing(session, draft)
     if existing is None:
         return _insert_event(session, draft), True
     before = snapshot_event(existing)
-    merge_event_draft(existing, draft)
     _ensure_source(session, existing, draft)
+    merge_event_draft(existing, draft)
     child_changes = replace_children(
         session, existing, draft.distances, complete=draft.distances_complete
     )
@@ -254,16 +274,25 @@ def add_run_error(session: Session, run: ScrapeRun, message: str) -> None:
         session.flush()
 
 
-def close_run(run: ScrapeRun, failure: str = "") -> None:
+def close_run(run: ScrapeRun, failure: str = "", *, understood: bool = True) -> None:
     """Finish a run.
+
+    A run that read its calendar and parsed nothing ends as ``warning``. The
+    site has most likely changed its markup.
 
     Args:
         run: The scrape run.
         failure: Why no calendar page could be read. Empty when one was.
+        understood: Whether any calendar page parsed, or was rightly empty.
     """
     run.finished_at = datetime.now(UTC)
-    run.error_summary = failure
-    run.status = "failed" if failure else "success"
+    if failure:
+        run.status, run.error_summary = "failed", failure
+    elif not understood:
+        run.status = "warning"
+        run.error_summary = f"no event parsed from {run.raw_cards_found} cards"
+    else:
+        run.status, run.error_summary = "success", ""
 
 
 def ingest_page(
@@ -274,7 +303,7 @@ def ingest_page(
     *,
     within_days: int | None = None,
     now: datetime | None = None,
-) -> list[EventDraft]:
+) -> IngestedPage:
     """Parse one calendar page and store its events.
 
     Args:
@@ -286,12 +315,11 @@ def ingest_page(
         now: Clock used for that window.
 
     Returns:
-        The drafts inside the window.
+        The drafts inside the window, and whether the page was understood.
     """
     drafts = adapter.discover(page)
     selected = _within(drafts, within_days, now)
-    run.pages_fetched += 1
-    run.raw_cards_found += len(drafts)
+    understood = _count_page(run, adapter, page, len(drafts))
     run.events_seen += len(selected)
     for draft in selected:
         try:
@@ -300,7 +328,18 @@ def ingest_page(
             run.events_new += int(is_new)
         except Exception as exc:
             add_run_error(session, run, f"{draft.external_id}: {exc}")
-    return selected
+    return IngestedPage(selected, understood)
+
+
+def _count_page(run: ScrapeRun, adapter: Adapter, page: FetchResult, parsed: int) -> bool:
+    """Update the counters. Return whether the page was understood."""
+    shown, empty = parsed, False
+    if isinstance(adapter, CalendarAdapter):
+        shown = max(parsed, adapter.count_cards(page))
+        empty = adapter.is_empty_calendar(page)
+    run.raw_cards_found += shown
+    run.pages_fetched += 1
+    return bool(parsed) or empty
 
 
 def run_adapter(
@@ -327,11 +366,13 @@ def run_adapter(
     """
     run = open_run(session, adapter.source_id)
     failure = str(error) if error is not None else ""
+    understood = True
     if page is None:
         failure = failure or "missing page"
     else:
         try:
-            ingest_page(session, run, adapter, page, within_days=within_days, now=now)
+            ingested = ingest_page(session, run, adapter, page, within_days=within_days, now=now)
+            understood = ingested.understood
         except AdapterNotImplementedError as exc:
             close_run(run, str(exc))
             run.status = "skipped"
@@ -340,17 +381,17 @@ def run_adapter(
             failure = str(exc)
     if failure:
         add_run_error(session, run, failure)
-    close_run(run, failure)
+    close_run(run, failure, understood=understood)
     return run
 
 
 def _within(
     drafts: list[EventDraft], within_days: int | None, now: datetime | None
 ) -> list[EventDraft]:
-    """Within."""
-    if within_days is None:
+    """Keep the drafts of the window. Without one, only races long past are dropped."""
+    if now is None and within_days is None:
         return drafts
-    clock = now or datetime.now(UTC)
-    start = clock.date()
-    end = start + timedelta(days=within_days)
+    today = (now or datetime.now(UTC)).date()
+    start = today - _RECENT if within_days is None else today
+    end = date.max if within_days is None else today + timedelta(days=within_days)
     return [item for item in drafts if start <= item.start_date <= end]

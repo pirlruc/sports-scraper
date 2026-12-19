@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from sports_api.health import health_report
 from sports_api.models import Event, ScrapeRun, SyncJob
-from sports_api.textutil import normalize_name, slug_for
+from tests.rows import make_event
 
 
 def test_health_uses_the_newest_success_and_the_events_job(session: Session) -> None:
@@ -36,20 +36,7 @@ def test_an_unfinished_events_job_is_not_a_full_sync(session: Session) -> None:
 
 def _event() -> Event:
     """Event."""
-    folded = normalize_name("Saude")
-    event = Event()
-    event.name = "Saude"
-    event.slug = slug_for("Saude", 2026, "Sintra")
-    event.normalized_name = folded
-    event.search_text = folded
-    event.event_type = "road"
-    event.sub_discipline = "road"
-    event.region = "mainland"
-    event.district = "Lisboa"
-    event.municipality = "Sintra"
-    event.start_date = datetime(2026, 8, 1, tzinfo=UTC).date()
-    event.edition_year = 2026
-    event.status = "upcoming"
+    event = make_event("Saude")
     return event
 
 

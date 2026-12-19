@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     scraper_private_noncommercial: bool = False
     fuzzy_link_threshold: int = 90
     fuzzy_suggest_threshold: int = 80
+    page_cap: int = Field(default=20, ge=1)
     detail_page_cap: int = Field(default=60, ge=0)
     body_limit_bytes: int = Field(default=2_000_000)
     seed_demo: bool = False

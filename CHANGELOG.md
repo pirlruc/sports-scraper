@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `raw_cards_found` and `pages_fetched` on scrape runs and source health. OpenAPI is now 1.1.0.
 - `SCHEDULE_ENABLED=false` keeps the worker from crawling on its own. Jobs queued by hand still run. Smoke and local checks use it, so they no longer call real sites.
+- `PAGE_CAP` (default 20) limits the calendar pages followed per source.
+- A source whose calendar was read but gave no event ends as `warning`, with the number of cards seen. An empty feed is still a success.
+- Places such as `Baltar, Paredes` resolve to the municipality, district, and region.
 - `DETAIL_PAGE_CAP` (default 60) limits event pages per source and run. Pages never read come first, then the oldest. Races within 30 days are read again daily, others weekly.
 
 ### Changed
@@ -23,6 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Compose passes the `LLM_*`, `SCRAPER_PRIVATE_NONCOMMERCIAL`, delay, and interval settings to the worker.
 
 ### Fixed
+
+- Lap2Go, Recorde Pessoal, Trilho Perdido, and Xistarca have their own parsers, with races, start times, and price phases. Lap2Go and Recorde Pessoal gave no event before.
+- Trilho Perdido and Recorde Pessoal read every calendar page and leave cycling out.
+- Event pages take lengths from race lines only, so an aid station at 5 km is no longer a race.
+- A single source can correct the name, type, and place of its event. Names written in capitals are shown in title case.
+- `Calheta` and `Lagoa (Açores)` resolve in the gazetteer.
+- A price phase that states no opening day opens on the day it was first seen.
+- Races that ended more than 30 days ago are not stored.
 
 - A failed or over-budget LLM call is retried. It was cached as done. The cache key is now the visible text, the model, and the prompt version, per document URL.
 - A page that does not state a value keeps the stored one. Before, a re-scrape erased elevation, cutoff, and points. Distances are switched off only by a complete page of the event's only source.

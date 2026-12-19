@@ -8,7 +8,7 @@ from sports_api.models import Event, RaceDistance
 from sports_api.queries import EventFilters
 from sports_api.queries_facets import event_facets
 from sports_api.schema_health import FacetCountOut
-from sports_api.textutil import normalize_name, slug_for
+from tests.rows import make_event
 
 
 def _race(
@@ -21,22 +21,9 @@ def _race(
     located: bool,
 ) -> Event:
     """Race."""
-    event = Event(
-        name=name,
-        slug=slug_for(name, day.year, district),
-        normalized_name=normalize_name(name),
-        search_text=normalize_name(name),
-        event_type=kind,
-        sub_discipline=kind,
-        region="mainland",
-        district=district,
-        municipality=district,
-        latitude=38.7 if located else None,
-        longitude=-9.1 if located else None,
-        start_date=day,
-        edition_year=day.year,
-        status="upcoming",
-    )
+    event = make_event(name, day, kind=kind, district=district)
+    if located:
+        event.latitude, event.longitude = 38.7, -9.1
     session.add(event)
     return event
 

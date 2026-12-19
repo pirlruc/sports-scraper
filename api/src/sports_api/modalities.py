@@ -43,6 +43,51 @@ _RULES: tuple[tuple[tuple[str, ...], str, str], ...] = (
 )
 
 
+_NOT_RUNNING = (
+    "btt",
+    "ciclismo",
+    "cicloturismo",
+    "triat",
+    "duat",
+    "aquat",
+    "natacao",
+    "open water",
+    "a nado",
+    "swim",
+    "canoagem",
+    "bicicleta",
+)
+_RUNNING = ("corrida", "maratona", "milha", "run", "km", "silvestre", "grande premio", "estafeta")
+
+
+def is_other_sport(name: str) -> bool:
+    """Return whether a name belongs to cycling, swimming, or a triathlon.
+
+    Args:
+        name: Event name.
+
+    Returns:
+        True when the event is outside the catalog.
+    """
+    folded = normalize_name(name)
+    return any(word in folded for word in _NOT_RUNNING)
+
+
+def sounds_like_running(name: str) -> bool:
+    """Return whether a name alone says running, trail, or walking.
+
+    Args:
+        name: Event name.
+
+    Returns:
+        True when the name has a running word and no other sport.
+    """
+    if is_other_sport(name):
+        return False
+    folded = normalize_name(name)
+    return classify_event(name)[0] != "road" or any(word in folded for word in _RUNNING)
+
+
 def classify_event(
     name: str,
     description: str = "",

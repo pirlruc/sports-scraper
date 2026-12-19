@@ -75,6 +75,8 @@ def merge_event_draft(event: Event, draft: EventDraft) -> None:
         event: Stored event row.
         draft: Incoming event draft.
     """
+    if event.source_count <= 1:
+        _adopt_identity(event, draft)
     if draft.certifications:
         event.circuits_and_certifications = sorted(
             set(event.circuits_and_certifications) | set(draft.certifications)
@@ -82,11 +84,7 @@ def merge_event_draft(event: Event, draft: EventDraft) -> None:
     if draft.source_id in TIMING_SOURCES:
         _copy_timing(event, draft)
     _merge_links(event, draft)
-    event.organizer_name = _keep(event.organizer_name, draft.organizer_name)
-    event.is_youth = event.is_youth or draft.is_youth
-    event.district = _keep(event.district, draft.district)
-    event.municipality = _keep(event.municipality, draft.municipality)
-    event.search_text = merge_search_text(event.search_text, draft)
+    _merge_text(event, draft)
     now = datetime.now(UTC)
     event.last_seen_at = now
     event.updated_at = now
@@ -100,6 +98,30 @@ def merge_event_draft(event: Event, draft: EventDraft) -> None:
     elif event.status == "unconfirmed":
         event.status = "upcoming"
     _update_coords_precision(event, draft)
+
+
+def _merge_text(event: Event, draft: EventDraft) -> None:
+    """Fill blank text fields and extend the search text."""
+    event.organizer_name = _keep(event.organizer_name, draft.organizer_name)
+    event.is_youth = event.is_youth or draft.is_youth
+    event.district = _keep(event.district, draft.district)
+    event.municipality = _keep(event.municipality, draft.municipality)
+    event.search_text = merge_search_text(event.search_text, draft)
+
+
+def _adopt_identity(event: Event, draft: EventDraft) -> None:
+    """Follow the only source when it corrects a name, type, or place."""
+    if draft.name and draft.name != event.name:
+        event.name = draft.name
+        event.normalized_name = normalize_name(draft.name)
+        event.series_key = series_key(draft.name)
+        event.search_text = ""
+    event.event_type = draft.event_type
+    event.sub_discipline = draft.sub_discipline
+    if draft.municipality:
+        event.municipality = draft.municipality
+        event.district = draft.district or event.district
+        event.region = draft.region
 
 
 def _apply_prices(event: Event, draft: EventDraft) -> None:

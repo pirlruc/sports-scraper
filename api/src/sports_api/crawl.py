@@ -7,12 +7,12 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from sports_api.adapters import Adapter, EventDraft, is_adapter_disabled
+from sports_api.adapters import Adapter, CalendarAdapter, EventDraft, is_adapter_disabled
+from sports_api.adapters_types import PAGE_CAP
 from sports_api.crawl_context import Crawl, Fetcher, fetch_page, url_is_denied
 from sports_api.crawl_detail import read_details
-from sports_api.crawl_sources import calendar_urls, read_event_page
 from sports_api.httpclient import FetchResult, HttpStatusError
-from sports_api.models import EventSource
+from sports_api.models import Event, EventSource
 from sports_api.pipeline import close_run, ingest_page, open_run, upsert_event
 from sports_api.settings import Settings
 
@@ -49,29 +49,40 @@ def _refresh_one_source(
 ) -> None:
     """Refresh one EventSource row when its adapter and host are allowed."""
     adapter = registry.get(src.source_id)
-    if adapter is None or is_adapter_disabled(adapter) or not src.source_url:
+    event = session.get(Event, src.event_id)
+    if adapter is None or event is None or is_adapter_disabled(adapter) or not src.source_url:
         return
     if url_is_denied(src.source_url):
         return
-    page, error = fetch_page(fetcher, src.source_url)
-    if error is not None or page is None:
-        return
-    draft = _draft_for(adapter, page, src.external_id)
+    page, _ = fetch_page(fetcher, src.source_url)
+    draft = _draft_for(adapter, page, src.external_id, event) if page is not None else None
     if draft is not None:
         upsert_event(session, draft)
 
 
-def _draft_for(adapter: Adapter, page: FetchResult, external_id: str) -> EventDraft | None:
+def _draft_for(
+    adapter: Adapter, page: FetchResult, external_id: str, event: Event
+) -> EventDraft | None:
     """Return the draft of one known event from its source page.
 
     The page may be a calendar that lists many events, so only the entry with
-    the same identifier counts. Otherwise the page is read as an event page.
+    the same identifier counts. Otherwise the page is read as an event page. It
+    keeps the stored name and type, because its title is often a site header.
     """
     for listed in adapter.discover(page):
         if listed.external_id == external_id:
             return listed
-    found = read_event_page(adapter, page)
-    return None if found is None else replace(found, external_id=external_id)
+    found = adapter.detail(page) if isinstance(adapter, CalendarAdapter) else None
+    if found is None:
+        return None
+    return replace(
+        found,
+        external_id=external_id,
+        name=event.name,
+        event_type=event.event_type,
+        sub_discipline=event.sub_discipline,
+        is_youth=event.is_youth,
+    )
 
 
 def run_source(
@@ -92,24 +103,41 @@ def run_source(
         kind: ``events`` or ``refresh``.
         settings: Optional settings for document enrichment.
     """
-    if is_adapter_disabled(adapter):
+    if is_adapter_disabled(adapter) or not isinstance(adapter, CalendarAdapter):
         return
     crawl = Crawl(session, adapter, fetcher, now, open_run(session, adapter.source_id), settings)
     session.commit()
     within_days = REFRESH_DAYS if kind == "refresh" else None
-    listed: list[EventDraft] = []
-    failure = ""
-    for url in calendar_urls(adapter):
-        drafts, problem = _read_calendar(crawl, url, within_days)
-        listed.extend(drafts)
-        failure = failure or problem
-        session.commit()
+    listed, failure = _read_calendars(crawl, adapter.calendar_urls(), within_days)
     read_details(crawl, listed)
-    close_run(crawl.run, "" if crawl.run.pages_fetched else failure or "no calendar page")
+    failure = "" if crawl.run.pages_fetched else failure or "no calendar page"
+    close_run(crawl.run, failure, understood=crawl.understood)
     session.commit()
 
 
-def _read_calendar(crawl: Crawl, url: str, within_days: int | None) -> tuple[list[EventDraft], str]:
+def _read_calendars(
+    crawl: Crawl, entries: list[str], within_days: int | None
+) -> tuple[list[EventDraft], str]:
+    """Follow the calendar from page to page, up to the cap."""
+    cap = crawl.settings.page_cap if crawl.settings is not None else PAGE_CAP
+    waiting, seen = list(entries), set[str]()
+    listed: list[EventDraft] = []
+    failure = ""
+    while waiting and len(seen) < cap:
+        url = waiting.pop(0)
+        if url in seen:
+            continue
+        seen.add(url)
+        drafts, problem = _read_calendar(crawl, url, within_days, waiting)
+        listed.extend(drafts)
+        failure = failure or problem
+        crawl.session.commit()
+    return listed, failure
+
+
+def _read_calendar(
+    crawl: Crawl, url: str, within_days: int | None, waiting: list[str]
+) -> tuple[list[EventDraft], str]:
     """Store the events of one calendar page. Return them and any failure."""
     if url_is_denied(url):
         return [], f"{url}: host is denied"
@@ -117,7 +145,7 @@ def _read_calendar(crawl: Crawl, url: str, within_days: int | None) -> tuple[lis
     if page is not None:
         try:
             with crawl.session.begin_nested():
-                drafts = ingest_page(
+                ingested = ingest_page(
                     crawl.session,
                     crawl.run,
                     crawl.adapter,
@@ -125,7 +153,9 @@ def _read_calendar(crawl: Crawl, url: str, within_days: int | None) -> tuple[lis
                     within_days=within_days,
                     now=crawl.now,
                 )
-            return drafts, ""
+            waiting.extend(crawl.adapter.next_pages(page))
+            crawl.understood = crawl.understood or ingested.understood
+            return ingested.drafts, ""
         except Exception as exc:
             error = exc
     problem = error or HttpStatusError(f"{url}: no page")

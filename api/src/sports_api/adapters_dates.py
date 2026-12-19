@@ -7,7 +7,7 @@ from sports_api.adapters_types import DistanceDraft
 from sports_api.modalities import classify_distance
 from sports_api.textutil import kilometres_in, normalize_name
 
-_MONTHS = {
+MONTHS = {
     "jan": 1,
     "janeiro": 1,
     "fev": 2,
@@ -50,18 +50,27 @@ def parse_pt_date(raw: str) -> date | None:
     """
     iso = _ISO_RE.search(raw)
     if iso:
-        return _safe_date(int(iso.group(1)), int(iso.group(2)), int(iso.group(3)))
+        return safe_date(int(iso.group(1)), int(iso.group(2)), int(iso.group(3)))
     dmy = _DMY_RE.search(raw)
     if dmy:
-        return _safe_date(int(dmy.group(3)), int(dmy.group(2)), int(dmy.group(1)))
+        return safe_date(int(dmy.group(3)), int(dmy.group(2)), int(dmy.group(1)))
     pt = _PT_RE.search(normalize_name(raw))
-    if pt and pt.group(2) in _MONTHS:
-        return _safe_date(int(pt.group(3)), _MONTHS[pt.group(2)], int(pt.group(1)))
+    if pt and pt.group(2) in MONTHS:
+        return safe_date(int(pt.group(3)), MONTHS[pt.group(2)], int(pt.group(1)))
     return None
 
 
-def _safe_date(year: int, month: int, day: int) -> date | None:
-    """Safe date."""
+def safe_date(year: int, month: int, day: int) -> date | None:
+    """Build a date from numbers that may not form one.
+
+    Args:
+        year: Year.
+        month: Month number.
+        day: Day of the month.
+
+    Returns:
+        The date, or None.
+    """
     try:
         return date(year, month, day)
     except ValueError:

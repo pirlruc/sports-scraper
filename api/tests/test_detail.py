@@ -12,27 +12,14 @@ from sports_api.models import Event
 from sports_api.models_children import EventSource
 from sports_api.present import _event_detail
 from sports_api.settings import Settings
-from sports_api.textutil import normalize_name, slug_for
 from tests.callapi import call
+from tests.rows import make_event
 
 
 def _event(session: Session, name: str, year: int, key: str) -> Event:
     """Event."""
-    event = Event(
-        name=name,
-        slug=slug_for(name, year, "Sintra"),
-        normalized_name=normalize_name(name),
-        search_text=normalize_name(name),
-        event_type="road",
-        sub_discipline="road",
-        region="mainland",
-        district="Lisboa",
-        municipality="Sintra",
-        start_date=date(year, 5, 1),
-        edition_year=year,
-        status="upcoming",
-        series_key=key,
-    )
+    event = make_event(name, date(year, 5, 1))
+    event.series_key = key
     session.add(event)
     return event
 

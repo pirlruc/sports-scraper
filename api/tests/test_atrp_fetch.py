@@ -28,7 +28,7 @@ def _listed(count: int) -> bytes:
 
 
 def test_atrp_detail_fetch_stops_at_the_cap(session: Session) -> None:
-    """The worker reads the iCal list and at most 30 event pages."""
+    """The worker reads the iCal list and at most 20 event pages."""
     now = datetime(2026, 6, 1, tzinfo=UTC)
     session.add(SyncJob(kind="events", status="queued", source_id="atrp"))
     session.commit()
@@ -47,7 +47,7 @@ def test_atrp_detail_fetch_stops_at_the_cap(session: Session) -> None:
 
     registry = build_registry(Path("src/sports_api/islands.yml"))
     assert process_queue(session, registry, fetch, now) == 1
-    assert sum(url.startswith("https://example.test/e") for url in calls) == 30
+    assert sum(url.startswith("https://example.test/e") for url in calls) == 20
     assert session.query(Event).filter(Event.name == "Prova 0").count() == 1
 
 

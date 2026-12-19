@@ -10,7 +10,6 @@ from sports_api.adapters import (
     AMinhaCorridaAdapter,
     FpAtletismoAdapter,
     PortugalRunningAdapter,
-    XistarcaAdapter,
     build_registry,
     is_adapter_disabled,
 )
@@ -61,7 +60,6 @@ def test_tier1b_enabled_parses_sitemap_cards_and_details() -> None:
             PortugalRunningAdapter(enabled=True),
             AMinhaCorridaAdapter(enabled=True),
             AcorrerAdapter(enabled=True),
-            XistarcaAdapter(),
             FpAtletismoAdapter(),
         )
     )

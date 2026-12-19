@@ -31,10 +31,10 @@ _ALIASES: dict[str, str] = {
     "viana": "viana do castelo",
     "figueira": "figueira da foz",
     "caldas": "caldas da rainha",
-    "calheta": "calheta madeira",
-    "calheta acores": "calheta acores",
-    "calheta madeira": "calheta madeira",
-    "lagoa acores": "lagoa acores",
+    "calheta": "calheta (madeira)",
+    "calheta acores": "calheta (acores)",
+    "calheta madeira": "calheta (madeira)",
+    "lagoa acores": "lagoa (acores)",
 }
 
 

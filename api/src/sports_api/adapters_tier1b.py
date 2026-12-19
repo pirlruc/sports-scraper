@@ -9,16 +9,14 @@ from sports_api.adapters_html import (
     parse_pt_date,
     region_from_text,
 )
-from sports_api.adapters_types import AdapterNotImplementedError, EventDraft
+from sports_api.adapters_types import AdapterNotImplementedError, CalendarAdapter, EventDraft
 from sports_api.httpclient import FetchResult
 from sports_api.modalities import classify_event
 from sports_api.urls import safe_http_url
 
 
-class _GatedTier1BAdapter:
+class _GatedTier1BAdapter(CalendarAdapter):
     """Base adapter that skips when ``SCRAPER_PRIVATE_NONCOMMERCIAL`` is false."""
-
-    source_id: str = ""
 
     def __init__(self, *, enabled: bool = False) -> None:
         """Store opt-in flag.
@@ -38,6 +36,8 @@ class PortugalRunningAdapter(_GatedTier1BAdapter):
     """Portugal Running sitemap and calendar adapter (opt-in Tier 1B)."""
 
     source_id = "portugal_running"
+    entry_urls = ("https://www.portugalrunning.com/eventos/",)
+    card_selector = "article"
 
     def discover(self, page: FetchResult) -> list[EventDraft]:
         """Parse sitemap XML or event cards when Tier 1B is enabled.
@@ -76,6 +76,8 @@ class AMinhaCorridaAdapter(_GatedTier1BAdapter):
     """A Minha Corrida ``/calendario/`` adapter (opt-in Tier 1B)."""
 
     source_id = "aminhacorrida"
+    entry_urls = ("https://aminhacorrida.pt/calendario/",)
+    card_selector = ".evento, article"
 
     def discover(self, page: FetchResult) -> list[EventDraft]:
         """Parse A Minha Corrida calendar HTML when Tier 1B is enabled.
@@ -111,6 +113,8 @@ class AcorrerAdapter(_GatedTier1BAdapter):
     """Acorrer factual metadata adapter (opt-in Tier 1B)."""
 
     source_id = "acorrer"
+    entry_urls = ("https://acorrer.pt/eventos",)
+    card_selector = ".event-card, article, .card"
 
     def discover(self, page: FetchResult) -> list[EventDraft]:
         """Parse Acorrer event cards when Tier 1B is enabled.

@@ -1,31 +1,18 @@
 """Enrollment deadlines follow the event filters and skip closed windows."""
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
 from sports_api.enrollments import list_enrollments
 from sports_api.models import EnrollmentWindow, Event
 from sports_api.queries import EventFilters
-from sports_api.textutil import normalize_name, slug_for
+from tests.rows import make_event
 
 
 def _event(session: Session, name: str, kind: str) -> Event:
     """Event."""
-    folded = normalize_name(name)
-    event = Event()
-    event.name = name
-    event.slug = slug_for(name, 2026, "Sintra")
-    event.normalized_name = folded
-    event.search_text = folded
-    event.event_type = kind
-    event.sub_discipline = kind
-    event.region = "mainland"
-    event.district = "Lisboa"
-    event.municipality = "Sintra"
-    event.start_date = date(2026, 8, 1)
-    event.edition_year = 2026
-    event.status = "upcoming"
+    event = make_event(name, kind=kind)
     session.add(event)
     return event
 

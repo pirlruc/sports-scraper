@@ -13,7 +13,6 @@ from sports_api.adapters import (
     IslandsAdapter,
     Lap2GoAdapter,
     PortugalRunningAdapter,
-    XistarcaAdapter,
 )
 from sports_api.httpclient import FetchResult
 from sports_api.llm import LlmError, extract_structured_from_text, reset_llm_budget
@@ -31,7 +30,7 @@ def _page(body: bytes, url: str = "https://example.test/p") -> FetchResult:
 
 
 def test_adapter_edge_branches() -> None:
-    """Cover invalid links, empty cards, bad WP/TablePress/sitemap rows, and timed DTEND."""
+    """Cover invalid links, empty cards, bad TablePress/sitemap rows, and timed DTEND."""
     html = (
         b'<div class="event-card"></div>'
         b'<div class="event-card"><h3>No Date</h3></div>'
@@ -39,9 +38,6 @@ def test_adapter_edge_branches() -> None:
     )
     assert Lap2GoAdapter().discover(_page(html)) == []
     assert Lap2GoAdapter().detail(_page(html)) is None
-
-    bad_wp = b'[{"id":1,"link":"","date":"","title":{"rendered":""},"excerpt":{"rendered":""}}]'
-    assert XistarcaAdapter().discover(_page(bad_wp)) == []
 
     bad_table = (
         b"<table><tbody><tr><td>1</td></tr><tr><td>Foo</td><td>Bar</td></tr></tbody></table>"
