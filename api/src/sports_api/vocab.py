@@ -46,6 +46,30 @@ COMPETITION_CODES = (
 JOB_STATUS_CODES = ("queued", "running", "done", "error")
 JOB_KIND_CODES = ("full", "source", "events", "refresh")
 RUN_STATUS_CODES = ("running", "success", "warning", "skipped", "error", "failed")
+# Why search discovery turned a page down.
+REJECTION_CODES = (
+    "bad_url",
+    "denied",
+    "tier_1b_off",
+    "personal_path",
+    "own_adapter",
+    "not_organizer",
+    "known",
+    "examined",
+    "refused",
+    "fetch_failed",
+    "not_html",
+    "listing",
+    "not_race",
+    "no_date",
+    "ambiguous_date",
+    "past",
+    "no_municipality",
+    "foreign",
+    "low_confidence",
+    "duplicate",
+    "error",
+)
 SUBMISSION_STATUS_CODES = ("pending", "approved", "rejected")
 
 EventTypeCode = Annotated[str, Field(json_schema_extra=_listed(EVENT_TYPE_CODES))]
@@ -56,5 +80,6 @@ CompetitionCode = Annotated[str, Field(json_schema_extra=_listed(COMPETITION_COD
 JobStatusCode = Annotated[str, Field(json_schema_extra=_listed(JOB_STATUS_CODES))]
 JobKindCode = Annotated[str, Field(json_schema_extra=_listed(JOB_KIND_CODES))]
 RunStatusCode = Annotated[str, Field(json_schema_extra=_listed(RUN_STATUS_CODES))]
+RejectionCode = Annotated[str, Field(json_schema_extra=_listed(REJECTION_CODES))]
 SubmissionStatusCode = Annotated[str, Field(json_schema_extra=_listed(SUBMISSION_STATUS_CODES))]
 SourceCode = Annotated[str, Field(json_schema_extra=_listed(SOURCE_IDS))]

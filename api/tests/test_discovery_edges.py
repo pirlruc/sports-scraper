@@ -11,7 +11,7 @@ from sports_api.discovery_store import cede_to_calendars
 from sports_api.models import EventSource
 from sports_api.pipeline import upsert_event
 from sports_api.pipeline_status import mark_calendar
-from tests.discoverykit import CLUB, NOW, TRAIL, Web, club_race, discover
+from tests.discoverykit import CLUB, NOW, RACE, TRAIL, Web, club_race, discover
 from tests.test_pipeline import _draft
 
 
@@ -85,3 +85,11 @@ def test_discovered_races_wait_longer_and_yield_to_calendars(session: Session) -
     mark_calendar(session, NOW)
     session.refresh(event)
     assert event.status == "unconfirmed"
+
+
+def test_the_cap_counts_new_pages_only(session: Session) -> None:
+    """With a cap of one, the club page is read and its links wait."""
+    club_race(session, f"{CLUB}inscrever")
+    home = '<h1>Clube</h1><a href="/provas/trail-de-faro-2027">Trail</a>'
+    run = discover(session, Web({CLUB: home, RACE: TRAIL}), limit=1)
+    assert (run.pages_fetched, run.events_new) == (1, 0)

@@ -5378,6 +5378,48 @@
         "title": "MunicipalityOut",
         "description": "One municipality in the typeahead."
       },
+      "RejectionOut": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "bad_url",
+              "denied",
+              "tier_1b_off",
+              "personal_path",
+              "own_adapter",
+              "not_organizer",
+              "known",
+              "examined",
+              "refused",
+              "fetch_failed",
+              "not_html",
+              "listing",
+              "not_race",
+              "no_date",
+              "ambiguous_date",
+              "past",
+              "no_municipality",
+              "foreign",
+              "low_confidence",
+              "duplicate",
+              "error"
+            ],
+            "title": "Reason"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "pages"
+        ],
+        "title": "RejectionOut",
+        "description": "How many pages search discovery turned down for one reason."
+      },
       "RunsPageOut": {
         "properties": {
           "items": {
@@ -5478,12 +5520,11 @@
             "default": 0
           },
           "rejected": {
-            "additionalProperties": {
-              "type": "integer"
+            "items": {
+              "$ref": "#/components/schemas/RejectionOut"
             },
-            "type": "object",
-            "title": "Rejected",
-            "description": "Pages that search discovery turned down, by reason."
+            "type": "array",
+            "title": "Rejected"
           },
           "errors": {
             "items": {

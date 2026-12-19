@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field
 
-from sports_api.vocab import JobKindCode, JobStatusCode, RunStatusCode, SourceCode
+from sports_api.vocab import JobKindCode, JobStatusCode, RejectionCode, RunStatusCode, SourceCode
 
 
 class SourceHealthOut(BaseModel):
@@ -50,6 +50,13 @@ class JobsPageOut(BaseModel):
     items: list[JobStateOut]
 
 
+class RejectionOut(BaseModel):
+    """How many pages search discovery turned down for one reason."""
+
+    reason: RejectionCode
+    pages: int
+
+
 class ScrapeRunOut(BaseModel):
     """One scrape run and its recorded errors."""
 
@@ -63,9 +70,7 @@ class ScrapeRunOut(BaseModel):
     events_new: int
     raw_cards_found: int = 0
     pages_fetched: int = 0
-    rejected: dict[str, int] = Field(
-        default_factory=dict, description="Pages that search discovery turned down, by reason."
-    )
+    rejected: list[RejectionOut] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)
 
 

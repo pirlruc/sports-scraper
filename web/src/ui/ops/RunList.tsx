@@ -1,6 +1,6 @@
 import type { JobStateOut, ScrapeRunOut } from "../../api/client.ts";
 import { formatInstant } from "../../format.ts";
-import { jobKindLabel, jobStatusLabel, runStatusLabel, sourceLabel, t } from "../../i18n/catalog.ts";
+import { jobKindLabel, jobStatusLabel, rejectionLabel, runStatusLabel, sourceLabel, t } from "../../i18n/catalog.ts";
 
 const GOOD = "bg-green-soft text-green-ink";
 const NOTICE = "bg-amber-soft text-amber-ink";
@@ -42,6 +42,11 @@ export function RunList({ runs }: { runs: readonly ScrapeRunOut[] }) {
               {t("pages")} {run.pages_fetched} · {t("cards")} {run.raw_cards_found} · {t("seen")} {run.events_seen} · {t("created")} {run.events_new}
             </span>
           </div>
+          {run.rejected && run.rejected.length > 0 ? (
+            <p data-testid={`run-${run.id}-rejected`}>
+              {t("turnedDown")}: {run.rejected.map(({ reason, pages }) => `${rejectionLabel(reason)} (${pages})`).join(", ")}
+            </p>
+          ) : null}
           {run.error_summary ? <p className="break-words text-danger-ink">{run.error_summary}</p> : null}
           {run.errors && run.errors.length > 0 ? (
             <details>

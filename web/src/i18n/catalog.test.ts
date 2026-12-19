@@ -11,6 +11,7 @@ import {
   jobKindLabel,
   jobStatusLabel,
   regionLabel,
+  rejectionLabel,
   runStatusLabel,
   showingLabel,
   sortLabel,
@@ -47,7 +48,8 @@ test("codes of the API show as text, and an unknown one shows itself", () => {
   assert.equal(enrollmentLabel("unconfirmed"), "Por confirmar");
   assert.equal(sourceLabel("aaporto"), "AA Porto");
   assert.equal(sourceLabel("nova"), "nova");
-  assert.equal(runStatusLabel("warning"), "Sem provas lidas");
+  assert.equal(runStatusLabel("warning"), "Com avisos");
+  assert.equal(rejectionLabel("past"), "prova passada");
   assert.equal(jobStatusLabel("queued"), "Em fila");
   assert.equal(jobKindLabel("refresh"), "Atualização de provas próximas");
   assert.equal(submissionStatusLabel("pending"), "Pendente");

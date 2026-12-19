@@ -1062,6 +1062,19 @@ export interface components {
             longitude: number;
         };
         /**
+         * RejectionOut
+         * @description How many pages search discovery turned down for one reason.
+         */
+        RejectionOut: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "bad_url" | "denied" | "tier_1b_off" | "personal_path" | "own_adapter" | "not_organizer" | "known" | "examined" | "refused" | "fetch_failed" | "not_html" | "listing" | "not_race" | "no_date" | "ambiguous_date" | "past" | "no_municipality" | "foreign" | "low_confidence" | "duplicate" | "error";
+            /** Pages */
+            pages: number;
+        };
+        /**
          * RunsPageOut
          * @description Recent scrape runs for the operator.
          */
@@ -1080,7 +1093,7 @@ export interface components {
              * Source Id
              * @enum {string}
              */
-            source_id: "atrp" | "islands" | "lap2go" | "trilhoperdido" | "recordepessoal" | "xistarca" | "werun" | "runporto" | "maratonaclube" | "aaporto" | "aaalgarve" | "adac" | "aamadeira" | "fpatletismo" | "all4running" | "portugal_running" | "aminhacorrida" | "acorrer" | "stopandgo" | "racefinder";
+            source_id: "atrp" | "islands" | "lap2go" | "trilhoperdido" | "recordepessoal" | "xistarca" | "werun" | "runporto" | "maratonaclube" | "aaporto" | "aaalgarve" | "adac" | "aamadeira" | "fpatletismo" | "all4running" | "portugal_running" | "aminhacorrida" | "acorrer" | "search_discovery" | "stopandgo" | "racefinder";
             /** Started At */
             started_at: string;
             /** Finished At */
@@ -1106,6 +1119,8 @@ export interface components {
              * @default 0
              */
             pages_fetched: number;
+            /** Rejected */
+            rejected?: components["schemas"]["RejectionOut"][];
             /** Errors */
             errors?: string[];
         };

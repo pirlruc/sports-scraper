@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 
 from sports_api.models import Event
 from sports_api.pipeline import upsert_event
+from sports_api.submissions import list_runs
+from sports_api.vocab import REJECTION_CODES
 from tests.discoverykit import CLUB, RACE, TRAIL, Web, club_race, discover
 from tests.test_pipeline import _draft
 
@@ -38,6 +40,9 @@ def test_a_calendar_race_is_never_changed_by_an_unknown_page(session: Session) -
     run = discover(session, Web({CLUB: f"{body}<p>A prova foi cancelada</p>"}))
     assert (event.status, event.source_count) == ("upcoming", 1)
     assert run.rejected == {"duplicate": 1}
+    (shown,) = list_runs(session)
+    assert [(item.reason, item.pages) for item in shown.rejected] == [("duplicate", 1)]
+    assert "duplicate" in REJECTION_CODES
 
 
 def test_rejected_addresses_are_written_nowhere(session: Session) -> None:
@@ -70,11 +75,3 @@ def test_a_redirect_is_checked_again(session: Session) -> None:
         {CLUB: home, f"{CLUB}moved-trail": TRAIL}, moved="https://www.trilhoperdido.com/evento/Y"
     )
     assert discover(session, web).rejected == {"not_race": 1, "own_adapter": 1}
-
-
-def test_the_cap_counts_new_pages_only(session: Session) -> None:
-    """With a cap of one, the club page is read and its links wait."""
-    club_race(session, f"{CLUB}inscrever")
-    home = '<h1>Clube</h1><a href="/provas/trail-de-faro-2027">Trail</a>'
-    run = discover(session, Web({CLUB: home, RACE: TRAIL}), limit=1)
-    assert (run.pages_fetched, run.events_new) == (1, 0)

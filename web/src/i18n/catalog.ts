@@ -9,6 +9,7 @@ type CertificationCode = NonNullable<Schemas["EventSummaryOut"]["certifications"
 type CompetitionCode = NonNullable<Schemas["EventSummaryOut"]["competitions"]>[number];
 type SourceCode = Schemas["ScrapeRunOut"]["source_id"];
 type RunStatusCode = Schemas["ScrapeRunOut"]["status"];
+type RejectionCode = Schemas["RejectionOut"]["reason"];
 type JobStatusCode = Schemas["JobStateOut"]["status"];
 type JobKindCode = Schemas["JobStateOut"]["kind"];
 type SubmissionStatusCode = Schemas["SubmissionOut"]["status"];
@@ -150,6 +151,7 @@ export const catalog = {
   lastSuccess: "Último sucesso",
   seen: "Vistas",
   created: "Novas",
+  turnedDown: "Páginas rejeitadas",
   operatorKey: "Chave de operador (apenas em memória)",
   unlock: "Carregar consola",
   triggerSync: "Iniciar sincronização",
@@ -366,15 +368,40 @@ const sources: Record<SourceCode, string> = {
   acorrer: "Acorrer",
   stopandgo: "Stop and Go",
   racefinder: "Racefinder",
+  search_discovery: "Descoberta por Pesquisa",
 };
 
 const runStatuses: Record<RunStatusCode, string> = {
   running: "A decorrer",
   success: "Sucesso",
-  warning: "Sem provas lidas",
+  warning: "Com avisos",
   skipped: "Ignorada",
   error: "Erro",
   failed: "Interrompida",
+};
+
+const rejections: Record<RejectionCode, string> = {
+  bad_url: "endereço inválido",
+  denied: "site excluído",
+  tier_1b_off: "fonte de uso privado desligada",
+  personal_path: "página com dados pessoais",
+  own_adapter: "site já lido por outra fonte",
+  not_organizer: "rede social ou ficheiros",
+  known: "já no catálogo",
+  examined: "vista há pouco tempo",
+  refused: "leitura recusada pelo site",
+  fetch_failed: "sem resposta",
+  not_html: "não é uma página",
+  listing: "lista de várias provas",
+  not_race: "não é uma corrida",
+  no_date: "sem data",
+  ambiguous_date: "várias datas",
+  past: "prova passada",
+  no_municipality: "sem concelho",
+  foreign: "fora de Portugal",
+  low_confidence: "pouca confiança",
+  duplicate: "repetida",
+  error: "erro de leitura",
 };
 
 const jobStatuses: Record<JobStatusCode, string> = {
@@ -459,6 +486,10 @@ export function sourceLabel(code: string): string {
 
 export function runStatusLabel(code: string): string {
   return plain(runStatuses, code);
+}
+
+export function rejectionLabel(code: string): string {
+  return plain(rejections, code);
 }
 
 export function jobStatusLabel(code: string): string {

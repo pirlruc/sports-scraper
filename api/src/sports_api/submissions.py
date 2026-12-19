@@ -13,6 +13,7 @@ from sports_api.gazetteer import fill_missing
 from sports_api.models import Event, EventSubmission, ScrapeRun, ScrapeRunError
 from sports_api.pipeline import unique_event_slug
 from sports_api.present import ApiError
+from sports_api.schema_health import RejectionOut
 from sports_api.schemas import ScrapeRunOut, SubmissionIn, SubmissionOut
 from sports_api.textutil import normalize_name, slug_for
 from sports_api.urls import require_http_url
@@ -226,7 +227,10 @@ def list_runs(session: Session) -> list[ScrapeRunOut]:
             events_new=run.events_new,
             raw_cards_found=run.raw_cards_found,
             pages_fetched=run.pages_fetched,
-            rejected=run.rejected,
+            rejected=[
+                RejectionOut(reason=reason, pages=pages)
+                for reason, pages in sorted(run.rejected.items(), key=lambda item: -item[1])
+            ],
             errors=by_run.get(run.id, []),
         )
         for run in runs
