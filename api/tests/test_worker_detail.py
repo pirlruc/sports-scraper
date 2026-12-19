@@ -5,9 +5,9 @@ from sqlalchemy.orm import Session
 from sports_api.adapters import FpAtletismoAdapter, Lap2GoAdapter, SkipAdapter
 from sports_api.adapters_html import extract_doc_links
 from sports_api.adapters_types import HTMLParser
+from sports_api.crawl import _save_detail, _upsert_detail_page
 from sports_api.httpclient import FetchResult
 from sports_api.settings import Settings
-from sports_api.worker import _save_detail, _upsert_detail_page
 from tests.test_pipeline import _draft
 
 
