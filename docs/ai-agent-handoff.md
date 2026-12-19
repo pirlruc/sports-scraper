@@ -32,15 +32,19 @@ Pinned reusable workflows:
 - Operator API key on `/ops` is strictly in-memory (`web/src/session.ts`); never reintroduce `sessionStorage` or `localStorage` persistence for secrets.
 - `scripts/openapi-diff.sh` honors `APP-HTTP-004` major-version bump exemptions when `info.version` major increments.
 - `api/Dockerfile` runs as UID 10001 with `CACHE_DIR=/tmp/sports-cache` so GPX elevation caching works under a read-only rootfs.
+- Live multi-discipline event pages (e.g. road + walk sharing `10 km` / `21.1 km`) are disambiguated in `pipeline_children.py` and DB upserts in `pipeline.py`/`worker.py` run inside `session.begin_nested()` savepoints so one bad row cannot poison the worker session.
+- `trilhoperdido.com` and `recordepessoal.pt` can exceed Docker Desktop's 5s DNS resolver timeout (`[Errno -3] Try again`); `lap2go`, `miutmadeira`, and `fpatletismo` live HTML currently yield 0 deterministic drafts without site-specific HTML selectors or LLM enrichment enabled.
 
 ## Suggested next work
 
+- Tune deterministic HTML selectors (or enable server-side LLM enrichment) for `lap2go`, `atrp`, `miutmadeira`, `fpatletismo`, plus municipality extraction from `xistarca` titles/details and per-distance sub-discipline classification.
 - Monitor weekly scheduled runs (`security.yml` Scorecard, `mutation-node.yml` StrykerJS) and live Tier 1A worker syncs.
 - Build the separate Team & Athlete service consuming `GET /api/v1/events?ids=...&updated_since=...` and `GET /api/v1/events/changes`.
 
 ## Recent history
 
 - Wave 4 PRs #122–#127 merged to `main`: zero-PII v1.0.0 catalog schema & API, backend/HTTP/Compose hardening, Tier 1A/1B sources + server-side LLM enrichment, Tailwind explorer overhaul, and detail/calendar/map/agenda/ops/submit views with 20 Playwright + axe-core checks.
-- Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` released.
+- Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
+- Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-18 — Wave 4 complete and ready for v1.0.0 release.*
+*Last updated: 2026-12-19 — Live Docker scrape verified; duplicate-distance & savepoint fix applied.*

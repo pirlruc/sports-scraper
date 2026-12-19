@@ -88,3 +88,78 @@ def test_worker_handles_job_error_and_skip_adapter(session: Session) -> None:
     page = FetchResult("https://example.test", 200, b"x", "", False)
     run = run_adapter(session, SkipAdapter("stopandgo"), page, None)
     assert run.status == "skipped"
+
+
+def test_run_adapter_isolates_per_event_error_with_savepoint(
+    session: Session, monkeypatch: object
+) -> None:
+    """One failing draft in run_adapter records ScrapeRunError without poisoning the session."""
+    from pytest import MonkeyPatch
+
+    from sports_api.models_ops import ScrapeRunError
+    from sports_api.pipeline import upsert_event_with_flag
+
+    assert isinstance(monkeypatch, MonkeyPatch)
+    good = _draft("atrp")
+    bad = _draft("atrp")
+    bad.external_id = "bad-draft"
+    bad.name = "Bad Event"
+
+    class _TwoDraftAdapter:
+        source_id = "atrp"
+
+        def discover(self, _page: FetchResult) -> list[EventDraft]:
+            return [bad, good]
+
+    def _flaky_upsert(sess: Session, draft: EventDraft) -> tuple[object, bool]:
+        if draft.external_id == "bad-draft":
+            raise RuntimeError("constraint failed")
+        return upsert_event_with_flag(sess, draft)
+
+    monkeypatch.setattr("sports_api.pipeline.upsert_event_with_flag", _flaky_upsert)
+    page = FetchResult("https://example.test", 200, b"ok", "", False)
+    run = run_adapter(session, _TwoDraftAdapter(), page, None)
+    session.commit()
+
+    assert run.status == "success"
+    assert run.events_seen == 2
+    assert run.events_new == 1
+    errors = session.query(ScrapeRunError).filter_by(scrape_run_id=run.id).all()
+    assert len(errors) == 1
+    assert "bad-draft: constraint failed" in errors[0].message
+
+
+def test_execute_job_and_detail_upsert_survive_db_flush_error(
+    session: Session, monkeypatch: object
+) -> None:
+    """Savepoints prevent PendingRollbackError when _run_job or _upsert_detail_page fail."""
+    from pytest import MonkeyPatch
+    from sqlalchemy.exc import IntegrityError
+
+    from sports_api.adapters import AtrpAdapter
+    from sports_api.worker import _upsert_detail_page
+
+    assert isinstance(monkeypatch, MonkeyPatch)
+
+    class _DetailAdapter(AtrpAdapter):
+        def detail(self, _page: FetchResult) -> EventDraft:
+            return _draft("atrp")
+
+    def _raise_integrity(*_args: object, **_kwargs: object) -> object:
+        raise IntegrityError("INSERT", {}, Exception("dup"))
+
+    def _ok_fetch(url: str) -> FetchResult:
+        return FetchResult(url, 200, b"<html/>", "", False)
+
+    monkeypatch.setattr("sports_api.worker.upsert_event", _raise_integrity)
+    _upsert_detail_page(
+        session,
+        _DetailAdapter(),
+        FetchResult("https://example.test/e1", 200, b"<html/>", "", False),
+        _ok_fetch,
+        None,
+    )
+    # Session must still be usable after the caught IntegrityError.
+    ev = upsert_event(session, _draft("atrp"))
+    session.commit()
+    assert ev.id is not None

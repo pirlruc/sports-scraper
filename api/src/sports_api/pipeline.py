@@ -220,9 +220,18 @@ def run_adapter(
     run.events_seen = len(selected)
     new_count = 0
     for draft in selected:
-        _, is_new = upsert_event_with_flag(session, draft)
-        if is_new:
-            new_count += 1
+        try:
+            with session.begin_nested():
+                _, is_new = upsert_event_with_flag(session, draft)
+            if is_new:
+                new_count += 1
+        except Exception as exc:
+            session.add(
+                ScrapeRunError(
+                    scrape_run_id=run.id,
+                    message=f"{draft.external_id}: {exc}",
+                )
+            )
     run.events_new = new_count
     run.status = "success"
     run.finished_at = datetime.now(UTC)

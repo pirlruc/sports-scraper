@@ -179,8 +179,10 @@ def _execute_job(
     """Execute one SyncJob with error boundary."""
     job.status = "running"
     job.started_at = now
+    session.flush()
     try:
-        _run_job(session, job, registry, fetcher, now, settings)
+        with session.begin_nested():
+            _run_job(session, job, registry, fetcher, now, settings)
     except Exception as exc:
         job.status = "error"
         job.error = str(exc)
@@ -343,9 +345,10 @@ def _upsert_detail_page(
     try:
         richer = adapter.detail(fetched)
         if richer is not None:
-            saved = upsert_event(session, richer)
-            if settings is not None:
-                _enrich_event_docs(session, saved, fetched.body, fetcher, settings)
+            with session.begin_nested():
+                saved = upsert_event(session, richer)
+                if settings is not None:
+                    _enrich_event_docs(session, saved, fetched.body, fetcher, settings)
     except Exception:
         return
 
