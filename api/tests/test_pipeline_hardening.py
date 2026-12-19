@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 from sports_api.adapters import DistanceDraft, WindowDraft
 from sports_api.models import EventChange, RaceDistance
 from sports_api.pipeline import upsert_event
+from sports_api.pipeline_children import _ensure_unique_name
+from sports_api.textutil import normalize_name
 from tests.test_pipeline import _draft
 
 
@@ -136,9 +138,6 @@ def test_duplicate_distance_names_deduplicated_and_disambiguated(session: Sessio
 
 def test_ensure_unique_name_numeric_suffix_fallback() -> None:
     """_ensure_unique_name falls back to numeric suffixes when discipline suffix is taken."""
-    from sports_api.pipeline_children import _ensure_unique_name
-    from sports_api.textutil import normalize_name
-
     used = {
         normalize_name("10 km"),
         normalize_name("10 km (walk)"),
