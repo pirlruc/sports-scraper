@@ -6,7 +6,7 @@ import { gridAnchor, monthGrid, monthHeading, monthRange, shiftMonth } from "./m
 test("the grid starts on Monday and counts races in that month", () => {
   assert.equal(gridAnchor("", ["2026-06-14", "2026-03-01"]), "2026-03-01");
   assert.equal(gridAnchor("2026-06-02", []), "2026-06-02");
-  assert.equal(gridAnchor("", []), "2026-01-01");
+  assert.equal(gridAnchor("", [], "2026-12-19"), "2026-12-19");
   assert.equal(shiftMonth("2026-01-15", -1), "2025-12-01");
   assert.equal(shiftMonth("2026-12-01", 1), "2027-01-01");
   assert.deepEqual(monthRange("2026-06-01"), { from: "2026-06-01", to: "2026-06-30" });

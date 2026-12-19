@@ -6,6 +6,7 @@ import { regionLabel, t } from "../../i18n/catalog.ts";
 import { regionBounds } from "../../map/bounds.ts";
 import { groupByMunicipality, type ConcelhoGroup } from "../../map/groups.ts";
 import { createRaceMap, type RaceMap } from "../../map/leaflet.ts";
+import { choiceClass, PANEL, QUIET_BUTTON } from "../styles.ts";
 
 function groupLabel(group: ConcelhoGroup): string {
   return group.shared ? `${group.name} (${regionLabel(group.region)})` : group.name;
@@ -48,21 +49,21 @@ export function MapView({ events, region }: { events: EventSummary[]; region: st
   }, [groups]);
 
   return (
-    <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+    <section className={`${PANEL} space-y-3 p-4`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           data-testid="whole-region"
           onClick={() => mapRef.current?.fit(regionBounds(region))}
-          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50"
+          className={QUIET_BUTTON}
         >
           {t("wholeRegion")}
         </button>
-        <p data-testid="map-missing" className="text-xs text-slate-600">
+        <p data-testid="map-missing" className="text-xs text-soft">
           {t("missingCoords")}: {missing.length}
         </p>
       </div>
-      <div ref={elementRef} data-testid="map" className="isolate h-96 w-full overflow-hidden rounded-lg border border-slate-200" />
+      <div ref={elementRef} data-testid="map" className="isolate h-[60dvh] min-h-80 w-full overflow-hidden rounded-lg border border-line" />
       <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
         {groups.map((group) => (
           <button
@@ -74,13 +75,13 @@ export function MapView({ events, region }: { events: EventSummary[]; region: st
               setSelected(group.key);
               mapRef.current?.focus(group.key);
             }}
-            className="rounded-full border border-slate-300 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-800 hover:bg-emerald-50 aria-pressed:border-emerald-800 aria-pressed:bg-emerald-50"
+            className={choiceClass(group.key === selected)}
           >
             {groupLabel(group)} {group.events.length}
           </button>
         ))}
       </div>
-      {chosen ? <RaceLinks testId="concelho-panel" races={chosen.events} className="rounded-lg bg-slate-50 p-3 text-sm" /> : null}
+      {chosen ? <RaceLinks testId="concelho-panel" races={chosen.events} className="rounded-lg bg-muted p-3 text-sm" /> : null}
       <RaceLinks testId="map-missing-list" races={missing} className="text-xs" />
     </section>
   );
@@ -91,7 +92,7 @@ function RaceLinks({ testId, races, className }: { testId: string; races: Concel
     <ul data-testid={testId} className={`max-h-64 space-y-1 overflow-y-auto ${className}`}>
       {races.map((race) => (
         <li key={race.id}>
-          <Link to={`/events/${race.slug}`} className="font-medium text-emerald-800 hover:underline">
+          <Link to={`/events/${race.slug}`} className="font-medium text-link hover:underline">
             {race.name}
           </Link>
         </li>

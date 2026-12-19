@@ -302,30 +302,6 @@ function writeQueryNumbers(query: EventQuery, filters: Filters): void {
   }
 }
 
-export function hasActiveFilters(filters: Filters): boolean {
-  return (
-    filters.eventTypes.length > 0 ||
-    filters.distanceBucket !== "" ||
-    filters.minDistanceKm !== "" ||
-    filters.maxDistanceKm !== "" ||
-    filters.minElevationM !== "" ||
-    filters.region !== "" ||
-    filters.district !== "" ||
-    filters.municipality !== "" ||
-    filters.nearLat !== "" ||
-    filters.radiusKm !== "" ||
-    filters.q !== "" ||
-    filters.dateFrom !== "" ||
-    filters.dateTo !== "" ||
-    filters.enrollmentStatus !== "" ||
-    filters.certification !== "" ||
-    filters.weekend ||
-    filters.youth ||
-    filters.priceMaxEur !== "" ||
-    filters.hasResultsLink
-  );
-}
-
 function optionalNumber(value: string): number | undefined {
   if (!value) {
     return undefined;

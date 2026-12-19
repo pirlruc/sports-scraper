@@ -65,8 +65,7 @@ export function createRaceMap(element: HTMLElement, onOpen: (path: string) => vo
       for (const group of groups) {
         const marker = L.circleMarker([group.latitude, group.longitude], {
           radius: Math.min(20, 8 + group.events.length * 2),
-          color: "#065f46",
-          fillColor: "#047857",
+          className: "race-marker",
           fillOpacity: 0.85,
         });
         marker.bindPopup(() => buildPopup(group, onOpen));

@@ -1,18 +1,23 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { CalendarDays, CalendarPlus, LayoutGrid, List, MapPinned, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
+import { activeFilters } from "../../activeFilters.ts";
 import type { Api } from "../../api/client.ts";
-import { emptyFilters, fromSearchParams, hasActiveFilters, icsHref, isWide, pageLimit, toEventQuery, toSearchParams, type Filters } from "../../filters.ts";
+import { fromSearchParams, icsHref, isWide, pageLimit, toEventQuery, toSearchParams, type Filters } from "../../filters.ts";
 import { foundLabel, showingLabel, t, viewLabel } from "../../i18n/catalog.ts";
+import { choiceClass, MAIN_BUTTON, PANEL, QUIET_BUTTON } from "../styles.ts";
 import { EventList } from "./EventCard.tsx";
+import { ActiveFilters } from "./ActiveFilters.tsx";
+import { CalendarView } from "./CalendarView.tsx";
 import { FilterChips } from "./FilterChips.tsx";
 import { MapView } from "./MapView.tsx";
-import { MonthGrid } from "./MonthGrid.tsx";
-import { NearMe } from "./NearMe.tsx";
 import { LoadMore, QueryControls } from "./QueryControls.tsx";
 
 // A page has 200 races, so this is more than the catalog holds in a year.
 const WIDE_PAGES = 8;
+
+const VIEWS = [["list", List], ["card", LayoutGrid], ["calendar", CalendarDays], ["map", MapPinned]] as const;
 
 export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
   const [params, setParams] = useSearchParams();
@@ -53,91 +58,76 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
     }
   }, [wantsMore, isFetching, fetchNextPage]);
   const total = query.data?.pages[0]?.total ?? 0;
-  const active = hasActiveFilters(filters);
+  const active = activeFilters(filters);
+
+  const loaded = query.data !== undefined;
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-6">
-      <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-        <aside className="space-y-4">
-          <div className="flex items-center justify-between lg:hidden">
-            <button
-              type="button"
-              data-testid="toggle-filters"
-              aria-expanded={drawerOpen}
-              onClick={() => setDrawerOpen((prev) => !prev)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800"
-            >
-              {t("filters")}
-            </button>
-          </div>
-          <div className={`${drawerOpen ? "block" : "hidden"} space-y-4 rounded-xl border border-slate-200 bg-white p-4 lg:block`}>
-            <NearMe api={api} filters={filters} onChange={change} />
-            <FilterChips
-              filters={filters}
-              facets={facets.data}
-              onChange={change}
-            />
+      <h1 className="sr-only">{t("pageTitle")}</h1>
+      <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <aside className="space-y-3 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
+          <button
+            type="button"
+            data-testid="toggle-filters"
+            aria-expanded={drawerOpen}
+            aria-controls="filters"
+            onClick={() => setDrawerOpen((prev) => !prev)}
+            className={`${QUIET_BUTTON} w-full lg:hidden`}
+          >
+            <SlidersHorizontal aria-hidden="true" className="size-4" />
+            {active.length > 0 ? `${t("filters")} (${active.length})` : t("filters")}
+          </button>
+          <div id="filters" className={`${drawerOpen ? "block" : "hidden"} ${PANEL} p-4 lg:block`}>
+            <FilterChips api={api} filters={filters} facets={facets.data} onChange={change} />
           </div>
         </aside>
 
-        <section className="space-y-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <QueryControls
-              filters={filters}
-              facets={facets.data}
-              onChange={change}
-            />
+        <section className="min-w-0 space-y-4">
+          <div className={`${PANEL} p-4`}>
+            <QueryControls filters={filters} facets={facets.data} onChange={change} />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3 text-sm text-slate-700">
-              <p data-testid="result-count" aria-live="polite" className="font-semibold text-slate-900">
-                {foundLabel(total)}
+          <ActiveFilters items={active} filters={filters} onChange={change} />
+
+          <div className="relative flex flex-wrap items-center justify-between gap-3 pb-2">
+            <div className="flex flex-wrap items-baseline gap-x-3 text-sm text-soft tabular-nums">
+              <p data-testid="result-count" aria-live="polite" className="font-semibold text-ink">
+                {loaded ? foundLabel(total) : ""}
               </p>
-              <p data-testid="result-window" className="text-slate-500">
-                {showingLabel(events.length, total)}
-              </p>
-              {active ? (
-                <button
-                  type="button"
-                  data-testid="clear-filters"
-                  onClick={() => change({ ...emptyFilters, view: filters.view, sort: filters.sort })}
-                  className="rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-                >
-                  {t("clearFilters")}
-                </button>
-              ) : null}
+              {loaded && events.length < total ? <p data-testid="result-window">{showingLabel(events.length, total)}</p> : null}
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {(["list", "card", "calendar", "map"] as const).map((view) => (
+            <div role="group" aria-label={t("viewAs")} className="flex flex-wrap gap-1.5">
+              {VIEWS.map(([view, Icon]) => (
                 <button
                   key={view}
                   type="button"
                   data-testid={`view-${view}`}
                   aria-pressed={filters.view === view}
                   onClick={() => change({ view })}
-                  className={
-                    filters.view === view
-                      ? "rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
-                      : "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                  }
+                  className={choiceClass(filters.view === view, "tab")}
                 >
+                  <Icon aria-hidden="true" className="size-4 max-sm:hidden" />
                   {viewLabel(view)}
                 </button>
               ))}
             </div>
+            {loaded && isFetching ? (
+              <div data-testid="refreshing" role="status" aria-label={t("refreshing")} className="absolute inset-x-0 bottom-0 h-0.5 animate-pulse rounded-full bg-accent" />
+            ) : null}
           </div>
 
           {query.isLoading ? (
             <div data-testid="loading-skeletons" className="space-y-3" aria-busy="true">
-              <p className="text-sm text-slate-500">{t("loading")}</p>
-              <div className="h-24 animate-pulse rounded-xl bg-slate-200" />
-              <div className="h-24 animate-pulse rounded-xl bg-slate-200" />
+              <p className="sr-only">{t("loading")}</p>
+              {["a", "b", "c", "d"].map((key) => (
+                <div key={key} className="h-32 animate-pulse rounded-xl bg-strong" />
+              ))}
             </div>
           ) : null}
 
           {query.isError ? (
-            <div data-testid="error-state" role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+            <div data-testid="error-state" role="alert" className="rounded-xl border border-danger-line bg-danger-soft p-4 text-sm text-danger-ink">
               <p>{t("errorLoad")}</p>
               <button
                 type="button"
@@ -145,36 +135,26 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
                 onClick={() => {
                   void query.refetch();
                 }}
-                className="mt-2 rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800"
+                className={`${MAIN_BUTTON} mt-3`}
               >
                 {t("retry")}
               </button>
             </div>
           ) : null}
 
-          {!query.isLoading && !query.isError && events.length === 0 ? (
-            <p data-testid="empty" className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">
+          {loaded && !query.isError && events.length === 0 ? (
+            <p data-testid="empty" className={`${PANEL} p-8 text-center text-sm text-soft`}>
               {t("empty")}
             </p>
           ) : null}
 
-          {filters.view === "map" ? (
-            <MapView
-              events={events}
-              region={filters.region}
-            />
-          ) : null}
+          {filters.view === "map" ? <MapView events={events} region={filters.region} /> : null}
 
           {filters.view === "calendar" ? (
-            <MonthGrid
-              events={events}
-              dateFrom={filters.dateFrom}
-              onPick={(date) => change({ dateFrom: date, dateTo: date })}
-              onMonth={(from, to) => change({ dateFrom: from, dateTo: to })}
-            />
+            <CalendarView events={events} dateFrom={filters.dateFrom} onMonth={(dateFrom, dateTo) => change({ dateFrom, dateTo })} />
           ) : null}
 
-          {filters.view === "map" ? null : <EventList events={events} view={filters.view} />}
+          {filters.view === "list" || filters.view === "card" ? <EventList events={events} view={filters.view} /> : null}
 
           <LoadMore
             visible={hasNextPage && !wantsMore}
@@ -183,15 +163,10 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
             }}
           />
 
-          <div className="pt-2">
-            <a
-              data-testid="ics-link"
-              href={icsHref(baseUrl, filters)}
-              className="text-sm font-medium text-emerald-800 hover:underline"
-            >
-              {t("subscribe")}
-            </a>
-          </div>
+          <a data-testid="ics-link" href={icsHref(baseUrl, filters)} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-link hover:underline">
+            <CalendarPlus aria-hidden="true" className="size-4" />
+            {t("subscribe")}
+          </a>
         </section>
       </div>
     </main>

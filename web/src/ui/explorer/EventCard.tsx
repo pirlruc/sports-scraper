@@ -1,3 +1,4 @@
+import { CalendarDays, Clock, MapPin } from "lucide-react";
 import { Link } from "react-router";
 
 import type { EventSummary } from "../../api/client.ts";
@@ -5,6 +6,9 @@ import type { Filters } from "../../filters.ts";
 import { formatDate, formatEur, formatKm } from "../../format.ts";
 import { enrollmentLabel, eventTypeLabel, regionLabel, t } from "../../i18n/catalog.ts";
 import { safeHref } from "../../urls.ts";
+import { modalityTone, statusTone } from "../tones.ts";
+
+const BADGE = "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium";
 
 function cardPrice(low: string, high: string | null | undefined): string {
   if (!high || high === low) {
@@ -13,95 +17,93 @@ function cardPrice(low: string, high: string | null | undefined): string {
   return `${formatEur(low)} – ${formatEur(high)}`;
 }
 
+/** Join the known parts of a place. An island race always names its region. */
+function placeText(event: EventSummary): string {
+  const region = event.region === "mainland" ? "" : regionLabel(event.region);
+  const parts = [event.municipality, event.district, region].filter(Boolean);
+  return [...new Set(parts)].join(" · ") || t("placeUnknown");
+}
+
+function Facts({ event }: { event: EventSummary }) {
+  return (
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-soft">
+      <span className="inline-flex items-center gap-1.5 font-medium text-ink tabular-nums">
+        <CalendarDays aria-hidden="true" className="size-4 text-soft" />
+        {formatDate(event.start_date)}
+      </span>
+      {event.start_time ? (
+        <span className="inline-flex items-center gap-1.5 tabular-nums">
+          <Clock aria-hidden="true" className="size-4" />
+          <span data-testid={`time-${event.slug}`}>{event.start_time}</span>
+        </span>
+      ) : null}
+      <span className="inline-flex min-w-0 items-center gap-1.5">
+        <MapPin aria-hidden="true" className="size-4 shrink-0" />
+        <span className="break-words">{placeText(event)}</span>
+      </span>
+      {event.distance_from_km != null ? (
+        <span data-testid={`away-${event.slug}`}>
+          {t("away")} {formatKm(event.distance_from_km)}
+        </span>
+      ) : null}
+    </p>
+  );
+}
+
+function EventCard({ event }: { event: EventSummary }) {
+  const regHref = safeHref(event.registration_url);
+  const distances = event.distances ?? [];
+  return (
+    <li className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 hover:border-accent">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`${BADGE} ${modalityTone(event.event_type)}`}>{eventTypeLabel(event.event_type)}</span>
+        <span className={`${BADGE} ${statusTone(event.enrollment_status)}`}>{enrollmentLabel(event.enrollment_status)}</span>
+        {event.price_min_eur ? (
+          <span data-testid={`price-${event.slug}`} className="ml-auto text-sm font-semibold text-ink tabular-nums">
+            {cardPrice(event.price_min_eur, event.price_max_eur)}
+          </span>
+        ) : null}
+      </div>
+      <h2 className="text-base font-semibold break-words text-ink">
+        <Link to={`/events/${event.slug}`} data-testid={`event-${event.slug}`} className="hover:text-link hover:underline">
+          {event.name}
+        </Link>
+      </h2>
+      <Facts event={event} />
+      {distances.length > 0 || regHref ? (
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap gap-1.5">
+            {distances.map((row) => (
+              <span key={row.id} data-testid={`distance-${row.id}`} className={`${BADGE} bg-strong text-soft`}>
+                {row.name}
+              </span>
+            ))}
+          </div>
+          {regHref ? (
+            <a
+              data-testid={`register-${event.slug}`}
+              href={regHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${t("register")}: ${event.name}`}
+              className="ml-auto inline-flex min-h-11 items-center rounded-lg border border-accent px-3 text-sm font-semibold text-link hover:bg-accent-soft"
+            >
+              {t("register")}
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
 export function EventList({ events, view }: { events: EventSummary[]; view: Filters["view"] }) {
   const isCard = view === "card";
   return (
-    <ul
-      data-testid={isCard ? "cards" : "list"}
-      className={isCard ? "grid gap-4 sm:grid-cols-2" : "space-y-3"}
-    >
-      {events.map((event) => {
-        const regHref = safeHref(event.registration_url);
-        return (
-          <li
-            key={event.id}
-            className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-emerald-300"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600">
-                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-800">
-                    {formatDate(event.start_date)}
-                  </span>
-                  {event.start_time ? (
-                    <span data-testid={`time-${event.slug}`} className="text-slate-500">
-                      {event.start_time}
-                    </span>
-                  ) : null}
-                  <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-800">
-                    {eventTypeLabel(event.event_type)}
-                  </span>
-                  <span className="rounded-md bg-sky-50 px-2 py-0.5 text-sky-800">
-                    {regionLabel(event.region)}
-                  </span>
-                </div>
-                <h2 className="text-base font-semibold text-slate-900">
-                  <Link
-                    to={`/events/${event.slug}`}
-                    data-testid={`event-${event.slug}`}
-                    className="hover:text-emerald-700 hover:underline"
-                  >
-                    {event.name}
-                  </Link>
-                </h2>
-                <p className="text-sm text-slate-600">
-                  {event.municipality}
-                  {event.district ? ` · ${event.district}` : ""}
-                </p>
-              </div>
-              <div className="flex flex-col items-end gap-1 text-xs">
-                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-medium text-amber-800">
-                  {enrollmentLabel(event.enrollment_status)}
-                </span>
-                {event.price_min_eur ? (
-                  <span data-testid={`price-${event.slug}`} className="font-semibold text-slate-800">
-                    {cardPrice(event.price_min_eur, event.price_max_eur)}
-                  </span>
-                ) : null}
-                {event.distance_from_km != null ? (
-                  <span data-testid={`away-${event.slug}`} className="text-slate-500">
-                    {t("away")} {formatKm(event.distance_from_km)}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-1.5">
-                {(event.distances ?? []).map((row) => (
-                  <span
-                    key={row.id}
-                    data-testid={`distance-${row.id}`}
-                    className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
-                  >
-                    {row.name}
-                  </span>
-                ))}
-              </div>
-              {regHref ? (
-                <a
-                  data-testid={`register-${event.slug}`}
-                  href={regHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="rounded-lg bg-emerald-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-900"
-                >
-                  {t("register")}
-                </a>
-              ) : null}
-            </div>
-          </li>
-        );
-      })}
+    <ul data-testid={isCard ? "cards" : "list"} className={isCard ? "grid gap-4 sm:grid-cols-2" : "space-y-3"}>
+      {events.map((event) => (
+        <EventCard key={event.id} event={event} />
+      ))}
     </ul>
   );
 }

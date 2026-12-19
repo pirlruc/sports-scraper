@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { cleanRange, type RangeLimits } from "../../filterRules.ts";
 import { t } from "../../i18n/catalog.ts";
+import { FIELD } from "../styles.ts";
 import { useDebounced } from "../useDebounced.ts";
 
 /** A slider and a number field for one limit. The open end of the scale means no limit. */
@@ -36,6 +37,7 @@ export function RangeFilter({
       <input
         data-testid={`slider-${id}`}
         type="range"
+        className="h-6"
         aria-label={label}
         aria-valuetext={draft === "" ? t("noLimit") : `${draft} ${unit}`}
         min={limits.min}
@@ -57,7 +59,7 @@ export function RangeFilter({
         max={limits.max}
         step={limits.step}
         placeholder={`${open} ${unit}`}
-        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+        className={FIELD}
         value={draft}
         onChange={(event) => {
           const text = event.target.value;
