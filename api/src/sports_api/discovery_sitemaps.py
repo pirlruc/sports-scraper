@@ -21,6 +21,7 @@ from sports_api.models import EventSource
 _CHILDREN = 3
 _PER_SOURCE = 10
 _STALE = timedelta(days=400)
+_YEAR_END = timedelta(days=45)
 _YEAR = re.compile(r"(?<!\d)20\d{2}(?!\d)")
 _SITEMAP_LINE = re.compile(r"^\s*sitemap:\s*(\S+)", re.IGNORECASE | re.MULTILINE)
 _RACE_MAP = re.compile(r"event|evento|prova|corrida|race", re.IGNORECASE)
@@ -72,17 +73,19 @@ def _beside_races(read: Reader, folders: set[str]) -> list[_Entry]:
 
 
 def _coming(entries: list[_Entry], today: date) -> list[str]:
-    """Return the pages that name this year or a later one, then the recently changed.
+    """Return the pages that name a coming year, then the recently changed.
 
     A sitemap lists the whole past. Without a year or a change date, nothing says
-    that a page is worth a request.
+    that a page is worth a request. Near the end of a year, almost every page that
+    names it is past.
     """
+    coming = (today + _YEAR_END).year
     stale = (today - _STALE).isoformat()
     ranked: list[tuple[int, str, str]] = []
     for item in entries:
         slug = urlsplit(item.url).path.replace("-", " ")
         year = max((int(found.group()) for found in _YEAR.finditer(slug)), default=0)
-        fresh = year >= today.year or (year == 0 and item.changed[:10] >= stale)
+        fresh = year >= coming or (year == 0 and item.changed[:10] >= stale)
         if fresh and not is_other_sport(slug):
             ranked.append((year, item.changed, item.url))
     ranked.sort(reverse=True)
