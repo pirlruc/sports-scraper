@@ -5,15 +5,11 @@ Revises: d9e2a6b38c74
 Create Date: 2026-12-19 23:30:00.000000
 """
 
-from collections.abc import Sequence
-
 import sqlalchemy as sa
 from alembic import op
 
 revision: str = "e1f4a9c25b86"
 down_revision: str | None = "d9e2a6b38c74"
-branch_labels: str | Sequence[str] | None = None
-depends_on: str | Sequence[str] | None = None
 
 _RESTORE = sa.text(
     "UPDATE events SET status = 'upcoming', updated_at = now() "

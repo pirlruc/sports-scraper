@@ -16,7 +16,7 @@ from tests.test_pipeline import _draft
 
 
 def test_refresh_one_source_and_non_event_job_branches(session: Session) -> None:
-    """_refresh_one_source skips disabled and denied sources, raises on errors, and non-event jobs no-op."""
+    """Disabled and denied sources are skipped, errors raise, and other jobs do nothing."""
     ev = upsert_event(session, _draft("atrp"))
     session.commit()
 
