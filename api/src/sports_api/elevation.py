@@ -1,29 +1,23 @@
 """Server-side GPX profiles so the browser never fetches a track itself."""
 
-import hashlib
-import os
-import tempfile
 import uuid
 from collections.abc import Iterator
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
 
 import httpx
 from defusedxml.common import DefusedXmlException
 from defusedxml.ElementTree import fromstring
-from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from sports_api.httpcache import CachingClient, fetch_cached
 from sports_api.httpclient import (
     DeniedHostError,
-    FetchResult,
     RobotsDeniedError,
     SafeClient,
     UnsafeAddressError,
 )
 from sports_api.models import RaceDistance
-from sports_api.models_ops import HttpCache
 from sports_api.present import ApiError
 from sports_api.queries import km_between
 from sports_api.schema_bits import ElevationOut
@@ -41,16 +35,6 @@ class _Node(Protocol):
 
     def __iter__(self) -> Iterator["_Node"]:
         """Children."""
-
-
-class _Tracks(Protocol):
-    """The SafeClient methods a profile needs."""
-
-    def fetch(self, url: str, etag: str = "") -> FetchResult:
-        """Fetch."""
-
-    def cache_path(self, url: str) -> Path:
-        """Cache path."""
 
 
 _CLIENTS: dict[tuple[Path, float, int], SafeClient] = {}
@@ -81,7 +65,7 @@ def elevation_response(session: Session, distance_id: str, settings: Settings) -
     return profile(session, _shared_client(settings), distance.gpx_url)
 
 
-def profile(session: Session, tracks: _Tracks, url: str) -> ElevationOut:
+def profile(session: Session, tracks: CachingClient, url: str) -> ElevationOut:
     """Fetch, cache, and sample a GPX URL.
 
     Args:
@@ -163,56 +147,13 @@ def _distance(session: Session, distance_id: str) -> RaceDistance:
     return row
 
 
-def _write_atomic(path: Path, data: bytes) -> None:
-    """Write bytes atomically into the cache directory."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-        os.replace(tmp_name, path)
-    except BaseException:
-        Path(tmp_name).unlink(missing_ok=True)
-        raise
-
-
-def _body(session: Session, tracks: _Tracks, url: str) -> bytes:
-    """Body."""
-    stored = session.get(HttpCache, url)
-    etag = stored.etag if stored is not None else ""
-    result = tracks.fetch(url, etag)
-    path = tracks.cache_path(url)
-    if result.status_code == 304 and path.is_file():
-        return path.read_bytes()
+def _body(session: Session, tracks: CachingClient, url: str) -> bytes:
+    """Return the GPX body, from disk when the server says it is unchanged."""
+    result = fetch_cached(session, tracks, url)
     if result.status_code != 200 or not result.body:
         raise httpx.HTTPError("gpx response was empty")
-    _write_atomic(path, result.body)
-    _remember(session, url, result)
-    return result.body
-
-
-def _remember(session: Session, url: str, result: FetchResult) -> None:
-    """Remember."""
-    now = datetime.now(UTC)
-    digest = hashlib.sha256(result.body).hexdigest()
-    stmt = pg_insert(HttpCache).values(
-        url=url,
-        etag=result.etag,
-        body_sha256=digest,
-        fetched_at=now,
-        status_code=result.status_code,
-    )
-    stmt = stmt.on_conflict_do_update(
-        index_elements=[HttpCache.url],
-        set_={
-            "etag": result.etag,
-            "body_sha256": digest,
-            "fetched_at": now,
-            "status_code": result.status_code,
-        },
-    )
-    session.execute(stmt)
     session.commit()
+    return result.body
 
 
 def _point(node: _Node) -> tuple[float, float, float] | None:

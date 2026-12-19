@@ -102,6 +102,9 @@ echo "==> api gates"
 	# Same tree CI typechecks. pydevops 3.11.4 High mypy_any_per_kloc_lt is 1.0.
 	uv run mypy . --exclude '(\.devops|\.venv|docs/guardrails)' --any-exprs-report /tmp/sports-mypy
 	uv run pylint ./src ./alembic ./scripts
+	# CI replaces the configured ignore-paths, so its issue density also counts tests.
+	uv run pylint . --ignore=.venv,.devops,docs --ignore-paths='\.devops' \
+		--output-format=json --exit-zero > /tmp/sports-pylint.json
 	uv run interrogate src
 	uv run pydoclint .
 	uv run bandit -c pyproject.toml -r src
@@ -117,16 +120,24 @@ limit = int(os.environ["CC_MAX"])
 # pydevops 3.11.4 scripts/quality_gates/config.py High tier.
 any_per_kloc = 1.0
 mi_min = 40.0
+mi_avg_min = 60.0
+issues_per_kloc = 5.0
 bad = []
 for path, items in json.load(open("/tmp/sports-radon.json", encoding="utf-8")).items():
     for item in items:
         score = item.get("complexity", 0)
         if score > limit:
             bad.append(f"cc {path} {item.get('name')} {score}")
+scores = []
 for path, info in json.load(open("/tmp/sports-mi.json", encoding="utf-8")).items():
     score = info["mi"] if isinstance(info, dict) else info
+    scores.append(score)
     if score < mi_min:
         bad.append(f"mi {path} {score:.2f}")
+average = sum(scores) / len(scores)
+print(f"mi average: {average:.2f} (limit >= {mi_avg_min})")
+if average < mi_avg_min:
+    bad.append(f"mi average {average:.2f}")
 report = Path("/tmp/sports-mypy/any-exprs.txt").read_text(encoding="utf-8")
 anys = None
 for line in report.splitlines():
@@ -147,6 +158,11 @@ else:
                 sloc += 1
     density = (anys * 1000.0) / sloc if sloc else 999.0
     print(f"any-exprs: {anys} / {sloc} SLOC = {density:.3f} per 1k (limit < {any_per_kloc})")
+    issues = len(json.load(open("/tmp/sports-pylint.json", encoding="utf-8")))
+    per_kloc = issues * 1000.0 / sloc if sloc else 999.0
+    print(f"pylint: {issues} issues = {per_kloc:.2f} per 1k SLOC (limit <= {issues_per_kloc})")
+    if per_kloc > issues_per_kloc:
+        bad.append(f"pylint density {per_kloc:.2f}")
     if density >= any_per_kloc:
         bad.append(f"any density {density:.3f}")
 if bad:

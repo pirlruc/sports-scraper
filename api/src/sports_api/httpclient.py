@@ -9,7 +9,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse, urlunparse
-from urllib.robotparser import RobotFileParser
 
 import httpx
 
@@ -17,13 +16,15 @@ from sports_api.httpclient_guard import (
     DENY_HOSTS,
     USER_AGENT,
     DeniedHostError,
+    HttpStatusError,
     RobotsDeniedError,
     UnsafeAddressError,
     address_is_global,
     header_value,
-    tdm_reserved_in_json,
+    host_is_denied,
     validate_target_url,
 )
+from sports_api.httpclient_robots import PolicyReply, SitePolicy
 from sports_api.settings import Settings
 
 __all__ = [
@@ -31,12 +32,14 @@ __all__ = [
     "USER_AGENT",
     "DeniedHostError",
     "FetchResult",
+    "HttpStatusError",
     "Resolver",
     "RobotsDeniedError",
     "SafeClient",
     "UnsafeAddressError",
     "address_is_global",
     "header_value",
+    "host_is_denied",
     "resolve_global",
 ]
 
@@ -122,8 +125,7 @@ class SafeClient:
         self._custom_transport = transport is not None
         self._client = httpx.Client(transport=transport, follow_redirects=False, timeout=20)
         self._last_fetch: dict[str, float] = {}
-        self._robots: dict[str, RobotFileParser | None] = {}
-        self._tdm: dict[str, bool] = {}
+        self._policy = SitePolicy(self._send_policy)
 
     def close(self) -> None:
         """Close the underlying connection pool."""
@@ -151,59 +153,35 @@ class SafeClient:
         return self._follow(url, response, 0)
 
     def _guard(self, url: str) -> str:
-        """Guard."""
+        """Check the host, its address, and the crawl policy. Return the pinned address."""
         _, host, origin = validate_target_url(url)
-        addresses = self._resolver(host)
-        if not addresses or any(not address_is_global(ip) for ip in addresses):
-            raise UnsafeAddressError(host or url)
-        pinned_ip = addresses[0]
-        if not self._allowed(url, origin, pinned_ip):
+        pinned_ip = self._pin(host or url)
+        if not self._policy.allows(url, origin):
             raise RobotsDeniedError(url)
         return pinned_ip
 
-    def _allowed(self, url: str, origin: str, pinned_ip: str) -> bool:
-        """Allowed."""
-        if origin not in self._robots:
-            self._robots[origin] = self._load_robots(origin, pinned_ip)
-        parser = self._robots[origin]
-        if parser is not None and not parser.can_fetch("sports-scraper", url):
-            return False
-        return not self._tdm_blocked(origin, pinned_ip)
+    def _pin(self, host: str) -> str:
+        """Resolve a host and return its first address when all are global."""
+        addresses = self._resolver(host)
+        if not addresses or any(not address_is_global(ip) for ip in addresses):
+            raise UnsafeAddressError(host)
+        return addresses[0]
 
-    def _load_robots(self, origin: str, pinned_ip: str) -> RobotFileParser | None:
-        """Load robots."""
-        parser = RobotFileParser()
-        try:
-            validate_target_url(f"{origin}/robots.txt")
-            response = self._send(f"{origin}/robots.txt", {}, pinned_ip)
-        except (httpx.HTTPError, UnsafeAddressError, DeniedHostError, RobotsDeniedError):
-            return None
-        if response.status_code >= 400:
-            return None
-        parser.parse(response.body.decode("utf-8", errors="replace").splitlines())
-        return parser
-
-    def _tdm_blocked(self, origin: str, pinned_ip: str) -> bool:
-        """Tdm blocked."""
-        if origin in self._tdm:
-            return self._tdm[origin]
-        blocked = False
-        try:
-            response = self._send(f"{origin}/.well-known/tdmrep.json", {}, pinned_ip)
-            if response.status_code == 200:
-                blocked = tdm_reserved_in_json(response.body)
-        except (httpx.HTTPError, UnsafeAddressError, DeniedHostError, RobotsDeniedError):
-            blocked = False
-        self._tdm[origin] = blocked
-        return blocked
+    def _send_policy(self, url: str) -> PolicyReply:
+        """Fetch a policy file with the address check but no policy check."""
+        _, host, _ = validate_target_url(url)
+        reply = self._send(url, {}, self._pin(host))
+        return PolicyReply(reply.status_code, header_value(reply.headers, "location"), reply.body)
 
     def _delay(self, url: str) -> None:
         """Delay."""
         base_wait = self._settings.http_delay_seconds
         if base_wait <= 0:
             return
-        host = urlparse(url).netloc
-        wait = base_wait + secrets.SystemRandom().uniform(0.0, 2.0)
+        parsed = urlparse(url)
+        host = parsed.netloc
+        asked = self._policy.crawl_delay(f"{parsed.scheme}://{host}")
+        wait = max(base_wait, asked) + secrets.SystemRandom().uniform(0.0, 2.0)
         previous = self._last_fetch.get(host, 0.0)
         remaining = wait - (time.monotonic() - previous)
         if remaining > 0:

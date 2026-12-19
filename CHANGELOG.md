@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The worker runs a full sync every 48 hours and a refresh of near events every 24 hours. `SYNC_INTERVAL_HOURS` and `REFRESH_INTERVAL_HOURS` change that. It was daily and every 6 hours.
+- The worker sends `If-None-Match` and reuses the stored body on a 304.
+- Compose passes the `LLM_*`, `SCRAPER_PRIVATE_NONCOMMERCIAL`, delay, and interval settings to the worker.
+
+### Fixed
+
+- A response other than 200 fails the run. Its body is no longer parsed as a calendar.
+- Subdomains of a denied host are denied, and `cronosport.pt` is now on the list.
+- An unreachable robots.txt, or one that answers 429 or 5xx, refuses the host for 30 minutes. Robots redirects are followed and `Crawl-delay` is honoured up to 60 seconds.
+
 ## [1.0.1] - 2026-12-18
 
 ### Fixed

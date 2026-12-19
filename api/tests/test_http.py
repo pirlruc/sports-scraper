@@ -75,8 +75,10 @@ def test_fetch_robots_redirect_and_cache(tmp_path: Path) -> None:
 def test_body_cap_and_unsafe_resolver(tmp_path: Path) -> None:
     """Test body cap and unsafe resolver."""
 
-    def handler(_request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx.Request) -> httpx.Response:
         """Handler."""
+        if request.url.path != "/big":
+            return httpx.Response(404)
         return httpx.Response(200, content=b"x" * 50)
 
     tight = _settings(tmp_path)

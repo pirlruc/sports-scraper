@@ -1109,3 +1109,339 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
               - gh attestation verify
+
+  - name: Wave 5
+    epics:
+      - id: RACE-021
+        status: open
+        title: Make the ingest pipeline keep what it learns and report what it loses
+        overview:
+          problem: >-
+            A failed LLM call is cached as done, a re-scrape nulls enriched
+            fields, HTTP errors are parsed as calendars, deny rules miss
+            subdomains, and one transaction covers a whole worker tick.
+          goal: >-
+            Failures are visible and retried, good data survives a re-scrape,
+            and each source commits on its own.
+        decision: >-
+          In the context of unattended scraping, facing silent data loss and
+          silent failures, we decided to cache work only after it succeeds,
+          merge instead of overwrite, and commit per source, to achieve
+          trustworthy runs, accepting one migration and a second database
+          connection for the lock.
+        acceptance_criteria:
+          - A failed or over-budget LLM call is retried on the next run
+          - A re-scrape without a value does not erase a stored value
+          - A 4xx or 5xx response is recorded as an error and never parsed
+          - A subdomain of a denied host is refused
+          - An unreachable robots.txt blocks the host for that run
+          - A crash in one source keeps the rows of the sources before it
+        guardrail_refs:
+          - PY-TEST-004
+          - APP-HTTP-004
+        tasks:
+          - id: RACE-021-T1
+            status: open
+            title: Correct HTTP status, robots, deny, and conditional fetch handling
+            instructions:
+              files:
+                - api/src/sports_api/httpclient.py
+                - api/src/sports_api/httpclient_guard.py
+                - api/src/sports_api/worker.py
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-021-T2
+            status: open
+            title: Cache extraction per URL on success only, merge distances, and commit per source
+            instructions:
+              files:
+                - api/src/sports_api/llm.py
+                - api/src/sports_api/pipeline_children.py
+                - api/src/sports_api/pipeline.py
+                - api/src/sports_api/worker.py
+                - api/alembic/versions
+            verification:
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-022
+        status: open
+        title: Make every Tier 1A adapter return the events its site lists
+        overview:
+          problem: >-
+            Five of seven Tier 1A adapters return nothing because their
+            selectors do not match the live pages, and one JSON path uses the
+            publish date as the race date.
+          goal: >-
+            Each adapter owns its entry URLs, paging, and parsers, and a
+            source that finds cards but parses none is a warning.
+        decision: >-
+          In the context of a catalog stuck at twelve events, facing selectors
+          that do not match live markup, we decided on site-specific parsers
+          tested on trimmed real pages, to achieve full listings, accepting
+          fixtures that need a refresh when a site changes.
+        acceptance_criteria:
+          - lap2go, recordepessoal, trilhoperdido, and xistarca parse every card in their fixtures
+          - Paging stops at a configurable cap
+          - A source with cards and no events finishes as a warning
+        guardrail_refs:
+          - PY-TEST-004
+        tasks:
+          - id: RACE-022-T1
+            status: open
+            title: Give adapters their own entry URLs, paging cap, and raw card counts
+            instructions:
+              files:
+                - api/src/sports_api/adapters_types.py
+                - api/src/sports_api/worker.py
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-022-T2
+            status: open
+            title: Add site-specific list and detail parsers with offline fixtures
+            instructions:
+              files:
+                - api/src/sports_api/adapters_tier1a.py
+                - api/tests/fixtures
+            verification:
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-023
+        status: open
+        title: Add audited Portuguese federation, organizer, and island sources
+        overview:
+          problem: >-
+            Regional associations, organizers, and the islands are missing
+            from the catalog.
+          goal: >-
+            Every candidate has a dated legal and technical verdict, and each
+            allowed one has an adapter and a fixture.
+        decision: >-
+          In the context of national coverage, facing sites with different
+          terms and markup, we decided to classify each candidate as Tier 1A,
+          Tier 1B, or Skip before writing an adapter, to achieve lawful
+          coverage, accepting thin Azores results.
+        acceptance_criteria:
+          - docs/sources.md holds a dated verdict for each audited source
+          - Each enabled source has an offline fixture test
+          - Tier 1B sources stay off without the opt-in flag
+        guardrail_refs:
+          - PY-TEST-004
+        tasks:
+          - id: RACE-023-T1
+            status: open
+            title: Audit candidates and add the allowed adapters
+            instructions:
+              files:
+                - docs/sources.md
+                - api/src/sports_api
+                - api/tests/fixtures
+            verification:
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-024
+        status: open
+        title: Extend the catalog with competition, edition, organizer, and youth fields
+        overview:
+          problem: >-
+            Consumers cannot tell which competitions a race counts for, which
+            edition it is, or whether a distance is for young athletes, and
+            series keys split on edition numbering.
+          goal: >-
+            The additive fields and a series lookup ship in OpenAPI 1.1.0.
+        decision: >-
+          In the context of consumers that score teams on this catalog, facing
+          missing race attributes and unstable series keys, we decided on
+          additive columns, a stricter edition parser, and a paged series
+          endpoint, to achieve stable joins, accepting a backfill of stored
+          keys.
+        acceptance_criteria:
+          - OpenAPI 1.1.0 only adds to 1.0.0
+          - Series keys ignore ordinal, edition, and Roman numeral markers
+          - Island centroids are derived from the official boundary files
+        guardrail_refs:
+          - APP-HTTP-004
+        tasks:
+          - id: RACE-024-T1
+            status: open
+            title: Add the catalog columns, schema, and backfill
+            instructions:
+              files:
+                - api/src/sports_api/models.py
+                - api/alembic/versions
+                - api/openapi.json
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-024-T2
+            status: open
+            title: Add the series endpoint and regenerate island centroids
+            instructions:
+              files:
+                - api/src/sports_api/routes.py
+                - api/src/sports_api/gazetteer.py
+            verification:
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-025
+        status: open
+        title: Discover races beyond the known calendars
+        overview:
+          problem: >-
+            Small races that no listed calendar carries never reach the
+            catalog.
+          goal: >-
+            A weekly job finds candidate pages from sitemaps, federation
+            links, and an official search API, then verifies each one.
+        decision: >-
+          In the context of long-tail discovery, facing search terms that
+          limit storage, we decided on keyless discovery first and a budgeted
+          official API second, with results used only as URLs, to achieve new
+          races at a known cost, accepting that live search needs a key.
+        acceptance_criteria:
+          - Without a key no search request is made
+          - Daily query and per-run URL budgets survive a restart
+          - Search result lists are never stored
+          - Each candidate passes the same fetch guards as any source
+        guardrail_refs:
+          - PY-TEST-004
+        tasks:
+          - id: RACE-025-T1
+            status: open
+            title: Collect candidates from sitemaps and federation links
+            instructions:
+              files:
+                - api/src/sports_api
+                - docs/sources.md
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-025-T2
+            status: open
+            title: Add the budgeted search providers
+            instructions:
+              files:
+                - api/src/sports_api
+                - api/alembic/versions
+            verification:
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-026
+        status: open
+        title: Fix the web map, proxy, filters, and labels
+        overview:
+          problem: >-
+            Map tiles and geolocation are blocked by headers, the API address
+            is fixed to localhost, the map resets on each filter change, and
+            raw codes are shown.
+          goal: >-
+            The web app works on any host and shows only Portuguese labels.
+        decision: >-
+          In the context of a static web image without a shell, facing a fixed
+          API address, we decided on a same-origin proxy with a mountable
+          upstream, to achieve one image for every host, accepting a proxy
+          hop.
+        acceptance_criteria:
+          - Tiles and geolocation load without a policy error
+          - Changing a filter does not recreate the map
+          - A slider drag sends one request
+          - A test fails when an API value has no label
+        guardrail_refs:
+          - NODE-TEST-004
+        tasks:
+          - id: RACE-026-T1
+            status: open
+            title: Serve the API from the web origin and fix the security headers
+            instructions:
+              files:
+                - web/nginx.conf
+                - docker-compose.yml
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-026-T2
+            status: open
+            title: Keep the map instance, and fix filter controls and labels
+            instructions:
+              files:
+                - web/src/ui
+                - web/src/filters.ts
+            verification:
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-027
+        status: open
+        title: Refine the web layout, add dark mode, and fix what a full UI review finds
+        overview:
+          problem: >-
+            The layout shifts between views, filters crowd the page, there is
+            no dark mode, and the interface has only been seen with twelve
+            events.
+          goal: >-
+            A stable, accessible layout in light and dark, reviewed on real
+            data at three widths.
+        decision: >-
+          In the context of daily use on phones and desktops, facing layout
+          shift and missing themes, we decided on class-based dark mode,
+          collapsible filters, and a full review on real data before release,
+          to achieve a consistent interface, accepting one or two extra pull
+          requests.
+        acceptance_criteria:
+          - Every route passes axe in light and dark
+          - The theme applies before first paint without a policy error
+          - Deadlines follow the filters and offer a calendar subscription
+          - Review findings are fixed or filed
+        guardrail_refs:
+          - NODE-TEST-004
+        tasks:
+          - id: RACE-027-T1
+            status: open
+            title: Rework layout, filters, and theme
+            instructions:
+              files:
+                - web/src/ui
+                - web/index.html
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-027-T2
+            status: open
+            title: Finish the deadlines and operations views
+            instructions:
+              files:
+                - web/src/ui/prazos
+                - web/src/ui/ops
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-027-T3
+            status: open
+            title: Review every route on real data and fix the findings
+            instructions:
+              files:
+                - web/src/ui
+                - web/e2e
+            verification:
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-028
+        status: open
+        title: Release v1.1.0
+        overview:
+          problem: >-
+            The wave 5 changes are not available as signed images.
+          goal: >-
+            v1.1.0 is tagged, published, and attested.
+        decision: >-
+          In the context of additive API changes, facing users on v1.0.1, we
+          decided on a minor release, to achieve a safe upgrade, accepting two
+          forward migrations.
+        acceptance_criteria:
+          - v1.1.0 images pass attestation verification
+          - The changelog, handoff, and backlog match the release
+        guardrail_refs:
+          - CI-034
+        tasks:
+          - id: RACE-028-T1
+            status: open
+            title: Tag and publish v1.1.0
+            instructions:
+              files:
+                - CHANGELOG.md
+                - docs/ai-agent-handoff.md
+            verification:
+              - sh scripts/check-ci-local.sh

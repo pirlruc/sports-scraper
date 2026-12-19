@@ -6,9 +6,10 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import EventDraft, build_registry
+from sports_api.crawl import _in_window
 from sports_api.httpclient import FetchResult
 from sports_api.models import Event, SyncJob
-from sports_api.worker import _in_window, process_queue
+from sports_api.worker import process_queue
 from tests.test_atrp import _calendar, _page
 
 

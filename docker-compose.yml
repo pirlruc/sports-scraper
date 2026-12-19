@@ -60,10 +60,21 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       API_KEY: ${API_KEY}
       BIND_HOST: 127.0.0.1
+      CACHE_DIR: /opt/sports/.cache
+      HTTP_DELAY_SECONDS: "${HTTP_DELAY_SECONDS:-3}"
+      SYNC_INTERVAL_HOURS: "${SYNC_INTERVAL_HOURS:-48}"
+      REFRESH_INTERVAL_HOURS: "${REFRESH_INTERVAL_HOURS:-24}"
+      SCRAPER_PRIVATE_NONCOMMERCIAL: "${SCRAPER_PRIVATE_NONCOMMERCIAL:-false}"
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_DAILY_BUDGET: "${LLM_DAILY_BUDGET:-100}"
     depends_on:
       api:
         condition: service_healthy
     command: ["python", "-m", "sports_api.worker"]
+    volumes:
+      - sports_cache:/opt/sports/.cache
     mem_limit: 512m
     restart: "no"
 
@@ -78,3 +89,4 @@ services:
 
 volumes:
   sports_pg:
+  sports_cache:

@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     cors_origins: str = "http://127.0.0.1:5173"
     cache_dir: Path = Path(".cache")
     http_delay_seconds: float = 3.0
+    sync_interval_hours: int = Field(default=48, ge=24)
+    refresh_interval_hours: int = Field(default=24, ge=1)
     local_publish: bool = False
     bind_host: str = "127.0.0.1"
     llm_base_url: str = ""

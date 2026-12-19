@@ -8,23 +8,18 @@ from pydantic import TypeAdapter, ValidationError
 
 USER_AGENT = "sports-scraper/1.0 (+https://github.com/pirlruc/sports-scraper)"
 
-# Result and commercial-aggregator hosts that must never be contacted.
+# Result, commercial-aggregator, and parked hosts that must never be contacted.
+# A subdomain of any of these is denied too.
 DENY_HOSTS = frozenset(
     {
-        "results.stopandgo.pro",
-        "resultados.stopandgo.pro",
-        "stopandgo.net",
-        "www.stopandgo.net",
-        "racefinder.pt",
-        "www.racefinder.pt",
-        "worldsmarathons.com",
-        "www.worldsmarathons.com",
-        "running.life",
-        "www.running.life",
-        "ahotu.com",
-        "www.ahotu.com",
         "aaram.pt",
-        "www.aaram.pt",
+        "ahotu.com",
+        "cronosport.pt",
+        "racefinder.pt",
+        "running.life",
+        "stopandgo.net",
+        "stopandgo.pro",
+        "worldsmarathons.com",
     }
 )
 
@@ -54,6 +49,23 @@ class DeniedHostError(Exception):
     """The host is on the deny list."""
 
 
+class HttpStatusError(Exception):
+    """The server answered with something other than a usable document."""
+
+
+def host_is_denied(host: str) -> bool:
+    """Return whether a host or any parent domain is on ``DENY_HOSTS``.
+
+    Args:
+        host: Hostname.
+
+    Returns:
+        True when the host must not be contacted.
+    """
+    labels = host.lower().rstrip(".").split(".")
+    return any(".".join(labels[start:]) in DENY_HOSTS for start in range(len(labels)))
+
+
 def is_gdpr_path(path: str) -> bool:
     """Return whether a URL path points to participant or result listings.
 
@@ -78,7 +90,7 @@ def validate_target_url(url: str) -> tuple[str, str, str]:
 
     Raises:
         UnsafeAddressError: Scheme is not http/https or host is missing.
-        DeniedHostError: Host is on ``DENY_HOSTS``.
+        DeniedHostError: Host or a parent domain is on ``DENY_HOSTS``.
         RobotsDeniedError: Path matches the GDPR participant/results denylist.
     """
     parsed = urlparse(url)
@@ -88,7 +100,7 @@ def validate_target_url(url: str) -> tuple[str, str, str]:
     host = (parsed.hostname or "").lower().rstrip(".")
     if not host:
         raise UnsafeAddressError(url)
-    if host in DENY_HOSTS:
+    if host_is_denied(host):
         raise DeniedHostError(host)
     if is_gdpr_path(parsed.path):
         raise RobotsDeniedError(url)

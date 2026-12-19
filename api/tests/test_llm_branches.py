@@ -5,6 +5,7 @@ import pytest
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
+from sports_api.crawl import _enrich_event_docs
 from sports_api.httpclient import FetchResult
 from sports_api.llm import (
     enrich_event_from_document,
@@ -16,7 +17,6 @@ from sports_api.llm_schema import LlmExtractionOut
 from sports_api.models import RaceDistance
 from sports_api.pipeline import upsert_event
 from sports_api.settings import Settings
-from sports_api.worker import _enrich_event_docs
 from tests.test_pipeline import _draft
 
 

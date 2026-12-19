@@ -1,11 +1,13 @@
 """Lisbon event slot. Results are not collected by this service."""
 
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 LISBON = ZoneInfo("Europe/Lisbon")
 LOCK_KEYS = {"events": 814001, "refresh": 814001}
-REFRESH_EVERY = timedelta(hours=6)
+SYNC_EVERY = timedelta(hours=48)
+REFRESH_EVERY = timedelta(hours=24)
 
 
 def lock_key(kind: str) -> int:
@@ -20,52 +22,67 @@ def lock_key(kind: str) -> int:
     return LOCK_KEYS[kind]
 
 
-def kind_is_due(kind: str, now: datetime, last: datetime | None) -> bool:
+@dataclass(frozen=True)
+class Cadence:
+    """How often each job runs."""
+
+    events: timedelta = SYNC_EVERY
+    refresh: timedelta = REFRESH_EVERY
+
+
+def kind_is_due(
+    kind: str, now: datetime, last: datetime | None, cadence: Cadence | None = None
+) -> bool:
     """Return whether a job should be queued.
 
     Args:
         kind: ``events`` or ``refresh``.
         now: Current clock.
         last: When this job last started.
+        cadence: Job intervals. Defaults to 48 hours and 24 hours.
 
     Returns:
         True when that job's window has elapsed.
     """
+    every = cadence or Cadence()
     if kind == "events":
-        return events_are_due(now, last)
+        return events_are_due(now, last, every.events)
     if kind == "refresh":
-        return refresh_is_due(now, last)
+        return refresh_is_due(now, last, every.refresh)
     return False
 
 
-def events_are_due(now: datetime, last: datetime | None) -> bool:
-    """Return whether the 06:00 Europe/Lisbon slot is still unused.
+def events_are_due(now: datetime, last: datetime | None, every: timedelta = SYNC_EVERY) -> bool:
+    """Return whether a full sync is due at the latest 06:00 Europe/Lisbon slot.
 
     Args:
         now: Current clock.
         last: When the event sync last started.
+        every: Interval between full syncs.
 
     Returns:
-        True when no run has started since the latest 06:00 slot.
+        True when the interval has passed, counted between 06:00 slots.
     """
     if last is None:
         return True
-    return _aware(last) < lisbon_slot(now)
+    elapsed = lisbon_slot(now).date() - lisbon_slot(last).date()
+    return elapsed >= every
 
 
-def refresh_is_due(now: datetime, last: datetime | None) -> bool:
-    """Return whether six hours have passed since the light refresh.
+def refresh_is_due(now: datetime, last: datetime | None, every: timedelta = REFRESH_EVERY) -> bool:
+    """Return whether the light refresh of near events is due.
 
     Args:
         now: Current clock.
         last: When the refresh last started.
+        every: Interval between refreshes.
 
     Returns:
-        True on the first run and again every six hours.
+        True on the first run and again after each interval.
     """
     if last is None:
         return True
-    return now - _aware(last) >= REFRESH_EVERY
+    return now - _aware(last) >= every
 
 
 def lisbon_slot(now: datetime) -> datetime:

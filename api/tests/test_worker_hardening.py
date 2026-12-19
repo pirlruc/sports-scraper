@@ -7,12 +7,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import AtrpAdapter, EventDraft, SkipAdapter
+from sports_api.crawl import _upsert_detail_page
 from sports_api.httpclient import FetchResult
 from sports_api.models_ops import ScrapeRunError, SyncJob
 from sports_api.pipeline import run_adapter, upsert_event, upsert_event_with_flag
 from sports_api.pipeline_status import mark_calendar
 from sports_api.queries import EventFilters, list_events
-from sports_api.worker import _execute_job, _upsert_detail_page
+from sports_api.worker import _execute_job
 from tests.test_pipeline import _draft
 
 
@@ -146,7 +147,7 @@ def test_execute_job_and_detail_upsert_survive_db_flush_error(
     def _ok_fetch(url: str) -> FetchResult:
         return FetchResult(url, 200, b"<html/>", "", False)
 
-    monkeypatch.setattr("sports_api.worker.upsert_event", _raise_integrity)
+    monkeypatch.setattr("sports_api.crawl.upsert_event", _raise_integrity)
     _upsert_detail_page(
         session,
         _DetailAdapter(),

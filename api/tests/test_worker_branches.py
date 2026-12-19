@@ -5,11 +5,12 @@ from datetime import UTC, datetime
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import EventDraft
+from sports_api.crawl import _refresh_one_source
 from sports_api.httpclient import FetchResult
 from sports_api.models import EventSource
 from sports_api.models_ops import SyncJob
 from sports_api.pipeline import upsert_event
-from sports_api.worker import _execute_job, _refresh_one_source
+from sports_api.worker import _execute_job
 from tests.test_pipeline import _draft
 
 
