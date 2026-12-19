@@ -18,6 +18,7 @@ class _Site:
         self.now = 0.0
 
     def send(self, url: str) -> PolicyReply:
+        """Answer robots.txt with the next reply, and tdmrep.json with the fixed one."""
         if url.endswith("tdmrep.json"):
             if self.tdm == b"down":
                 raise httpx.ConnectError("down")
@@ -29,10 +30,12 @@ class _Site:
         return reply
 
     def policy(self) -> SitePolicy:
+        """Return a policy that reads this site and its clock."""
         return SitePolicy(self.send, lambda: self.now)
 
 
 def test_missing_robots_allows_and_is_kept_for_a_day() -> None:
+    """A missing robots.txt allows the page, and the answer is reused for a day."""
     site = _Site(PolicyReply(404, "", b""))
     policy = site.policy()
     assert policy.allows(_PAGE, _ORIGIN)
@@ -45,6 +48,7 @@ def test_missing_robots_allows_and_is_kept_for_a_day() -> None:
 
 
 def test_unreachable_robots_refuses_then_recovers() -> None:
+    """An unreachable robots.txt refuses the site until it can be read again."""
     for failure in (
         PolicyReply(503, "", b""),
         PolicyReply(429, "", b""),
@@ -63,6 +67,7 @@ def test_unreachable_robots_refuses_then_recovers() -> None:
 
 
 def test_robots_redirect_is_followed() -> None:
+    """The rules behind a redirect apply."""
     site = _Site(
         PolicyReply(301, "https://www.example.test/robots.txt", b""),
         PolicyReply(200, "", b"User-agent: *\nDisallow: /\n"),
@@ -71,6 +76,7 @@ def test_robots_redirect_is_followed() -> None:
 
 
 def test_crawl_delay_is_capped() -> None:
+    """The delay is known after the first read and stops at a minute."""
     site = _Site(PolicyReply(200, "", b"User-agent: *\nCrawl-delay: 600\nAllow: /\n"))
     policy = site.policy()
     assert policy.crawl_delay(_ORIGIN) == 0
@@ -79,6 +85,7 @@ def test_crawl_delay_is_capped() -> None:
 
 
 def test_tdm_reservation_refuses() -> None:
+    """A text-mining reservation refuses the page. A failed lookup does not."""
     robots = PolicyReply(404, "", b"")
     assert not _Site(robots, tdm=b'{"tdm-reservation": 1}').policy().allows(_PAGE, _ORIGIN)
     assert _Site(robots, tdm=b"down").policy().allows(_PAGE, _ORIGIN)

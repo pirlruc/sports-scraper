@@ -85,6 +85,10 @@ extension-pkg-allow-list = ["selectolax.lexbor"]
 [tool.pylint.format]
 max-line-length = 100
 
+# The local alembic/ directory would otherwise make the installed package look first-party.
+[tool.pylint.imports]
+known-third-party = ["alembic"]
+
 [tool.pylint.messages_control]
 disable = [
   "too-few-public-methods",
