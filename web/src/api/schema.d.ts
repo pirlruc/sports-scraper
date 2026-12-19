@@ -56,6 +56,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Series
+         * @description List race series, which group the editions of a race by name.
+         *
+         *     Args:
+         *         session: Database session.
+         *         q: Text to find in the name. Blank lists every series.
+         *         limit: Page size, capped at 200.
+         *         cursor: Value from a previous page.
+         *
+         *     Returns:
+         *         A page of series in name order.
+         *
+         *     Raises:
+         *         ApiError: The cursor is invalid.
+         */
+        get: operations["series_api_v1_series_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events": {
         parameters: {
             query?: never;
@@ -567,6 +599,13 @@ export interface components {
             course_map_url: string;
             /** Max Participants */
             max_participants?: number | null;
+            /**
+             * Is Youth
+             * @default false
+             */
+            is_youth: boolean;
+            /** Min Age */
+            min_age?: number | null;
             /** Results Published At */
             results_published_at?: string | null;
             /**
@@ -704,6 +743,18 @@ export interface components {
             enrollment_status: "open" | "opening_soon" | "closing_soon" | "sold_out" | "upcoming" | "unconfirmed" | "cancelled" | "completed";
             /** Certifications */
             certifications?: ("ATRP" | "FPA_certified" | "World_Athletics" | "UTMB_Index" | "ITRA")[];
+            /** Competitions */
+            competitions?: ("fpa_national_trail_ultra_endurance" | "fpa_national_trail_ultra" | "fpa_national_trail" | "fpa_national_marathon" | "fpa_national_half_marathon" | "fpa_national_road" | "fpa_national_cross_country" | "atrp_national_trail_ultra_endurance" | "atrp_national_trail_ultra" | "atrp_national_trail" | "regional_championship" | "regional_circuit")[];
+            /** Edition Number */
+            edition_number?: number | null;
+            /** Organizer Slug */
+            organizer_slug?: string | null;
+            /** Timing Provider */
+            timing_provider?: string | null;
+            /** Has Chip Timing */
+            has_chip_timing?: boolean | null;
+            /** Has Pacers */
+            has_pacers?: boolean | null;
             /** Start Time */
             start_time?: string | null;
             /** Price Min Eur */
@@ -802,6 +853,18 @@ export interface components {
             enrollment_status: "open" | "opening_soon" | "closing_soon" | "sold_out" | "upcoming" | "unconfirmed" | "cancelled" | "completed";
             /** Certifications */
             certifications?: ("ATRP" | "FPA_certified" | "World_Athletics" | "UTMB_Index" | "ITRA")[];
+            /** Competitions */
+            competitions?: ("fpa_national_trail_ultra_endurance" | "fpa_national_trail_ultra" | "fpa_national_trail" | "fpa_national_marathon" | "fpa_national_half_marathon" | "fpa_national_road" | "fpa_national_cross_country" | "atrp_national_trail_ultra_endurance" | "atrp_national_trail_ultra" | "atrp_national_trail" | "regional_championship" | "regional_circuit")[];
+            /** Edition Number */
+            edition_number?: number | null;
+            /** Organizer Slug */
+            organizer_slug?: string | null;
+            /** Timing Provider */
+            timing_provider?: string | null;
+            /** Has Chip Timing */
+            has_chip_timing?: boolean | null;
+            /** Has Pacers */
+            has_pacers?: boolean | null;
             /** Start Time */
             start_time?: string | null;
             /** Price Min Eur */
@@ -1025,6 +1088,42 @@ export interface components {
             pages_fetched: number;
             /** Errors */
             errors?: string[];
+        };
+        /**
+         * SeriesOut
+         * @description Editions that share a name. Towns can share one too, so check the municipalities.
+         */
+        SeriesOut: {
+            /** Series Key */
+            series_key: string;
+            /** Name */
+            name: string;
+            /** Editions */
+            editions: number;
+            /** First Year */
+            first_year: number;
+            /** Last Year */
+            last_year: number;
+            /** Municipalities */
+            municipalities: string[];
+            /** Latest Event Id */
+            latest_event_id: string;
+            /** Latest Slug */
+            latest_slug: string;
+            /** Latest Start Date */
+            latest_start_date: string;
+        };
+        /**
+         * SeriesPageOut
+         * @description A keyset page of series.
+         */
+        SeriesPageOut: {
+            /** Items */
+            items: components["schemas"]["SeriesOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * SourceHealthOut
@@ -1352,6 +1451,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    series_api_v1_series_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesPageOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Too Many Requests */

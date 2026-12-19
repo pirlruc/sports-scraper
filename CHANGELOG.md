@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Events have the edition number, the championships and circuits they count for, the timing company, chip timing, pacers, and a short code of the organizer. Each distance says whether it is for children or juniors, and its minimum age. The page of a race shows them.
+- `GET /api/v1/series?q=` lists race series with their editions, years, and towns. The name is not an identity: towns can share one.
+- Series keys ignore editions written as `27.ª`, `XII`, `12.ª Edição`, or `ed. 12`. The migration rewrites stored keys and marks only the changed events as updated.
 - The web server forwards `/api/` to the API, so the browser uses one address. Mount your own `api-upstream.conf` when the API is elsewhere. The API sees the address of the visitor, and its rate limits apply per visitor.
 - The API document lists the codes of modalities, regions, registration states, sources, and runs. A code without a Portuguese label no longer builds.
 - Sources on by default: WeRun, Runporto, Maratona Clube de Portugal, and the athletics associations of Porto, Algarve, Coimbra, and Madeira. `docs/sources.md` has the dated verdict of each site.

@@ -7,8 +7,9 @@ from urllib.parse import urlparse
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
+from sports_api.attributes import TIMING_COMPANIES
 from sports_api.httpclient_guard import host_is_denied, is_gdpr_path
-from sports_api.textutil import EVENT_TYPES
+from sports_api.textutil import EVENT_TYPES, normalize_name
 from sports_api.urls import safe_http_url
 
 SUB_DISCIPLINES = frozenset(
@@ -98,6 +99,11 @@ def _check_opt_event_type(value: str) -> str:
     return value
 
 
+def _known_timing(value: str) -> str:
+    """Keep a known timing company. Any other text could name a person."""
+    return TIMING_COMPANIES.get(normalize_name(value), "")
+
+
 class LlmDistanceOut(BaseModel):
     """Validated distance record returned by an LLM."""
 
@@ -110,6 +116,8 @@ class LlmDistanceOut(BaseModel):
     elevation_loss_m: Annotated[int | None, Field(ge=0, le=25_000)] = None
     cutoff_minutes: Annotated[int | None, Field(ge=1, le=10_000)] = None
     aid_stations_count: Annotated[int | None, Field(ge=0, le=100)] = None
+    is_youth: bool = False
+    min_age: Annotated[int | None, Field(ge=0, le=99)] = None
     itra_points: Annotated[int | None, Field(ge=0, le=6)] = None
     utmb_index_category: Annotated[str, Field(max_length=40)] = ""
     gpx_url: Annotated[str, AfterValidator(_clean_url)] = ""
@@ -126,6 +134,10 @@ class LlmExtractionOut(BaseModel):
     event_type: Annotated[str, AfterValidator(_check_opt_event_type)] = ""
     sub_discipline: Annotated[str, AfterValidator(_check_opt_sub)] = ""
     is_youth: bool = False
+    edition_number: Annotated[int | None, Field(ge=1, le=999)] = None
+    timing_provider: Annotated[str, AfterValidator(_known_timing)] = ""
+    has_chip_timing: bool | None = None
+    has_pacers: bool | None = None
     regulamento_url: Annotated[str, AfterValidator(_clean_url)] = ""
     guia_do_atleta_url: Annotated[str, AfterValidator(_clean_url)] = ""
     mandatory_gear_summary: Annotated[str, AfterValidator(scrub_pii)] = ""

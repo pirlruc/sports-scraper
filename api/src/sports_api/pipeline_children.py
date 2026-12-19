@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import DistanceDraft
+from sports_api.modalities import is_youth_name
 from sports_api.models import Event, RaceDistance
 from sports_api.pipeline_windows import sync_windows
 from sports_api.textutil import distance_bucket, normalize_name
@@ -132,7 +133,7 @@ def _store_distance(
         return distance, ChildChanges(price_updated=price_changed)
     old_gpx = distance.gpx_url
     old_results = distance.results_url
-    _apply_distance_fields(distance, item)
+    _apply_distance_fields(distance, item, event.name)
     price_changed = sync_windows(session, event, distance, item)
     return distance, ChildChanges(
         gpx_added=distance.gpx_url if not old_gpx and distance.gpx_url else "",
@@ -156,7 +157,7 @@ def _ensure_unique_name(item: DistanceDraft, used_names: set[str]) -> DistanceDr
     return replace(item, name=f"{item.name} {suffix}")
 
 
-def _apply_distance_fields(distance: RaceDistance, item: DistanceDraft) -> None:
+def _apply_distance_fields(distance: RaceDistance, item: DistanceDraft, event_name: str) -> None:
     """Update a distance. A value the page does not state keeps the stored one."""
     if not _BARE_LENGTH.match(item.name):
         distance.name = item.name
@@ -165,11 +166,17 @@ def _apply_distance_fields(distance: RaceDistance, item: DistanceDraft) -> None:
     distance.sub_discipline = item.sub_discipline
     if item.surface_type != "mixed":
         distance.surface_type = item.surface_type
+    distance.is_youth = distance.is_youth or _is_youth(event_name, item)
     distance.start_datetime = item.start_datetime or distance.start_datetime
     distance.utmb_index_category = item.utmb_index_category or distance.utmb_index_category
     _apply_metrics(distance, item)
     _apply_links(distance, item)
     distance.is_active = True
+
+
+def _is_youth(event_name: str, item: DistanceDraft) -> bool:
+    """Return whether the race, or the whole event, is for children or juniors."""
+    return item.is_youth or is_youth_name(item.name) or is_youth_name(event_name)
 
 
 def _apply_metrics(distance: RaceDistance, item: DistanceDraft) -> None:
@@ -180,6 +187,7 @@ def _apply_metrics(distance: RaceDistance, item: DistanceDraft) -> None:
     distance.cutoff_minutes = _stated(item.cutoff_minutes, distance.cutoff_minutes)
     distance.aid_stations_count = _stated(item.aid_stations_count, distance.aid_stations_count)
     distance.itra_points = _stated(item.itra_points, distance.itra_points)
+    distance.min_age = _stated(item.min_age, distance.min_age)
     distance.max_participants = _stated(item.max_participants, distance.max_participants)
     distance.spots_remaining = _stated(item.spots_remaining, distance.spots_remaining)
 
@@ -218,6 +226,8 @@ def _add_distance(session: Session, event: Event, item: DistanceDraft) -> RaceDi
         itra_points=item.itra_points,
         utmb_index_category=item.utmb_index_category,
         max_participants=item.max_participants,
+        is_youth=_is_youth(event.name, item),
+        min_age=item.min_age,
         spots_remaining=item.spots_remaining,
         results_url=safe_http_url(item.results_url),
         results_published_at=item.results_published_at,

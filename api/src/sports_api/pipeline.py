@@ -12,6 +12,8 @@ from sports_api.adapters import (
     CalendarAdapter,
     EventDraft,
 )
+from sports_api.attributes import competitions_in_name, timing_of_source
+from sports_api.editions import edition_and_key
 from sports_api.gazetteer import fill_missing
 from sports_api.httpclient import FetchResult
 from sports_api.models import Event, EventSource, ScrapeRun, ScrapeRunError
@@ -25,7 +27,7 @@ from sports_api.pipeline_merge import (
 )
 from sports_api.pipeline_status import source_says_cancelled
 from sports_api.places import settle_place
-from sports_api.textutil import normalize_name, series_key, slug_for, tidy_name
+from sports_api.textutil import normalize_name, slug_for, tidy_name
 from sports_api.urls import safe_http_url
 
 # A calendar may list its whole archive. Older races are not stored.
@@ -151,6 +153,7 @@ def _find_without_place(session: Session, draft: EventDraft) -> Event | None:
 def _insert_event(session: Session, draft: EventDraft) -> Event:
     """Insert event."""
     low, high = price_span(draft)
+    edition, key = edition_and_key(draft.name)
     event = Event(
         name=draft.name,
         slug=_unique_slug(session, draft),
@@ -177,7 +180,10 @@ def _insert_event(session: Session, draft: EventDraft) -> Event:
         is_youth=draft.is_youth,
         circuits_and_certifications=sorted(set(draft.certifications)),
         status="cancelled" if source_says_cancelled(draft) else "upcoming",
-        series_key=series_key(draft.name),
+        series_key=key,
+        edition_number=edition,
+        competitions=competitions_in_name(draft.name),
+        timing_provider=timing_of_source(draft.source_id, draft.results_url),
         last_seen_at=datetime.now(UTC),
         price_min_cents=low,
         price_max_cents=high,

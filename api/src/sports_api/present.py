@@ -27,7 +27,7 @@ from sports_api.schemas import (
     LogisticsOut,
     WindowOut,
 )
-from sports_api.textutil import cents_to_eur, derive_enrollment_status
+from sports_api.textutil import cents_to_eur, derive_enrollment_status, slugify
 from sports_api.urls import safe_http_url
 
 
@@ -202,6 +202,12 @@ def _event_summary(session: Session, event: Event) -> EventSummaryOut:
         status=event.status,
         enrollment_status=derive_enrollment_status(event.status, pairs, spots, datetime.now(UTC)),
         certifications=list(event.circuits_and_certifications),
+        competitions=list(event.competitions),
+        edition_number=event.edition_number,
+        organizer_slug=_text(slugify(event.organizer_name)),
+        timing_provider=_text(event.timing_provider),
+        has_chip_timing=event.has_chip_timing,
+        has_pacers=event.has_pacers,
         start_time=_clock(event.start_time),
         price_min_eur=_money(event.price_min_cents),
         price_max_eur=_money(event.price_max_cents),
@@ -258,6 +264,12 @@ def _detail_from_summary(
         status=summary.status,
         enrollment_status=summary.enrollment_status,
         certifications=summary.certifications,
+        competitions=summary.competitions,
+        edition_number=summary.edition_number,
+        organizer_slug=summary.organizer_slug,
+        timing_provider=summary.timing_provider,
+        has_chip_timing=summary.has_chip_timing,
+        has_pacers=summary.has_pacers,
         start_time=summary.start_time,
         price_min_eur=summary.price_min_eur,
         price_max_eur=summary.price_max_eur,
@@ -316,6 +328,8 @@ def _distance_out(row: RaceDistance) -> DistanceOut:
         surface_type=row.surface_type,
         course_map_url=safe_http_url(row.course_map_url),
         max_participants=row.max_participants,
+        is_youth=row.is_youth,
+        min_age=row.min_age,
         results_published_at=(
             row.results_published_at.isoformat() if row.results_published_at else None
         ),

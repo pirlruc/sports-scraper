@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from sports_api.db import session_scope
+from sports_api.editions import edition_and_key
 from sports_api.models import EnrollmentWindow, Event, RaceDistance
 from sports_api.settings import Settings
 from sports_api.textutil import distance_bucket, normalize_name, slug_for
@@ -118,6 +119,7 @@ def _ensure(session: Session, row: _Row, now: datetime) -> None:
 def _event(row: _Row) -> Event:
     """Event."""
     when = date(row.year, row.month, row.day)
+    edition, key = edition_and_key(row.name)
     gear = "Manta e apito." if row.event_type == "trail" else ""
     return Event(
         name=row.name,
@@ -137,6 +139,8 @@ def _event(row: _Row) -> Event:
         start_date=when,
         end_date=when,
         edition_year=row.year,
+        edition_number=edition,
+        series_key=key,
         official_url=f"https://example.invalid/{row.year}",
         regulamento_url=f"https://example.invalid/{row.year}/regulamento",
         results_url="https://example.invalid/serra/results" if row.gpx else "",

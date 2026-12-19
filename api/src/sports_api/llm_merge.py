@@ -20,6 +20,7 @@ def apply_llm_extraction(session: Session, event: Event, extracted: LlmExtractio
     _fill_event_links(event, extracted)
     _fill_event_prose(event, extracted)
     event.is_youth = event.is_youth or extracted.is_youth
+    _fill_event_facts(event, extracted)
     _apply_distances(session, event, extracted.distances)
 
 
@@ -29,6 +30,16 @@ def _fill_event_links(event: Event, extracted: LlmExtractionOut) -> None:
         event.regulamento_url = extracted.regulamento_url
     if not event.guia_do_atleta_url and extracted.guia_do_atleta_url:
         event.guia_do_atleta_url = extracted.guia_do_atleta_url
+
+
+def _fill_event_facts(event: Event, extracted: LlmExtractionOut) -> None:
+    """Fill the timing facts that the name and the text rules left open."""
+    event.edition_number = event.edition_number or extracted.edition_number
+    event.timing_provider = event.timing_provider or extracted.timing_provider
+    if event.has_chip_timing is None:
+        event.has_chip_timing = extracted.has_chip_timing
+    if event.has_pacers is None:
+        event.has_pacers = extracted.has_pacers
 
 
 def _fill_event_prose(event: Event, extracted: LlmExtractionOut) -> None:
@@ -67,6 +78,8 @@ def _to_distance_draft(item: LlmDistanceOut) -> DistanceDraft:
         cutoff_minutes=item.cutoff_minutes,
         aid_stations_count=item.aid_stations_count,
         itra_points=item.itra_points,
+        is_youth=item.is_youth,
+        min_age=item.min_age,
         utmb_index_category=item.utmb_index_category,
         gpx_url=item.gpx_url,
         windows=[
@@ -101,6 +114,9 @@ def _fill_distance_gaps(row: RaceDistance, item: LlmDistanceOut) -> None:
     _fill_distance_elevation(row, item)
     _fill_distance_points(row, item)
     _fill_distance_links(row, item)
+    row.is_youth = row.is_youth or item.is_youth
+    if row.min_age is None:
+        row.min_age = item.min_age
 
 
 def _fill_distance_elevation(row: RaceDistance, item: LlmDistanceOut) -> None:

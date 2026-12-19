@@ -102,17 +102,16 @@ def kilometres_in(text: str) -> list[float]:
     return [float(match.group(1).replace(",", ".")) for match in _KILOMETRES.finditer(text)]
 
 
-def series_key(name: str) -> str:
-    """Fold a name and drop the edition year and ordinal.
+def slugify(text: str) -> str:
+    """Turn a text into a lowercase URL part.
 
     Args:
-        name: Display name.
+        text: Any text.
 
     Returns:
-        A key shared by editions of the same race.
+        ASCII letters and digits joined by hyphens.
     """
-    folded = _YEAR.sub(" ", normalize_name(name))
-    return " ".join(_ORDINAL.sub(" ", folded).split())
+    return re.sub(r"[^a-z0-9]+", "-", normalize_name(text)).strip("-")
 
 
 def slug_for(name: str, year: int, municipality: str) -> str:
@@ -126,8 +125,7 @@ def slug_for(name: str, year: int, municipality: str) -> str:
     Returns:
         A lowercase slug.
     """
-    folded = normalize_name(f"{name} {year} {municipality}")
-    return re.sub(r"[^a-z0-9]+", "-", folded).strip("-")
+    return slugify(f"{name} {year} {municipality}")
 
 
 def cents_to_eur(cents: int) -> str:

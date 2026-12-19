@@ -3,10 +3,12 @@
 from datetime import UTC, datetime
 
 from sports_api.adapters import EventDraft
+from sports_api.attributes import competitions_in_name, timing_of_source
+from sports_api.editions import edition_and_key
 from sports_api.gazetteer import fill_missing
 from sports_api.models import Event
 from sports_api.pipeline_status import source_says_cancelled
-from sports_api.textutil import normalize_name, series_key
+from sports_api.textutil import normalize_name
 from sports_api.urls import safe_http_url
 
 TIMING_SOURCES = frozenset({"stopandgo", "lap2go", "acorrer", "xistarca"})
@@ -75,8 +77,13 @@ def merge_event_draft(event: Event, draft: EventDraft) -> None:
         event: Stored event row.
         draft: Incoming event draft.
     """
+    if draft.start_date.year != event.edition_year:
+        # The same page now announces the next edition. What scored last year may not score now.
+        event.edition_number = None
+        event.competitions = []
     if event.source_count <= 1:
         _adopt_identity(event, draft)
+    _merge_attributes(event, draft)
     if draft.certifications:
         event.circuits_and_certifications = sorted(
             set(event.circuits_and_certifications) | set(draft.certifications)
@@ -91,13 +98,23 @@ def merge_event_draft(event: Event, draft: EventDraft) -> None:
     event.start_date = draft.start_date
     event.end_date = draft.end_date or draft.start_date
     event.edition_year = draft.start_date.year
-    event.series_key = event.series_key or series_key(draft.name)
     _apply_prices(event, draft)
     if source_says_cancelled(draft):
         event.status = "cancelled"
     elif event.status == "unconfirmed":
         event.status = "upcoming"
     _update_coords_precision(event, draft)
+
+
+def _merge_attributes(event: Event, draft: EventDraft) -> None:
+    """Fill the facts that the name, the source, and the results link give."""
+    edition, key = edition_and_key(draft.name)
+    event.series_key = event.series_key or key
+    event.edition_number = event.edition_number or edition
+    event.competitions = sorted({*event.competitions, *competitions_in_name(draft.name)})
+    event.timing_provider = _keep(
+        event.timing_provider, timing_of_source(draft.source_id, draft.results_url)
+    )
 
 
 def _merge_text(event: Event, draft: EventDraft) -> None:
@@ -114,7 +131,8 @@ def _adopt_identity(event: Event, draft: EventDraft) -> None:
     if draft.name and draft.name != event.name:
         event.name = draft.name
         event.normalized_name = normalize_name(draft.name)
-        event.series_key = series_key(draft.name)
+        edition, event.series_key = edition_and_key(draft.name)
+        event.edition_number = edition or event.edition_number
         event.search_text = ""
     event.event_type = draft.event_type
     event.sub_discipline = draft.sub_discipline

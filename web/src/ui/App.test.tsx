@@ -65,6 +65,11 @@ test("detail action links use the stored urls", async () => {
     event: async () => ({
       ...detail,
       start_time: "09:30",
+      edition_number: 12,
+      competitions: ["atrp_national_trail"],
+      timing_provider: "lap2go",
+      has_chip_timing: true,
+      has_pacers: false,
       registration_url: "https://example.invalid/join",
       official_url: "https://example.invalid/site",
       guia_do_atleta_url: "https://example.invalid/guia.pdf",
@@ -73,6 +78,8 @@ test("detail action links use the stored urls", async () => {
       ics_url: "https://example.invalid/serra.ics",
       distances: [{
         ...detail.distances[0],
+        is_youth: true,
+        min_age: 10,
         max_altitude_m: 520,
         max_participants: 600,
         course_map_url: "https://example.invalid/map",
@@ -101,6 +108,12 @@ test("detail action links use the stored urls", async () => {
       },
     }),
   });
+  assert.equal(
+    view.host.querySelector("[data-testid=race-facts] dl")?.textContent,
+    "Edição:12.ªConta para:Circuito Nacional de TrailCertificação:ATRPCronometragem:Lap2GoTempo por chip:SimMarcadores de ritmo:Não",
+  );
+  assert.equal(view.host.querySelector("[data-testid=min-age]")?.textContent, "Idade mínima:10 anos");
+  assert.ok(view.host.querySelector("[data-testid=youth]"));
   assert.equal(view.host.querySelector("[data-testid=detail-time]")?.textContent?.trim(), "09:30");
   assert.equal(view.host.querySelector("[data-testid=register-detail]")?.getAttribute("href"), "https://example.invalid/join");
   assert.equal(view.host.querySelector("[data-testid=official]")?.getAttribute("href"), "https://example.invalid/site");

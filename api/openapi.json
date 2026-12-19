@@ -150,6 +150,110 @@
         }
       }
     },
+    "/api/v1/series": {
+      "get": {
+        "summary": "Series",
+        "description": "List race series, which group the editions of a race by name.\n\nArgs:\n    session: Database session.\n    q: Text to find in the name. Blank lists every series.\n    limit: Page size, capped at 200.\n    cursor: Value from a previous page.\n\nReturns:\n    A page of series in name order.\n\nRaises:\n    ApiError: The cursor is invalid.",
+        "operationId": "series_api_v1_series_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesPageOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/events": {
       "get": {
         "summary": "Events",
@@ -3905,6 +4009,22 @@
             ],
             "title": "Max Participants"
           },
+          "is_youth": {
+            "type": "boolean",
+            "title": "Is Youth",
+            "default": false
+          },
+          "min_age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Age"
+          },
           "results_published_at": {
             "anyOf": [
               {
@@ -4266,6 +4386,82 @@
             "type": "array",
             "title": "Certifications"
           },
+          "competitions": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "fpa_national_trail_ultra_endurance",
+                "fpa_national_trail_ultra",
+                "fpa_national_trail",
+                "fpa_national_marathon",
+                "fpa_national_half_marathon",
+                "fpa_national_road",
+                "fpa_national_cross_country",
+                "atrp_national_trail_ultra_endurance",
+                "atrp_national_trail_ultra",
+                "atrp_national_trail",
+                "regional_championship",
+                "regional_circuit"
+              ]
+            },
+            "type": "array",
+            "title": "Competitions"
+          },
+          "edition_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition Number"
+          },
+          "organizer_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizer Slug"
+          },
+          "timing_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timing Provider"
+          },
+          "has_chip_timing": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Chip Timing"
+          },
+          "has_pacers": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Pacers"
+          },
           "start_time": {
             "anyOf": [
               {
@@ -4611,6 +4807,82 @@
             },
             "type": "array",
             "title": "Certifications"
+          },
+          "competitions": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "fpa_national_trail_ultra_endurance",
+                "fpa_national_trail_ultra",
+                "fpa_national_trail",
+                "fpa_national_marathon",
+                "fpa_national_half_marathon",
+                "fpa_national_road",
+                "fpa_national_cross_country",
+                "atrp_national_trail_ultra_endurance",
+                "atrp_national_trail_ultra",
+                "atrp_national_trail",
+                "regional_championship",
+                "regional_circuit"
+              ]
+            },
+            "type": "array",
+            "title": "Competitions"
+          },
+          "edition_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition Number"
+          },
+          "organizer_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizer Slug"
+          },
+          "timing_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timing Provider"
+          },
+          "has_chip_timing": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Chip Timing"
+          },
+          "has_pacers": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Pacers"
           },
           "start_time": {
             "anyOf": [
@@ -5204,6 +5476,96 @@
         ],
         "title": "ScrapeRunOut",
         "description": "One scrape run and its recorded errors."
+      },
+      "SeriesOut": {
+        "properties": {
+          "series_key": {
+            "type": "string",
+            "title": "Series Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "editions": {
+            "type": "integer",
+            "title": "Editions"
+          },
+          "first_year": {
+            "type": "integer",
+            "title": "First Year"
+          },
+          "last_year": {
+            "type": "integer",
+            "title": "Last Year"
+          },
+          "municipalities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Municipalities"
+          },
+          "latest_event_id": {
+            "type": "string",
+            "title": "Latest Event Id"
+          },
+          "latest_slug": {
+            "type": "string",
+            "title": "Latest Slug"
+          },
+          "latest_start_date": {
+            "type": "string",
+            "title": "Latest Start Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "series_key",
+          "name",
+          "editions",
+          "first_year",
+          "last_year",
+          "municipalities",
+          "latest_event_id",
+          "latest_slug",
+          "latest_start_date"
+        ],
+        "title": "SeriesOut",
+        "description": "Editions that share a name. Towns can share one too, so check the municipalities."
+      },
+      "SeriesPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "SeriesPageOut",
+        "description": "A keyset page of series."
       },
       "SourceHealthOut": {
         "properties": {
