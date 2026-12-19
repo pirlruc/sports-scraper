@@ -1445,3 +1445,42 @@ milestones:
                 - docs/ai-agent-handoff.md
             verification:
               - sh scripts/check-ci-local.sh
+
+  - name: Wave 6
+    epics:
+      - id: RACE-029
+        status: done
+        title: Keep every edition, and report every change once
+        overview:
+          problem: >-
+            A finished race was overwritten when its page announced the next
+            edition. The change feed missed status changes and facts found in
+            documents, and updated_since returned races that did not change.
+          goal: >-
+            A consumer that follows the API by date and by change feed sees
+            each real change, and no past edition is lost.
+        decision: >-
+          In the context of consumers that sync by date, facing lost editions
+          and false updates, we decided that a date half a year after a
+          finished race starts a new event, and that one before-and-after
+          comparison decides every change, to achieve a feed that can be
+          trusted, accepting one extra read of distances and prices per write.
+        acceptance_criteria:
+          - The next edition of a finished race is a new event with the same series_key
+          - A second crawl of the same page leaves updated_at alone
+          - Status changes and document facts reach /api/v1/events/changes
+          - A page that omits a federated price keeps the stored one
+        guardrail_refs:
+          - APP-HTTP-004
+          - APP-PIPE-001
+        tasks:
+          - id: RACE-029-T1
+            status: done
+            title: Split editions and unify change tracking
+            instructions:
+              files:
+                - api/src/sports_api/pipeline.py
+                - api/src/sports_api/pipeline_changes.py
+                - api/src/sports_api/pipeline_windows.py
+            verification:
+              - sh scripts/check-ci-local.sh

@@ -11,6 +11,7 @@ from sports_api.httpclient import FetchResult
 from sports_api.llm import LlmBudgetError, LlmError, enrich_event_from_document
 from sports_api.models import Event
 from sports_api.pipeline import add_run_error, upsert_event
+from sports_api.pipeline_changes import tracked
 from sports_api.places import find_municipality
 from sports_api.settings import Settings
 
@@ -137,7 +138,7 @@ def _enrich_one(crawl: Crawl, event: Event, url: str, body: bytes) -> None:
         return
     failure: Exception | None = None
     try:
-        with crawl.session.begin_nested():
+        with crawl.session.begin_nested(), tracked(crawl.session, event):
             try:
                 enrich_event_from_document(crawl.session, event, url, body, crawl.settings)
             except LlmError as exc:

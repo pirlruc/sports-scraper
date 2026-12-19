@@ -92,9 +92,7 @@ def merge_event_draft(event: Event, draft: EventDraft) -> None:
         _copy_timing(event, draft)
     _merge_links(event, draft)
     _merge_text(event, draft)
-    now = datetime.now(UTC)
-    event.last_seen_at = now
-    event.updated_at = now
+    event.last_seen_at = datetime.now(UTC)
     event.start_date = draft.start_date
     event.end_date = draft.end_date or draft.start_date
     event.edition_year = draft.start_date.year

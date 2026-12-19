@@ -3,11 +3,12 @@
 import re
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, or_, select, update
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from sports_api.adapters_types import EventDraft
 from sports_api.models import Event, EventSource
+from sports_api.pipeline_changes import set_status
 from sports_api.schedule import lisbon_slot
 
 _CANCELLED = re.compile(
@@ -59,9 +60,7 @@ def mark_calendar(session: Session, now: datetime, grace: timedelta = timedelta(
         and_(Event.end_date.is_not(None), Event.end_date < today),
         and_(Event.end_date.is_(None), Event.start_date < today),
     )
-    session.execute(
-        update(Event).where(Event.status != "cancelled", past_event).values(status="completed")
-    )
+    set_status(session, "completed", and_(Event.status != "cancelled", past_event), clock)
     # Search discovery reads its pages once a week, so its races may be silent for longer.
     discovered = (
         select(EventSource.id)
@@ -70,12 +69,12 @@ def mark_calendar(session: Session, now: datetime, grace: timedelta = timedelta(
     )
     late = min(cutoff, lisbon_slot(now) - _DISCOVERY_GRACE)
     silent = or_(Event.last_seen_at < late, and_(~discovered, Event.last_seen_at < cutoff))
-    session.execute(
-        update(Event)
-        .where(
-            Event.status == "upcoming",
-            Event.start_date > today,
-            or_(Event.last_seen_at.is_(None), silent),
-        )
-        .values(status="unconfirmed")
+    # A race that an operator approved has no source, so nothing can fall silent about it.
+    sourced = select(EventSource.id).where(EventSource.event_id == Event.id).exists()
+    unseen = and_(
+        Event.status == "upcoming",
+        Event.start_date > today,
+        sourced,
+        or_(Event.last_seen_at.is_(None), silent),
     )
+    set_status(session, "unconfirmed", unseen, clock)

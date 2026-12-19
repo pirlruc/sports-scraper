@@ -23,3 +23,11 @@ This service is strictly an event catalog with zero athlete or personal data. It
 - `SEARCH_API_KEY`, `SEARCH_PROVIDER` (`tavily` or `brave`), `SEARCH_MAX_QUERIES_PER_DAY` (default 20): optional search API for the weekly discovery. Nothing is sent without a key.
 - `SEARCH_MAX_URLS_PER_RUN` (default 40), `SEARCH_MIN_CONFIDENCE` (default 6): limits of the weekly search discovery. `0` pages turns it off (see `docs/sources.md`).
 - `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_DAILY_BUDGET`: enables server-side hash-cached structured extraction for unstructured race documents (`regulamento` HTML/PDF). Never exposed to browsers.
+
+## Following Changes
+
+`GET /api/v1/events?updated_since=` returns the races whose published facts changed. `GET /api/v1/events/changes?since=` lists single changes, oldest first.
+
+A crawl can take minutes and commits its rows at the end, so a row can appear with a time before your last request. Ask from one hour before your last request, and skip the `id` values you already have.
+
+A finished race keeps its row. The next edition is a new event with the same `series_key`.
