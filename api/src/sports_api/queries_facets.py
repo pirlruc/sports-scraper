@@ -54,7 +54,7 @@ def _buckets(session: Session, matched: Subquery) -> list[FacetCountOut]:
     counted = func.count(func.distinct(RaceDistance.event_id))
     rows = session.execute(
         select(bucket, counted)
-        .where(RaceDistance.event_id.in_(select(matched.c.id)))
+        .where(RaceDistance.event_id.in_(select(matched.c.id)), RaceDistance.is_active.is_(True))
         .group_by(bucket)
         .order_by(bucket)
     ).all()

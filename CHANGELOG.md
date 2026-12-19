@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-19
+
 ### Added
 
 - The change feed reports status changes, such as a race that is over or no longer confirmed, and facts found in the page or regulations of a race.
@@ -21,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When a page announces the next edition of a finished race, the new edition is a new event with the same `series_key`. It no longer overwrites the old date, regulations, and results, nor stays `completed` or `cancelled`.
 - A page without a federated price or insurance keeps the stored ones. A phase that its only source renamed or withdrew before it closed is removed.
 - The worker no longer rewrites every past event once a minute.
+- A race that an operator approved stays confirmed. The migration restores the ones marked `unconfirmed` by mistake.
+- A distance that the organizer withdrew no longer matches filters, facets, or the distance sort.
+- Refreshing one event fails when a source cannot be read, and names it. The other sources are kept.
+- `LLM_DAILY_BUDGET` is counted in the database, so a restart does not start it again.
+- A single-race site of `islands.yml` gives the day it repeats most, not the first date on the page.
+- The local gate runs in its own Compose project, so it no longer replaces a running stack.
 
 ## [1.1.0] - 2026-12-19
 

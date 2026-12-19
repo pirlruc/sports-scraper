@@ -20,6 +20,17 @@ export POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-sports-local-db}"
 export POSTGRES_DB="${POSTGRES_DB:-sports}"
 export DATABASE_URL="${DATABASE_URL:-postgresql+psycopg://sports:sports@127.0.0.1:54330/sports}"
 export SEED_DEMO="${SEED_DEMO:-1}"
+# The gate has its own project, ports, and volumes. It never touches a running stack.
+export COMPOSE_PROJECT_NAME=sports-gate
+export COMPOSE_DISABLE_ENV_FILE=1
+export POSTGRES_PORT=15432 API_PORT=18000 WEB_PORT=15173
+API_URL="http://127.0.0.1:$API_PORT"
+WEB_URL="http://127.0.0.1:$WEB_PORT"
+
+remove_stack() {
+	docker compose down -v --remove-orphans >/dev/null 2>&1 || true
+}
+trap remove_stack EXIT
 
 if [ "$API_KEY" = "change-me" ] || [ -z "$API_KEY" ]; then
 	echo "error: API_KEY must be set to a value other than change-me" >&2
@@ -27,7 +38,7 @@ if [ "$API_KEY" = "change-me" ] || [ -z "$API_KEY" ]; then
 fi
 
 echo "==> test postgres"
-docker compose -f api/docker-compose.test.yml up --wait
+docker compose -p api -f api/docker-compose.test.yml up --wait
 
 echo "==> pins"
 sh scripts/check-pins.sh
@@ -183,6 +194,7 @@ PY
 echo "==> schema drift"
 (
 	cd web
+	npm ci --no-audit --no-fund
 	npm run generate:api
 )
 git diff --exit-code -- web/src/api/schema.d.ts
@@ -210,6 +222,7 @@ PY
 echo "==> root compose"
 # The browser checks count seeded races, and a check must not crawl real sites.
 export SCHEDULE_ENABLED=false
+remove_stack
 docker compose up --wait --build
 
 echo "==> postgres dump and restore"
@@ -222,17 +235,17 @@ echo "pg_dump and pg_restore succeeded ($(wc -c < /tmp/sports-scraper.dump) byte
 echo "==> wait for the published API and web"
 i=0
 while [ "$i" -lt 30 ]; do
-	if curl -fsS http://127.0.0.1:8000/api/v1/health >/dev/null && curl -fsS http://127.0.0.1:5173/ >/dev/null; then
+	if curl -fsS $API_URL/api/v1/health >/dev/null && curl -fsS $WEB_URL/ >/dev/null; then
 		break
 	fi
 	i=$((i + 1))
 	sleep 2
 done
-curl -fsS http://127.0.0.1:8000/api/v1/health
+curl -fsS $API_URL/api/v1/health
 echo "==> web proxy and security headers"
-curl -fsS http://127.0.0.1:5173/api/v1/health
+curl -fsS $WEB_URL/api/v1/health
 for path in / /prazos; do
-	headers=$(curl -fsS -D - -o /dev/null "http://127.0.0.1:5173$path")
+	headers=$(curl -fsS -D - -o /dev/null "$WEB_URL$path")
 	for wanted in "img-src 'self' data: https://tile.openstreetmap.org" "connect-src 'self';" "geolocation=(self)" "nosniff"; do
 		printf '%s\n' "$headers" | grep -qF "$wanted" || {
 			echo "$path lacks: $wanted" >&2
@@ -242,7 +255,7 @@ for path in / /prazos; do
 done
 
 echo "==> playwright"
-docker run --rm --network host -v "$ROOT/web:/src" -w /src -e CI=1 "$PLAYWRIGHT_IMAGE" \
+docker run --rm --network host -v "$ROOT/web:/src" -w /src -e CI=1 -e WEB_URL="$WEB_URL" "$PLAYWRIGHT_IMAGE" \
 	npx playwright test
 
 echo "==> check-ci-local passed"

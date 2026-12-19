@@ -5,7 +5,7 @@ import { activeFilters } from "./activeFilters.ts";
 import { emptyFilters, type Filters } from "./filters.ts";
 
 function labels(patch: Partial<Filters>): string[] {
-  return activeFilters({ ...emptyFilters, ...patch }).map((item) => item.label.replaceAll(" ", " "));
+  return activeFilters({ ...emptyFilters, ...patch }).map((item) => item.label);
 }
 
 test("every filter has a label and removing them all leaves nothing", () => {

@@ -47,7 +47,7 @@ def test_worker_handles_job_error_and_skip_adapter(session: Session) -> None:
     _execute_job(session, job, {"atrp": _BoomAdapter()}, _ok_fetch, datetime.now(UTC))
     session.refresh(job)
     assert job.status == "error"
-    assert job.error == "boom"
+    assert job.error == "atrp: boom"
 
     page = FetchResult("https://example.test", 200, b"x", "", False)
     run = run_adapter(session, SkipAdapter("stopandgo"), page, None)

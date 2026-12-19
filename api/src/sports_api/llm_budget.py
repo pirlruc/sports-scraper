@@ -1,61 +1,34 @@
-"""Thread-safe UTC daily call budget for server-side LLM enrichment."""
+"""Daily call budget of the language model. It is in the database, so a restart keeps it."""
 
-import threading
 from datetime import UTC, date, datetime
 
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.orm import Session
 
-class DailyBudget:
-    """Thread-safe daily call counter for server-side LLM enrichment."""
-
-    def __init__(self) -> None:
-        """Initialize an empty daily counter."""
-        self._lock = threading.Lock()
-        self._day: date = datetime.now(UTC).date()
-        self._used = 0
-
-    def consume(self, limit: int, *, today: date | None = None) -> bool:
-        """Consume one call when under ``limit`` for ``today``.
-
-        Args:
-            limit: Maximum LLM calls allowed per UTC day.
-            today: Optional date override for tests.
-
-        Returns:
-            True if a call slot was granted, False if budget is exhausted.
-        """
-        day = today or datetime.now(UTC).date()
-        with self._lock:
-            if day != self._day:
-                self._day = day
-                self._used = 0
-            if limit <= 0 or self._used >= limit:
-                return False
-            self._used += 1
-            return True
-
-    def reset(self) -> None:
-        """Reset the budget counter (for tests)."""
-        with self._lock:
-            self._day = datetime.now(UTC).date()
-            self._used = 0
+from sports_api.models_search import LlmUsage
 
 
-_BUDGET = DailyBudget()
+def consume_llm_slot(session: Session, limit: int, *, today: date | None = None) -> bool:
+    """Take one call from the budget of a day, on a connection of its own.
 
-
-def consume_llm_slot(limit: int, *, today: date | None = None) -> bool:
-    """Consume one slot from the process-wide daily LLM budget.
+    The call is paid for even when the work around it is rolled back.
 
     Args:
-        limit: Daily call cap.
-        today: Optional date override.
+        session: Work session. Only its engine is used.
+        limit: Maximum calls per UTC day.
+        today: Optional day for tests.
 
     Returns:
-        True when allowed.
+        True when the call is allowed.
     """
-    return _BUDGET.consume(limit, today=today)
-
-
-def reset_llm_budget() -> None:
-    """Reset the module-level daily LLM budget counter."""
-    _BUDGET.reset()
+    if limit <= 0:
+        return False
+    day = today or datetime.now(UTC).date()
+    taken = pg_insert(LlmUsage).values(day=day, calls=1)
+    stmt = taken.on_conflict_do_update(
+        index_elements=[LlmUsage.day],
+        set_={"calls": LlmUsage.calls + 1},
+        where=LlmUsage.calls < limit,
+    ).returning(LlmUsage.calls)
+    with session.get_bind().engine.begin() as link:
+        return link.execute(stmt).first() is not None

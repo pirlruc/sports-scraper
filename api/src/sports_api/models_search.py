@@ -1,4 +1,4 @@
-"""Bookkeeping of search discovery."""
+"""Bookkeeping of search discovery and of the model budget."""
 
 import uuid
 from datetime import date, datetime
@@ -20,6 +20,15 @@ class SearchExamined(Base):
 
     url_sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class LlmUsage(Base):
+    """How many model calls were made on one UTC day."""
+
+    __tablename__ = "llm_usage"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    calls: Mapped[int] = mapped_column(Integer)
 
 
 class SearchQuery(Base):

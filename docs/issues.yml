@@ -1484,3 +1484,51 @@ milestones:
                 - api/src/sports_api/pipeline_windows.py
             verification:
               - sh scripts/check-ci-local.sh
+
+      - id: RACE-030
+        status: done
+        title: Close the limits that v1.1.0 left open, and release v1.2.0
+        overview:
+          problem: >-
+            Approved races turned unconfirmed, withdrawn distances still
+            matched filters, refresh errors were dropped, and the model budget
+            restarted with the process.
+          goal: >-
+            The catalog shows what its sources say, failures are visible, and
+            v1.2.0 is tagged and published.
+        decision: >-
+          In the context of an operator who trusts the job list, facing
+          failures that looked like success, we decided to raise after every
+          source was tried and to keep the model budget in the database, to
+          achieve visible failures and a budget that holds, accepting one
+          small write per model call.
+        acceptance_criteria:
+          - An approved race without a source stays upcoming
+          - Filters, facets, and the distance sort ignore inactive distances
+          - A refresh that cannot read a source ends as an error and keeps the others
+          - A restart does not reset the model budget
+          - v1.2.0 images pass attestation verification
+        guardrail_refs:
+          - APP-PIPE-001
+          - APP-SQL-001
+        tasks:
+          - id: RACE-030-T1
+            status: done
+            title: Fix approvals, distances, refresh errors, budget, and dates
+            instructions:
+              files:
+                - api/src/sports_api/queries_enrollment.py
+                - api/src/sports_api/crawl.py
+                - api/src/sports_api/llm_budget.py
+                - api/src/sports_api/adapters_islands.py
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-030-T2
+            status: done
+            title: Tag and publish v1.2.0
+            instructions:
+              files:
+                - CHANGELOG.md
+                - docs/ai-agent-handoff.md
+            verification:
+              - sh scripts/check-ci-local.sh

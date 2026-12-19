@@ -1,6 +1,7 @@
 """Madeira and Azores: regional calendars, and sites of a single race."""
 
 import re
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -83,7 +84,10 @@ def read_watchers(text: str) -> list[Watcher]:
 
 
 def announced_days(text: str) -> tuple[date, date] | None:
-    """Find the first full date, such as ``24th & 25th April 2027``.
+    """Find the race day, such as ``24th & 25th April 2027``.
+
+    A site repeats its race day, while the date of a news item appears once. Without
+    a repeated date the latest wins, because openings and deadlines come before it.
 
     Args:
         text: Visible page text in Portuguese or English.
@@ -91,16 +95,20 @@ def announced_days(text: str) -> tuple[date, date] | None:
     Returns:
         First and last day, or None.
     """
-    for match in _RANGE.finditer(normalize_name(text)):
-        month = _MONTH_NUMBERS.get(match.group(3))
-        if month is None:
-            continue
-        days = [int(re.sub(r"\D", "", part)) for part in match.groups()[:2] if part]
-        first = safe_date(int(match.group(4)), month, days[0])
-        last = safe_date(int(match.group(4)), month, days[-1])
-        if first is not None and last is not None and first <= last:
-            return first, last
-    return None
+    days = Counter(filter(None, map(_days_of, _RANGE.finditer(normalize_name(text)))))
+    return max(days, key=lambda span: (days[span], span), default=None)
+
+
+def _days_of(match: re.Match[str]) -> tuple[date, date] | None:
+    """Return the first and last day of one written date, when it exists."""
+    month = _MONTH_NUMBERS.get(match.group(3))
+    if month is None:
+        return None
+    numbers = [int(re.sub(r"\D", "", part)) for part in match.groups()[:2] if part]
+    first, last = (safe_date(int(match.group(4)), month, numbers[edge]) for edge in (0, -1))
+    if first is None or last is None or first > last:
+        return None
+    return first, last
 
 
 class IslandsAdapter(CalendarAdapter):

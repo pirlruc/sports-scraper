@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
@@ -36,12 +36,12 @@ services:
       API_KEY: ${API_KEY}
       BIND_HOST: 0.0.0.0
       LOCAL_PUBLISH: "1"
-      CORS_ORIGINS: http://127.0.0.1:5173
+      CORS_ORIGINS: http://127.0.0.1:${WEB_PORT:-5173}
       SEED_DEMO: "${SEED_DEMO:-0}"
       # The web container is the only proxy, and it sets the client address itself.
       FORWARDED_ALLOW_IPS: "${FORWARDED_ALLOW_IPS:-*}"
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${API_PORT:-8000}:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -91,7 +91,7 @@ services:
   web:
     build: ./web
     ports:
-      - "127.0.0.1:5173:8080"
+      - "127.0.0.1:${WEB_PORT:-5173}:8080"
     depends_on:
       - api
     mem_limit: 128m

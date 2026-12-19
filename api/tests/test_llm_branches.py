@@ -16,7 +16,6 @@ from sports_api.llm import (
     LlmError,
     enrich_event_from_document,
     extract_structured_from_text,
-    reset_llm_budget,
 )
 from sports_api.llm_merge import apply_llm_extraction
 from sports_api.llm_schema import LlmExtractionOut
@@ -39,7 +38,6 @@ def _cfg(*, budget: int = 5) -> Settings:
 
 def test_llm_error_branches_and_empty_inputs(session: Session) -> None:
     """Handle invalid PDFs, HTTP errors, empty choices, budget exhaustion, and bad enums."""
-    reset_llm_budget()
     event = upsert_event(session, _draft("atrp"))
     session.commit()
     cfg = _cfg(budget=5)
@@ -51,7 +49,7 @@ def test_llm_error_branches_and_empty_inputs(session: Session) -> None:
         )
         is False
     )
-    assert extract_structured_from_text("   ", cfg) is None
+    assert extract_structured_from_text(session, "   ", cfg) is None
 
     def _err(_req: httpx.Request) -> httpx.Response:
         return httpx.Response(500)
@@ -72,9 +70,11 @@ def test_llm_error_branches_and_empty_inputs(session: Session) -> None:
         (_down, "ConnectError"),
     ):
         with pytest.raises(LlmError, match=reason):
-            extract_structured_from_text("text", cfg, transport=httpx.MockTransport(handler))
+            extract_structured_from_text(
+                session, "text", cfg, transport=httpx.MockTransport(handler)
+            )
     with pytest.raises(LlmBudgetError):
-        extract_structured_from_text("text", _cfg(budget=0))
+        extract_structured_from_text(session, "text", _cfg(budget=0))
 
     with pytest.raises(ValidationError):
         LlmExtractionOut.model_validate({"sub_discipline": "invalid"})

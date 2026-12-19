@@ -123,7 +123,9 @@ def _keyed(cursor: str, sort: str) -> tuple[str, uuid.UUID]:
 def _distance_key(session: Session, event: Event) -> str:
     """Distance key."""
     least = session.scalar(
-        select(func.min(RaceDistance.distance_km)).where(RaceDistance.event_id == event.id)
+        select(func.min(RaceDistance.distance_km)).where(
+            RaceDistance.event_id == event.id, RaceDistance.is_active.is_(True)
+        )
     )
     km = _UNDISTANCED if least is None else float(least)
     return f"{km:.4f}"
@@ -138,7 +140,7 @@ def _km() -> ColumnElement[float]:
     """Km."""
     least = (
         select(func.min(RaceDistance.distance_km))
-        .where(RaceDistance.event_id == Event.id)
+        .where(RaceDistance.event_id == Event.id, RaceDistance.is_active.is_(True))
         .scalar_subquery()
     )
     return func.coalesce(least, _UNDISTANCED)

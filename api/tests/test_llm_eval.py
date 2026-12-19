@@ -7,7 +7,8 @@ import pytest
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
-from sports_api.llm import DailyBudget, enrich_event_from_document, reset_llm_budget
+from sports_api.llm import enrich_event_from_document
+from sports_api.llm_budget import consume_llm_slot
 from sports_api.llm_schema import LlmExtractionOut, scrub_pii
 from sports_api.models import RaceDistance
 from sports_api.pipeline import upsert_event
@@ -64,7 +65,6 @@ def test_llm_schema_validation_scrubs_pii_and_rejects_bad_values() -> None:
 
 def test_enrich_event_hash_cache_and_non_overwrite(session: Session) -> None:
     """Rules run first, LLM runs once per content hash, and deterministic fields stay intact."""
-    reset_llm_budget()
     draft = _draft("atrp")
     draft.regulamento_url = "https://example.test/verified-reg.pdf"
     event = upsert_event(session, draft)
@@ -111,17 +111,9 @@ def test_enrich_event_hash_cache_and_non_overwrite(session: Session) -> None:
 
 def test_daily_budget_and_rules_only_fallback(session: Session) -> None:
     """Budget resets on UTC date rollover and falls back cleanly to rules when LLM is off."""
-    budget = DailyBudget()
     day1, day2 = date(2026, 6, 1), date(2026, 6, 2)
-    assert (
-        budget.consume(1, today=day1),
-        budget.consume(1, today=day1),
-        budget.consume(1, today=day2),
-    ) == (
-        True,
-        False,
-        True,
-    )
+    granted = [consume_llm_slot(session, 1, today=day) for day in (day1, day1, day2)]
+    assert granted == [True, False, True]
     event = upsert_event(session, _draft("atrp"))
     session.commit()
     no_llm = Settings(api_key="test-api-key-0123456789")

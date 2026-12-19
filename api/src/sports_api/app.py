@@ -61,7 +61,7 @@ def create_app(settings: Settings, factory: Callable[[], Session] | None = None)
     """
     app = FastAPI(
         title="sports-scraper",
-        version="1.1.0",
+        version="1.2.0",
         openapi_url="/api/v1/openapi.json",
         docs_url="/api/v1/docs",
     )

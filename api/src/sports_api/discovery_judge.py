@@ -142,7 +142,7 @@ def _verdict(search: Search, candidate: Candidate, page: FetchResult) -> Verdict
     verdict = verify(page, today, search.minimum, known)
     if verdict.reason not in GAPS or settings is None:
         return verdict
-    found = read_with_model(document_text(page.body), settings)
+    found = read_with_model(search.crawl.session, document_text(page.body), settings)
     if found is None or found.start_date < today:
         return verdict
     return verify(page, today, search.minimum, found, by_model=True)

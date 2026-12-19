@@ -10,12 +10,15 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Wave 3 (`RACE-007`–`RACE-013`) | Done (`RACE-011` rejected/superseded by `RACE-014`) |
 | Wave 4 (`RACE-014`–`RACE-020`) | Done. Zero-PII catalog v1.0.0, change feed, batch sync, moderated submissions, 308 CAOP centroids, Tier 1A/1B adapters, server-side LLM enrichment, Tailwind UI overhaul + `/ops` + `/submit`, ops workflow repins, and `v1.0.0` release |
 | Wave 5 (`RACE-021`–`RACE-028`) | Done. Working parsers for every Tier 1A source (270 events on the first live run), new sources, catalog fields, series, parishes, search discovery, same-origin web proxy, dark mode, UI review, and `v1.1.0` |
+| Wave 6 (`RACE-029`–`RACE-030`) | Done. Editions kept apart, one change tracker, visible refresh errors, and `v1.2.0` |
 
 ## Commands / CI
 
 ```sh
 sh scripts/check-ci-local.sh
 ```
+
+Only the last line, `check-ci-local passed`, means success. The gate uses its own Compose project (`sports-gate`), ports, and volumes.
 
 Runs test Postgres, pin/threshold/policy/suppression/scaffold/caller checks, API gates (`ruff`, `mypy`, `pylint`, `interrogate`, `import-linter`, `bandit`, `any-exprs`, `radon`, `pytest` with 95% branch coverage, `pip-audit`), OpenAPI breaking-change comparison with `origin/main`, TypeScript client drift, web gates (`tsc`, `eslint`, `knip`, Node unit tests with 95% line/branch coverage) in `node:24-bookworm-slim`, API/Web Docker builds, Compose stack smoke (`migrate` init + `api` + `worker` + `web`), Postgres dump/restore, and desktop + mobile Playwright + `@axe-core/playwright`.
 
@@ -43,15 +46,15 @@ Pinned reusable workflows:
 
 - Search providers (`SEARCH_API_KEY`) are tested offline only. Check the first live run in `/ops`.
 - Discovery without a key found no new race on the first live run: 45 candidates, mostly past or already listed races.
-- `announced_days` takes the first date on a single-race site of `islands.yml`. A news date above the race date would win.
-- The daily LLM budget is kept in memory, so a restart resets it. The search budget is in the database.
+- `pipeline_changes.py` alone writes the change feed and moves `updated_at`. Wrap a new writer of events in `tracked()`.
+- The next edition of a finished race is a new event. `is_next_edition` in `pipeline.py` decides: the stored race is over and the date is 180 days or more later.
 
 ## Suggested next work
 
 - Run Tavily, and Brave if a key exists, on the same 20 queries. Keep the one that finds more new official pages.
 - Find more Azores sources. Coverage there is thin.
 - Monitor weekly scheduled runs (`security.yml` Scorecard, `mutation-node.yml` StrykerJS) and live Tier 1A worker syncs.
-- Build the separate Team & Athlete service consuming `GET /api/v1/events?ids=...&updated_since=...` and `GET /api/v1/events/changes`.
+- The separate team service (`skadi-api`) consumes `GET /api/v1/events?ids=...&updated_since=...` and `GET /api/v1/events/changes`.
 
 ## Recent history
 
@@ -61,4 +64,4 @@ Pinned reusable workflows:
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-19 — Wave 5 and v1.1.0.*
+*Last updated: 2026-12-19 — Wave 6 and v1.2.0.*

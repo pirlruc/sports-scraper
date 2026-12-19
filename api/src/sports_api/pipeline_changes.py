@@ -190,13 +190,11 @@ def set_status(session: Session, status: str, condition: ColumnElement[bool], no
         return 0
     session.execute(
         update(Event)
-        .where(Event.id.in_([row.id for row in rows]))
+        .where(Event.id.in_([ident for ident, _ in rows]))
         .values(status=status, updated_at=now)
     )
     session.add_all(
-        EventChange(
-            event_id=row.id, change_type="status_changed", old_value=row.status, new_value=status
-        )
-        for row in rows
+        EventChange(event_id=ident, change_type="status_changed", old_value=old, new_value=status)
+        for ident, old in rows
     )
     return len(rows)
