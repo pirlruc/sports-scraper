@@ -87,7 +87,8 @@ def _candidates(search: Search) -> deque[Candidate]:
         crawl.session.commit()
         return fetch_page(crawl.fetcher, url)[0]
 
-    pages = sitemap_pages(crawl.session, search.registry, read, today)
+    skip = search.known | search.skip
+    pages = sitemap_pages(crawl.session, search.registry, read, today, skip)
     maps = [Candidate(url, "sitemap", source_id) for url, source_id in pages.items()]
     crawl.session.commit()
     return deque(item for pair in zip_longest(homes, maps) for item in pair if item is not None)

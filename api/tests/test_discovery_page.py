@@ -21,6 +21,7 @@ WRITTEN = """<h1>Trail de Vila do Conde</h1><p>Publicado a 12 de janeiro de 2027
 <p>Data: 14 de março de 2027</p><p>Trail Longo - 20 km</p>
 <a href="/inscricoes">Inscrições até 1 de março de 2027</a>
 <a href="/reg.pdf">Regulamento</a><p>Organização: Nome Fictício</p>"""
+REG = '<a href="/r">Regulamento</a>'
 LD = (
     '<script type="application/ld+json">{"@type":"Event","name":"Corrida %s",'
     '"startDate":"%s","location":{"name":"Faro"}}</script>'
@@ -57,7 +58,6 @@ def test_structured_data_comes_before_the_text() -> None:
         ("<h1>Corrida de Faro</h1><p>Em breve</p>", "no_date"),
         ("<h1>Corrida de Faro</h1><p>Data: 12/03/2026</p><p>19/03/2027</p>", "past"),
         ("<h1>Corrida do Sol</h1><p>Data: 12/03/2027</p>", "no_municipality"),
-        ("<h1>Corrida de Faro</h1><p>Data: 12/03/2027</p><p>R$ 50</p>", "foreign"),
         ("<h1>Noite de Fado</h1><p>Data: 12/03/2027</p>", "not_race"),
         ("<h1>Corrida de Faro</h1><p>Data: 12/03/2027</p>", "low_confidence"),
     ],
@@ -65,6 +65,14 @@ def test_structured_data_comes_before_the_text() -> None:
 def test_pages_that_are_turned_down(body: str, reason: str) -> None:
     """Every reason has a code that the operator page counts."""
     assert _read(body) == Verdict(reason=reason)
+
+
+def test_a_town_that_also_exists_abroad() -> None:
+    """Prices in reais say Brazil, unless the page also says Portugal."""
+    body = "<h1>Corrida de Santarém</h1><p>Data: 12/03/2027</p><p>R$ 50</p>"
+    assert _read(body, "https://corrida.example.com/").reason == "foreign"
+    both = f"{body}<p>Brasil +55 Portugal +351</p><p>Corrida - 10 km</p>" + REG
+    assert _read(both, "https://corrida.example.com/").draft is not None
 
 
 def test_the_threshold_is_inclusive_and_files_are_not_pages() -> None:

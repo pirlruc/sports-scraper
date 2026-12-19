@@ -72,7 +72,7 @@ def verify(
     parser = HTMLParser(page.body)
     lines = node_lines(parser.body)
     text = normalize_name(" ".join(lines))
-    if _FOREIGN.search(text):
+    if _is_foreign(text, page.url):
         return Verdict(reason="foreign")
     facts = _facts(page, parser, lines, today, known)
     if isinstance(facts, str):
@@ -83,6 +83,13 @@ def verify(
     if confidence(_signals(page, text, facts, draft)) < minimum:
         return Verdict(reason="low_confidence")
     return Verdict(draft)
+
+
+def _is_foreign(text: str, url: str) -> bool:
+    """Return whether the race is abroad. A list of phone prefixes names many countries."""
+    if bare_host(url).endswith(".pt") or _PORTUGAL.search(text) is not None:
+        return False
+    return _FOREIGN.search(text) is not None
 
 
 def _facts(

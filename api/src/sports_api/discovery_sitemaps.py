@@ -12,9 +12,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from sports_api.adapters_types import Adapter, CalendarAdapter
-from sports_api.discovery_urls import bare_host
+from sports_api.discovery_urls import bare_host, url_digest
 from sports_api.httpclient import FetchResult
 from sports_api.httpclient_guard import host_needs_opt_in
+from sports_api.modalities import is_other_sport
 from sports_api.models import EventSource
 
 _CHILDREN = 3
@@ -36,7 +37,11 @@ class _Entry:
 
 
 def sitemap_pages(
-    session: Session, registry: Mapping[str, Adapter], read: Reader, today: date
+    session: Session,
+    registry: Mapping[str, Adapter],
+    read: Reader,
+    today: date,
+    skip: set[str],
 ) -> dict[str, str]:
     """Return pages next to the race pages that each source already gave.
 
@@ -45,6 +50,7 @@ def sitemap_pages(
         registry: Source adapters.
         read: Fetches a page, or gives None.
         today: Clock day, to leave out old pages.
+        skip: Digests of pages that are known or were read not long ago.
 
     Returns:
         Source id by address, the newest pages first.
@@ -53,18 +59,34 @@ def sitemap_pages(
     for source_id, adapter in registry.items():
         if not _is_open(adapter):
             continue
-        folders = _race_folders(session, source_id)
-        for start in sorted({urljoin(url, "/") for url in folders}):
-            urls = _coming(_entries(read, start), folders, today)
-            pages.update(dict.fromkeys(urls, source_id))
+        near = _beside_races(read, _race_folders(session, source_id))
+        fresh = [url for url in _coming(near, today) if url_digest(url) not in skip]
+        pages.update(dict.fromkeys(fresh[:_PER_SOURCE], source_id))
     return pages
 
 
-def _coming(entries: list[_Entry], folders: set[str], today: date) -> list[str]:
-    """Return the newest pages that lie in the race folders and are not old."""
-    near = [item for item in entries if _folder(item.url) in folders and _is_recent(item, today)]
-    near.sort(key=lambda item: item.changed, reverse=True)
-    return [item.url for item in near[:_PER_SOURCE]]
+def _beside_races(read: Reader, folders: set[str]) -> list[_Entry]:
+    """Return what the sitemaps list in the folders of known race pages."""
+    sites = sorted({urljoin(folder, "/") for folder in folders})
+    return [item for site in sites for item in _entries(read, site) if _folder(item.url) in folders]
+
+
+def _coming(entries: list[_Entry], today: date) -> list[str]:
+    """Return the pages that name this year or a later one, then the recently changed.
+
+    A sitemap lists the whole past. Without a year or a change date, nothing says
+    that a page is worth a request.
+    """
+    stale = (today - _STALE).isoformat()
+    ranked: list[tuple[int, str, str]] = []
+    for item in entries:
+        slug = urlsplit(item.url).path.replace("-", " ")
+        year = max((int(found.group()) for found in _YEAR.finditer(slug)), default=0)
+        fresh = year >= today.year or (year == 0 and item.changed[:10] >= stale)
+        if fresh and not is_other_sport(slug):
+            ranked.append((year, item.changed, item.url))
+    ranked.sort(reverse=True)
+    return [url for _, _, url in ranked]
 
 
 def _is_open(adapter: Adapter) -> bool:
@@ -88,14 +110,6 @@ def _race_folders(session: Session, source_id: str) -> set[str]:
 def _folder(url: str) -> str:
     """Return the address of the parent folder."""
     return url.rstrip("/").rpartition("/")[0] + "/"
-
-
-def _is_recent(entry: _Entry, today: date) -> bool:
-    """Leave out pages that name a past year or have not changed for a year."""
-    years = [int(found.group()) for found in _YEAR.finditer(urlsplit(entry.url).path)]
-    if years and max(years) < today.year:
-        return False
-    return not entry.changed or entry.changed[:10] >= (today - _STALE).isoformat()
 
 
 def _entries(read: Reader, start: str) -> list[_Entry]:

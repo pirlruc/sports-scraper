@@ -30,6 +30,7 @@ OPT_IN_HOSTS = frozenset(
         "acorrer.pt",
         "all4running.pt",
         "aminhacorrida.pt",
+        "fpacompeticoes.pt",
         "fpatletismo.pt",
         "portugalrunning.com",
     }
@@ -39,6 +40,7 @@ _GDPR_SEGMENTS = frozenset(
     {
         "inscritos",
         "lista-inscritos",
+        "listainscritos",
         "participantes",
         "atletas",
         "startlist",

@@ -26,6 +26,9 @@ def test_sitemaps_add_pages_beside_known_races(session: Session) -> None:
     )
     rows = (
         ("/evento/Trail-de-Faro", "2027-01-02"),
+        ("/evento/Trail-sem-data", ""),
+        ("/evento/BTT-de-Beja-2027", ""),
+        ("/evento/Trail-de-Viseu-2027", ""),
         ("/evento/Trail-de-Beja-2024", ""),
         ("/evento/Trail-velho", "2020-01-01"),
         ("/noticias/Trail", "2027-01-02"),
@@ -44,8 +47,9 @@ def test_sitemaps_add_pages_beside_known_races(session: Session) -> None:
     )
     run = discover(session, web)
     assert not [url for url in web.calls if "other.example" in url]
-    assert [url for url in web.calls if "/evento/" in url] == [f"{site}/evento/Trail-de-Faro"]
-    assert run.raw_cards_found == 1
+    races = [url.rpartition("/")[2] for url in web.calls if "/evento/" in url]
+    assert races == ["Trail-de-Viseu-2027", "Trail-de-Faro"]
+    assert run.raw_cards_found == 2
 
 
 def test_an_odd_page_costs_one_page(session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
