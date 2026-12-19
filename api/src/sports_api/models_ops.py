@@ -23,6 +23,8 @@ class ScrapeRun(Base):
     error_summary: Mapped[str] = mapped_column(Text, default="")
     events_seen: Mapped[int] = mapped_column(Integer, default=0)
     events_new: Mapped[int] = mapped_column(Integer, default=0)
+    raw_cards_found: Mapped[int] = mapped_column(Integer, default=0)
+    pages_fetched: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class ScrapeRunError(Base):
@@ -45,6 +47,7 @@ class HttpCache(Base):
     url: Mapped[str] = mapped_column(Text, primary_key=True)
     etag: Mapped[str] = mapped_column(Text, default="")
     body_sha256: Mapped[str] = mapped_column(String(64), default="")
+    extraction_sha256: Mapped[str] = mapped_column(String(64), default="")
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     status_code: Mapped[int] = mapped_column(Integer, default=0)
 

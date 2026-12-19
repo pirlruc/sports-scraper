@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     cache_dir: Path = Path(".cache")
     http_delay_seconds: float = 3.0
     sync_interval_hours: int = Field(default=48, ge=24)
+    schedule_enabled: bool = True
     refresh_interval_hours: int = Field(default=24, ge=1)
     local_publish: bool = False
     bind_host: str = "127.0.0.1"
@@ -29,6 +30,7 @@ class Settings(BaseSettings):
     scraper_private_noncommercial: bool = False
     fuzzy_link_threshold: int = 90
     fuzzy_suggest_threshold: int = 80
+    detail_page_cap: int = Field(default=60, ge=0)
     body_limit_bytes: int = Field(default=2_000_000)
     seed_demo: bool = False
 

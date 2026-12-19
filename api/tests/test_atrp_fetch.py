@@ -1,12 +1,13 @@
 """ATRP detail fetches from the worker."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import EventDraft, build_registry
-from sports_api.crawl import _in_window
+from sports_api.crawl import _wants_detail
 from sports_api.httpclient import FetchResult
 from sports_api.models import Event, SyncJob
 from sports_api.worker import process_queue
@@ -76,7 +77,7 @@ def test_atrp_skips_a_detail_that_is_the_list_or_fails(session: Session) -> None
 
 
 def test_detail_window() -> None:
-    """A refresh keeps only events inside the window."""
+    """A past race is not read again."""
     now = datetime(2026, 6, 1, tzinfo=UTC)
     past = EventDraft(
         source_id="atrp",
@@ -88,5 +89,7 @@ def test_detail_window() -> None:
         sub_discipline="road",
         region="mainland",
     )
-    assert _in_window(past, None, now) is True
-    assert _in_window(past, 60, now) is False
+    assert _wants_detail(past, now) is False
+    assert _wants_detail(replace(past, start_date=now.date()), now) is True
+    denied = replace(past, start_date=now.date(), source_url="https://dev.racefinder.pt/x")
+    assert _wants_detail(denied, now) is False

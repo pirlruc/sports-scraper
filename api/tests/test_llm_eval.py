@@ -93,7 +93,7 @@ def test_enrich_event_hash_cache_and_non_overwrite(session: Session) -> None:
     )
     cfg = _llm_settings()
     assert enrich_event_from_document(
-        session, event, body, cfg, transport=httpx.MockTransport(handler)
+        session, event, "https://example.test/p", body, cfg, transport=httpx.MockTransport(handler)
     )
     assert (event.regulamento_url, event.guia_do_atleta_url, event.extracted_by_model) == (
         "https://example.test/verified-reg.pdf",
@@ -104,7 +104,7 @@ def test_enrich_event_hash_cache_and_non_overwrite(session: Session) -> None:
     dist = session.query(RaceDistance).filter_by(event_id=event.id).one()
     assert (dist.elevation_gain_m, dist.itra_points) == (900, 1)
     assert not enrich_event_from_document(
-        session, event, body, cfg, transport=httpx.MockTransport(handler)
+        session, event, "https://example.test/p", body, cfg, transport=httpx.MockTransport(handler)
     )
     assert calls == 1
 
@@ -126,5 +126,7 @@ def test_daily_budget_and_rules_only_fallback(session: Session) -> None:
     session.commit()
     no_llm = Settings(api_key="test-api-key-0123456789")
     body = b"<html><body><p>Equipamento obrigatorio: frontal e apito.</p></body></html>"
-    assert enrich_event_from_document(session, event, body, no_llm) is True
+    assert (
+        enrich_event_from_document(session, event, "https://example.test/p", body, no_llm) is True
+    )
     assert event.extracted_by_model == "rules" and "frontal" in event.mandatory_gear_summary

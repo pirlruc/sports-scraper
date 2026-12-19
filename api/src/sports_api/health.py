@@ -29,6 +29,8 @@ def health_report(session: Session) -> HealthOut:
                 last_success=_stamp(run),
                 events_seen=run.events_seen,
                 events_new=run.events_new,
+                raw_cards_found=run.raw_cards_found,
+                pages_fetched=run.pages_fetched,
             )
             for key, run in latest.items()
         },

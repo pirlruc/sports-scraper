@@ -1,11 +1,15 @@
 """Scheduled ingestion. Each job name takes its own advisory lock."""
 
+import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from pathlib import Path
 
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import Adapter, build_registry
@@ -13,36 +17,38 @@ from sports_api.crawl import Fetcher, refresh_event, run_source
 from sports_api.db import make_engine, make_session_factory
 from sports_api.httpcache import cached_fetcher
 from sports_api.httpclient import SafeClient
-from sports_api.models import JobTick, SyncJob
+from sports_api.models import JobTick, ScrapeRun, SyncJob
 from sports_api.pipeline_status import mark_calendar
 from sports_api.schedule import Cadence, kind_is_due, lock_key
 from sports_api.settings import Settings, load_settings, validate_settings
 
-
-def try_lock(session: Session, kind: str) -> bool:
-    """Take the advisory lock for one job name.
-
-    Args:
-        session: Open database session.
-        kind: ``events`` or ``refresh``.
-
-    Returns:
-        True when this session acquired the lock.
-    """
-    locked = session.execute(
-        text("SELECT pg_try_advisory_lock(:key)"), {"key": lock_key(kind)}
-    ).scalar()
-    return bool(locked)
+_LOG = logging.getLogger(__name__)
 
 
-def unlock(session: Session, kind: str) -> None:
-    """Release the advisory lock for one job name.
+@contextmanager
+def job_lock(session: Session, kind: str) -> Iterator[bool]:
+    """Hold the advisory lock of one job on a connection of its own.
+
+    The work session commits after each source, which can hand its connection
+    back to the pool. A lock taken there would be lost, so it lives elsewhere.
 
     Args:
-        session: The session that acquired the lock.
+        session: Work session. Only its engine is used.
         kind: ``events`` or ``refresh``.
+
+    Yields:
+        True when the lock was acquired.
     """
-    session.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": lock_key(kind)})
+    key = {"key": lock_key(kind)}
+    with session.get_bind().engine.connect() as held:
+        locked = bool(held.execute(text("SELECT pg_try_advisory_lock(:key)"), key).scalar())
+        held.commit()
+        try:
+            yield locked
+        finally:
+            if locked:
+                held.execute(text("SELECT pg_advisory_unlock(:key)"), key)
+                held.commit()
 
 
 def enqueue_if_due(session: Session, now: datetime, cadence: Cadence | None = None) -> None:
@@ -75,7 +81,7 @@ _STUCK_AFTER = timedelta(hours=2)
 
 
 def expire_stuck(session: Session, now: datetime) -> int:
-    """Mark jobs left running for more than two hours as errors.
+    """Mark jobs and runs left running for more than two hours as errors.
 
     Args:
         session: Open database session.
@@ -96,6 +102,11 @@ def expire_stuck(session: Session, now: datetime) -> int:
         job.status = "error"
         job.error = "stuck running"
         job.finished_at = now
+    session.execute(
+        update(ScrapeRun)
+        .where(ScrapeRun.status == "running", ScrapeRun.started_at < cutoff)
+        .values(status="failed", error_summary="stuck running", finished_at=now)
+    )
     return len(rows)
 
 
@@ -133,45 +144,43 @@ def _execute_job(
     now: datetime,
     settings: Settings | None = None,
 ) -> None:
-    """Execute one SyncJob with error boundary."""
+    """Execute one SyncJob. Each source commits, so a failure keeps the earlier ones."""
     job.status = "running"
     job.started_at = now
-    session.flush()
-    try:
-        with session.begin_nested():
-            _run_job(session, job, registry, fetcher, now, settings)
-    except Exception as exc:
-        job.status = "error"
-        job.error = str(exc)
-        job.finished_at = now
-        session.flush()
-        return
-    job.status = "done"
-    job.finished_at = now
-    session.flush()
+    session.commit()
+    failures: list[str] = []
+    for step in _steps(session, job, registry, fetcher, now, settings):
+        try:
+            step()
+            session.commit()
+        except Exception as exc:
+            session.rollback()
+            _LOG.exception("sync step failed")
+            failures.append(str(exc))
+    job.status = "error" if failures else "done"
+    job.error = "; ".join(failures)
+    job.finished_at = datetime.now(UTC)
+    session.commit()
 
 
-def _run_job(
+def _steps(
     session: Session,
     job: SyncJob,
     registry: dict[str, Adapter],
     fetcher: Fetcher,
     now: datetime,
-    settings: Settings | None = None,
-) -> None:
-    """Run job."""
+    settings: Settings | None,
+) -> list[Callable[[], None]]:
+    """Split a job into steps that can fail on their own."""
     if job.kind not in {"events", "refresh"}:
-        return
+        return []
     if job.event_id is not None:
-        refresh_event(session, job.event_id, registry, fetcher)
-        return
-    chosen = (
-        [registry[job.source_id]]
-        if job.source_id and job.source_id in registry
-        else list(registry.values())
-    )
-    for adapter in chosen:
-        run_source(session, adapter, fetcher, now, job.kind, settings)
+        return [partial(refresh_event, session, job.event_id, registry, fetcher)]
+    chosen = [registry[job.source_id]] if job.source_id in registry else list(registry.values())
+    return [
+        partial(run_source, session, adapter, fetcher, now, job.kind, settings)
+        for adapter in chosen
+    ]
 
 
 def run_once(
@@ -208,17 +217,18 @@ def _run_kind(
     kind: str,
     settings: Settings | None = None,
 ) -> int:
-    """Run kind."""
-    if not try_lock(session, kind):
-        return 0
-    try:
-        _enqueue_due(session, kind, now, _cadence(settings))
+    """Run one kind of job. Without the schedule, only jobs queued by hand run."""
+    with job_lock(session, kind) as locked:
+        if not locked:
+            return 0
+        cadence = _cadence(settings)
+        if settings is None or settings.schedule_enabled:
+            _enqueue_due(session, kind, now, cadence)
         finished = _process_kind(session, registry, fetcher, now, kind, settings)
         if kind == "events":
-            mark_calendar(session, now)
+            mark_calendar(session, now, 2 * cadence.events + timedelta(days=1))
+        session.commit()
         return finished
-    finally:
-        unlock(session, kind)
 
 
 def _cadence(settings: Settings | None) -> Cadence:
@@ -290,7 +300,9 @@ def serve(
         session = factory()
         try:
             run_once(session, settings, cached_fetcher(session, client))
-            session.commit()
+        except SQLAlchemyError:
+            session.rollback()
+            _LOG.exception("worker tick failed")
         finally:
             session.close()
 

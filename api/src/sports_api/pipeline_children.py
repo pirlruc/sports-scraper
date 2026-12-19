@@ -1,5 +1,6 @@
 """Upsert distances and multi-tier enrollment windows with stable IDs."""
 
+import re
 import uuid
 from dataclasses import dataclass, replace
 
@@ -12,6 +13,9 @@ from sports_api.pipeline_windows import sync_windows
 from sports_api.textutil import distance_bucket, normalize_name
 from sports_api.urls import safe_http_url
 
+# "42 km" says less than a stored "Longo", so it does not rename it.
+_BARE_LENGTH = re.compile(r"^\d+(?:[.,]\d+)?\s*km?$", re.IGNORECASE)
+
 
 @dataclass(frozen=True)
 class ChildChanges:
@@ -23,14 +27,22 @@ class ChildChanges:
 
 
 def replace_children(
-    session: Session, event: Event, draft_distances: list[DistanceDraft]
+    session: Session,
+    event: Event,
+    draft_distances: list[DistanceDraft],
+    *,
+    complete: bool = False,
 ) -> ChildChanges:
-    """Upsert distances stably by name or km tolerance and soft-deactivate removed ones.
+    """Upsert distances stably by name or km tolerance.
+
+    Stored distances that are missing from the draft are switched off only when
+    the page lists every distance and no other source contributes to the event.
 
     Args:
         session: Open database session.
         event: Stored event.
         draft_distances: Distances from the latest page.
+        complete: The page lists every distance of the event.
 
     Returns:
         Detected child change signals.
@@ -42,21 +54,23 @@ def replace_children(
     )
     matched_ids: set[uuid.UUID] = set()
     used_names: set[str] = {row.normalized_name for row in existing}
-    gpx_added = ""
-    price_updated = False
-    results_published = ""
+    deltas: list[ChildChanges] = []
     for item in _unique_drafts(draft_distances):
         row, delta = _store_distance(session, event, item, existing, matched_ids, used_names)
         matched_ids.add(row.id)
         used_names.add(row.normalized_name)
-        gpx_added = gpx_added or delta.gpx_added
-        price_updated = price_updated or delta.price_updated
-        results_published = results_published or delta.results_published
-    _deactivate_unmatched(existing, matched_ids)
+        deltas.append(delta)
+    if complete and event.source_count <= 1:
+        _deactivate_unmatched(existing, matched_ids)
+    return _combine(deltas)
+
+
+def _combine(deltas: list[ChildChanges]) -> ChildChanges:
+    """Reduce the signals of every distance to one per event."""
     return ChildChanges(
-        gpx_added=gpx_added,
-        price_updated=price_updated,
-        results_published=results_published,
+        gpx_added=next((d.gpx_added for d in deltas if d.gpx_added), ""),
+        price_updated=any(d.price_updated for d in deltas),
+        results_published=next((d.results_published for d in deltas if d.results_published), ""),
     )
 
 
@@ -143,27 +157,44 @@ def _ensure_unique_name(item: DistanceDraft, used_names: set[str]) -> DistanceDr
 
 
 def _apply_distance_fields(distance: RaceDistance, item: DistanceDraft) -> None:
-    """Update all distance columns from the incoming draft."""
-    distance.name = item.name
+    """Update a distance. A value the page does not state keeps the stored one."""
+    if not _BARE_LENGTH.match(item.name):
+        distance.name = item.name
     distance.distance_km = item.distance_km
     distance.distance_bucket = distance_bucket(item.sub_discipline, item.distance_km)
     distance.sub_discipline = item.sub_discipline
-    distance.elevation_gain_m = item.elevation_gain_m
-    distance.elevation_loss_m = item.elevation_loss_m
-    distance.max_altitude_m = item.max_altitude_m
-    distance.surface_type = item.surface_type
-    distance.start_datetime = item.start_datetime
-    distance.cutoff_minutes = item.cutoff_minutes
-    distance.aid_stations_count = item.aid_stations_count
+    if item.surface_type != "mixed":
+        distance.surface_type = item.surface_type
+    distance.start_datetime = item.start_datetime or distance.start_datetime
+    distance.utmb_index_category = item.utmb_index_category or distance.utmb_index_category
+    _apply_metrics(distance, item)
+    _apply_links(distance, item)
+    distance.is_active = True
+
+
+def _apply_metrics(distance: RaceDistance, item: DistanceDraft) -> None:
+    """Update the numeric fields the draft states. Zero is a value, None is not."""
+    distance.elevation_gain_m = _stated(item.elevation_gain_m, distance.elevation_gain_m)
+    distance.elevation_loss_m = _stated(item.elevation_loss_m, distance.elevation_loss_m)
+    distance.max_altitude_m = _stated(item.max_altitude_m, distance.max_altitude_m)
+    distance.cutoff_minutes = _stated(item.cutoff_minutes, distance.cutoff_minutes)
+    distance.aid_stations_count = _stated(item.aid_stations_count, distance.aid_stations_count)
+    distance.itra_points = _stated(item.itra_points, distance.itra_points)
+    distance.max_participants = _stated(item.max_participants, distance.max_participants)
+    distance.spots_remaining = _stated(item.spots_remaining, distance.spots_remaining)
+
+
+def _stated(incoming: int | None, stored: int | None) -> int | None:
+    """Prefer the incoming number when the page states one."""
+    return stored if incoming is None else incoming
+
+
+def _apply_links(distance: RaceDistance, item: DistanceDraft) -> None:
+    """Update links and the results date when the draft states them."""
     distance.gpx_url = safe_http_url(item.gpx_url) or distance.gpx_url
     distance.course_map_url = safe_http_url(item.course_map_url) or distance.course_map_url
-    distance.itra_points = item.itra_points
-    distance.utmb_index_category = item.utmb_index_category
-    distance.max_participants = item.max_participants
-    distance.spots_remaining = item.spots_remaining
     distance.results_url = safe_http_url(item.results_url) or distance.results_url
     distance.results_published_at = item.results_published_at or distance.results_published_at
-    distance.is_active = True
 
 
 def _add_distance(session: Session, event: Event, item: DistanceDraft) -> RaceDistance:

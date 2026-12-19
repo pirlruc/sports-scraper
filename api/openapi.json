@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "sports-scraper",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "paths": {
     "/api/v1/geo/municipalities": {
@@ -5072,6 +5072,16 @@
             "type": "integer",
             "title": "Events New"
           },
+          "raw_cards_found": {
+            "type": "integer",
+            "title": "Raw Cards Found",
+            "default": 0
+          },
+          "pages_fetched": {
+            "type": "integer",
+            "title": "Pages Fetched",
+            "default": 0
+          },
           "errors": {
             "items": {
               "type": "string"
@@ -5106,6 +5116,16 @@
           "events_new": {
             "type": "integer",
             "title": "Events New",
+            "default": 0
+          },
+          "raw_cards_found": {
+            "type": "integer",
+            "title": "Raw Cards Found",
+            "default": 0
+          },
+          "pages_fetched": {
+            "type": "integer",
+            "title": "Pages Fetched",
             "default": 0
           }
         },

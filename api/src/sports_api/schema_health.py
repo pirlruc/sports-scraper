@@ -9,6 +9,8 @@ class SourceHealthOut(BaseModel):
     last_success: str
     events_seen: int
     events_new: int = 0
+    raw_cards_found: int = 0
+    pages_fetched: int = 0
 
 
 class HealthOut(BaseModel):
@@ -57,6 +59,8 @@ class ScrapeRunOut(BaseModel):
     error_summary: str
     events_seen: int
     events_new: int
+    raw_cards_found: int = 0
+    pages_fetched: int = 0
     errors: list[str] = Field(default_factory=list)
 
 

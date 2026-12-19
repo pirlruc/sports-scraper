@@ -66,7 +66,6 @@ class Event(Base):
     organizer_social_urls: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
     coords_precision: Mapped[str] = mapped_column(String(20), default="none")
     extracted_by_model: Mapped[str] = mapped_column(String(120), default="")
-    extraction_sha256: Mapped[str] = mapped_column(String(64), default="")
     status: Mapped[str] = mapped_column(String(40), default="upcoming")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -101,6 +101,7 @@ class EventDraft:
     certifications: list[str] = field(default_factory=list)
     description: str = ""
     distances: list[DistanceDraft] = field(default_factory=list)
+    distances_complete: bool = False
 
 
 class Adapter(Protocol):

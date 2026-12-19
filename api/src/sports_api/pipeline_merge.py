@@ -85,6 +85,7 @@ def merge_event_draft(event: Event, draft: EventDraft) -> None:
     event.organizer_name = _keep(event.organizer_name, draft.organizer_name)
     event.is_youth = event.is_youth or draft.is_youth
     event.district = _keep(event.district, draft.district)
+    event.municipality = _keep(event.municipality, draft.municipality)
     event.search_text = merge_search_text(event.search_text, draft)
     now = datetime.now(UTC)
     event.last_seen_at = now
@@ -96,6 +97,8 @@ def merge_event_draft(event: Event, draft: EventDraft) -> None:
     _apply_prices(event, draft)
     if source_says_cancelled(draft):
         event.status = "cancelled"
+    elif event.status == "unconfirmed":
+        event.status = "upcoming"
     _update_coords_precision(event, draft)
 
 
@@ -123,7 +126,9 @@ def _merge_links(event: Event, draft: EventDraft) -> None:
 
 
 def _update_coords_precision(event: Event, draft: EventDraft) -> None:
-    """Fill missing coordinates and keep ``coords_precision`` consistent."""
+    """Take exact coordinates from the draft, else fill gaps from the gazetteer."""
+    if event.coords_precision != "exact" and draft.latitude is not None:
+        event.latitude, event.longitude = draft.latitude, draft.longitude
     had_coords = event.latitude is not None and event.longitude is not None
     event.district, event.latitude, event.longitude = fill_missing(
         event.district, event.latitude, event.longitude, draft.municipality

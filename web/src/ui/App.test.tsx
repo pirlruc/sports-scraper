@@ -93,10 +93,10 @@ function fakeApi(events: EventSummary[] = [event]): Api {
       database: "ok",
       adapters: { atrp: "2026-06-01T00:00:00Z" },
       events_total: 12,
-      sources: { atrp: { last_success: "2026-06-01T00:00:00Z", events_seen: 12, events_new: 3 } },
+      sources: { atrp: { last_success: "2026-06-01T00:00:00Z", events_seen: 12, events_new: 3, raw_cards_found: 14, pages_fetched: 1 } },
     }),
     adminJobs: async () => [{ id: "j1", kind: "full", source_id: "", status: "done", error: "", created_at: "2026-06-01T00:00:00Z" }],
-    adminRuns: async () => [{ id: "r1", source_id: "atrp", started_at: "2026-06-01T00:00:00Z", status: "ok", error_summary: "", events_seen: 12, events_new: 3, errors: [] }],
+    adminRuns: async () => [{ id: "r1", source_id: "atrp", started_at: "2026-06-01T00:00:00Z", status: "ok", error_summary: "", events_seen: 12, events_new: 3, raw_cards_found: 14, pages_fetched: 1, errors: [] }],
     triggerSync: async () => "job-42",
     adminSubmissions: async () => [{
       id: "s1",

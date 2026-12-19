@@ -8,11 +8,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
 
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from sports_api.httpclient import FetchResult
 from sports_api.models_ops import HttpCache
+
+RETRY = "retry"
 
 
 class CachingClient(Protocol):
@@ -37,17 +40,23 @@ def fetch_cached(session: Session, client: CachingClient, url: str) -> FetchResu
         The response. A 304 is returned as a 200 with the stored body and
         ``from_cache`` set.
     """
-    stored = session.get(HttpCache, url)
     path = client.cache_path(url)
-    etag = stored.etag if stored is not None and path.is_file() else ""
+    etag = _validator(session, url) if path.is_file() else ""
     result = client.fetch(url, etag)
-    if result.status_code == 304 and path.is_file():
+    if etag and result.status_code == 304:
+        _store(session, url, {"fetched_at": datetime.now(UTC)})
         return FetchResult(result.url, 200, path.read_bytes(), etag, True)
     if result.status_code == 200 and result.body:
         if result.etag:
             _write_atomic(path, result.body)
         _remember(session, url, result)
     return result
+
+
+def _validator(session: Session, url: str) -> str:
+    """Return the stored ETag of a URL."""
+    stored = session.get(HttpCache, url, populate_existing=True)
+    return stored.etag if stored is not None else ""
 
 
 def cached_fetcher(session: Session, client: CachingClient) -> Callable[[str], FetchResult]:
@@ -68,6 +77,56 @@ def cached_fetcher(session: Session, client: CachingClient) -> Callable[[str], F
     return fetch
 
 
+def extraction_mark(session: Session, url: str) -> str:
+    """Return what was last recorded for the document at a URL.
+
+    Args:
+        session: Open database session.
+        url: Document URL.
+
+    Returns:
+        A content digest, ``RETRY``, or an empty string.
+    """
+    stored = session.get(HttpCache, url, populate_existing=True)
+    return stored.extraction_sha256 if stored is not None else ""
+
+
+def set_extraction_mark(session: Session, url: str, mark: str) -> None:
+    """Record the digest of a finished extraction, or ``RETRY`` after a failed one.
+
+    Args:
+        session: Open database session.
+        url: Document URL.
+        mark: Digest or ``RETRY``.
+    """
+    _store(session, url, {"extraction_sha256": mark})
+
+
+def due_first(session: Session, urls: list[str], fresh_since: dict[str, datetime]) -> list[str]:
+    """Order URLs so the ones never read or read longest ago come first.
+
+    Args:
+        session: Open database session.
+        urls: Candidate document URLs.
+        fresh_since: For each URL, the instant after which a past fetch still counts.
+
+    Returns:
+        URLs that need a fetch. A URL whose extraction failed always needs one.
+    """
+    rows = session.scalars(
+        select(HttpCache).where(HttpCache.url.in_(urls)).execution_options(populate_existing=True)
+    ).all()
+    seen = {row.url: row for row in rows}
+    never = [url for url in urls if url not in seen]
+    again = [
+        row
+        for url, row in seen.items()
+        if row.extraction_sha256 == RETRY or row.fetched_at < fresh_since[url]
+    ]
+    again.sort(key=lambda row: row.fetched_at)
+    return never + [row.url for row in again]
+
+
 def _write_atomic(path: Path, data: bytes) -> None:
     """Write bytes atomically into the cache directory."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -83,14 +142,19 @@ def _write_atomic(path: Path, data: bytes) -> None:
 
 def _remember(session: Session, url: str, result: FetchResult) -> None:
     """Store the validators of a 200 response."""
-    fields = {
-        "etag": result.etag,
-        "body_sha256": hashlib.sha256(result.body).hexdigest(),
-        "fetched_at": datetime.now(UTC),
-        "status_code": result.status_code,
-    }
-    stmt = pg_insert(HttpCache).values(url=url, **fields)
-    session.execute(
-        stmt.on_conflict_do_update(index_elements=[HttpCache.url], set_=fields),
-        execution_options={"populate_existing": True},
+    _store(
+        session,
+        url,
+        {
+            "etag": result.etag,
+            "body_sha256": hashlib.sha256(result.body).hexdigest(),
+            "fetched_at": datetime.now(UTC),
+            "status_code": result.status_code,
+        },
     )
+
+
+def _store(session: Session, url: str, fields: dict[str, str | int | datetime]) -> None:
+    """Insert or update one cache row."""
+    stmt = pg_insert(HttpCache).values(url=url, **fields)
+    session.execute(stmt.on_conflict_do_update(index_elements=[HttpCache.url], set_=fields))

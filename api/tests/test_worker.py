@@ -18,8 +18,6 @@ from sports_api.worker import (
     run_forever,
     run_once,
     serve,
-    try_lock,
-    unlock,
 )
 
 
@@ -48,9 +46,6 @@ def test_schedule_and_queue(session: Session) -> None:
 
 def test_lock_and_run_once(session: Session, settings: Settings) -> None:
     """Test lock and run once."""
-    assert try_lock(session, "events")
-    assert isinstance(try_lock(session, "events"), bool)
-    unlock(session, "events")
     count = run_once(session, settings, _page, datetime.now(UTC))
     session.commit()
     assert count >= 1
@@ -74,3 +69,13 @@ def test_lock_and_run_once(session: Session, settings: Settings) -> None:
 
     worker.serve = fake_serve
     main()
+
+
+def test_schedule_off_runs_only_jobs_queued_by_hand(session: Session, settings: Settings) -> None:
+    """A smoke stack must not call real sites."""
+    quiet = settings.model_copy(update={"schedule_enabled": False})
+    now = datetime.now(UTC)
+    assert run_once(session, quiet, _page, now) == 0
+    session.add(SyncJob(kind="events", status="queued", source_id="stopandgo"))
+    session.commit()
+    assert run_once(session, quiet, _page, now) == 1
