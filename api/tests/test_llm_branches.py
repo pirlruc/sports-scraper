@@ -8,7 +8,8 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import AtrpAdapter
-from sports_api.crawl import Crawl, _enrich_event_docs
+from sports_api.crawl_context import Crawl
+from sports_api.crawl_detail import _enrich_event_docs
 from sports_api.httpclient import FetchResult
 from sports_api.llm import (
     LlmBudgetError,

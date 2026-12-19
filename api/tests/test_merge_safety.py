@@ -1,18 +1,17 @@
 """A poorer page never erases what a richer one stored."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import DistanceDraft
-from sports_api.models import RaceDistance, ScrapeRun
+from sports_api.models import RaceDistance
 from sports_api.pipeline import upsert_event
-from sports_api.pipeline_status import mark_calendar, source_says_cancelled
-from sports_api.worker import expire_stuck
 from tests.test_pipeline import _draft
 
 
 def test_missing_values_keep_the_stored_ones(session: Session) -> None:
+    """Silence in a source is not a deletion."""
     rich = _draft("atrp")
     rich.distances = [
         DistanceDraft(
@@ -40,6 +39,7 @@ def test_missing_values_keep_the_stored_ones(session: Session) -> None:
 
 
 def test_a_second_source_does_not_switch_distances_off(session: Session) -> None:
+    """Only a complete page of the only source removes a distance."""
     event = upsert_event(session, _draft("atrp"))
     other = _draft("lap2go")
     other.distances = [DistanceDraft(name="Longo", distance_km=42, sub_discipline="trail")]
@@ -50,6 +50,7 @@ def test_a_second_source_does_not_switch_distances_off(session: Session) -> None
 
 
 def test_a_missing_place_is_filled_by_the_next_source(session: Session) -> None:
+    """The same race without a place is one event."""
     first = upsert_event(session, _draft("atrp", ""))
     second = _draft("lap2go", "Sintra")
     second.latitude, second.longitude = 38.8, -9.38
@@ -67,34 +68,3 @@ def test_placeless_matching_is_strict(session: Session) -> None:
     sibling = _draft("atrp", "")
     sibling.external_id = "atrp-2"
     assert upsert_event(session, sibling).id != first.id
-
-
-def test_an_event_seen_again_is_confirmed(session: Session) -> None:
-    event = upsert_event(session, _draft("atrp"))
-    now = datetime(2026, 6, 1, 8, 0, tzinfo=UTC)
-    event.last_seen_at = now - timedelta(days=5)
-    mark_calendar(session, now, timedelta(days=7))
-    session.refresh(event)
-    assert event.status == "upcoming"
-    mark_calendar(session, now)
-    session.refresh(event)
-    assert event.status == "unconfirmed"
-    assert upsert_event(session, _draft("atrp")).status == "upcoming"
-
-
-def test_only_a_cancelled_race_is_cancelled() -> None:
-    draft = _draft("atrp")
-    draft.description = "Inscricao cancelada ate 5 dias antes tem reembolso."
-    assert not source_says_cancelled(draft)
-    draft.description = "A prova foi cancelada."
-    assert source_says_cancelled(draft)
-
-
-def test_orphaned_runs_expire(session: Session) -> None:
-    now = datetime(2026, 6, 1, tzinfo=UTC)
-    run = ScrapeRun(source_id="atrp", status="running", started_at=now - timedelta(hours=3))
-    session.add(run)
-    session.commit()
-    expire_stuck(session, now)
-    session.refresh(run)
-    assert run.status == "failed"

@@ -7,7 +7,7 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import EventDraft, build_registry
-from sports_api.crawl import _wants_detail
+from sports_api.crawl_detail import _wants_detail
 from sports_api.httpclient import FetchResult
 from sports_api.models import Event, SyncJob
 from sports_api.worker import process_queue

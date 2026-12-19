@@ -1,0 +1,136 @@
+"""Event pages and linked documents of one source."""
+
+from dataclasses import replace
+from datetime import datetime, timedelta
+
+from sports_api.adapters import PAGE_CAP, EventDraft
+from sports_api.crawl_context import Crawl, url_is_denied
+from sports_api.crawl_sources import calendar_urls, has_event_pages, read_event_page
+from sports_api.httpcache import due_first
+from sports_api.httpclient import FetchResult
+from sports_api.llm import LlmBudgetError, LlmError, enrich_event_from_document
+from sports_api.models import Event
+from sports_api.pipeline import add_run_error, upsert_event
+
+# A race this close is read again daily, any other race weekly.
+_NEAR_DAYS = 30
+_NEAR_AGE = timedelta(hours=20)
+_FAR_AGE = timedelta(days=7)
+
+
+def read_details(crawl: Crawl, listed: list[EventDraft]) -> None:
+    """Read the event pages that are due, oldest first, up to the cap.
+
+    Args:
+        crawl: The running scrape.
+        listed: Events found on the calendar.
+    """
+    if not has_event_pages(crawl.adapter):
+        return
+    by_url = _detail_targets(crawl, listed)
+    fresh_since = {url: _fresh_since(draft, crawl.now) for url, draft in by_url.items()}
+    cap = crawl.settings.detail_page_cap if crawl.settings is not None else PAGE_CAP
+    for url in due_first(crawl.session, list(by_url), fresh_since)[:cap]:
+        page = crawl.fetch(url)
+        if page is not None:
+            _store_detail(crawl, page, by_url[url])
+        crawl.session.commit()
+
+
+def _detail_targets(crawl: Crawl, listed: list[EventDraft]) -> dict[str, EventDraft]:
+    """Map each event page worth reading to its calendar entry."""
+    calendars = set(calendar_urls(crawl.adapter))
+    return {
+        draft.source_url: draft
+        for draft in listed
+        if draft.source_url not in calendars and _wants_detail(draft, crawl.now)
+    }
+
+
+def _wants_detail(draft: EventDraft, now: datetime) -> bool:
+    """Return whether a listed event has a page worth reading. Past races do not."""
+    return (
+        bool(draft.source_url)
+        and draft.start_date >= now.date()
+        and not url_is_denied(draft.source_url)
+    )
+
+
+def _fresh_since(draft: EventDraft, now: datetime) -> datetime:
+    """Return the instant after which an earlier read of the page still counts."""
+    near = draft.start_date <= now.date() + timedelta(days=_NEAR_DAYS)
+    return now - (_NEAR_AGE if near else _FAR_AGE)
+
+
+def _store_detail(crawl: Crawl, page: FetchResult, listed: EventDraft) -> None:
+    """Merge one event page into its listed event, then read its documents."""
+    try:
+        richer = read_event_page(crawl.adapter, page)
+        if richer is None:
+            return
+        with crawl.session.begin_nested():
+            saved = upsert_event(crawl.session, merge_detail(listed, richer))
+    except Exception as exc:
+        crawl.fail(listed.source_url, exc)
+        return
+    if crawl.settings is not None:
+        _enrich_event_docs(crawl, saved, page)
+
+
+def merge_detail(listed: EventDraft, richer: EventDraft) -> EventDraft:
+    """Combine a calendar entry with its event page.
+
+    The calendar entry identifies the event. The page adds what the entry lacks.
+    The page text is long, so it never decides the name, date, type, or youth flag.
+
+    Args:
+        listed: Draft from the calendar.
+        richer: Draft from the event page.
+
+    Returns:
+        One draft under the calendar's identity.
+    """
+    return replace(
+        richer,
+        external_id=listed.external_id,
+        source_url=listed.source_url,
+        name=listed.name,
+        start_date=listed.start_date,
+        end_date=richer.end_date or listed.end_date,
+        event_type=listed.event_type,
+        sub_discipline=listed.sub_discipline,
+        is_youth=listed.is_youth,
+        region=listed.region if listed.municipality else richer.region,
+        municipality=listed.municipality or richer.municipality,
+        district=listed.district or richer.district,
+        certifications=sorted({*listed.certifications, *richer.certifications}),
+    )
+
+
+def _enrich_event_docs(crawl: Crawl, event: Event, page: FetchResult) -> None:
+    """Read the event page and its regulamento by rules and the optional LLM."""
+    _enrich_one(crawl, event, page.url, page.body)
+    reg_url = event.regulamento_url
+    if reg_url and not url_is_denied(reg_url):
+        regulamento = crawl.fetch(reg_url)
+        if regulamento is not None:
+            _enrich_one(crawl, event, reg_url, regulamento.body)
+
+
+def _enrich_one(crawl: Crawl, event: Event, url: str, body: bytes) -> None:
+    """Read one document. A model failure keeps what the rules found."""
+    if crawl.settings is None:
+        return
+    failure: Exception | None = None
+    try:
+        with crawl.session.begin_nested():
+            try:
+                enrich_event_from_document(crawl.session, event, url, body, crawl.settings)
+            except LlmError as exc:
+                failure = exc
+    except Exception as exc:
+        failure = exc
+    if isinstance(failure, LlmBudgetError):
+        add_run_error(crawl.session, crawl.run, str(failure))
+    elif failure is not None:
+        crawl.fail(url, failure)

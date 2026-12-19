@@ -22,6 +22,7 @@ LLM = Settings(
 
 
 def listed(number: int, *, days: int = 60) -> EventDraft:
+    """Return one of four calendar entries on a given day."""
     draft = _draft("lap2go")
     draft.external_id = f"e{number}"
     draft.source_url = f"https://example.test/e{number}"
@@ -39,15 +40,19 @@ class FixedAdapter(Lap2GoAdapter):
         self.found = detail
 
     def discover(self, page: FetchResult) -> list[EventDraft]:
+        """List the drafts on the calendar page only."""
         return self.drafts if "lap2go.com" in page.url else []
 
     def detail(self, page: FetchResult) -> EventDraft | None:
+        """Return or raise the configured detail."""
         if isinstance(self.found, Exception):
             raise self.found
         return self.found
 
 
 def serve(calls: list[str], *, broken: tuple[str, ...] = ()) -> Callable[[str], FetchResult]:
+    """Return a fetcher that records calls and fails on the broken URLs."""
+
     def fetch(url: str) -> FetchResult:
         calls.append(url)
         status = 500 if any(part in url for part in broken) else 200
@@ -57,4 +62,5 @@ def serve(calls: list[str], *, broken: tuple[str, ...] = ()) -> Callable[[str], 
 
 
 def run_errors(session: Session) -> list[str]:
+    """Return every stored diagnostic."""
     return [row.message for row in session.query(ScrapeRunError).all()]

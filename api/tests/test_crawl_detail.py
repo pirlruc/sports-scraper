@@ -4,7 +4,8 @@ from datetime import date
 
 from sqlalchemy.orm import Session
 
-from sports_api.crawl import merge_detail, refresh_event, run_source
+from sports_api.crawl import refresh_event, run_source
+from sports_api.crawl_detail import merge_detail
 from sports_api.models import Event, EventSource
 from sports_api.models_ops import HttpCache
 from sports_api.pipeline import upsert_event
@@ -26,6 +27,7 @@ def test_failed_model_call_is_reported_once_and_retried(session: Session) -> Non
 
 
 def test_detail_never_replaces_the_calendar_identity() -> None:
+    """The page adds the place. The calendar keeps name, date, and identity."""
     entry = listed(0)
     entry.municipality = ""
     page = _draft("lap2go", municipality="Funchal")

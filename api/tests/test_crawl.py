@@ -16,6 +16,7 @@ from tests.crawlkit import LLM, NOW, FixedAdapter, listed, run_errors, serve
 
 
 def test_run_counts_pages_and_records_detail_failures(session: Session) -> None:
+    """Counters cover the calendar, and each failed event page is listed."""
     adapter = FixedAdapter(listed(0), listed(1), detail=RuntimeError("bad markup"))
     run_source(session, adapter, serve([], broken=("/e0",)), NOW, "events", LLM)
     run = session.query(ScrapeRun).one()
@@ -28,6 +29,7 @@ def test_run_counts_pages_and_records_detail_failures(session: Session) -> None:
 
 
 def test_calendar_failure_is_a_failed_run(session: Session) -> None:
+    """A source whose calendar cannot be read has failed."""
     run_source(session, FixedAdapter(), serve([], broken=("lap2go",)), NOW, "events")
     run = session.query(ScrapeRun).one()
     assert run.status == "failed"
@@ -35,6 +37,7 @@ def test_calendar_failure_is_a_failed_run(session: Session) -> None:
 
 
 def test_refresh_stores_only_near_events(session: Session) -> None:
+    """A refresh skips races that are far away."""
     adapter = FixedAdapter(listed(0, days=10), listed(1, days=200))
     run_source(session, adapter, serve([]), NOW, "refresh")
     run = session.query(ScrapeRun).one()
@@ -44,6 +47,8 @@ def test_refresh_stores_only_near_events(session: Session) -> None:
 def test_a_crash_keeps_the_sources_before_it(
     session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """One failing source rolls back alone."""
+
     def crash(*_args: object) -> None:
         raise RuntimeError("disk full")
 
@@ -73,6 +78,7 @@ def test_a_crash_keeps_the_sources_before_it(
 
 
 def test_details_rotate_oldest_first_and_respect_the_cap(session: Session) -> None:
+    """Pages never read come first, then the oldest one that is due."""
     far = [listed(number) for number in range(4)]
     near = listed(0, days=5)
     for number, age in ((0, timedelta(days=1)), (1, timedelta(days=9)), (2, timedelta(days=2))):
