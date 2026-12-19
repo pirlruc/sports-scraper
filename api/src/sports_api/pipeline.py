@@ -18,7 +18,7 @@ from sports_api.editions import edition_and_key
 from sports_api.gazetteer import fill_missing
 from sports_api.httpclient import FetchResult
 from sports_api.models import Event, EventSource, ScrapeRun, ScrapeRunError
-from sports_api.pipeline_changes import record_event_changes, snapshot_event
+from sports_api.pipeline_changes import tracked
 from sports_api.pipeline_children import replace_children
 from sports_api.pipeline_merge import (
     coords_precision,
@@ -34,6 +34,8 @@ from sports_api.urls import safe_http_url
 # A calendar may list its whole archive. Older races are not stored.
 _RECENT = timedelta(days=30)
 _MAX_ID = 120
+_FINISHED = frozenset({"completed", "cancelled"})
+_EDITION_GAP = timedelta(days=180)
 
 
 @dataclass(frozen=True)
@@ -74,13 +76,10 @@ def upsert_event_with_flag(session: Session, draft: EventDraft) -> tuple[Event, 
     existing = find_existing(session, draft)
     if existing is None:
         return _insert_event(session, draft), True
-    before = snapshot_event(existing)
-    _ensure_source(session, existing, draft)
-    merge_event_draft(existing, draft)
-    child_changes = replace_children(
-        session, existing, draft.distances, complete=draft.distances_complete
-    )
-    record_event_changes(session, existing, before, child_changes)
+    with tracked(session, existing):
+        _ensure_source(session, existing, draft)
+        merge_event_draft(existing, draft)
+        replace_children(session, existing, draft.distances, complete=draft.distances_complete)
     return existing, False
 
 
@@ -101,6 +100,8 @@ def stored_id(external_id: str) -> str:
 def find_existing(session: Session, draft: EventDraft) -> Event | None:
     """Find the source row first, then a similar name on a nearby date.
 
+    A page that now announces the next edition does not match the finished one.
+
     Args:
         session: Open database session.
         draft: Event with an official municipality.
@@ -109,9 +110,24 @@ def find_existing(session: Session, draft: EventDraft) -> Event | None:
         The stored event, or None.
     """
     linked = _find_by_source(session, draft)
-    if linked is not None:
+    if linked is not None and not is_next_edition(linked, draft.start_date):
         return linked
     return _find_by_name(session, draft)
+
+
+def is_next_edition(event: Event, announced: date) -> bool:
+    """Return whether a date belongs to a later edition of a finished race.
+
+    A race that was not run yet is postponed instead, however late the new date is.
+
+    Args:
+        event: Stored event.
+        announced: Race day on the page.
+
+    Returns:
+        True when the stored race is over and the date is half a year or more later.
+    """
+    return event.status in _FINISHED and announced - event.start_date >= _EDITION_GAP
 
 
 def _find_by_source(session: Session, draft: EventDraft) -> Event | None:
@@ -247,7 +263,11 @@ def _ensure_source(session: Session, event: Event, draft: EventDraft) -> None:
         EventSource.source_id == draft.source_id,
         EventSource.external_id == draft.external_id,
     )
-    if session.scalars(stmt).first() is None:
+    link = session.scalars(stmt).first()
+    if link is not None and link.event_id != event.id:
+        _archive_link(session, link)
+        link = None
+    if link is None:
         session.add(
             EventSource(
                 event_id=event.id,
@@ -261,6 +281,13 @@ def _ensure_source(session: Session, event: Event, draft: EventDraft) -> None:
         select(func.count()).select_from(EventSource).where(EventSource.event_id == event.id)
     )
     event.source_count = int(counted or 0)
+
+
+def _archive_link(session: Session, link: EventSource) -> None:
+    """Keep the source of a finished edition, and free its identity for the next one."""
+    link.external_id = stored_id(f"{link.external_id}#{link.event_id}")
+    link.source_url = ""
+    session.flush()
 
 
 def open_run(session: Session, source_id: str) -> ScrapeRun:

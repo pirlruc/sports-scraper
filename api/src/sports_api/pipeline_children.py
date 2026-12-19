@@ -2,7 +2,7 @@
 
 import re
 import uuid
-from dataclasses import dataclass, replace
+from dataclasses import replace
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -18,22 +18,13 @@ from sports_api.urls import safe_http_url
 _BARE_LENGTH = re.compile(r"^\d+(?:[.,]\d+)?\s*km?$", re.IGNORECASE)
 
 
-@dataclass(frozen=True)
-class ChildChanges:
-    """Signals detected while syncing child distances and windows."""
-
-    gpx_added: str = ""
-    price_updated: bool = False
-    results_published: str = ""
-
-
 def replace_children(
     session: Session,
     event: Event,
     draft_distances: list[DistanceDraft],
     *,
     complete: bool = False,
-) -> ChildChanges:
+) -> None:
     """Upsert distances stably by name or km tolerance.
 
     Stored distances that are missing from the draft are switched off only when
@@ -44,35 +35,22 @@ def replace_children(
         event: Stored event.
         draft_distances: Distances from the latest page.
         complete: The page lists every distance of the event.
-
-    Returns:
-        Detected child change signals.
     """
     if not draft_distances:
-        return ChildChanges()
+        return
     existing = list(
         session.scalars(select(RaceDistance).where(RaceDistance.event_id == event.id)).all()
     )
     matched_ids: set[uuid.UUID] = set()
     used_names: set[str] = {row.normalized_name for row in existing}
-    deltas: list[ChildChanges] = []
+    sole = complete and event.source_count <= 1
     for item in _unique_drafts(draft_distances):
-        row, delta = _store_distance(session, event, item, existing, matched_ids, used_names)
+        row = _store_distance(session, event, item, existing, matched_ids, used_names)
+        sync_windows(session, event, row, item, complete=sole)
         matched_ids.add(row.id)
         used_names.add(row.normalized_name)
-        deltas.append(delta)
-    if complete and event.source_count <= 1:
+    if sole:
         _deactivate_unmatched(existing, matched_ids)
-    return _combine(deltas)
-
-
-def _combine(deltas: list[ChildChanges]) -> ChildChanges:
-    """Reduce the signals of every distance to one per event."""
-    return ChildChanges(
-        gpx_added=next((d.gpx_added for d in deltas if d.gpx_added), ""),
-        price_updated=any(d.price_updated for d in deltas),
-        results_published=next((d.results_published for d in deltas if d.results_published), ""),
-    )
 
 
 def _deactivate_unmatched(existing: list[RaceDistance], matched_ids: set[uuid.UUID]) -> None:
@@ -122,26 +100,16 @@ def _store_distance(
     existing: list[RaceDistance],
     matched_ids: set[uuid.UUID],
     used_names: set[str],
-) -> tuple[RaceDistance, ChildChanges]:
-    """Insert or update a single distance and its enrollment windows."""
+) -> RaceDistance:
+    """Insert or update a single distance."""
     distance = _find_match(item, existing, matched_ids)
     if distance is None:
         item = _ensure_unique_name(item, used_names)
         distance = _add_distance(session, event, item)
         existing.append(distance)
-        price_changed = sync_windows(session, event, distance, item)
-        return distance, ChildChanges(price_updated=price_changed)
-    old_gpx = distance.gpx_url
-    old_results = distance.results_url
+        return distance
     _apply_distance_fields(distance, item, event.name)
-    price_changed = sync_windows(session, event, distance, item)
-    return distance, ChildChanges(
-        gpx_added=distance.gpx_url if not old_gpx and distance.gpx_url else "",
-        price_updated=price_changed,
-        results_published=(
-            distance.results_url if not old_results and distance.results_url else ""
-        ),
-    )
+    return distance
 
 
 def _ensure_unique_name(item: DistanceDraft, used_names: set[str]) -> DistanceDraft:

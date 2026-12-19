@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The change feed reports status changes, such as a race that is over or no longer confirmed, and facts found in the page or regulations of a race.
+- `price_tier_updated` also reports a phase between the lowest and highest price. Its values then name the phases, such as `2:1700`.
+
+### Changed
+
+- `updated_at` moves only when a published fact of the race, a distance, or a price changes. `updated_since` no longer returns races that were only read again.
+
+### Fixed
+
+- When a page announces the next edition of a finished race, the new edition is a new event with the same `series_key`. It no longer overwrites the old date, regulations, and results, nor stays `completed` or `cancelled`.
+- A page without a federated price or insurance keeps the stored ones. A phase that its only source renamed or withdrew before it closed is removed.
+- The worker no longer rewrites every past event once a minute.
+
 ## [1.1.0] - 2026-12-19
 
 ### Added

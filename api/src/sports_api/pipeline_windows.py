@@ -1,5 +1,6 @@
 """Upsert multi-tier enrollment windows for a stored race distance."""
 
+from collections.abc import Iterable
 from datetime import UTC, datetime
 
 from sqlalchemy import select
@@ -26,47 +27,70 @@ def _effective_windows(item: DistanceDraft) -> list[WindowDraft]:
 
 
 def sync_windows(
-    session: Session, event: Event, distance: RaceDistance, item: DistanceDraft
-) -> bool:
-    """Upsert all enrollment windows for a distance and report price changes.
+    session: Session,
+    event: Event,
+    distance: RaceDistance,
+    item: DistanceDraft,
+    *,
+    complete: bool = False,
+) -> None:
+    """Upsert the enrollment windows of a distance.
+
+    A price the page does not state keeps the stored one.
 
     Args:
         session: Open database session.
         event: Parent event.
         distance: Stored race distance.
         item: Incoming distance draft.
-
-    Returns:
-        True when any enrollment window was inserted or changed price.
+        complete: The page is the only source and lists everything. Phases it dropped
+            before they closed were renamed or withdrawn, so they are deleted.
     """
-    changed = False
-    for tier in _effective_windows(item):
-        window = session.scalars(
-            select(EnrollmentWindow).where(
-                EnrollmentWindow.race_distance_id == distance.id,
-                EnrollmentWindow.phase_name == tier.phase_name,
-            )
-        ).first()
+    stored = {
+        row.phase_name: row
+        for row in session.scalars(
+            select(EnrollmentWindow).where(EnrollmentWindow.race_distance_id == distance.id)
+        )
+    }
+    tiers = _effective_windows(item)
+    for tier in tiers:
+        window = stored.pop(tier.phase_name, None)
         if window is None:
-            session.add(
-                EnrollmentWindow(
-                    event_id=event.id,
-                    race_distance_id=distance.id,
-                    phase_name=tier.phase_name,
-                    opens_at=tier.opens_at or min(datetime.now(UTC), tier.closes_at),
-                    closes_at=tier.closes_at,
-                    price_cents=tier.price_cents,
-                    federated_price_cents=tier.federated_price_cents,
-                    insurance_cents=tier.insurance_cents,
-                )
-            )
-            changed = True
-            continue
-        if window.price_cents != tier.price_cents:
-            changed = True
-        window.opens_at = tier.opens_at or window.opens_at
-        window.closes_at = tier.closes_at
-        window.price_cents = tier.price_cents
+            session.add(_new_window(event, distance, tier))
+        else:
+            _update_window(window, tier)
+    if complete and item.windows:
+        _drop_open(session, stored.values())
+
+
+def _new_window(event: Event, distance: RaceDistance, tier: WindowDraft) -> EnrollmentWindow:
+    """Build the row of a phase not seen before."""
+    return EnrollmentWindow(
+        event_id=event.id,
+        race_distance_id=distance.id,
+        phase_name=tier.phase_name,
+        opens_at=tier.opens_at or min(datetime.now(UTC), tier.closes_at),
+        closes_at=tier.closes_at,
+        price_cents=tier.price_cents,
+        federated_price_cents=tier.federated_price_cents,
+        insurance_cents=tier.insurance_cents,
+    )
+
+
+def _update_window(window: EnrollmentWindow, tier: WindowDraft) -> None:
+    """Update a phase. Zero is a price, None is silence."""
+    window.opens_at = tier.opens_at or window.opens_at
+    window.closes_at = tier.closes_at
+    window.price_cents = tier.price_cents
+    if tier.federated_price_cents is not None:
         window.federated_price_cents = tier.federated_price_cents
+    if tier.insurance_cents is not None:
         window.insurance_cents = tier.insurance_cents
-    return changed
+
+
+def _drop_open(session: Session, windows: Iterable[EnrollmentWindow]) -> None:
+    """Delete phases that have not closed. Closed ones are the price history."""
+    now = datetime.now(UTC)
+    for window in windows:
+        if window.closes_at > now:
+            session.delete(window)

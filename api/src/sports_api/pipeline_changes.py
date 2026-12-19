@@ -1,110 +1,202 @@
-"""Event change detection and EventChange row emission."""
+"""One place that decides what changed on an event, and tells the readers.
 
+A writer takes a snapshot, changes the event, and calls ``record_event_changes``.
+It writes the change feed and moves ``updated_at`` only when a published fact moved.
+"""
+
+import uuid
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, datetime
 
+from sqlalchemy import ColumnElement, select, update
 from sqlalchemy.orm import Session
 
-from sports_api.models import Event, EventChange
-from sports_api.pipeline_children import ChildChanges
+from sports_api.models import EnrollmentWindow, Event, EventChange, RaceDistance
+
+# Bookkeeping. A change here is not news for a reader.
+_PRIVATE = frozenset(
+    {"updated_at", "last_seen_at", "search_text", "source_count", "extracted_by_model"}
+)
+_EVENT_COLUMNS = tuple(
+    column.key for column in Event.__table__.columns if column.key not in _PRIVATE
+)
+_DISTANCE_COLUMNS = tuple(column.key for column in RaceDistance.__table__.columns)
+_WINDOW_COLUMNS = tuple(column.key for column in EnrollmentWindow.__table__.columns)
+_LINKS = {
+    "regulamento_url": "regulamento_added",
+    "guia_do_atleta_url": "guia_added",
+    "news_url": "news_posted",
+}
+
+type _Row = dict[str, object]
 
 
 @dataclass(frozen=True)
 class EventSnapshot:
-    """Fields monitored for downstream change notifications."""
+    """Published facts of an event at one moment."""
 
-    start_date: date
-    status: str
-    regulamento_url: str
-    guia_do_atleta_url: str
-    results_url: str
-    news_url: str
-    price_min_cents: int | None
-    price_max_cents: int | None
+    event: _Row
+    distances: dict[uuid.UUID, _Row]
+    windows: dict[uuid.UUID, _Row]
 
 
-def snapshot_event(event: Event) -> EventSnapshot:
-    """Capture mutable fields before merging an update.
-
-    Args:
-        event: Existing Event ORM row.
-
-    Returns:
-        Frozen snapshot of tracked fields.
-    """
-    return EventSnapshot(
-        start_date=event.start_date,
-        status=event.status,
-        regulamento_url=event.regulamento_url,
-        guia_do_atleta_url=event.guia_do_atleta_url,
-        results_url=event.results_url,
-        news_url=event.news_url,
-        price_min_cents=event.price_min_cents,
-        price_max_cents=event.price_max_cents,
-    )
-
-
-def record_event_changes(
-    session: Session,
-    event: Event,
-    before: EventSnapshot,
-    child_changes: ChildChanges,
-) -> None:
-    """Persist ``EventChange`` rows for every meaningful delta.
+def snapshot_event(session: Session, event: Event) -> EventSnapshot:
+    """Copy the published facts before a change.
 
     Args:
         session: Open database session.
-        event: Updated Event ORM row.
-        before: Snapshot taken before merge.
-        child_changes: Signals from distance/window sync.
+        event: Stored event.
+
+    Returns:
+        The facts of the event, its distances, and its enrollment windows.
     """
-    _check_field(
-        session,
-        event,
-        "date_changed",
-        before.start_date.isoformat(),
-        event.start_date.isoformat(),
+    distances = session.scalars(select(RaceDistance).where(RaceDistance.event_id == event.id))
+    windows = session.scalars(select(EnrollmentWindow).where(EnrollmentWindow.event_id == event.id))
+    return EventSnapshot(
+        event=_facts(event, _EVENT_COLUMNS),
+        distances={row.id: _facts(row, _DISTANCE_COLUMNS) for row in distances},
+        windows={row.id: _facts(row, _WINDOW_COLUMNS) for row in windows},
     )
-    _check_field(session, event, "status_changed", before.status, event.status)
-    _check_added(session, event, "regulamento_added", before.regulamento_url, event.regulamento_url)
-    _check_added(session, event, "guia_added", before.guia_do_atleta_url, event.guia_do_atleta_url)
-    _check_added(session, event, "news_posted", before.news_url, event.news_url)
-    _check_added(
-        session,
-        event,
-        "results_published",
-        before.results_url,
-        event.results_url or child_changes.results_published,
+
+
+def _facts(row: object, columns: tuple[str, ...]) -> _Row:
+    """Copy columns. A list is stored as a tuple, so a later edit cannot reach it."""
+    found: _Row = {}
+    for key in columns:
+        value: object = getattr(row, key)
+        found[key] = tuple(value) if isinstance(value, list) else value
+    return found
+
+
+@contextmanager
+def tracked(session: Session, event: Event) -> Iterator[None]:
+    """Record whatever the block changes on an event.
+
+    Args:
+        session: Open database session.
+        event: Stored event.
+
+    Yields:
+        Nothing. A block that raises records nothing.
+    """
+    before = snapshot_event(session, event)
+    yield
+    record_event_changes(session, event, before)
+
+
+def record_event_changes(session: Session, event: Event, before: EventSnapshot) -> None:
+    """Write the change feed and move ``updated_at`` when a published fact changed.
+
+    Args:
+        session: Open database session.
+        event: Updated event.
+        before: Snapshot taken before the update.
+    """
+    session.flush()
+    after = snapshot_event(session, event)
+    if after == before:
+        return
+    event.updated_at = datetime.now(UTC)
+    for kind, old, new in _changes(before, after):
+        session.add(EventChange(event_id=event.id, change_type=kind, old_value=old, new_value=new))
+
+
+def _changes(before: EventSnapshot, after: EventSnapshot) -> Iterator[tuple[str, str, str]]:
+    """Yield the changes a follower of the race wants to know."""
+    for key, kind in (("start_date", "date_changed"), ("status", "status_changed")):
+        if before.event[key] != after.event[key]:
+            yield kind, str(before.event[key]), str(after.event[key])
+    for key, kind in _LINKS.items():
+        if not before.event[key] and after.event[key]:
+            yield kind, "", str(after.event[key])
+    yield from _new_files(before, after)
+    yield from _price_change(before, after)
+
+
+def _new_files(before: EventSnapshot, after: EventSnapshot) -> Iterator[tuple[str, str, str]]:
+    """Yield published results and tracks, which an event or one of its distances can have."""
+    results = after.event["results_url"] or _first_new(before, after, "results_url")
+    if results and not before.event["results_url"]:
+        yield "results_published", "", str(results)
+    gpx = _first_new(before, after, "gpx_url")
+    if gpx:
+        yield "gpx_added", "", gpx
+
+
+def _first_new(before: EventSnapshot, after: EventSnapshot, key: str) -> str:
+    """Return the first link that a distance did not have before."""
+    for ident, row in after.distances.items():
+        if row[key] and not before.distances.get(ident, {}).get(key):
+            return str(row[key])
+    return ""
+
+
+def _price_change(before: EventSnapshot, after: EventSnapshot) -> Iterator[tuple[str, str, str]]:
+    """Yield one change when any price moved, also one between the lowest and the highest."""
+    old, new = _prices(before), _prices(after)
+    if old == new:
+        return
+    spans = _span(before), _span(after)
+    if spans[0] != spans[1]:
+        yield "price_tier_updated", *spans
+        return
+    yield "price_tier_updated", _tiers(old.items() - new.items()), _tiers(new.items() - old.items())
+
+
+type _Price = tuple[str, object, object, object]
+
+
+def _prices(facts: EventSnapshot) -> dict[uuid.UUID, _Price]:
+    """Return the phase and the amounts of each window."""
+    return {
+        ident: (
+            str(row["phase_name"]),
+            row["price_cents"],
+            row["federated_price_cents"],
+            row["insurance_cents"],
+        )
+        for ident, row in facts.windows.items()
+    }
+
+
+def _span(facts: EventSnapshot) -> str:
+    """Return the lowest and highest price in cents."""
+    return f"{facts.event['price_min_cents']}-{facts.event['price_max_cents']}"
+
+
+def _tiers(changed: Iterable[tuple[uuid.UUID, _Price]]) -> str:
+    """Name the phases that differ, with their price in cents."""
+    return ", ".join(sorted(f"{price[0]}:{price[1]}" for _, price in changed))
+
+
+def set_status(session: Session, status: str, condition: ColumnElement[bool], now: datetime) -> int:
+    """Move every matching event to a status, and report each one.
+
+    Args:
+        session: Open database session.
+        status: New status.
+        condition: Which events move. Events already there are left alone.
+        now: Clock for ``updated_at``.
+
+    Returns:
+        How many events moved.
+    """
+    rows = session.execute(
+        select(Event.id, Event.status).where(Event.status != status, condition)
+    ).all()
+    if not rows:
+        return 0
+    session.execute(
+        update(Event)
+        .where(Event.id.in_([row.id for row in rows]))
+        .values(status=status, updated_at=now)
     )
-    if child_changes.gpx_added:
-        session.add(
-            EventChange(
-                event_id=event.id, change_type="gpx_added", new_value=child_changes.gpx_added
-            )
+    session.add_all(
+        EventChange(
+            event_id=row.id, change_type="status_changed", old_value=row.status, new_value=status
         )
-    if child_changes.price_updated and (
-        before.price_min_cents != event.price_min_cents
-        or before.price_max_cents != event.price_max_cents
-    ):
-        session.add(
-            EventChange(
-                event_id=event.id,
-                change_type="price_tier_updated",
-                old_value=f"{before.price_min_cents}-{before.price_max_cents}",
-                new_value=f"{event.price_min_cents}-{event.price_max_cents}",
-            )
-        )
-
-
-def _check_field(session: Session, event: Event, change_type: str, old: str, new: str) -> None:
-    """Record a change when ``old != new``."""
-    if old != new:
-        session.add(
-            EventChange(event_id=event.id, change_type=change_type, old_value=old, new_value=new)
-        )
-
-
-def _check_added(session: Session, event: Event, change_type: str, old: str, new: str) -> None:
-    """Record a change when a document/link is newly populated."""
-    if not old and new:
-        session.add(EventChange(event_id=event.id, change_type=change_type, new_value=new))
+        for row in rows
+    )
+    return len(rows)
