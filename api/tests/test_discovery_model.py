@@ -8,7 +8,6 @@ import pytest
 from sqlalchemy.orm import Session
 
 from sports_api.discovery_model import read_with_model
-from sports_api.llm import reset_llm_budget
 from sports_api.models import Event
 from tests.crawlkit import LLM
 from tests.discoverykit import CLUB, Web, club_race, discover
@@ -35,21 +34,19 @@ def _model(**answer: object) -> httpx.MockTransport:
     ],
 )
 def test_the_page_must_state_what_the_model_says(
-    day: str | None, town: str, accepted: bool
+    session: Session, day: str | None, town: str, accepted: bool
 ) -> None:
     """An invented day or town is dropped, also when the page asks for it."""
-    reset_llm_budget()
     transport = _model(name="Corrida da Ponte", start_date=day, municipality=town)
-    assert (read_with_model(PAGE, MODEL, transport) is not None) is accepted
+    assert (read_with_model(session, PAGE, MODEL, transport) is not None) is accepted
 
 
-def test_a_failed_or_odd_answer_changes_nothing() -> None:
+def test_a_failed_or_odd_answer_changes_nothing(session: Session) -> None:
     """The verdict of the rules stays."""
-    reset_llm_budget()
-    assert read_with_model(PAGE, LLM, _model()) is None
-    assert read_with_model(PAGE, MODEL, _model(organizer="Nome")) is None
+    assert read_with_model(session, PAGE, LLM, _model()) is None
+    assert read_with_model(session, PAGE, MODEL, _model(organizer="Nome")) is None
     unset = MODEL.model_copy(update={"llm_model": ""})
-    assert read_with_model(PAGE, unset, _model()) is None
+    assert read_with_model(session, PAGE, unset, _model()) is None
 
 
 def test_a_gap_is_filled_and_counts_for_less(
@@ -58,7 +55,10 @@ def test_a_gap_is_filled_and_counts_for_less(
     """Two points for the model's facts, and four for what the page shows."""
     club_race(session, f"{CLUB}x")
     found = read_with_model(
-        PAGE, MODEL, _model(name="Corrida da Ponte", start_date="2027-03-14", municipality="Faro")
+        session,
+        PAGE,
+        MODEL,
+        _model(name="Corrida da Ponte", start_date="2027-03-14", municipality="Faro"),
     )
     monkeypatch.setattr("sports_api.discovery_judge.read_with_model", lambda *_args: found)
     body = f"<h1>Corrida da Ponte 2027</h1><p>{PAGE}</p><p>Corrida - 10 km</p>"

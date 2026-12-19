@@ -15,7 +15,7 @@ from sports_api.adapters import (
     PortugalRunningAdapter,
 )
 from sports_api.httpclient import FetchResult
-from sports_api.llm import LlmError, extract_structured_from_text, reset_llm_budget
+from sports_api.llm import LlmError, extract_structured_from_text
 from sports_api.llm_merge import apply_llm_extraction
 from sports_api.llm_schema import LlmExtractionOut
 from sports_api.models import RaceDistance
@@ -68,7 +68,6 @@ def test_adapter_edge_branches() -> None:
 
 def test_llm_non_overwrite_unmatched_and_network_error(session: Session) -> None:
     """Cover empty distances, inactive/unmatched distances, existing fields, and HTTP errors."""
-    reset_llm_budget()
     event = upsert_event(session, _draft("atrp"))
     session.commit()
     dist = session.query(RaceDistance).filter_by(event_id=event.id).one()
@@ -116,4 +115,4 @@ def test_llm_non_overwrite_unmatched_and_network_error(session: Session) -> None
         llm_api_key="secret",
     )
     with pytest.raises(LlmError):
-        extract_structured_from_text("texto", cfg, transport=httpx.MockTransport(_boom))
+        extract_structured_from_text(session, "texto", cfg, transport=httpx.MockTransport(_boom))

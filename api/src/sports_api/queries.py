@@ -4,7 +4,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from sqlalchemy import exists, extract, func, select
+from sqlalchemy import and_, extract, func, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.selectable import Select
@@ -158,7 +158,7 @@ def _distance(stmt: Stmt, filters: EventFilters) -> Stmt:
         clauses.append(RaceDistance.elevation_gain_m >= filters.min_elevation_m)
     if not clauses:
         return stmt
-    return stmt.where(exists().where(RaceDistance.event_id == Event.id, *clauses))
+    return stmt.where(distance_exists(and_(*clauses)))
 
 
 def origin(filters: EventFilters) -> tuple[float, float] | None:
@@ -225,10 +225,7 @@ def _flag_price_youth(stmt: Stmt, filters: EventFilters) -> Stmt:
 
 def _results_link() -> ColumnElement[bool]:
     """Results link."""
-    on_distance = exists().where(
-        RaceDistance.event_id == Event.id,
-        RaceDistance.results_url != "",
-    )
+    on_distance = distance_exists(RaceDistance.results_url != "")
     return (Event.results_url != "") | on_distance
 
 

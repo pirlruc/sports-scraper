@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 
+import pytest
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import EventDraft
@@ -15,7 +16,7 @@ from tests.test_pipeline import _draft
 
 
 def test_refresh_one_source_and_non_event_job_branches(session: Session) -> None:
-    """_refresh_one_source skips disabled/denied/errored sources and non-event jobs no-op."""
+    """_refresh_one_source skips disabled and denied sources, raises on errors, and non-event jobs no-op."""
     ev = upsert_event(session, _draft("atrp"))
     session.commit()
 
@@ -47,7 +48,8 @@ def test_refresh_one_source_and_non_event_job_branches(session: Session) -> None
     )
     _refresh_one_source(session, src_ok, {}, _ok)
     _refresh_one_source(session, src_denied, {"atrp": _EmptyAdapter()}, _ok)
-    _refresh_one_source(session, src_ok, {"atrp": _EmptyAdapter()}, _fail)
+    with pytest.raises(RuntimeError, match="net"):
+        _refresh_one_source(session, src_ok, {"atrp": _EmptyAdapter()}, _fail)
     _refresh_one_source(session, src_ok, {"atrp": _EmptyAdapter()}, _ok)
     _refresh_one_source(session, src_ok, {"atrp": _OneAdapter()}, _ok)
 

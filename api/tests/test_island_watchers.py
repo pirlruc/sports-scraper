@@ -16,6 +16,14 @@ from sports_api.httpclient import FetchResult
         ("18th Edition – 24th & 25th April 2027", (date(2027, 4, 24), date(2027, 4, 25))),
         ("24 e 25 de abril de 2027", (date(2027, 4, 24), date(2027, 4, 25))),
         ("Edition 1 of 2020. 3rd May 2027", (date(2027, 5, 3), date(2027, 5, 3))),
+        (
+            "News: 3rd January 2027. Race day 24th April 2027. Starts 24th April 2027",
+            (date(2027, 4, 24), date(2027, 4, 24)),
+        ),
+        (
+            "Inscrições desde 2 de janeiro de 2027. Prova a 24 de abril de 2027",
+            (date(2027, 4, 24), date(2027, 4, 24)),
+        ),
         ("31 february 2027", None),
         ("Coming soon", None),
     ],

@@ -5,6 +5,7 @@ from datetime import date
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy.orm import Session
 
 from sports_api.adapters_dates import MONTHS
 from sports_api.adapters_types import EventDraft
@@ -36,11 +37,12 @@ class _Answer(BaseModel):
 
 
 def read_with_model(
-    text: str, settings: Settings, transport: httpx.BaseTransport | None = None
+    session: Session, text: str, settings: Settings, transport: httpx.BaseTransport | None = None
 ) -> EventDraft | None:
     """Return the race of a page, when the page itself confirms its day and town.
 
     Args:
+        session: Work session. The budget uses its engine.
         text: Visible text of the page.
         settings: Model and daily budget.
         transport: Optional transport for offline tests.
@@ -49,7 +51,7 @@ def read_with_model(
         A draft with a name, days, and a municipality, or None.
     """
     try:
-        raw = complete_json(text, _PROMPT, settings, transport=transport)
+        raw = complete_json(session, text, _PROMPT, settings, transport=transport)
         answer = _Answer.model_validate_json(raw) if raw else _Answer()
     except (LlmError, ValidationError):
         return None

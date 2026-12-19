@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import exists
+from sqlalchemy import exists, true
 from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.selectable import Select
 
@@ -11,7 +11,9 @@ from sports_api.textutil import CLOSING_SOON, OPENING_SOON, STORED_TERMINAL
 
 
 def distance_exists(predicate: ColumnElement[bool]) -> ColumnElement[bool]:
-    """Return an EXISTS predicate over ``RaceDistance`` for ``Event.id``.
+    """Return an EXISTS predicate over the active distances of ``Event.id``.
+
+    A distance that the organizer withdrew is not shown, so it must not match either.
 
     Args:
         predicate: Distance filter clause.
@@ -19,7 +21,9 @@ def distance_exists(predicate: ColumnElement[bool]) -> ColumnElement[bool]:
     Returns:
         EXISTS SQL expression.
     """
-    return exists().where(RaceDistance.event_id == Event.id, predicate)
+    return exists().where(
+        RaceDistance.event_id == Event.id, RaceDistance.is_active.is_(True), predicate
+    )
 
 
 def sold_out_expr() -> ColumnElement[bool]:
@@ -28,10 +32,9 @@ def sold_out_expr() -> ColumnElement[bool]:
     Returns:
         SQL expression matching sold-out events.
     """
-    has_active = distance_exists(RaceDistance.is_active.is_(True))
+    has_active = distance_exists(true())
     has_open_spot = distance_exists(
-        RaceDistance.is_active.is_(True)
-        & (RaceDistance.spots_remaining.is_(None) | (RaceDistance.spots_remaining > 0))
+        RaceDistance.spots_remaining.is_(None) | (RaceDistance.spots_remaining > 0)
     )
     return (Event.status == "sold_out") | (has_active & ~has_open_spot)
 

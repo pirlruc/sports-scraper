@@ -16,10 +16,14 @@ from sports_api.models import Event, EventSource
 from sports_api.pipeline import close_run, ingest_page, open_run, stored_id, upsert_event
 from sports_api.settings import Settings
 
-__all__ = ["Fetcher", "refresh_event", "run_source"]
+__all__ = ["Fetcher", "RefreshError", "refresh_event", "run_source"]
 
 # A refresh looks at races this many days ahead.
 REFRESH_DAYS = 60
+
+
+class RefreshError(Exception):
+    """At least one source of an event could not be refreshed."""
 
 
 def refresh_event(
@@ -35,10 +39,22 @@ def refresh_event(
         event_id: Stored event.
         registry: Source adapters.
         fetcher: URL downloader.
+
+    Raises:
+        RefreshError: A source could not be read or stored. The others are kept.
     """
     sources = session.scalars(select(EventSource).where(EventSource.event_id == event_id)).all()
+    failures: list[str] = []
     for src in sources:
-        _refresh_one_source(session, src, registry, fetcher)
+        name = src.source_id
+        try:
+            _refresh_one_source(session, src, registry, fetcher)
+            session.commit()
+        except Exception as exc:
+            session.rollback()
+            failures.append(f"{name}: {exc}")
+    if failures:
+        raise RefreshError("; ".join(failures))
 
 
 def _refresh_one_source(
@@ -54,8 +70,10 @@ def _refresh_one_source(
         return
     if url_is_denied(src.source_url):
         return
-    page, _ = fetch_page(fetcher, src.source_url)
-    draft = _draft_for(adapter, page, src.external_id, event) if page is not None else None
+    page, error = fetch_page(fetcher, src.source_url)
+    if page is None:
+        raise error or HttpStatusError(f"{src.source_url}: no page")
+    draft = _draft_for(adapter, page, src.external_id, event)
     if draft is not None:
         upsert_event(session, draft)
 

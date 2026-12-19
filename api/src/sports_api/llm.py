@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from sports_api.adapters_types import HTMLParser
 from sports_api.attributes import TextFacts, facts_in_text
 from sports_api.httpcache import RETRY, extraction_mark, set_extraction_mark
-from sports_api.llm_budget import DailyBudget, consume_llm_slot, reset_llm_budget
+from sports_api.llm_budget import consume_llm_slot
 from sports_api.llm_merge import apply_llm_extraction
 from sports_api.llm_schema import LlmExtractionOut, scrub_pii
 from sports_api.models import Event
@@ -18,13 +18,11 @@ from sports_api.prose import RulesExtractor, model_id_for
 from sports_api.settings import Settings
 
 __all__ = [
-    "DailyBudget",
     "LlmBudgetError",
     "LlmError",
     "complete_json",
     "enrich_event_from_document",
     "extract_structured_from_text",
-    "reset_llm_budget",
 ]
 
 # Change this when the prompt or the schema changes, so stored documents are read again.
@@ -70,6 +68,7 @@ class _ChatResponse(BaseModel):
 
 
 def extract_structured_from_text(
+    session: Session,
     text: str,
     settings: Settings,
     *,
@@ -78,6 +77,7 @@ def extract_structured_from_text(
     """Call the configured OpenAI-compatible endpoint and validate JSON output.
 
     Args:
+        session: Work session. The budget uses its engine.
         text: Cleaned document text.
         settings: Server-side LLM configuration and limits.
         transport: Optional httpx transport for offline tests.
@@ -90,7 +90,7 @@ def extract_structured_from_text(
         LlmBudgetError: The daily budget is spent.
         LlmError: The call failed or the answer was not valid.
     """
-    raw = complete_json(text, _SYSTEM_PROMPT, settings, transport=transport)
+    raw = complete_json(session, text, _SYSTEM_PROMPT, settings, transport=transport)
     if not raw:
         return None
     try:
@@ -100,11 +100,17 @@ def extract_structured_from_text(
 
 
 def complete_json(
-    text: str, prompt: str, settings: Settings, *, transport: httpx.BaseTransport | None = None
+    session: Session,
+    text: str,
+    prompt: str,
+    settings: Settings,
+    *,
+    transport: httpx.BaseTransport | None = None,
 ) -> str:
     """Ask the configured model for a JSON answer about a text.
 
     Args:
+        session: Work session. The budget uses its engine.
         text: Document text. It is cut at ``llm_max_chars``.
         prompt: System prompt.
         settings: Server-side LLM configuration and limits.
@@ -120,7 +126,7 @@ def complete_json(
     model = model_id_for(settings.llm_base_url, settings.llm_model, settings.llm_api_key)
     if not model or not text.strip():
         return ""
-    if not consume_llm_slot(settings.llm_daily_budget):
+    if not consume_llm_slot(session, settings.llm_daily_budget):
         raise LlmBudgetError("LLM daily budget is spent")
     endpoint = f"{settings.llm_base_url.rstrip('/')}/chat/completions"
     payload = {
@@ -215,7 +221,7 @@ def enrich_event_from_document(
     _apply_rules(event, text)
     event.extracted_by_model = event.extracted_by_model or "rules"
     try:
-        extracted = extract_structured_from_text(text, settings, transport=transport)
+        extracted = extract_structured_from_text(session, text, settings, transport=transport)
     except LlmError:
         set_extraction_mark(session, url, RETRY)
         raise
