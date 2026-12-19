@@ -1,5 +1,6 @@
 """Event pages: identity, single refresh, and document retries."""
 
+from dataclasses import replace
 from datetime import date
 
 from sqlalchemy.orm import Session
@@ -8,8 +9,8 @@ from sports_api.crawl import refresh_event, run_source
 from sports_api.crawl_detail import merge_detail
 from sports_api.models import Event, EventSource
 from sports_api.models_ops import HttpCache
-from sports_api.pipeline import upsert_event
-from tests.crawlkit import LLM, NOW, FixedAdapter, listed, run_errors, serve
+from sports_api.pipeline import stored_id, upsert_event
+from tests.crawlkit import CALENDAR, LLM, NOW, FixedAdapter, listed, run_errors, serve
 from tests.test_pipeline import _draft
 
 
@@ -51,3 +52,24 @@ def test_refreshing_one_event_never_takes_another_listing(session: Session) -> N
     session.commit()
     assert session.query(Event).count() == 1
     assert event.regulamento_url == "https://example.test/reg.pdf"
+
+
+def test_a_long_identity_is_stored_short_and_found_again(session: Session) -> None:
+    """A page address can be longer than the column."""
+    entry = listed(0)
+    entry.source_url = CALENDAR
+    entry.external_id = "https://example.test/" + "a" * 200
+    event = upsert_event(session, replace(entry))
+    entry.regulamento_url = "https://example.test/reg.pdf"
+    refresh_event(session, event.id, {"lap2go": FixedAdapter(entry)}, serve([]))
+    assert session.query(EventSource).one().external_id == stored_id(entry.external_id)
+    assert event.regulamento_url == entry.regulamento_url
+
+
+def test_documents_on_private_use_hosts_wait_for_the_opt_in(session: Session) -> None:
+    """A race of an open source can link a regulamento on a Tier 1B host."""
+    entry = listed(0)
+    entry.regulamento_url = "https://fpatletismo.pt/reg.pdf"
+    calls: list[str] = []
+    run_source(session, FixedAdapter(entry, detail=entry), serve(calls), NOW, "events", LLM)
+    assert calls == [CALENDAR, entry.source_url]

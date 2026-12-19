@@ -12,6 +12,7 @@ from sports_api.llm import LlmBudgetError, LlmError, enrich_event_from_document
 from sports_api.models import Event
 from sports_api.pipeline import add_run_error, upsert_event
 from sports_api.places import find_municipality
+from sports_api.settings import Settings
 
 # A race this close is read again daily, any other race weekly.
 _NEAR_DAYS = 30
@@ -42,16 +43,16 @@ def _detail_targets(crawl: Crawl, listed: list[EventDraft]) -> dict[str, EventDr
     return {
         draft.source_url: draft
         for draft in listed
-        if draft.source_url not in calendars and _wants_detail(draft, crawl.now)
+        if draft.source_url not in calendars and _wants_detail(draft, crawl.now, crawl.settings)
     }
 
 
-def _wants_detail(draft: EventDraft, now: datetime) -> bool:
+def _wants_detail(draft: EventDraft, now: datetime, settings: Settings | None = None) -> bool:
     """Return whether a listed event has a page worth reading. Past races do not."""
     return (
         bool(draft.source_url)
         and draft.start_date >= now.date()
-        and not url_is_denied(draft.source_url)
+        and not url_is_denied(draft.source_url, settings)
     )
 
 
@@ -118,7 +119,7 @@ def _enrich_event_docs(crawl: Crawl, event: Event, page: FetchResult) -> None:
     """Read the event page and its regulamento by rules and the optional LLM."""
     _enrich_one(crawl, event, page.url, page.body)
     reg_url = event.regulamento_url
-    if reg_url and not url_is_denied(reg_url):
+    if reg_url and not url_is_denied(reg_url, crawl.settings):
         regulamento = crawl.fetch(reg_url)
         if regulamento is not None:
             _enrich_one(crawl, event, reg_url, regulamento.body)

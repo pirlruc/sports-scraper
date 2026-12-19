@@ -1,5 +1,7 @@
 """Modality, sub-discipline, and youth race classification."""
 
+import re
+
 from sports_api.textutil import normalize_name
 
 _YOUTH_TERMS = (
@@ -64,7 +66,10 @@ _NOT_RUNNING = (
     "formacao",
     "estagio",
 )
-_RUNNING = ("corrida", "maratona", "milha", "run", "km", "silvestre", "grande premio", "estafeta")
+# ``run`` starts or ends a word, as in RunPorto and Lisboa Night Run. Brunch does neither.
+_RUNNING = re.compile(
+    r"corrida|maratona|milha|\brun|run\b|km|silvestre|grande premio|estafeta|running"
+)
 
 
 def is_other_sport(name: str) -> bool:
@@ -92,7 +97,7 @@ def sounds_like_running(name: str) -> bool:
     if is_other_sport(name):
         return False
     folded = normalize_name(name)
-    return classify_event(name)[0] != "road" or any(word in folded for word in _RUNNING)
+    return classify_event(name)[0] != "road" or _RUNNING.search(folded) is not None
 
 
 def is_youth_name(name: str) -> bool:

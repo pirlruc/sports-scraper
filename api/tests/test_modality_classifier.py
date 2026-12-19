@@ -3,7 +3,7 @@
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from sports_api.modalities import classify_distance, classify_event
+from sports_api.modalities import classify_distance, classify_event, sounds_like_running
 from sports_api.textutil import EVENT_TYPES
 
 
@@ -23,6 +23,12 @@ def test_classify_event_road_walk_and_youth() -> None:
     assert classify_event("Maratona de Lisboa") == ("road", "road", False)
     assert classify_event("Trail Kids Benjamins") == ("trail", "trail", True)
     assert classify_event("Trail da Serra", distance_km=50.0) == ("trail", "ultra_trail", False)
+
+
+def test_run_counts_at_the_edge_of_a_word() -> None:
+    """RunPorto and Night Run are races. Brunch is a meal."""
+    assert all(sounds_like_running(name) for name in ("RunPorto", "Night Run", "ColorRun"))
+    assert not sounds_like_running("Brunch solidário")
 
 
 def test_classify_distance_respects_distance_and_fallback() -> None:

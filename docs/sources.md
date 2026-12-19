@@ -45,7 +45,8 @@ never followed or stored.
 ## Tier 1B — Opt-in (`SCRAPER_PRIVATE_NONCOMMERCIAL=true`)
 
 Disabled by default (`SCRAPER_PRIVATE_NONCOMMERCIAL=false`). When disabled, the
-worker performs **zero** HTTP requests to these hosts:
+worker performs **zero** HTTP requests to these hosts. The HTTP client refuses
+them, so a redirect or a linked document cannot reach them either:
 
 | Source ID | Platform | Basis for Gating |
 |---|---|---|

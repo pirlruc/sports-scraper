@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from hashlib import sha256
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -32,6 +33,7 @@ from sports_api.urls import safe_http_url
 
 # A calendar may list its whole archive. Older races are not stored.
 _RECENT = timedelta(days=30)
+_MAX_ID = 120
 
 
 @dataclass(frozen=True)
@@ -67,6 +69,7 @@ def upsert_event_with_flag(session: Session, draft: EventDraft) -> tuple[Event, 
         Stored event and whether it was newly inserted.
     """
     settle_place(draft)
+    draft.external_id = stored_id(draft.external_id)
     draft.name = tidy_name(draft.name)
     existing = _find_existing(session, draft)
     if existing is None:
@@ -79,6 +82,20 @@ def upsert_event_with_flag(session: Session, draft: EventDraft) -> tuple[Event, 
     )
     record_event_changes(session, existing, before, child_changes)
     return existing, False
+
+
+def stored_id(external_id: str) -> str:
+    """Return an identity that fits its column.
+
+    Args:
+        external_id: Identity from the source, often a whole address.
+
+    Returns:
+        The same text, or its SHA-256 when it is too long.
+    """
+    if len(external_id) <= _MAX_ID:
+        return external_id
+    return sha256(external_id.encode()).hexdigest()
 
 
 def _find_existing(session: Session, draft: EventDraft) -> Event | None:
