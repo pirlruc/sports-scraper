@@ -18,6 +18,8 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 sh scripts/check-ci-local.sh
 ```
 
+Only the last line, `check-ci-local passed`, means success. The gate uses its own Compose project (`sports-gate`), ports, and volumes.
+
 Runs test Postgres, pin/threshold/policy/suppression/scaffold/caller checks, API gates (`ruff`, `mypy`, `pylint`, `interrogate`, `import-linter`, `bandit`, `any-exprs`, `radon`, `pytest` with 95% branch coverage, `pip-audit`), OpenAPI breaking-change comparison with `origin/main`, TypeScript client drift, web gates (`tsc`, `eslint`, `knip`, Node unit tests with 95% line/branch coverage) in `node:24-bookworm-slim`, API/Web Docker builds, Compose stack smoke (`migrate` init + `api` + `worker` + `web`), Postgres dump/restore, and desktop + mobile Playwright + `@axe-core/playwright`.
 
 Pinned reusable workflows:

@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Refreshing one event fails when a source cannot be read, and names it. The other sources are kept.
 - `LLM_DAILY_BUDGET` is counted in the database, so a restart does not start it again.
 - A single-race site of `islands.yml` gives the day it repeats most, not the first date on the page.
+- The local gate runs in its own Compose project, so it no longer replaces a running stack.
 
 ## [1.1.0] - 2026-12-19
 
