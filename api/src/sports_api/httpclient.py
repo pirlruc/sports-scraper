@@ -22,6 +22,8 @@ from sports_api.httpclient_guard import (
     address_is_global,
     header_value,
     host_is_denied,
+    host_needs_opt_in,
+    tdm_reserved_in_html,
     validate_target_url,
 )
 from sports_api.httpclient_robots import PolicyReply, SitePolicy
@@ -44,6 +46,10 @@ __all__ = [
 ]
 
 Resolver = Callable[[str], list[str]]
+
+# httpx limits the wait for each read. This limits the whole body.
+_BODY_SECONDS = 60.0
+_body_clock = time.monotonic
 
 
 def resolve_global(host: str) -> list[str]:
@@ -143,7 +149,7 @@ class SafeClient:
 
         Raises:
             UnsafeAddressError: Scheme is invalid or DNS did not return a global address.
-            DeniedHostError: Host is on the deny list.
+            DeniedHostError: Host is on the deny list, or needs an opt-in.
             RobotsDeniedError: Path is disallowed by robots.txt, TDM, or GDPR rules.
         """
         pinned_ip = self._guard(url)
@@ -154,11 +160,18 @@ class SafeClient:
 
     def _guard(self, url: str) -> str:
         """Check the host, its address, and the crawl policy. Return the pinned address."""
-        _, host, origin = validate_target_url(url)
-        pinned_ip = self._pin(host or url)
+        host, origin = self._checked_target(url)
+        pinned_ip = self._pin(host)
         if not self._policy.allows(url, origin):
             raise RobotsDeniedError(f"refused by robots.txt or tdmrep.json: {url}")
         return pinned_ip
+
+    def _checked_target(self, url: str) -> tuple[str, str]:
+        """Return the host and origin, unless the deny list or the opt-in refuses them."""
+        _, host, origin = validate_target_url(url)
+        if not self._settings.scraper_private_noncommercial and host_needs_opt_in(host):
+            raise DeniedHostError(f"{host} needs SCRAPER_PRIVATE_NONCOMMERCIAL")
+        return host, origin
 
     def _pin(self, host: str) -> str:
         """Resolve a host and return its first address when all are global."""
@@ -169,7 +182,7 @@ class SafeClient:
 
     def _send_policy(self, url: str) -> PolicyReply:
         """Fetch a policy file with the address check but no policy check."""
-        _, host, _ = validate_target_url(url)
+        host, _ = self._checked_target(url)
         reply = self._send(url, {}, self._pin(host))
         return PolicyReply(reply.status_code, header_value(reply.headers, "location"), reply.body)
 
@@ -203,6 +216,8 @@ class SafeClient:
             if header_value(resp.headers, "tdm-reservation").strip() == "1":
                 raise RobotsDeniedError(f"refused by a TDM reservation: {url}")
             body = _read_stream_capped(resp, self._settings.body_limit_bytes)
+            if tdm_reserved_in_html(body):
+                raise RobotsDeniedError(f"refused by a TDM reservation: {url}")
             return _RawResponse(resp.status_code, resp.headers, body)
 
     def _prepare_request(
@@ -256,13 +271,16 @@ class SafeClient:
 
 
 def _read_stream_capped(response: httpx.Response, limit: int) -> bytes:
-    """Stream response chunks and abort immediately if the cap is exceeded."""
+    """Read the body. Abort when it is larger than the cap or takes too long."""
+    give_up_at = _body_clock() + _BODY_SECONDS
     chunks: list[bytes] = []
     total = 0
     for chunk in response.iter_bytes():
         total += len(chunk)
         if total > limit:
             raise httpx.HTTPError("response body exceeds the cap")
+        if _body_clock() > give_up_at:
+            raise httpx.HTTPError("response body takes too long")
         chunks.append(chunk)
     return b"".join(chunks)
 

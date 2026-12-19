@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from sports_api.adapters import SOURCE_IDS, IslandsAdapter, build_registry
+from sports_api.adapters_jsonld import jsonld_events
 from sports_api.httpclient import FetchResult as Page
 
 
@@ -45,6 +46,22 @@ def test_atrp_jsonld_and_html() -> None:
     )
     parsed = registry["atrp"].discover(_page(article))
     assert parsed[0].region == "azores"
+
+
+@pytest.mark.parametrize(
+    "document",
+    [
+        '{"@graph":[{"@type":"WebSite","name":"Site"},RACE]}',
+        '[{"@type":"Event","name":["not text"]},RACE]',
+        "[7,RACE]",
+    ],
+)
+def test_jsonld_reads_graphs_and_skips_odd_nodes(document: str) -> None:
+    """One node that does not fit must not hide the race beside it."""
+    race = '{"@type":["SportsEvent","Event"],"name":"Trail","startDate":"2027-04-25"}'
+    script = f'<script type="application/ld+json">{document.replace("RACE", race)}</script>'
+    (draft,) = jsonld_events(script.encode(), "atrp", "https://example.test/")
+    assert draft.name == "Trail"
 
 
 def test_stopandgo_and_islands_and_skip() -> None:

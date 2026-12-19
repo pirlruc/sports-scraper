@@ -1,6 +1,8 @@
 """JSON-LD event documents."""
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from typing import Annotated
+
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, TypeAdapter
 
 
 class _Ignore(BaseModel):
@@ -31,6 +33,17 @@ class PlaceLd(_Ignore):
     geo: GeoLd | None = None
 
 
+def _as_list(value: object) -> object:
+    """JSON-LD writes one type as text and several as a list."""
+    return [value] if isinstance(value, str) else value
+
+
+class GraphLd(_Ignore):
+    """JSON-LD document that keeps its nodes under ``@graph``."""
+
+    nodes: list[object] = Field(default=[], alias="@graph")
+
+
 class SportsEventLd(_Ignore):
     """JSON-LD Event or SportsEvent.
 
@@ -40,7 +53,7 @@ class SportsEventLd(_Ignore):
 
     model_config = ConfigDict(extra="ignore", populate_by_name=True)
 
-    type_name: str = Field(default="", alias="@type")
+    type_names: Annotated[list[str], BeforeValidator(_as_list)] = Field(default=[], alias="@type")
     external_id: str = Field(default="", alias="@id")
     name: str = ""
     startDate: str = ""
@@ -51,4 +64,6 @@ class SportsEventLd(_Ignore):
     location: PlaceLd | None = None
 
 
-_LD = TypeAdapter(SportsEventLd | list[SportsEventLd])
+LD_DOCUMENT: TypeAdapter[list[object] | dict[str, object]] = TypeAdapter(
+    list[object] | dict[str, object]
+)

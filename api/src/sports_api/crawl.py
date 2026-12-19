@@ -13,7 +13,7 @@ from sports_api.crawl_context import Crawl, Fetcher, fetch_page, url_is_denied
 from sports_api.crawl_detail import read_details
 from sports_api.httpclient import FetchResult, HttpStatusError
 from sports_api.models import Event, EventSource
-from sports_api.pipeline import close_run, ingest_page, open_run, upsert_event
+from sports_api.pipeline import close_run, ingest_page, open_run, stored_id, upsert_event
 from sports_api.settings import Settings
 
 __all__ = ["Fetcher", "refresh_event", "run_source"]
@@ -70,7 +70,7 @@ def _draft_for(
     keeps the stored name and type, because its title is often a site header.
     """
     for listed in adapter.discover(page):
-        if listed.external_id == external_id:
+        if stored_id(listed.external_id) == external_id:
             return listed
     found = adapter.detail(page) if isinstance(adapter, CalendarAdapter) else None
     if found is None:
@@ -139,7 +139,7 @@ def _read_calendar(
     crawl: Crawl, url: str, within_days: int | None, waiting: list[str]
 ) -> tuple[list[EventDraft], str]:
     """Store the events of one calendar page. Return them and any failure."""
-    if url_is_denied(url):
+    if url_is_denied(url, crawl.settings):
         return [], f"{url}: host is denied"
     page, error = fetch_page(crawl.fetcher, url)
     if page is not None:

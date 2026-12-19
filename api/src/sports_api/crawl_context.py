@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from sports_api.adapters import CalendarAdapter
 from sports_api.httpclient import FetchResult, HttpStatusError, host_is_denied
+from sports_api.httpclient_guard import host_needs_opt_in
 from sports_api.models_ops import ScrapeRun
 from sports_api.pipeline import add_run_error
 from sports_api.settings import Settings
@@ -54,16 +55,19 @@ class Crawl:
         add_run_error(self.session, self.run, text if where in text else f"{where}: {text}")
 
 
-def url_is_denied(url: str) -> bool:
+def url_is_denied(url: str, settings: Settings | None = None) -> bool:
     """Return True when the URL host or a parent domain is denied.
 
     Args:
         url: Absolute URL.
+        settings: Tells whether the operator opted in to Tier 1B hosts.
 
     Returns:
         True when the page must not be requested.
     """
-    return host_is_denied(urlparse(url).hostname or "")
+    host = urlparse(url).hostname or ""
+    closed = settings is not None and not settings.scraper_private_noncommercial
+    return host_is_denied(host) or (closed and host_needs_opt_in(host))
 
 
 def fetch_page(fetcher: Fetcher, url: str) -> tuple[FetchResult | None, Exception | None]:

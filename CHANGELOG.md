@@ -40,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A redirect or a linked document can no longer reach a Tier 1B host while `SCRAPER_PRIVATE_NONCOMMERCIAL` is off.
+- A page that reserves its text with a `tdm-reservation` meta tag is not read. A response body that takes more than 60 seconds is given up.
+- JSON-LD under `@graph`, with several types, or beside a node that does not fit is read. One odd node used to hide every event of the page.
+- A source identity longer than its column is stored as a digest, so the event is no longer lost. `Brunch` no longer counts as a run.
 - The points of the 30 island municipalities were rounded and up to 9 km away. All 308 now come from the official map, and stored events are moved.
 - Map tiles and the location button work in the web image. The policy blocked the tile address and the location.
 - The registration filter returns the races whose card shows that state. `upcoming` also returned open races, and `unconfirmed` returned everything.

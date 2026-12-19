@@ -1,6 +1,7 @@
 """URL, host, GDPR path, and global-address guards for outbound HTTP."""
 
 import ipaddress
+import re
 from urllib.parse import urlparse
 
 import httpx
@@ -20,6 +21,17 @@ DENY_HOSTS = frozenset(
         "stopandgo.net",
         "stopandgo.pro",
         "worldsmarathons.com",
+    }
+)
+
+# Hosts whose terms allow private reading only. ``SCRAPER_PRIVATE_NONCOMMERCIAL`` opens them.
+OPT_IN_HOSTS = frozenset(
+    {
+        "acorrer.pt",
+        "all4running.pt",
+        "aminhacorrida.pt",
+        "fpatletismo.pt",
+        "portugalrunning.com",
     }
 )
 
@@ -62,8 +74,25 @@ def host_is_denied(host: str) -> bool:
     Returns:
         True when the host must not be contacted.
     """
+    return _is_under(host, DENY_HOSTS)
+
+
+def host_needs_opt_in(host: str) -> bool:
+    """Return whether a host is read only after the operator opted in.
+
+    Args:
+        host: Hostname.
+
+    Returns:
+        True for a Tier 1B host and its subdomains.
+    """
+    return _is_under(host, OPT_IN_HOSTS)
+
+
+def _is_under(host: str, domains: frozenset[str]) -> bool:
+    """Return whether a host is one of the domains or a subdomain of one."""
     labels = host.lower().rstrip(".").split(".")
-    return any(".".join(labels[start:]) in DENY_HOSTS for start in range(len(labels)))
+    return any(".".join(labels[start:]) in domains for start in range(len(labels)))
 
 
 def is_gdpr_path(path: str) -> bool:
@@ -170,3 +199,21 @@ def tdm_reserved_in_json(raw: bytes) -> bool:
         return False
     entries = parsed if isinstance(parsed, list) else [parsed]
     return any(str(item.get("tdm-reservation", "")).strip() == "1" for item in entries)
+
+
+_META_TAG = re.compile(rb"<meta\b[^>]{0,400}>", re.IGNORECASE)
+_TDM_NAME = re.compile(rb"name\s*=\s*[\"']?tdm-reservation\b", re.IGNORECASE)
+_TDM_ON = re.compile(rb"content\s*=\s*[\"']?\s*1\b", re.IGNORECASE)
+
+
+def tdm_reserved_in_html(body: bytes) -> bool:
+    """Return whether a page reserves TDM rights in a ``meta`` tag.
+
+    Args:
+        body: Response body bytes.
+
+    Returns:
+        True when a tag declares ``tdm-reservation`` as 1.
+    """
+    tags = (found.group(0) for found in _META_TAG.finditer(body))
+    return any(_TDM_NAME.search(tag) and _TDM_ON.search(tag) for tag in tags)

@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from sports_api.adapters_html import build_distances, parse_pt_date, region_from_text
 from sports_api.adapters_types import EventDraft, HTMLParser
 from sports_api.modalities import classify_event, is_other_sport
-from sports_api.sourcedocs_ld import _LD, SportsEventLd
+from sports_api.sourcedocs_ld import LD_DOCUMENT, GraphLd, SportsEventLd
 
 _EVENT_TYPES = frozenset({"Event", "SportsEvent"})
 
@@ -35,14 +35,27 @@ def jsonld_events(body: bytes, source_id: str, page_url: str) -> list[EventDraft
 
 
 def _parse_ld(text: str) -> list[SportsEventLd]:
-    """Parse ld."""
+    """Read the nodes of one script. A node that does not fit is left out alone."""
     try:
-        parsed = _LD.validate_json(text)
+        parsed = LD_DOCUMENT.validate_json(text)
     except ValidationError:
         return []
-    if isinstance(parsed, list):
-        return parsed
-    return [parsed]
+    found: list[SportsEventLd] = []
+    for item in parsed if isinstance(parsed, list) else [parsed]:
+        for node in (item, *_graph_nodes(item)):
+            try:
+                found.append(SportsEventLd.model_validate(node))
+            except ValidationError:
+                continue
+    return found
+
+
+def _graph_nodes(item: object) -> list[object]:
+    """Return what a document keeps under ``@graph``."""
+    try:
+        return GraphLd.model_validate(item).nodes
+    except ValidationError:
+        return []
 
 
 def _events_from_ld(items: list[SportsEventLd], source_id: str, page_url: str) -> list[EventDraft]:
@@ -51,7 +64,7 @@ def _events_from_ld(items: list[SportsEventLd], source_id: str, page_url: str) -
     for item in items:
         start = parse_pt_date(item.startDate[:10])
         name = _plain(item.name)
-        if item.type_name not in _EVENT_TYPES or start is None or is_other_sport(name):
+        if _EVENT_TYPES.isdisjoint(item.type_names) or start is None or is_other_sport(name):
             continue
         if name:
             drafts.append(_event(item, name, start, source_id, page_url))
