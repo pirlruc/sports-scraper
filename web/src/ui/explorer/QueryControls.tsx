@@ -15,6 +15,13 @@ const TYPE_TEST_ID: Record<EventTypeCode, string> = {
   ocr: "type-ocr",
 };
 
+const TOGGLES = [
+  ["weekend", "weekend", "weekend"],
+  ["youth", "youth", "youth"],
+  ["hasResultsLink", "has-results", "hasResults"],
+  ["past", "include-past", "withPast"],
+] as const;
+
 /** A negative price means nothing, so it sets no limit. */
 function cleanPrice(text: string): string {
   return Number(text) >= 0 ? text : "";
@@ -126,34 +133,19 @@ export function QueryControls({
         })}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={choiceClass(filters.weekend, "tab")}
-          data-testid="weekend"
-          aria-pressed={filters.weekend}
-          onClick={() => onChange({ weekend: !filters.weekend })}
-        >
-          {t("weekend")}
-        </button>
-        <button
-          type="button"
-          className={choiceClass(filters.youth, "tab")}
-          data-testid="youth"
-          aria-pressed={filters.youth}
-          onClick={() => onChange({ youth: !filters.youth })}
-        >
-          {t("youth")}
-        </button>
-        <button
-          type="button"
-          className={choiceClass(filters.hasResultsLink, "tab")}
-          data-testid="has-results"
-          aria-pressed={filters.hasResultsLink}
-          onClick={() => onChange({ hasResultsLink: !filters.hasResultsLink })}
-        >
-          {t("hasResults")}
-        </button>
+      <div className="flex flex-wrap gap-1.5">
+        {TOGGLES.map(([key, testId, label]) => (
+          <button
+            key={key}
+            type="button"
+            className={choiceClass(filters[key])}
+            data-testid={testId}
+            aria-pressed={filters[key]}
+            onClick={() => onChange({ [key]: !filters[key] })}
+          >
+            {t(label)}
+          </button>
+        ))}
       </div>
     </div>
   );

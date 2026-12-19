@@ -7,28 +7,32 @@ import { QUIET_BUTTON } from "./styles.ts";
 
 const RESET_MS = 2000;
 
-/** Share the current address. The label confirms a copy for two seconds and keeps its width. */
+type Outcome = "" | "copied" | "shareFailed";
+
+const OUTCOMES = { copied: "copied", shared: "", unsupported: "shareFailed" } as const;
+
+/** Share the current address. The label tells the outcome for two seconds and keeps its width. */
 export function ShareButton({ testId, compact = false }: { testId: string; compact?: boolean }) {
-  const [copied, setCopied] = useState(false);
+  const [outcome, setOutcome] = useState<Outcome>("");
 
   useEffect(() => {
-    if (!copied) {
+    if (outcome === "") {
       return undefined;
     }
-    const timer = setTimeout(() => setCopied(false), RESET_MS);
+    const timer = setTimeout(() => setOutcome(""), RESET_MS);
     return () => clearTimeout(timer);
-  }, [copied]);
+  }, [outcome]);
 
   async function onShare() {
     try {
-      setCopied((await shareUrl(window.location.href, navigator)) === "copied");
-    } catch {
-      // Closing the share sheet, or a blocked clipboard, rejects. There is nothing to confirm.
-      setCopied(false);
+      setOutcome(OUTCOMES[await shareUrl(window.location.href, navigator)]);
+    } catch (error) {
+      // Closing the share sheet is a choice, not a failure.
+      setOutcome(error instanceof Error && error.name === "AbortError" ? "" : "shareFailed");
     }
   }
 
-  const Icon = copied ? Check : Share2;
+  const Icon = outcome === "copied" ? Check : Share2;
   return (
     <button
       type="button"
@@ -40,7 +44,7 @@ export function ShareButton({ testId, compact = false }: { testId: string; compa
     >
       <Icon aria-hidden="true" className="size-4" />
       <span aria-live="polite" className={compact ? "max-sm:sr-only" : ""}>
-        {copied ? t("copied") : t("share")}
+        {t(outcome || "share")}
       </span>
     </button>
   );

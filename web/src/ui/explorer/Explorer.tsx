@@ -4,9 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { activeFilters } from "../../activeFilters.ts";
 import type { Api } from "../../api/client.ts";
-import { fromSearchParams, icsHref, isWide, pageLimit, toEventQuery, toSearchParams, type Filters } from "../../filters.ts";
+import { fromSearchParams, icsHref, isWide, pageLimit, startsToday, toEventQuery, toSearchParams, type Filters } from "../../filters.ts";
 import { foundLabel, showingLabel, t, viewLabel } from "../../i18n/catalog.ts";
-import { choiceClass, MAIN_BUTTON, PANEL, QUIET_BUTTON } from "../styles.ts";
+import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
+import { choiceClass, PANEL, QUIET_BUTTON } from "../styles.ts";
 import { EventList } from "./EventCard.tsx";
 import { ActiveFilters } from "./ActiveFilters.tsx";
 import { CalendarView } from "./CalendarView.tsx";
@@ -64,6 +65,7 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-6">
+      <PageTitle name={t("pageTitle")} />
       <h1 className="sr-only">{t("pageTitle")}</h1>
       <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <aside className="space-y-3 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
@@ -117,35 +119,27 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
             ) : null}
           </div>
 
-          {query.isLoading ? (
-            <div data-testid="loading-skeletons" className="space-y-3" aria-busy="true">
-              <p className="sr-only">{t("loading")}</p>
-              {["a", "b", "c", "d"].map((key) => (
-                <div key={key} className="h-32 animate-pulse rounded-xl bg-strong" />
-              ))}
-            </div>
-          ) : null}
+          {query.isLoading ? <LoadingPanel testId="loading-skeletons" rows={4} /> : null}
 
           {query.isError ? (
-            <div data-testid="error-state" role="alert" className="rounded-xl border border-danger-line bg-danger-soft p-4 text-sm text-danger-ink">
-              <p>{t("errorLoad")}</p>
-              <button
-                type="button"
-                data-testid="retry-button"
-                onClick={() => {
-                  void query.refetch();
-                }}
-                className={`${MAIN_BUTTON} mt-3`}
-              >
-                {t("retry")}
-              </button>
-            </div>
+            <ErrorPanel
+              testId="error-state"
+              text={t("errorLoad")}
+              onRetry={() => {
+                void query.refetch();
+              }}
+            />
           ) : null}
 
           {loaded && !query.isError && events.length === 0 ? (
-            <p data-testid="empty" className={`${PANEL} p-8 text-center text-sm text-soft`}>
-              {t("empty")}
-            </p>
+            <EmptyPanel testId="empty">
+              <p>{t("empty")}</p>
+              {startsToday(filters) ? (
+                <button type="button" data-testid="show-past" onClick={() => change({ past: true })} className={QUIET_BUTTON}>
+                  {t("showPast")}
+                </button>
+              ) : null}
+            </EmptyPanel>
           ) : null}
 
           {filters.view === "map" ? <MapView events={events} region={filters.region} /> : null}

@@ -129,7 +129,7 @@ test("detail action links use the stored urls", async () => {
     view.host.querySelector<HTMLButtonElement>("[data-testid=share-event]")?.click();
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
-  assert.equal(view.host.querySelector("[data-testid=share-event]")?.textContent, "Ligação copiada");
+  assert.equal(view.host.querySelector("[data-testid=share-event]")?.textContent, "Copia o endereço");
   assert.equal(view.host.querySelector("[data-testid=event-ics]")?.getAttribute("href"), "https://example.invalid/serra.ics");
   assert.equal(view.host.querySelector("[data-testid=edition-serra-2025]")?.textContent, "2025");
   assert.equal(view.host.querySelector("[data-testid=edition-2024]")?.getAttribute("href"), "/events/2024");
@@ -176,7 +176,7 @@ test("detail and calendar", async () => {
   assert.equal(bare.host.querySelector("[data-testid=distance]"), null);
   bare.unmount();
   const calendar = await render("/calendar");
-  assert.match(calendar.host.querySelector("[data-testid=calendar-ics]")?.getAttribute("href") ?? "", /events\.ics/);
+  assert.match(calendar.host.querySelector("[data-testid=calendar-ics]")?.getAttribute("href") ?? "", /enrollments\.ics/);
   calendar.unmount();
 });
 
@@ -253,7 +253,7 @@ test("detail waits while the event is missing", async () => {
   await act(async () => {
     root.render(createElement(MemoryRouter, { initialEntries: ["/events/serra"] }, createElement(App, { api: pending, baseUrl: "http://127.0.0.1:8000" })));
   });
-  assert.ok(host.querySelector("[data-testid=detail-empty]"));
+  assert.ok(host.querySelector("[data-testid=detail-loading]"));
   await act(async () => {
     finish(detail);
   });
@@ -574,10 +574,10 @@ test("ops page shows health, unlocks in memory, triggers sync, and moderates sub
     await new Promise((resolve) => setTimeout(resolve, 40));
   });
   assert.equal(window.sessionStorage.length, 0);
-  assert.match(view.host.querySelector("[data-testid=ops-jobs]")?.textContent ?? "", /Sincronização completa · Concluída/);
-  assert.match(view.host.querySelector("[data-testid=ops-runs]")?.textContent ?? "", /ATRP · Sucesso/);
+  assert.match(view.host.querySelector("[data-testid=ops-jobs]")?.textContent ?? "", /ConcluídaSincronização completa/);
+  assert.match(view.host.querySelector("[data-testid=ops-runs]")?.textContent ?? "", /SucessoATRP/);
   await act(async () => {
-    fillControl(view.host, "[data-testid=ops-source-input]", "atrp", "input");
+    fillControl(view.host, "[data-testid=ops-source-input]", "atrp", "change");
     view.host.querySelector<HTMLButtonElement>("[data-testid=ops-trigger-sync]")?.click();
     await new Promise((resolve) => setTimeout(resolve, 30));
   });

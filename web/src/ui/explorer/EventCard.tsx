@@ -4,7 +4,8 @@ import { Link } from "react-router";
 import type { EventSummary } from "../../api/client.ts";
 import type { Filters } from "../../filters.ts";
 import { formatDate, formatEur, formatKm } from "../../format.ts";
-import { enrollmentLabel, eventTypeLabel, regionLabel, t } from "../../i18n/catalog.ts";
+import { enrollmentLabel, eventTypeLabel, t } from "../../i18n/catalog.ts";
+import { distanceName, placeText } from "../../place.ts";
 import { safeHref } from "../../urls.ts";
 import { modalityTone, statusTone } from "../tones.ts";
 
@@ -15,13 +16,6 @@ function cardPrice(low: string, high: string | null | undefined): string {
     return formatEur(low);
   }
   return `${formatEur(low)} – ${formatEur(high)}`;
-}
-
-/** Join the known parts of a place. An island race always names its region. */
-function placeText(event: EventSummary): string {
-  const region = event.region === "mainland" ? "" : regionLabel(event.region);
-  const parts = [event.municipality, event.district, region].filter(Boolean);
-  return [...new Set(parts)].join(" · ") || t("placeUnknown");
 }
 
 function Facts({ event }: { event: EventSummary }) {
@@ -75,7 +69,7 @@ function EventCard({ event }: { event: EventSummary }) {
           <div className="flex min-w-0 flex-wrap gap-1.5">
             {distances.map((row) => (
               <span key={row.id} data-testid={`distance-${row.id}`} className={`${BADGE} bg-strong text-soft`}>
-                {row.name}
+                {distanceName(row.name)}
               </span>
             ))}
           </div>

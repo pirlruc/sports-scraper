@@ -1,16 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Api } from "../../api/client.ts";
-import { jobKindLabel, jobStatusLabel, runStatusLabel, sourceLabel, submissionStatusLabel, t } from "../../i18n/catalog.ts";
-import { formatDate, formatInstant } from "../../format.ts";
+import { SOURCE_CODES, sourceLabel, submissionStatusLabel, t } from "../../i18n/catalog.ts";
+import { formatDate } from "../../format.ts";
+import { PageTitle } from "../States.tsx";
+import { FIELD, MAIN_BUTTON, PANEL, QUIET_BUTTON } from "../styles.ts";
 import { getOperatorKey, setOperatorKey } from "../../session.ts";
-
-function databaseLabel(state: string | undefined): string {
-  if (state === undefined) {
-    return "…";
-  }
-  return state === "ok" ? t("online") : state;
-}
+import { HealthPanel } from "./HealthPanel.tsx";
+import { JobList, RunList } from "./RunList.tsx";
 
 export function OpsPage({ api }: { api: Api }) {
   const [draftKey, setDraftKey] = useState(() => getOperatorKey());
@@ -18,14 +15,16 @@ export function OpsPage({ api }: { api: Api }) {
   const [sourceId, setSourceId] = useState("");
   const [notice, setNotice] = useState("");
 
-  const health = useQuery({ queryKey: ["health"], queryFn: () => api.health() });
   const jobs = useQuery({ queryKey: ["admin-jobs", activeKey], queryFn: () => api.adminJobs(activeKey), enabled: Boolean(activeKey) });
   const runs = useQuery({ queryKey: ["admin-runs", activeKey], queryFn: () => api.adminRuns(activeKey), enabled: Boolean(activeKey) });
   const subs = useQuery({ queryKey: ["admin-subs", activeKey], queryFn: () => api.adminSubmissions(activeKey), enabled: Boolean(activeKey) });
 
   async function onSync() {
-    const id = await api.triggerSync(activeKey, sourceId.trim());
-    setNotice(`${t("syncQueued")}: ${id}`);
+    try {
+      setNotice(`${t("syncQueued")}: ${await api.triggerSync(activeKey, sourceId)}`);
+    } catch {
+      setNotice(t("syncFailed"));
+    }
     await jobs.refetch();
   }
 
@@ -38,43 +37,14 @@ export function OpsPage({ api }: { api: Api }) {
     await subs.refetch();
   }
 
-  const sources = Object.entries(health.data?.sources ?? {});
-
   return (
     <main data-testid="ops-page" className="mx-auto max-w-5xl space-y-6 px-4 py-6">
+      <PageTitle name={t("ops")} />
       <h1 className="text-2xl font-bold text-ink">{t("opsTitle")}</h1>
 
-      <section data-testid="ops-health" className="space-y-3 rounded-xl border border-line bg-surface p-5">
-        <div className="flex flex-wrap gap-6 text-sm">
-          <p>{t("database")}: <strong data-testid="health-db">{databaseLabel(health.data?.database)}</strong></p>
-          <p>{t("eventsTotal")}: <strong data-testid="health-total">{health.data?.events_total ?? 0}</strong></p>
-        </div>
-        <h2 className="text-sm font-semibold text-ink">{t("sources")}</h2>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-soft">
-            <thead>
-              <tr className="border-b border-line text-ink">
-                <th className="py-2 pr-3">{t("source")}</th>
-                <th className="py-2 pr-3">{t("lastSuccess")}</th>
-                <th className="py-2 pr-3">{t("seen")}</th>
-                <th className="py-2">{t("created")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sources.map(([name, row]) => (
-                <tr key={name} data-testid={`source-${name}`} className="border-b border-line">
-                  <td className="py-2 pr-3 font-medium text-ink">{sourceLabel(name)}</td>
-                  <td className="py-2 pr-3">{formatInstant(row.last_success)}</td>
-                  <td className="py-2 pr-3">{row.events_seen}</td>
-                  <td className="py-2">{row.events_new}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <HealthPanel api={api} />
 
-      <section className="space-y-3 rounded-xl border border-line bg-surface p-5">
+      <section className={`${PANEL} space-y-3 p-5`}>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -90,25 +60,24 @@ export function OpsPage({ api }: { api: Api }) {
               data-testid="ops-key-input"
               value={draftKey}
               onChange={(event) => setDraftKey(event.target.value)}
-              className="min-h-11 rounded-lg border border-edge px-3 text-sm text-ink"
+              className={FIELD}
             />
           </label>
-          <button type="submit" data-testid="ops-unlock" className="min-h-11 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-hover">
+          <button type="submit" data-testid="ops-unlock" className={MAIN_BUTTON}>
             {t("unlock")}
           </button>
         </form>
 
-        {activeKey ? (
+        {jobs.isError ? <p data-testid="ops-denied" role="alert" className="text-sm text-danger-ink">{t("keyRefused")}</p> : null}
+        {jobs.data ? (
           <div className="space-y-5 pt-3">
             <div className="flex flex-wrap items-end gap-3">
               <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                 {t("source")}
-                <input
-                  data-testid="ops-source-input"
-                  value={sourceId}
-                  onChange={(event) => setSourceId(event.target.value)}
-                  className="min-h-11 rounded-lg border border-edge px-3 text-sm text-ink"
-                />
+                <select data-testid="ops-source-input" value={sourceId} onChange={(event) => setSourceId(event.target.value)} className={FIELD}>
+                  <option value="">{t("allSources")}</option>
+                  {SOURCE_CODES.map((code) => <option key={code} value={code}>{sourceLabel(code)}</option>)}
+                </select>
               </label>
               <button
                 type="button"
@@ -116,45 +85,33 @@ export function OpsPage({ api }: { api: Api }) {
                 onClick={() => {
                   void onSync();
                 }}
-                className="min-h-11 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-hover"
+                className={MAIN_BUTTON}
               >
                 {t("triggerSync")}
               </button>
-              {notice ? <p data-testid="ops-notice" className="text-xs font-medium text-link">{notice}</p> : null}
+              {notice ? <p data-testid="ops-notice" role="status" className="text-xs font-medium text-link">{notice}</p> : null}
             </div>
 
             <div>
-              <h2 className="mb-2 text-sm font-semibold text-ink">{t("jobs")}</h2>
-              <ul data-testid="ops-jobs" className="space-y-1 text-xs text-soft">
-                {(jobs.data ?? []).map((job) => (
-                  <li key={job.id} className="rounded-lg bg-muted px-3 py-2">
-                    {[jobKindLabel(job.kind), sourceLabel(job.source_id), jobStatusLabel(job.status), formatInstant(job.created_at), job.error].filter(Boolean).join(" · ")}
-                  </li>
-                ))}
-              </ul>
+              <h2 className="mb-1 text-base font-semibold text-ink">{t("jobs")}</h2>
+              <JobList jobs={jobs.data ?? []} />
             </div>
 
             <div>
-              <h2 className="mb-2 text-sm font-semibold text-ink">{t("runs")}</h2>
-              <ul data-testid="ops-runs" className="space-y-1 text-xs text-soft">
-                {(runs.data ?? []).map((run) => (
-                  <li key={run.id} className="rounded-lg bg-muted px-3 py-2">
-                    {sourceLabel(run.source_id)} · {runStatusLabel(run.status)} · {formatInstant(run.started_at)} ({run.events_seen}/{run.events_new}) {run.error_summary}
-                  </li>
-                ))}
-              </ul>
+              <h2 className="mb-1 text-base font-semibold text-ink">{t("runs")}</h2>
+              <RunList runs={runs.data ?? []} />
             </div>
 
             <div>
-              <h2 className="mb-2 text-sm font-semibold text-ink">{t("submissions")}</h2>
-              <ul data-testid="ops-submissions" className="space-y-2 text-xs text-soft">
+              <h2 className="mb-1 text-base font-semibold text-ink">{t("submissions")}</h2>
+              <ul data-testid="ops-submissions" className="space-y-2 text-sm text-soft">
                 {(subs.data ?? []).map((sub) => (
                   <li key={sub.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2">
                     <span>{sub.name} ({formatDate(sub.start_date)}) · {submissionStatusLabel(sub.status)}</span>
                     {sub.status === "pending" ? (
                       <div className="flex gap-2">
-                        <button type="button" data-testid={`approve-${sub.id}`} onClick={() => { void onModerate(sub.id, true); }} className="rounded bg-accent px-2.5 py-1 font-semibold text-on-accent">{t("approve")}</button>
-                        <button type="button" data-testid={`reject-${sub.id}`} onClick={() => { void onModerate(sub.id, false); }} className="rounded border border-danger-line bg-surface px-2.5 py-1 font-semibold text-danger-ink">{t("reject")}</button>
+                        <button type="button" data-testid={`approve-${sub.id}`} onClick={() => { void onModerate(sub.id, true); }} className={MAIN_BUTTON}>{t("approve")}</button>
+                        <button type="button" data-testid={`reject-${sub.id}`} onClick={() => { void onModerate(sub.id, false); }} className={QUIET_BUTTON}>{t("reject")}</button>
                       </div>
                     ) : null}
                   </li>

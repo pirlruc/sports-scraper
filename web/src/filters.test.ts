@@ -9,6 +9,7 @@ import {
   monthBounds,
   pageLimit,
   parseSort,
+  subscribeHref,
   toEventQuery,
   toSearchParams,
   toggleCode,
@@ -37,6 +38,7 @@ test("filter serializer keeps the fields the API understands", () => {
     youth: fc.boolean(),
     priceMaxEur: fc.constantFrom("", "15", "0"),
     hasResultsLink: fc.boolean(),
+    past: fc.boolean(),
     sort: fc.constantFrom("date", "-date", "distance_km", "price", "name"),
     view: fc.constantFrom("list", "card", "calendar", "map"),
   }) as fc.Arbitrary<Filters>;
@@ -69,7 +71,7 @@ test("ics link keeps the filters and drops the default view", () => {
 });
 
 test("event query repeats modalities and omits defaults", () => {
-  assert.deepEqual(toEventQuery(emptyFilters), {});
+  assert.deepEqual(toEventQuery({ ...emptyFilters, past: true }), {});
   assert.equal(toEventQuery({ ...emptyFilters, eventTypes: ["walk"] }).event_type, "walk");
   assert.deepEqual(toEventQuery({ ...emptyFilters, eventTypes: ["road", "ocr"] }).event_type, ["road", "ocr"]);
   const query = toEventQuery({
@@ -89,7 +91,7 @@ test("event query repeats modalities and omits defaults", () => {
     enrollmentStatus: "open",
     certification: "ATRP",
     distanceBucket: "10k",
-  }, "cursor-2");
+  });
   assert.equal(query.weekend, true);
   assert.equal(query.youth, true);
   assert.equal(query.has_results_link, true);
@@ -105,7 +107,6 @@ test("event query repeats modalities and omits defaults", () => {
   assert.equal(query.enrollment_status, "open");
   assert.equal(query.certification, "ATRP");
   assert.equal(query.distance_bucket, "10k");
-  assert.equal(query.cursor, "cursor-2");
   const near = toEventQuery({ ...emptyFilters, nearLat: "38.8", nearLon: "-9.4", radiusKm: "25", municipality: "Sintra" });
   assert.equal(near.near_lat, 38.8);
   assert.equal(near.near_lon, -9.4);
@@ -130,4 +131,19 @@ test("event query repeats modalities and omits defaults", () => {
   assert.deepEqual(pageLimit(new URLSearchParams()), {});
   assert.equal(fromSearchParams(new URLSearchParams("view=nope")).view, "list");
   assert.equal(toEventQuery({ ...emptyFilters, municipality: "Sintra", radiusKm: "50" }).radius_km, 50);
+});
+
+test("the list starts today unless the visitor asks for other days", () => {
+  const from = (patch: Partial<Filters>) => toEventQuery({ ...emptyFilters, ...patch }, "2026-12-19").date_from;
+  assert.equal(from({}), "2026-12-19");
+  assert.equal(from({ past: true }), undefined);
+  assert.equal(from({ hasResultsLink: true }), undefined);
+  assert.equal(from({ dateFrom: "2026-01-01" }), "2026-01-01");
+  assert.equal(from({ dateTo: "2026-01-31" }), undefined);
+});
+
+test("a feed has no fixed start, and a calendar app can follow it", () => {
+  const href = icsHref("https://provas.example", { ...emptyFilters, past: true, sort: "name", region: "madeira" }, "enrollments");
+  assert.equal(href, "https://provas.example/api/v1/calendar/enrollments.ics?region=madeira");
+  assert.equal(subscribeHref(href), "webcal://provas.example/api/v1/calendar/enrollments.ics?region=madeira");
 });

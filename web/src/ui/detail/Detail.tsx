@@ -1,138 +1,127 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { CalendarDays, MapPin } from "lucide-react";
+import { useState } from "react";
 import { Link, useParams } from "react-router";
-import type { Api, EventDetail } from "../../api/client.ts";
-import { addFavorite, readFavorites, removeFavorite } from "../../favorites.ts";
+
+import { NotFoundError, type Api, type EventDetail } from "../../api/client.ts";
 import { formatDate, formatEur, formatInstant, formatInstantDay, formatKm, formatMetres } from "../../format.ts";
 import { elevationStats, previewPath } from "../../gpx.ts";
-import { certificationLabel, competitionLabel, enrollmentLabel, eventTypeLabel, regionLabel, sourceLabel, surfaceLabel, t } from "../../i18n/catalog.ts";
-import { shareUrl } from "../../share.ts";
+import { certificationLabel, competitionLabel, enrollmentLabel, eventTypeLabel, sourceLabel, surfaceLabel, t } from "../../i18n/catalog.ts";
+import { distanceName, placeText } from "../../place.ts";
 import { safeHref } from "../../urls.ts";
+import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
+import { PANEL, QUIET_BUTTON } from "../styles.ts";
+import { modalityTone, statusTone } from "../tones.ts";
+import { ActionBar } from "./ActionBar.tsx";
 
 export function Detail({ api, baseUrl }: { api: Api; baseUrl: string }) {
-  const params = useParams();
-  const [picked, setPicked] = useState("");
-  const [saved, setSaved] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    setPicked("");
-    setSaved(null);
-  }, [params.id]);
-
-  const query = useQuery({
-    queryKey: ["event", params.id],
-    queryFn: () => api.event(params.id ?? ""),
-  });
-  const event = query.data;
-  if (!event) {
-    return <p data-testid="detail-empty" className="mx-auto max-w-4xl px-4 py-8 text-sm text-soft">{t("empty")}</p>;
+  const { id = "" } = useParams();
+  const query = useQuery({ queryKey: ["event", id], queryFn: () => api.event(id) });
+  if (query.data) {
+    // The key starts the page afresh for another race: its distance, and whether it is saved.
+    return <Race key={query.data.id} api={api} baseUrl={baseUrl} event={query.data} />;
   }
-  const distance = event.distances.find((row) => row.id === picked) ?? event.distances[0];
-  const pressed = saved === null ? readFavorites(window.localStorage).includes(event.id) : saved;
   return (
-    <article data-testid="detail" className="mx-auto max-w-4xl space-y-6 px-4 py-6">
-      <header className="space-y-2 rounded-xl border border-line bg-surface p-5">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-          <span data-testid="modality" className="rounded-full bg-strong px-2.5 py-1 text-ink">{eventTypeLabel(event.event_type)}</span>
-          <span data-testid="enrollment-badge" className="rounded-full bg-accent-soft px-2.5 py-1 text-link">{enrollmentLabel(event.enrollment_status)}</span>
-        </div>
-        <h1 className="text-2xl font-bold text-ink">{event.name}</h1>
-        <p data-testid="detail-when" className="text-sm text-soft">
-          {formatDate(event.start_date)}
-          {event.start_time ? <span data-testid="detail-time"> {event.start_time}</span> : null}
-        </p>
-        <p data-testid="detail-where" className="text-sm text-soft">{[event.municipality, event.district].filter(Boolean).join(" · ") || regionLabel(event.region)}</p>
-        <ActionBar
-          event={event}
-          baseUrl={baseUrl}
-          saved={pressed}
-          onToggle={() => {
-            if (pressed) {
-              removeFavorite(window.localStorage, event.id);
-              setSaved(false);
-            } else {
-              addFavorite(window.localStorage, event.id);
-              setSaved(true);
-            }
+    <main className="mx-auto max-w-4xl space-y-4 px-4 py-6">
+      <PageTitle name={t("detail")} />
+      {query.isLoading ? <LoadingPanel testId="detail-loading" /> : null}
+      {query.isError && query.error instanceof NotFoundError ? (
+        <EmptyPanel testId="detail-missing">
+          <h1 className="text-lg font-semibold text-ink">{t("raceMissing")}</h1>
+          <p>{t("raceMissingHelp")}</p>
+          <Link to="/" className={QUIET_BUTTON}>{t("backToRaces")}</Link>
+        </EmptyPanel>
+      ) : null}
+      {query.isError && !(query.error instanceof NotFoundError) ? (
+        <ErrorPanel
+          testId="detail-error"
+          text={t("errorRace")}
+          onRetry={() => {
+            void query.refetch();
           }}
         />
-      </header>
-
-      <section className="space-y-4 rounded-xl border border-line bg-surface p-5">
-        <select
-          data-testid="distance-select"
-          aria-label={t("detail")}
-          value={distance?.id ?? ""}
-          onChange={(item) => setPicked(item.target.value)}
-          className="min-h-11 rounded-lg border border-edge bg-surface px-3 text-sm text-ink"
-        >
-          {event.distances.map((row) => (
-            <option key={row.id} value={row.id}>{row.name}</option>
-          ))}
-        </select>
-        {distance ? <DistanceFacts api={api} distance={distance} /> : null}
-      </section>
-
-      <RaceFacts event={event} />
-      <Editions labels={event.series ?? []} />
-      <LogisticsPanel logistics={event.logistics} />
-
-      <section className="rounded-xl border border-line bg-surface p-5">
-        <h2 className="mb-3 text-base font-semibold text-ink">{t("timeline")}</h2>
-        <ul data-testid="timeline" className="space-y-2 text-sm text-soft">
-          {event.enrollment_windows.map((row) => (
-            <li key={row.id} className="flex flex-wrap gap-3 rounded-lg bg-muted px-3 py-2">
-              <span className="font-medium text-ink">{row.phase_name}</span>
-              <span>{formatEur(row.price_eur)}</span>
-              {row.federated_price_cents != null ? <span>{t("federated")}: {formatEur((row.federated_price_cents / 100).toFixed(2))}</span> : null}
-              {row.insurance_cents != null ? <span>{t("insurance")}: {formatEur((row.insurance_cents / 100).toFixed(2))}</span> : null}
-              <span className="text-soft">{formatInstantDay(row.opens_at)} {t("until")} {formatInstantDay(row.closes_at)}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <p data-testid="disclaimer" className="text-xs text-soft">{t("disclaimer")}</p>
-    </article>
+      ) : null}
+    </main>
   );
 }
 
-function ActionBar({ event, baseUrl, saved, onToggle }: { event: EventDetail; baseUrl: string; saved: boolean; onToggle: () => void }) {
-  const [copied, setCopied] = useState(false);
-  const regHref = safeHref(event.registration_url);
-  const officialHref = safeHref(event.official_url);
-  const regulamentoHref = safeHref(event.regulamento_url);
-  const guiaHref = safeHref(event.guia_do_atleta_url);
-  const newsHref = safeHref(event.news_url);
-  const resultsHref = safeHref(event.results_url);
+function Race({ api, baseUrl, event }: { api: Api; baseUrl: string; event: EventDetail }) {
+  const [picked, setPicked] = useState("");
+  const distance = event.distances.find((row) => row.id === picked) ?? event.distances[0];
   return (
-    <nav data-testid="detail-actions" className="flex flex-wrap gap-2 pt-2 text-sm">
-      {regHref ? <a data-testid="register-detail" href={regHref} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-accent px-3 py-2 font-semibold text-on-accent hover:bg-accent-hover">{t("register")}</a> : null}
-      {officialHref ? <a data-testid="official" href={officialHref} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-edge px-3 py-2 text-ink hover:bg-muted">{t("official")}</a> : null}
-      {regulamentoHref ? <a data-testid="regulamento" href={regulamentoHref} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-edge px-3 py-2 text-ink hover:bg-muted">{t("regulation")}</a> : null}
-      {guiaHref ? <a data-testid="guia-atleta" href={guiaHref} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-edge px-3 py-2 text-ink hover:bg-muted">{t("guide")}</a> : null}
-      {newsHref ? <a data-testid="news-link" href={newsHref} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-edge px-3 py-2 text-ink hover:bg-muted">{t("news")}</a> : null}
-      {resultsHref ? <a data-testid="results-link" href={resultsHref} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-edge px-3 py-2 text-ink hover:bg-muted">{t("results")}</a> : null}
-      <a data-testid="event-ics" href={calendarHref(baseUrl, event)} className="rounded-lg border border-edge px-3 py-2 text-ink hover:bg-muted">{t("addCalendar")}</a>
-      <button
-        type="button"
-        data-testid="share-event"
-        onClick={() => {
-          void shareUrl(window.location.href, navigator).then(() => setCopied(true));
-        }}
-        className="rounded-lg border border-edge px-3 py-2 text-ink hover:bg-muted"
-      >
-        {copied ? t("copied") : t("share")}
-      </button>
-      <button
-        type="button"
-        data-testid="favourite"
-        aria-pressed={saved}
-        onClick={onToggle}
-        className={saved ? "rounded-lg bg-accent px-3 py-2 font-semibold text-on-accent" : "rounded-lg border border-edge px-3 py-2 text-ink hover:bg-muted"}
-      >
-        {t("favourite")}
-      </button>
-    </nav>
+    <main data-testid="detail" className="mx-auto max-w-4xl space-y-6 px-4 py-6">
+      <PageTitle name={event.name} />
+      <header className={`${PANEL} space-y-3 p-5`}>
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <span data-testid="modality" className={`rounded-md px-2.5 py-1 ${modalityTone(event.event_type)}`}>{eventTypeLabel(event.event_type)}</span>
+          <span data-testid="enrollment-badge" className={`rounded-md px-2.5 py-1 ${statusTone(event.enrollment_status)}`}>{enrollmentLabel(event.enrollment_status)}</span>
+        </div>
+        <h1 className="text-2xl font-bold break-words text-ink">{event.name}</h1>
+        <p data-testid="detail-when" className="flex items-center gap-1.5 text-sm font-medium text-ink tabular-nums">
+          <CalendarDays aria-hidden="true" className="size-4 text-soft" />
+          {formatDate(event.start_date)}
+          {event.start_time ? <span data-testid="detail-time"> {event.start_time}</span> : null}
+        </p>
+        <p data-testid="detail-where" className="flex items-center gap-1.5 text-sm text-soft">
+          <MapPin aria-hidden="true" className="size-4 shrink-0" />
+          {placeText(event)}
+        </p>
+        <ActionBar event={event} baseUrl={baseUrl} />
+      </header>
+
+      {distance ? (
+        <section className={`${PANEL} space-y-4 p-5`}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-semibold text-ink">{event.distances.length > 1 ? t("distances") : distanceName(distance.name)}</h2>
+            {event.distances.length > 1 ? (
+              <select
+                data-testid="distance-select"
+                aria-label={t("distances")}
+                value={distance.id}
+                onChange={(item) => setPicked(item.target.value)}
+                className="min-h-11 max-w-full rounded-lg border border-edge bg-surface px-3 text-sm text-ink"
+              >
+                {event.distances.map((row) => (
+                  <option key={row.id} value={row.id}>{distanceName(row.name)}</option>
+                ))}
+              </select>
+            ) : null}
+          </div>
+          <DistanceFacts api={api} distance={distance} />
+        </section>
+      ) : null}
+
+      <RaceFacts event={event} />
+      <Timeline event={event} />
+      <LogisticsPanel logistics={event.logistics} />
+      <Editions labels={event.series ?? []} />
+      <p data-testid="disclaimer" className="text-xs text-soft">{t("disclaimer")}</p>
+    </main>
+  );
+}
+
+function Timeline({ event }: { event: EventDetail }) {
+  const windows = event.enrollment_windows;
+  const names = new Map(event.distances.length > 1 ? event.distances.map((row) => [row.id, distanceName(row.name)]) : []);
+  if (windows.length === 0) {
+    return null;
+  }
+  return (
+    <section className={`${PANEL} p-5`}>
+      <h2 className="mb-3 text-base font-semibold text-ink">{t("timeline")}</h2>
+      <ul data-testid="timeline" className="space-y-2 text-sm text-soft">
+        {windows.map((row) => (
+          <li key={row.id} className="flex flex-wrap gap-x-3 gap-y-1 rounded-lg bg-muted px-3 py-2 tabular-nums">
+            {names.has(row.race_distance_id ?? "") ? <span className="font-medium text-link">{names.get(row.race_distance_id ?? "")}</span> : null}
+            <span className="font-medium text-ink">{row.phase_name}</span>
+            <span className="font-semibold text-ink">{formatEur(row.price_eur)}</span>
+            {row.federated_price_cents != null ? <span>{t("federated")}: {formatEur((row.federated_price_cents / 100).toFixed(2))}</span> : null}
+            {row.insurance_cents != null ? <span>{t("insurance")}: {formatEur((row.insurance_cents / 100).toFixed(2))}</span> : null}
+            <span>{formatInstantDay(row.opens_at)} {t("until")} {formatInstantDay(row.closes_at)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -183,7 +172,7 @@ function RaceFacts({ event }: { event: EventDetail }) {
     return null;
   }
   return (
-    <section data-testid="race-facts" className="rounded-xl border border-line bg-surface p-5">
+    <section data-testid="race-facts" className={`${PANEL} p-5`}>
       <h2 className="mb-3 text-base font-semibold text-ink">{t("aboutRace")}</h2>
       <FactList facts={facts} />
     </section>
@@ -218,7 +207,7 @@ function DistanceFacts({ api, distance }: { api: Api; distance: Distance }) {
   return (
     <div className="space-y-2 text-sm text-soft">
       <FactList facts={distanceFacts(distance)} />
-      <div className="flex flex-wrap gap-3 pt-1">
+      <div className="flex flex-wrap gap-3 pt-1 empty:hidden">
         {mapHref ? <a data-testid="course-map-link" href={mapHref} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">{t("courseMap")}</a> : null}
         {gpxHref ? <a data-testid="gpx-link" href={gpxHref} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">{t("gpx")}</a> : null}
       </div>
@@ -240,8 +229,8 @@ function ElevationChart({ api, distanceId }: { api: Api; distanceId: string }) {
   }
   return (
     <figure className="space-y-2 rounded-lg border border-line bg-muted p-3">
-      <svg data-testid="elevation-preview" viewBox="0 0 100 40" preserveAspectRatio="none" className="h-24 w-full" role="img" aria-label={t("elevation")}>
-        <polyline points={points} fill="none" stroke="#065f46" strokeWidth="1.5" />
+      <svg data-testid="elevation-preview" viewBox="0 0 100 40" preserveAspectRatio="none" className="h-24 w-full text-link" role="img" aria-label={t("elevation")}>
+        <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
       </svg>
       <figcaption data-testid="elevation-stats" className="flex flex-wrap justify-between gap-2 text-xs text-soft">
         <span>0 {t("km")} – {stats.maxKm} {t("km")}</span>
@@ -256,7 +245,7 @@ function Editions({ labels }: { labels: string[] }) {
     return null;
   }
   return (
-    <section data-testid="editions" className="rounded-xl border border-line bg-surface p-5">
+    <section data-testid="editions" className={`${PANEL} p-5`}>
       <h2 className="mb-2 text-base font-semibold text-ink">{t("editions")}</h2>
       <div className="flex flex-wrap gap-2">
         {labels.map((label) => {
@@ -272,29 +261,45 @@ function Editions({ labels }: { labels: string[] }) {
   );
 }
 
+const PERKS = [
+  ["has_bag_drop", "bagDrop"],
+  ["has_showers", "showers"],
+  ["has_shuttle", "shuttle"],
+  ["includes_post_race_meal", "meal"],
+  ["includes_tshirt", "tshirt"],
+  ["includes_medal", "medal"],
+] as const;
+
+const NOTES = [
+  ["bib_pickup_info", "bib-pickup", "bibPickup"],
+  ["mandatory_gear_summary", "gear", "gear"],
+  ["refund_transfer_policy", "refund", "refund"],
+] as const;
+
 function LogisticsPanel({ logistics }: { logistics: EventDetail["logistics"] }) {
+  const perks = PERKS.filter(([field]) => logistics[field]);
+  const notes = NOTES.filter(([field]) => logistics[field]);
+  if (perks.length === 0 && notes.length === 0) {
+    return null;
+  }
   return (
-    <section data-testid="logistics" className="space-y-2 rounded-xl border border-line bg-surface p-5 text-sm text-soft">
+    <section data-testid="logistics" className={`${PANEL} space-y-3 p-5 text-sm text-soft`}>
       <h2 className="text-base font-semibold text-ink">{t("logistics")}</h2>
-      <div className="flex flex-wrap gap-2 text-xs">
-        {logistics.has_bag_drop ? <span className="rounded-full bg-strong px-2.5 py-1">{t("bagDrop")}</span> : null}
-        {logistics.has_showers ? <span className="rounded-full bg-strong px-2.5 py-1">{t("showers")}</span> : null}
-        {logistics.has_shuttle ? <span className="rounded-full bg-strong px-2.5 py-1">{t("shuttle")}</span> : null}
-        {logistics.includes_post_race_meal ? <span className="rounded-full bg-strong px-2.5 py-1">{t("meal")}</span> : null}
-        {logistics.includes_tshirt ? <span className="rounded-full bg-strong px-2.5 py-1">{t("tshirt")}</span> : null}
-        {logistics.includes_medal ? <span className="rounded-full bg-strong px-2.5 py-1">{t("medal")}</span> : null}
-      </div>
-      {logistics.bib_pickup_info ? <p data-testid="bib-pickup">{logistics.bib_pickup_info}</p> : null}
-      <p data-testid="gear">{logistics.mandatory_gear_summary}</p>
-      {logistics.refund_transfer_policy ? <p data-testid="refund">{logistics.refund_transfer_policy}</p> : null}
+      {perks.length > 0 ? (
+        <ul className="flex flex-wrap gap-2 text-xs">
+          {perks.map(([field, label]) => <li key={field} className="rounded-md bg-strong px-2.5 py-1">{t(label)}</li>)}
+        </ul>
+      ) : null}
+      {notes.length > 0 ? (
+        <dl className="space-y-2">
+          {notes.map(([field, testId, label]) => (
+            <div key={field}>
+              <dt className="text-xs font-semibold text-ink">{t(label)}</dt>
+              <dd data-testid={testId} className="break-words">{logistics[field]}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
     </section>
   );
-}
-
-function calendarHref(baseUrl: string, event: EventDetail): string {
-  const path = event.ics_url || `/api/v1/events/${event.slug}.ics`;
-  if (path.startsWith("http")) {
-    return path;
-  }
-  return `${baseUrl}${path}`;
 }
