@@ -1,13 +1,14 @@
 """Upsert distances and multi-tier enrollment windows with stable IDs."""
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from sports_api.adapters import DistanceDraft, WindowDraft
-from sports_api.models import EnrollmentWindow, Event, RaceDistance
+from sports_api.adapters import DistanceDraft
+from sports_api.models import Event, RaceDistance
+from sports_api.pipeline_windows import sync_windows
 from sports_api.textutil import distance_bucket, normalize_name
 from sports_api.urls import safe_http_url
 
@@ -40,23 +41,46 @@ def replace_children(
         session.scalars(select(RaceDistance).where(RaceDistance.event_id == event.id)).all()
     )
     matched_ids: set[uuid.UUID] = set()
+    used_names: set[str] = {row.normalized_name for row in existing}
     gpx_added = ""
     price_updated = False
     results_published = ""
-    for item in draft_distances:
-        row, delta = _store_distance(session, event, item, existing, matched_ids)
+    for item in _unique_drafts(draft_distances):
+        row, delta = _store_distance(session, event, item, existing, matched_ids, used_names)
         matched_ids.add(row.id)
+        used_names.add(row.normalized_name)
         gpx_added = gpx_added or delta.gpx_added
         price_updated = price_updated or delta.price_updated
         results_published = results_published or delta.results_published
-    for distance in existing:
-        if distance.id not in matched_ids:
-            distance.is_active = False
+    _deactivate_unmatched(existing, matched_ids)
     return ChildChanges(
         gpx_added=gpx_added,
         price_updated=price_updated,
         results_published=results_published,
     )
+
+
+def _deactivate_unmatched(existing: list[RaceDistance], matched_ids: set[uuid.UUID]) -> None:
+    """Soft-deactivate any stored distances not matched in the latest scrape."""
+    for distance in existing:
+        if distance.id not in matched_ids:
+            distance.is_active = False
+
+
+def _unique_drafts(draft_distances: list[DistanceDraft]) -> list[DistanceDraft]:
+    """Deduplicate identical distances and disambiguate colliding normalized names."""
+    seen_pairs: set[tuple[str, str]] = set()
+    used_names: set[str] = set()
+    unique: list[DistanceDraft] = []
+    for item in draft_distances:
+        pair = (normalize_name(item.name), item.sub_discipline)
+        if pair in seen_pairs:
+            continue
+        seen_pairs.add(pair)
+        candidate = _ensure_unique_name(item, used_names)
+        used_names.add(normalize_name(candidate.name))
+        unique.append(candidate)
+    return unique
 
 
 def _find_match(
@@ -82,17 +106,20 @@ def _store_distance(
     item: DistanceDraft,
     existing: list[RaceDistance],
     matched_ids: set[uuid.UUID],
+    used_names: set[str],
 ) -> tuple[RaceDistance, ChildChanges]:
     """Insert or update a single distance and its enrollment windows."""
     distance = _find_match(item, existing, matched_ids)
     if distance is None:
+        item = _ensure_unique_name(item, used_names)
         distance = _add_distance(session, event, item)
-        price_changed = _sync_windows(session, event, distance, item)
+        existing.append(distance)
+        price_changed = sync_windows(session, event, distance, item)
         return distance, ChildChanges(price_updated=price_changed)
     old_gpx = distance.gpx_url
     old_results = distance.results_url
     _apply_distance_fields(distance, item)
-    price_changed = _sync_windows(session, event, distance, item)
+    price_changed = sync_windows(session, event, distance, item)
     return distance, ChildChanges(
         gpx_added=distance.gpx_url if not old_gpx and distance.gpx_url else "",
         price_updated=price_changed,
@@ -100,6 +127,19 @@ def _store_distance(
             distance.results_url if not old_results and distance.results_url else ""
         ),
     )
+
+
+def _ensure_unique_name(item: DistanceDraft, used_names: set[str]) -> DistanceDraft:
+    """Guarantee a newly inserted distance name does not collide with ``used_names``."""
+    if normalize_name(item.name) not in used_names:
+        return item
+    candidate = f"{item.name} ({item.sub_discipline})"
+    if normalize_name(candidate) not in used_names:
+        return replace(item, name=candidate)
+    suffix = 2
+    while normalize_name(f"{item.name} {suffix}") in used_names:
+        suffix += 1
+    return replace(item, name=f"{item.name} {suffix}")
 
 
 def _apply_distance_fields(distance: RaceDistance, item: DistanceDraft) -> None:
@@ -155,56 +195,3 @@ def _add_distance(session: Session, event: Event, item: DistanceDraft) -> RaceDi
     session.add(distance)
     session.flush()
     return distance
-
-
-def _effective_windows(item: DistanceDraft) -> list[WindowDraft]:
-    """Return multi-tier windows or synthesize one from legacy single-window fields."""
-    if item.windows:
-        return item.windows
-    if item.price_cents is None or item.opens_at is None or item.closes_at is None:
-        return []
-    return [
-        WindowDraft(
-            phase_name=item.phase_name,
-            opens_at=item.opens_at,
-            closes_at=item.closes_at,
-            price_cents=item.price_cents,
-        )
-    ]
-
-
-def _sync_windows(
-    session: Session, event: Event, distance: RaceDistance, item: DistanceDraft
-) -> bool:
-    """Upsert all enrollment windows for ``distance`` and report price changes."""
-    changed = False
-    for tier in _effective_windows(item):
-        window = session.scalars(
-            select(EnrollmentWindow).where(
-                EnrollmentWindow.race_distance_id == distance.id,
-                EnrollmentWindow.phase_name == tier.phase_name,
-            )
-        ).first()
-        if window is None:
-            session.add(
-                EnrollmentWindow(
-                    event_id=event.id,
-                    race_distance_id=distance.id,
-                    phase_name=tier.phase_name,
-                    opens_at=tier.opens_at,
-                    closes_at=tier.closes_at,
-                    price_cents=tier.price_cents,
-                    federated_price_cents=tier.federated_price_cents,
-                    insurance_cents=tier.insurance_cents,
-                )
-            )
-            changed = True
-            continue
-        if window.price_cents != tier.price_cents:
-            changed = True
-        window.opens_at = tier.opens_at
-        window.closes_at = tier.closes_at
-        window.price_cents = tier.price_cents
-        window.federated_price_cents = tier.federated_price_cents
-        window.insurance_cents = tier.insurance_cents
-    return changed

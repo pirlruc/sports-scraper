@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 from sports_api.adapters import DistanceDraft, WindowDraft
 from sports_api.models import EventChange, RaceDistance
 from sports_api.pipeline import upsert_event
+from sports_api.pipeline_children import _ensure_unique_name
+from sports_api.textutil import normalize_name
 from tests.test_pipeline import _draft
 
 
@@ -93,3 +95,56 @@ def test_event_change_emission_and_source_count(session: Session) -> None:
         "results_published",
         "news_posted",
     } <= kinds
+
+
+def test_duplicate_distance_names_deduplicated_and_disambiguated(session: Session) -> None:
+    """Identical distances collapse and cross-discipline name collisions get disambiguated."""
+    draft = _draft("atrp")
+    draft.distances = [
+        DistanceDraft(name="10 km", distance_km=10.0, sub_discipline="road"),
+        DistanceDraft(name="10 km", distance_km=10.0, sub_discipline="road"),
+        DistanceDraft(name="10 km", distance_km=10.0, sub_discipline="walk"),
+        DistanceDraft(name="10 km (walk)", distance_km=10.0, sub_discipline="trail"),
+        DistanceDraft(name="10 km", distance_km=10.0, sub_discipline="trail"),
+    ]
+    event = upsert_event(session, draft)
+    session.commit()
+
+    stored = (
+        session.query(RaceDistance)
+        .filter_by(event_id=event.id)
+        .order_by(RaceDistance.normalized_name)
+        .all()
+    )
+    assert len(stored) == 4
+    assert len({row.normalized_name for row in stored}) == 4
+
+    # Re-scrape adding a new distance whose name collides with an already-stored row
+    # but has a different distance_km so it inserts rather than matching by km tolerance.
+    draft2 = _draft("atrp")
+    draft2.distances = [
+        DistanceDraft(name="10 km", distance_km=10.0, sub_discipline="road"),
+        DistanceDraft(name="10 km", distance_km=10.0, sub_discipline="walk"),
+        DistanceDraft(name="10 km (walk)", distance_km=10.0, sub_discipline="trail"),
+        DistanceDraft(name="10 km", distance_km=10.0, sub_discipline="trail"),
+        DistanceDraft(name="10 km", distance_km=25.0, sub_discipline="ultra_trail"),
+    ]
+    upsert_event(session, draft2)
+    session.commit()
+    after = session.query(RaceDistance).filter_by(event_id=event.id).all()
+    assert len(after) == 5
+    assert len({row.normalized_name for row in after}) == 5
+
+
+def test_ensure_unique_name_numeric_suffix_fallback() -> None:
+    """_ensure_unique_name falls back to numeric suffixes when discipline suffix is taken."""
+    used = {
+        normalize_name("10 km"),
+        normalize_name("10 km (walk)"),
+        normalize_name("10 km 2"),
+    }
+    result = _ensure_unique_name(
+        DistanceDraft(name="10 km", distance_km=10.0, sub_discipline="walk"),
+        used,
+    )
+    assert result.name == "10 km 3"
