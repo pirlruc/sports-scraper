@@ -89,7 +89,6 @@ class FpAtletismoAdapter(GatedTier1BAdapter):
         draft = make_event_draft(self.source_id, page.url, page.url, title, start, "")
         draft.municipality = [*when.split("·"), ""][1].strip()
         draft.organizer_name = _term(root, "organizacao")[:200]
-        draft.certifications = ["FPA"]
         draft.distances = _tracks(root, draft.sub_discipline)
         links = {normalize_name(node_text(link)): node_url(link, "") for link in root.css("a")}
         draft.regulamento_url = links.get("regulamento", "")

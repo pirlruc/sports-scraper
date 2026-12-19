@@ -222,7 +222,17 @@ while [ "$i" -lt 30 ]; do
 	sleep 2
 done
 curl -fsS http://127.0.0.1:8000/api/v1/health
-curl -fsS -o /dev/null http://127.0.0.1:5173/
+echo "==> web proxy and security headers"
+curl -fsS http://127.0.0.1:5173/api/v1/health
+for path in / /prazos; do
+	headers=$(curl -fsS -D - -o /dev/null "http://127.0.0.1:5173$path")
+	for wanted in "img-src 'self' data: https://tile.openstreetmap.org" "connect-src 'self';" "geolocation=(self)" "nosniff"; do
+		printf '%s\n' "$headers" | grep -qF "$wanted" || {
+			echo "$path lacks: $wanted" >&2
+			exit 1
+		}
+	done
+done
 
 echo "==> playwright"
 docker run --rm --network host -v "$ROOT/web:/src" -w /src -e CI=1 "$PLAYWRIGHT_IMAGE" \

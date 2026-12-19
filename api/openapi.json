@@ -4177,6 +4177,14 @@
           },
           "event_type": {
             "type": "string",
+            "enum": [
+              "road",
+              "trail",
+              "walk",
+              "cross_country",
+              "track",
+              "ocr"
+            ],
             "title": "Event Type"
           },
           "sub_discipline": {
@@ -4185,6 +4193,11 @@
           },
           "region": {
             "type": "string",
+            "enum": [
+              "mainland",
+              "madeira",
+              "azores"
+            ],
             "title": "Region"
           },
           "district": {
@@ -4227,11 +4240,28 @@
           },
           "enrollment_status": {
             "type": "string",
+            "enum": [
+              "open",
+              "opening_soon",
+              "closing_soon",
+              "sold_out",
+              "upcoming",
+              "unconfirmed",
+              "cancelled",
+              "completed"
+            ],
             "title": "Enrollment Status"
           },
           "certifications": {
             "items": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "ATRP",
+                "FPA_certified",
+                "World_Athletics",
+                "UTMB_Index",
+                "ITRA"
+              ]
             },
             "type": "array",
             "title": "Certifications"
@@ -4493,6 +4523,14 @@
           },
           "event_type": {
             "type": "string",
+            "enum": [
+              "road",
+              "trail",
+              "walk",
+              "cross_country",
+              "track",
+              "ocr"
+            ],
             "title": "Event Type"
           },
           "sub_discipline": {
@@ -4501,6 +4539,11 @@
           },
           "region": {
             "type": "string",
+            "enum": [
+              "mainland",
+              "madeira",
+              "azores"
+            ],
             "title": "Region"
           },
           "district": {
@@ -4543,11 +4586,28 @@
           },
           "enrollment_status": {
             "type": "string",
+            "enum": [
+              "open",
+              "opening_soon",
+              "closing_soon",
+              "sold_out",
+              "upcoming",
+              "unconfirmed",
+              "cancelled",
+              "completed"
+            ],
             "title": "Enrollment Status"
           },
           "certifications": {
             "items": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "ATRP",
+                "FPA_certified",
+                "World_Athletics",
+                "UTMB_Index",
+                "ITRA"
+              ]
             },
             "type": "array",
             "title": "Certifications"
@@ -4861,6 +4921,12 @@
           },
           "kind": {
             "type": "string",
+            "enum": [
+              "full",
+              "source",
+              "events",
+              "refresh"
+            ],
             "title": "Kind"
           },
           "source_id": {
@@ -4869,6 +4935,12 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "error"
+            ],
             "title": "Status"
           },
           "error": {
@@ -5039,6 +5111,28 @@
           },
           "source_id": {
             "type": "string",
+            "enum": [
+              "atrp",
+              "islands",
+              "lap2go",
+              "trilhoperdido",
+              "recordepessoal",
+              "xistarca",
+              "werun",
+              "runporto",
+              "maratonaclube",
+              "aaporto",
+              "aaalgarve",
+              "adac",
+              "aamadeira",
+              "fpatletismo",
+              "all4running",
+              "portugal_running",
+              "aminhacorrida",
+              "acorrer",
+              "stopandgo",
+              "racefinder"
+            ],
             "title": "Source Id"
           },
           "started_at": {
@@ -5058,6 +5152,14 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "running",
+              "success",
+              "warning",
+              "skipped",
+              "error",
+              "failed"
+            ],
             "title": "Status"
           },
           "error_summary": {
@@ -5263,6 +5365,11 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
             "title": "Status"
           },
           "district": {

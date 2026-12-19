@@ -31,7 +31,7 @@ COPY --from=runtime /rootfs/lib /lib
 COPY --from=runtime /rootfs/usr /usr
 COPY --from=runtime --chown=10001:10001 /rootfs/var /var
 COPY --from=runtime --chown=10001:10001 --chmod=1777 /rootfs/tmp /tmp
-COPY nginx.conf /etc/nginx/nginx.conf
+COPY nginx.conf security-headers.conf api-upstream.conf /etc/nginx/
 COPY --from=build /src/dist /usr/share/nginx/html
 EXPOSE 8080
 USER 10001:10001

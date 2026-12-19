@@ -3,6 +3,7 @@
 from pydantic import BaseModel, ConfigDict, Field
 
 from sports_api.schema_bits import DistanceOut, LogisticsOut, WindowOut
+from sports_api.vocab import CertificationCode, EnrollmentCode, EventTypeCode, RegionCode
 
 
 class EventSummaryOut(BaseModel):
@@ -13,17 +14,17 @@ class EventSummaryOut(BaseModel):
     id: str
     slug: str
     name: str
-    event_type: str
+    event_type: EventTypeCode
     sub_discipline: str
-    region: str
+    region: RegionCode
     district: str
     municipality: str
     latitude: float | None = None
     longitude: float | None = None
     start_date: str
     status: str
-    enrollment_status: str
-    certifications: list[str] = Field(default_factory=list)
+    enrollment_status: EnrollmentCode
+    certifications: list[CertificationCode] = Field(default_factory=list)
     start_time: str | None = None
     price_min_eur: str | None = None
     price_max_eur: str | None = None

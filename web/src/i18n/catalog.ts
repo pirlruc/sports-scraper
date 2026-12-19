@@ -1,4 +1,17 @@
 /** Portuguese copy. Keys are stable and covered by the catalog test. */
+import type { components } from "../api/schema.d.ts";
+
+type Schemas = components["schemas"];
+type EventTypeCode = Schemas["EventSummaryOut"]["event_type"];
+type RegionCode = Schemas["EventSummaryOut"]["region"];
+type EnrollmentCode = Schemas["EventSummaryOut"]["enrollment_status"];
+type CertificationCode = NonNullable<Schemas["EventSummaryOut"]["certifications"]>[number];
+type SourceCode = Schemas["ScrapeRunOut"]["source_id"];
+type RunStatusCode = Schemas["ScrapeRunOut"]["status"];
+type JobStatusCode = Schemas["JobStateOut"]["status"];
+type JobKindCode = Schemas["JobStateOut"]["kind"];
+type SubmissionStatusCode = Schemas["SubmissionOut"]["status"];
+
 export const catalog = {
   title: "Calendário de corridas",
   search: "Pesquisar",
@@ -159,6 +172,22 @@ export const catalog = {
   submitButton: "Enviar submissão",
   submitOk: "Submissão registada para revisão.",
   submitError: "Não foi possível enviar a submissão.",
+  noLimit: "Sem limite",
+  noPriceLimit: "Sem limite (€)",
+  anyStatus: "Qualquer estado",
+  anyCertification: "Qualquer certificação",
+  enrollmentUpcoming: "Por abrir",
+  enrollmentUnconfirmed: "Por confirmar",
+  enrollmentCancelled: "Cancelada",
+  enrollmentCompleted: "Realizada",
+  climb: "Desnível positivo",
+  descent: "Desnível negativo",
+  raceDistance: "Distância",
+  start: "Partida",
+  until: "até",
+  moreRaces: "mais",
+  never: "Nunca",
+  online: "Operacional",
 } as const;
 
 type MessageKey = keyof typeof catalog;
@@ -180,19 +209,105 @@ const distances: Record<string, MessageKey> = {
   ultra_trail: "distanceUltra",
   "100k_plus": "distance100k",
   vertical_km: "distanceVertical",
+  walk: "modalityWalk",
 };
 
-const regions: Record<string, MessageKey> = {
+// The codes come from the API document. A code without a label does not compile.
+const regions: Record<RegionCode, MessageKey> = {
   mainland: "regionMainland",
   madeira: "regionMadeira",
   azores: "regionAzores",
 };
 
-const enrollments: Record<string, MessageKey> = {
+const enrollments: Record<EnrollmentCode, MessageKey> = {
   open: "open",
   opening_soon: "opening",
   closing_soon: "closing",
   sold_out: "soldOut",
+  upcoming: "enrollmentUpcoming",
+  unconfirmed: "enrollmentUnconfirmed",
+  cancelled: "enrollmentCancelled",
+  completed: "enrollmentCompleted",
+};
+
+const eventTypes: Record<EventTypeCode, MessageKey> = {
+  road: "tabRoad",
+  trail: "tabTrail",
+  walk: "modalityWalk",
+  cross_country: "modalityCross",
+  track: "modalityTrack",
+  ocr: "modalityOcr",
+};
+
+const certifications: Record<CertificationCode, string> = {
+  ATRP: "ATRP",
+  FPA_certified: "Homologada pela FPA",
+  World_Athletics: "World Athletics",
+  UTMB_Index: "UTMB Index",
+  ITRA: "ITRA",
+};
+
+const surfaces: Record<string, string> = {
+  road: "Estrada",
+  asphalt: "Asfalto",
+  trail: "Trilho",
+  dirt: "Terra batida",
+  gravel: "Gravilha",
+  sand: "Areia",
+  track: "Pista",
+  cobblestone: "Calçada",
+};
+
+const sources: Record<SourceCode, string> = {
+  atrp: "ATRP",
+  islands: "Provas das ilhas",
+  lap2go: "Lap2Go",
+  trilhoperdido: "Trilho Perdido",
+  recordepessoal: "Recorde Pessoal",
+  xistarca: "Xistarca",
+  werun: "WeRun",
+  runporto: "Runporto",
+  maratonaclube: "Maratona Clube de Portugal",
+  aaporto: "AA Porto",
+  aaalgarve: "AA Algarve",
+  adac: "AD Atletismo de Coimbra",
+  aamadeira: "AA Madeira",
+  fpatletismo: "Federação Portuguesa de Atletismo",
+  all4running: "All4Running",
+  portugal_running: "Portugal Running",
+  aminhacorrida: "A Minha Corrida",
+  acorrer: "Acorrer",
+  stopandgo: "Stop and Go",
+  racefinder: "Racefinder",
+};
+
+const runStatuses: Record<RunStatusCode, string> = {
+  running: "A decorrer",
+  success: "Sucesso",
+  warning: "Sem provas lidas",
+  skipped: "Ignorada",
+  error: "Erro",
+  failed: "Interrompida",
+};
+
+const jobStatuses: Record<JobStatusCode, string> = {
+  queued: "Em fila",
+  running: "A decorrer",
+  done: "Concluída",
+  error: "Erro",
+};
+
+const jobKinds: Record<JobKindCode, string> = {
+  full: "Sincronização completa",
+  source: "Uma fonte",
+  events: "Sincronização agendada",
+  refresh: "Atualização de provas próximas",
+};
+
+const submissionStatuses: Record<SubmissionStatusCode, string> = {
+  pending: "Pendente",
+  approved: "Aprovada",
+  rejected: "Rejeitada",
 };
 
 const views: Record<string, MessageKey> = {
@@ -202,15 +317,6 @@ const views: Record<string, MessageKey> = {
   map: "viewMap",
 };
 
-const eventTypes: Record<string, MessageKey> = {
-  road: "tabRoad",
-  trail: "tabTrail",
-  walk: "modalityWalk",
-  cross_country: "modalityCross",
-  track: "modalityTrack",
-  ocr: "modalityOcr",
-};
-
 const sorts: Record<string, MessageKey> = {
   date: "sortDate",
   "-date": "sortDateDesc",
@@ -218,6 +324,9 @@ const sorts: Record<string, MessageKey> = {
   price: "sortPrice",
   name: "sortName",
 };
+
+export const ENROLLMENT_CODES = Object.keys(enrollments);
+export const CERTIFICATION_CODES = Object.keys(certifications);
 
 export function distanceLabel(code: string): string {
   return text(distances, code);
@@ -243,6 +352,35 @@ export function sortLabel(code: string): string {
   return text(sorts, code);
 }
 
+export function certificationLabel(code: string): string {
+  return plain(certifications, code);
+}
+
+/** Return the surface, or nothing when the source does not say. The API default is "mixed". */
+export function surfaceLabel(code: string): string {
+  return code === "mixed" ? "" : plain(surfaces, code);
+}
+
+export function sourceLabel(code: string): string {
+  return plain(sources, code);
+}
+
+export function runStatusLabel(code: string): string {
+  return plain(runStatuses, code);
+}
+
+export function jobStatusLabel(code: string): string {
+  return plain(jobStatuses, code);
+}
+
+export function jobKindLabel(code: string): string {
+  return plain(jobKinds, code);
+}
+
+export function submissionStatusLabel(code: string): string {
+  return plain(submissionStatuses, code);
+}
+
 export function foundLabel(total: number): string {
   if (total === 1) {
     return t("foundOne");
@@ -257,4 +395,8 @@ export function showingLabel(shown: number, total: number): string {
 function text(labels: Record<string, MessageKey>, code: string): string {
   const key = labels[code];
   return key ? t(key) : code;
+}
+
+function plain(labels: Record<string, string>, code: string): string {
+  return labels[code] ?? code;
 }

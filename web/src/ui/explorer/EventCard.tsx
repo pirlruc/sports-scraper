@@ -2,7 +2,7 @@ import { Link } from "react-router";
 
 import type { EventSummary } from "../../api/client.ts";
 import type { Filters } from "../../filters.ts";
-import { formatDate, formatEur } from "../../format.ts";
+import { formatDate, formatEur, formatKm } from "../../format.ts";
 import { enrollmentLabel, eventTypeLabel, regionLabel, t } from "../../i18n/catalog.ts";
 import { safeHref } from "../../urls.ts";
 
@@ -70,7 +70,7 @@ export function EventList({ events, view }: { events: EventSummary[]; view: Filt
                 ) : null}
                 {event.distance_from_km != null ? (
                   <span data-testid={`away-${event.slug}`} className="text-slate-500">
-                    {t("away")} {event.distance_from_km} {t("km")}
+                    {t("away")} {formatKm(event.distance_from_km)}
                   </span>
                 ) : null}
               </div>

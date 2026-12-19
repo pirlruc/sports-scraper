@@ -1,7 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { catalog, distanceLabel, enrollmentLabel, eventTypeLabel, foundLabel, regionLabel, showingLabel, sortLabel, t, viewLabel } from "./catalog.ts";
+import {
+  catalog,
+  certificationLabel,
+  distanceLabel,
+  enrollmentLabel,
+  eventTypeLabel,
+  foundLabel,
+  jobKindLabel,
+  jobStatusLabel,
+  regionLabel,
+  runStatusLabel,
+  showingLabel,
+  sortLabel,
+  sourceLabel,
+  submissionStatusLabel,
+  surfaceLabel,
+  t,
+  viewLabel,
+} from "./catalog.ts";
 
 test("filter codes render as Portuguese labels", () => {
   assert.equal(distanceLabel("half_marathon"), "Meia maratona");
@@ -22,4 +40,17 @@ test("every catalog key resolves to Portuguese text", () => {
   for (const key of Object.keys(catalog) as (keyof typeof catalog)[]) {
     assert.ok(t(key).length > 0);
   }
+});
+
+test("codes of the API show as text, and an unknown one shows itself", () => {
+  assert.equal(certificationLabel("FPA_certified"), "Homologada pela FPA");
+  assert.equal(enrollmentLabel("unconfirmed"), "Por confirmar");
+  assert.equal(sourceLabel("aaporto"), "AA Porto");
+  assert.equal(sourceLabel("nova"), "nova");
+  assert.equal(runStatusLabel("warning"), "Sem provas lidas");
+  assert.equal(jobStatusLabel("queued"), "Em fila");
+  assert.equal(jobKindLabel("refresh"), "Atualização de provas próximas");
+  assert.equal(submissionStatusLabel("pending"), "Pendente");
+  assert.equal(surfaceLabel("gravel"), "Gravilha");
+  assert.equal(surfaceLabel("mixed"), "");
 });

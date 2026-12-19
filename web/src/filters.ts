@@ -1,6 +1,7 @@
 /** Explorer query shared by the list, the map, and the iCalendar link. */
 
 import type { paths } from "./api/schema.d.ts";
+import { cleanRanges } from "./filterRules.ts";
 
 export const EVENT_TYPES = ["road", "trail", "walk", "cross_country", "track", "ocr"] as const;
 export const SORTS = ["date", "-date", "distance_km", "price", "name"] as const;
@@ -150,7 +151,7 @@ export function fromSearchParams(params: URLSearchParams): Filters {
   next.priceMaxEur = params.get("price_max_eur") ?? "";
   next.sort = parseSort(params.get("sort"));
   next.view = parseView(params.get("view"));
-  return next;
+  return cleanRanges(next);
 }
 
 export function toEventQuery(filters: Filters, cursor = ""): EventQuery {
@@ -263,10 +264,15 @@ function writeQueryText(query: EventQuery, filters: Filters): void {
   }
 }
 
+/** The map and the month show every race at once, so they ask for the largest page. */
+export function isWide(view: Filters["view"]): boolean {
+  return view === "map" || view === "calendar";
+}
+
 export function pageLimit(params: URLSearchParams): { limit?: number } {
   const parsed = Number(params.get("limit"));
   if (!Number.isInteger(parsed) || parsed < 1 || parsed > 200) {
-    return {};
+    return isWide(parseView(params.get("view"))) ? { limit: 200 } : {};
   }
   return { limit: parsed };
 }

@@ -13,6 +13,24 @@ const monthFormat = new Intl.DateTimeFormat("pt-PT", {
   timeZone: "UTC",
 });
 
+const lisbonDate = new Intl.DateTimeFormat("pt-PT", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "Europe/Lisbon",
+});
+
+const lisbonDateTime = new Intl.DateTimeFormat("pt-PT", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/Lisbon",
+});
+
+const wholeFormat = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 0 });
+
 const kmFormat = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 1 });
 
 const eurFormat = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" });
@@ -33,4 +51,23 @@ export function formatKm(value: number): string {
 
 export function formatEur(centsText: string): string {
   return eurFormat.format(Number(centsText));
+}
+
+/** Show the Lisbon day of an instant, or a dash when it is missing. */
+export function formatInstantDay(iso: string | null | undefined): string {
+  return showInstant(lisbonDate, iso);
+}
+
+/** Show the Lisbon day and time of an instant, or a dash when it is missing. */
+export function formatInstant(iso: string | null | undefined): string {
+  return showInstant(lisbonDateTime, iso);
+}
+
+export function formatMetres(value: number): string {
+  return `${wholeFormat.format(value)} m`;
+}
+
+function showInstant(format: Intl.DateTimeFormat, iso: string | null | undefined): string {
+  const instant = iso ? Date.parse(iso) : Number.NaN;
+  return Number.isNaN(instant) ? "—" : format.format(instant);
 }

@@ -673,12 +673,18 @@ export interface components {
             slug: string;
             /** Name */
             name: string;
-            /** Event Type */
-            event_type: string;
+            /**
+             * Event Type
+             * @enum {string}
+             */
+            event_type: "road" | "trail" | "walk" | "cross_country" | "track" | "ocr";
             /** Sub Discipline */
             sub_discipline: string;
-            /** Region */
-            region: string;
+            /**
+             * Region
+             * @enum {string}
+             */
+            region: "mainland" | "madeira" | "azores";
             /** District */
             district: string;
             /** Municipality */
@@ -691,10 +697,13 @@ export interface components {
             start_date: string;
             /** Status */
             status: string;
-            /** Enrollment Status */
-            enrollment_status: string;
+            /**
+             * Enrollment Status
+             * @enum {string}
+             */
+            enrollment_status: "open" | "opening_soon" | "closing_soon" | "sold_out" | "upcoming" | "unconfirmed" | "cancelled" | "completed";
             /** Certifications */
-            certifications?: string[];
+            certifications?: ("ATRP" | "FPA_certified" | "World_Athletics" | "UTMB_Index" | "ITRA")[];
             /** Start Time */
             start_time?: string | null;
             /** Price Min Eur */
@@ -762,12 +771,18 @@ export interface components {
             slug: string;
             /** Name */
             name: string;
-            /** Event Type */
-            event_type: string;
+            /**
+             * Event Type
+             * @enum {string}
+             */
+            event_type: "road" | "trail" | "walk" | "cross_country" | "track" | "ocr";
             /** Sub Discipline */
             sub_discipline: string;
-            /** Region */
-            region: string;
+            /**
+             * Region
+             * @enum {string}
+             */
+            region: "mainland" | "madeira" | "azores";
             /** District */
             district: string;
             /** Municipality */
@@ -780,10 +795,13 @@ export interface components {
             start_date: string;
             /** Status */
             status: string;
-            /** Enrollment Status */
-            enrollment_status: string;
+            /**
+             * Enrollment Status
+             * @enum {string}
+             */
+            enrollment_status: "open" | "opening_soon" | "closing_soon" | "sold_out" | "upcoming" | "unconfirmed" | "cancelled" | "completed";
             /** Certifications */
-            certifications?: string[];
+            certifications?: ("ATRP" | "FPA_certified" | "World_Athletics" | "UTMB_Index" | "ITRA")[];
             /** Start Time */
             start_time?: string | null;
             /** Price Min Eur */
@@ -893,12 +911,18 @@ export interface components {
         JobStateOut: {
             /** Id */
             id: string;
-            /** Kind */
-            kind: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "full" | "source" | "events" | "refresh";
             /** Source Id */
             source_id: string;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "error";
             /** Error */
             error: string;
             /** Created At */
@@ -969,14 +993,20 @@ export interface components {
         ScrapeRunOut: {
             /** Id */
             id: string;
-            /** Source Id */
-            source_id: string;
+            /**
+             * Source Id
+             * @enum {string}
+             */
+            source_id: "atrp" | "islands" | "lap2go" | "trilhoperdido" | "recordepessoal" | "xistarca" | "werun" | "runporto" | "maratonaclube" | "aaporto" | "aaalgarve" | "adac" | "aamadeira" | "fpatletismo" | "all4running" | "portugal_running" | "aminhacorrida" | "acorrer" | "stopandgo" | "racefinder";
             /** Started At */
             started_at: string;
             /** Finished At */
             finished_at?: string | null;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "success" | "warning" | "skipped" | "error" | "failed";
             /** Error Summary */
             error_summary: string;
             /** Events Seen */
@@ -1104,8 +1134,11 @@ export interface components {
             sub_discipline: string;
             /** Region */
             region: string;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected";
             /** District */
             district: string;
             /** Municipality */

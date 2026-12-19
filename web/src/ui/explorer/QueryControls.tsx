@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import type { FacetsOut } from "../../api/client.ts";
+import { withEventTypes } from "../../filterRules.ts";
 import { EVENT_TYPES, SORTS, isEventType, parseSort, toggleCode, type EventTypeCode, type Filters } from "../../filters.ts";
 import { eventTypeLabel, sortLabel, t } from "../../i18n/catalog.ts";
+import { useDebounced } from "../useDebounced.ts";
 
 const TYPE_TEST_ID: Record<EventTypeCode, string> = {
   road: "tab-road",
@@ -11,6 +13,11 @@ const TYPE_TEST_ID: Record<EventTypeCode, string> = {
   track: "type-track",
   ocr: "type-ocr",
 };
+
+/** A negative price means nothing, so it sets no limit. */
+function cleanPrice(text: string): string {
+  return Number(text) >= 0 ? text : "";
+}
 
 function pillClass(active: boolean): string {
   return active
@@ -34,6 +41,8 @@ export function QueryControls({
 }) {
   const [searchText, setSearchText] = useState(filters.q);
   const [priceText, setPriceText] = useState(filters.priceMaxEur);
+  const search = useDebounced((q) => onChange({ q }));
+  const price = useDebounced((text) => onChange({ priceMaxEur: cleanPrice(text) }));
 
   useEffect(() => {
     setSearchText(filters.q);
@@ -42,16 +51,6 @@ export function QueryControls({
   useEffect(() => {
     setPriceText(filters.priceMaxEur);
   }, [filters.priceMaxEur]);
-
-  useEffect(() => {
-    if (searchText === filters.q && priceText === filters.priceMaxEur) {
-      return undefined;
-    }
-    const timer = setTimeout(() => {
-      onChange({ q: searchText, priceMaxEur: priceText });
-    }, 100);
-    return () => clearTimeout(timer);
-  }, [searchText, priceText, filters.q, filters.priceMaxEur, onChange]);
 
   return (
     <div data-testid="query-controls" className="space-y-3">
@@ -63,17 +62,27 @@ export function QueryControls({
             placeholder={t("search")}
             className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
             value={searchText}
-            onChange={(event) => setSearchText(event.target.value)}
+            onChange={(event) => {
+              setSearchText(event.target.value);
+              search.later(event.target.value);
+            }}
           />
         </label>
         <label className="flex w-36 flex-col gap-1 text-xs font-medium text-slate-700">
           {t("priceMax")}
           <input
             data-testid="price-max"
+            type="number"
             inputMode="decimal"
+            min="0"
+            step="0.5"
+            placeholder={t("noPriceLimit")}
             className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
             value={priceText}
-            onChange={(event) => setPriceText(event.target.value)}
+            onChange={(event) => {
+              setPriceText(event.target.value);
+              price.later(event.target.value);
+            }}
           />
         </label>
         <label className="flex w-44 flex-col gap-1 text-xs font-medium text-slate-700">
@@ -103,7 +112,7 @@ export function QueryControls({
               className={pillClass(active)}
               data-testid={TYPE_TEST_ID[code]}
               aria-pressed={active}
-              onClick={() => onChange({ eventTypes: toggleCode(filters.eventTypes, code).filter(isEventType) })}
+              onClick={() => onChange(withEventTypes(filters, toggleCode(filters.eventTypes, code).filter(isEventType)))}
             >
               {eventTypeLabel(code)}
               {facetCount(facets?.event_type, code)}
@@ -114,6 +123,7 @@ export function QueryControls({
           type="button"
           className={pillClass(filters.eventTypes.length === 0)}
           data-testid="tab-all"
+          aria-pressed={filters.eventTypes.length === 0}
           onClick={() => onChange({ eventTypes: [] })}
         >
           {t("tabAll")}
