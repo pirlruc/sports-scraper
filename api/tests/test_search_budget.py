@@ -43,7 +43,7 @@ def test_the_attempt_is_stored_before_it_is_sent(session: Session, settings: Set
     today = datetime.now(UTC).date()
     assert reserve(session, today, 1, "fake", "again") is None
     assert reserve(session, date(2020, 1, 1), 1, "fake", "another day") is not None
-    assert last_answered(session) == {}
+    assert not last_answered(session)
 
 
 def test_queries_are_sent_one_by_one_and_only_when_needed(session: Session) -> None:

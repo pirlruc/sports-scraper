@@ -1523,6 +1523,15 @@ milestones:
                 - api/src/sports_api/adapters_islands.py
             verification:
               - sh scripts/check-ci-local.sh
+          - id: RACE-030-T3
+            status: done
+            title: Settle dates between sources, and ignore scripts as page text
+            instructions:
+              files:
+                - api/src/sports_api/pipeline.py
+                - api/src/sports_api/adapters_html.py
+            verification:
+              - uv run pytest tests/test_agreed_dates.py
           - id: RACE-030-T2
             status: done
             title: Tag and publish v1.2.0
