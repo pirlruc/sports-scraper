@@ -31,6 +31,11 @@ function install(name: string, value: unknown): void {
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 }
 
+// jsdom has no media queries. The tests see a system with a light theme.
+Object.defineProperty(view, "matchMedia", {
+  value: () => Object.assign(new view.EventTarget(), { matches: false }),
+});
+
 install("window", view);
 install("document", view.document);
 install("navigator", view.navigator);

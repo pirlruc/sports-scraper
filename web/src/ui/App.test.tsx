@@ -342,7 +342,7 @@ test("ver mais provas appends the next page", async () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
   assert.ok(view.host.querySelector("[data-testid=event-outra]"));
-  assert.equal(view.host.querySelector("[data-testid=result-window]")?.textContent, "A mostrar 2 de 2");
+  assert.equal(view.host.querySelector("[data-testid=result-window]"), null);
   assert.equal(view.host.querySelector("[data-testid=load-more]"), null);
   view.unmount();
 });
@@ -470,7 +470,10 @@ test("month grid, concelho panel, and a location search", async () => {
   });
   await act(async () => {
     fillControl(view.host, "[data-testid=municipality]", "Si", "input");
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    await new Promise((resolve) => setTimeout(resolve, 260));
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
   });
   await act(async () => {
     view.host.querySelector<HTMLButtonElement>("[data-testid=place-Sintra]")?.click();

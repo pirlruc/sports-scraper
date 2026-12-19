@@ -92,14 +92,14 @@ def search(query: str, limit: int = 20) -> list[Place]:
         limit: Maximum rows. The cap is 20.
 
     Returns:
-        Matching places, ordered by name.
+        Matching places. Names that start with the text come first, then by name.
     """
     key = normalize_name(query)
     if not key:
         return []
-    found = [place for name, place in _rows().items() if key in name]
-    found.sort(key=lambda place: place.name)
-    return found[: max(1, min(limit, 20))]
+    found = [(name, place) for name, place in _rows().items() if key in name]
+    found.sort(key=lambda row: (not row[0].startswith(key), row[1].name))
+    return [place for _name, place in found[: max(1, min(limit, 20))]]
 
 
 def lookup(municipality: str) -> Place | None:

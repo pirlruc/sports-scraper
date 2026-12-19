@@ -25,23 +25,23 @@ export function Detail({ api, baseUrl }: { api: Api; baseUrl: string }) {
   });
   const event = query.data;
   if (!event) {
-    return <p data-testid="detail-empty" className="mx-auto max-w-4xl px-4 py-8 text-sm text-slate-600">{t("empty")}</p>;
+    return <p data-testid="detail-empty" className="mx-auto max-w-4xl px-4 py-8 text-sm text-soft">{t("empty")}</p>;
   }
   const distance = event.distances.find((row) => row.id === picked) ?? event.distances[0];
   const pressed = saved === null ? readFavorites(window.localStorage).includes(event.id) : saved;
   return (
     <article data-testid="detail" className="mx-auto max-w-4xl space-y-6 px-4 py-6">
-      <header className="space-y-2 rounded-xl border border-slate-200 bg-white p-5">
+      <header className="space-y-2 rounded-xl border border-line bg-surface p-5">
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-          <span data-testid="modality" className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-800">{eventTypeLabel(event.event_type)}</span>
-          <span data-testid="enrollment-badge" className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-900">{enrollmentLabel(event.enrollment_status)}</span>
+          <span data-testid="modality" className="rounded-full bg-strong px-2.5 py-1 text-ink">{eventTypeLabel(event.event_type)}</span>
+          <span data-testid="enrollment-badge" className="rounded-full bg-accent-soft px-2.5 py-1 text-link">{enrollmentLabel(event.enrollment_status)}</span>
         </div>
-        <h1 className="text-2xl font-bold text-slate-900">{event.name}</h1>
-        <p data-testid="detail-when" className="text-sm text-slate-700">
+        <h1 className="text-2xl font-bold text-ink">{event.name}</h1>
+        <p data-testid="detail-when" className="text-sm text-soft">
           {formatDate(event.start_date)}
           {event.start_time ? <span data-testid="detail-time"> {event.start_time}</span> : null}
         </p>
-        <p data-testid="detail-where" className="text-sm text-slate-600">{[event.municipality, event.district].filter(Boolean).join(" · ") || regionLabel(event.region)}</p>
+        <p data-testid="detail-where" className="text-sm text-soft">{[event.municipality, event.district].filter(Boolean).join(" · ") || regionLabel(event.region)}</p>
         <ActionBar
           event={event}
           baseUrl={baseUrl}
@@ -58,13 +58,13 @@ export function Detail({ api, baseUrl }: { api: Api; baseUrl: string }) {
         />
       </header>
 
-      <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+      <section className="space-y-4 rounded-xl border border-line bg-surface p-5">
         <select
           data-testid="distance-select"
           aria-label={t("detail")}
           value={distance?.id ?? ""}
           onChange={(item) => setPicked(item.target.value)}
-          className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
+          className="min-h-11 rounded-lg border border-edge bg-surface px-3 text-sm text-ink"
         >
           {event.distances.map((row) => (
             <option key={row.id} value={row.id}>{row.name}</option>
@@ -77,21 +77,21 @@ export function Detail({ api, baseUrl }: { api: Api; baseUrl: string }) {
       <Editions labels={event.series ?? []} />
       <LogisticsPanel logistics={event.logistics} />
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="mb-3 text-base font-semibold text-slate-900">{t("timeline")}</h2>
-        <ul data-testid="timeline" className="space-y-2 text-sm text-slate-700">
+      <section className="rounded-xl border border-line bg-surface p-5">
+        <h2 className="mb-3 text-base font-semibold text-ink">{t("timeline")}</h2>
+        <ul data-testid="timeline" className="space-y-2 text-sm text-soft">
           {event.enrollment_windows.map((row) => (
-            <li key={row.id} className="flex flex-wrap gap-3 rounded-lg bg-slate-50 px-3 py-2">
-              <span className="font-medium text-slate-900">{row.phase_name}</span>
+            <li key={row.id} className="flex flex-wrap gap-3 rounded-lg bg-muted px-3 py-2">
+              <span className="font-medium text-ink">{row.phase_name}</span>
               <span>{formatEur(row.price_eur)}</span>
               {row.federated_price_cents != null ? <span>{t("federated")}: {formatEur((row.federated_price_cents / 100).toFixed(2))}</span> : null}
               {row.insurance_cents != null ? <span>{t("insurance")}: {formatEur((row.insurance_cents / 100).toFixed(2))}</span> : null}
-              <span className="text-slate-600">{formatInstantDay(row.opens_at)} {t("until")} {formatInstantDay(row.closes_at)}</span>
+              <span className="text-soft">{formatInstantDay(row.opens_at)} {t("until")} {formatInstantDay(row.closes_at)}</span>
             </li>
           ))}
         </ul>
       </section>
-      <p data-testid="disclaimer" className="text-xs text-slate-600">{t("disclaimer")}</p>
+      <p data-testid="disclaimer" className="text-xs text-soft">{t("disclaimer")}</p>
     </article>
   );
 }
@@ -106,20 +106,20 @@ function ActionBar({ event, baseUrl, saved, onToggle }: { event: EventDetail; ba
   const resultsHref = safeHref(event.results_url);
   return (
     <nav data-testid="detail-actions" className="flex flex-wrap gap-2 pt-2 text-sm">
-      {regHref ? <a data-testid="register-detail" href={regHref} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-emerald-800 px-3 py-2 font-semibold text-white hover:bg-emerald-900">{t("register")}</a> : null}
-      {officialHref ? <a data-testid="official" href={officialHref} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-slate-300 px-3 py-2 text-slate-800 hover:bg-slate-50">{t("official")}</a> : null}
-      {regulamentoHref ? <a data-testid="regulamento" href={regulamentoHref} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-slate-300 px-3 py-2 text-slate-800 hover:bg-slate-50">{t("regulation")}</a> : null}
-      {guiaHref ? <a data-testid="guia-atleta" href={guiaHref} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-slate-300 px-3 py-2 text-slate-800 hover:bg-slate-50">{t("guide")}</a> : null}
-      {newsHref ? <a data-testid="news-link" href={newsHref} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-slate-300 px-3 py-2 text-slate-800 hover:bg-slate-50">{t("news")}</a> : null}
-      {resultsHref ? <a data-testid="results-link" href={resultsHref} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-slate-300 px-3 py-2 text-slate-800 hover:bg-slate-50">{t("results")}</a> : null}
-      <a data-testid="event-ics" href={calendarHref(baseUrl, event)} className="rounded-lg border border-slate-300 px-3 py-2 text-slate-800 hover:bg-slate-50">{t("addCalendar")}</a>
+      {regHref ? <a data-testid="register-detail" href={regHref} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-accent px-3 py-2 font-semibold text-on-accent hover:bg-accent-hover">{t("register")}</a> : null}
+      {officialHref ? <a data-testid="official" href={officialHref} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-edge px-3 py-2 text-ink hover:bg-muted">{t("official")}</a> : null}
+      {regulamentoHref ? <a data-testid="regulamento" href={regulamentoHref} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-edge px-3 py-2 text-ink hover:bg-muted">{t("regulation")}</a> : null}
+      {guiaHref ? <a data-testid="guia-atleta" href={guiaHref} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-edge px-3 py-2 text-ink hover:bg-muted">{t("guide")}</a> : null}
+      {newsHref ? <a data-testid="news-link" href={newsHref} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-edge px-3 py-2 text-ink hover:bg-muted">{t("news")}</a> : null}
+      {resultsHref ? <a data-testid="results-link" href={resultsHref} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-edge px-3 py-2 text-ink hover:bg-muted">{t("results")}</a> : null}
+      <a data-testid="event-ics" href={calendarHref(baseUrl, event)} className="rounded-lg border border-edge px-3 py-2 text-ink hover:bg-muted">{t("addCalendar")}</a>
       <button
         type="button"
         data-testid="share-event"
         onClick={() => {
           void shareUrl(window.location.href, navigator).then(() => setCopied(true));
         }}
-        className="rounded-lg border border-slate-300 px-3 py-2 text-slate-800 hover:bg-slate-50"
+        className="rounded-lg border border-edge px-3 py-2 text-ink hover:bg-muted"
       >
         {copied ? t("copied") : t("share")}
       </button>
@@ -128,7 +128,7 @@ function ActionBar({ event, baseUrl, saved, onToggle }: { event: EventDetail; ba
         data-testid="favourite"
         aria-pressed={saved}
         onClick={onToggle}
-        className={saved ? "rounded-lg bg-emerald-800 px-3 py-2 font-semibold text-white" : "rounded-lg border border-slate-300 px-3 py-2 text-slate-800 hover:bg-slate-50"}
+        className={saved ? "rounded-lg bg-accent px-3 py-2 font-semibold text-on-accent" : "rounded-lg border border-edge px-3 py-2 text-ink hover:bg-muted"}
       >
         {t("favourite")}
       </button>
@@ -146,11 +146,11 @@ interface Fact {
 
 function FactList({ facts }: { facts: readonly Fact[] }) {
   return (
-    <dl className="grid gap-x-6 gap-y-1 text-sm text-slate-700 sm:grid-cols-2">
+    <dl className="grid gap-x-6 gap-y-1 text-sm text-soft sm:grid-cols-2">
       {facts.map((fact) => (
         <div key={fact.id} data-testid={fact.id} className="flex gap-1.5">
           <dt>{fact.label}:</dt>
-          <dd className="font-semibold text-slate-900">{fact.value}</dd>
+          <dd className="font-semibold text-ink">{fact.value}</dd>
         </div>
       ))}
     </dl>
@@ -183,8 +183,8 @@ function RaceFacts({ event }: { event: EventDetail }) {
     return null;
   }
   return (
-    <section data-testid="race-facts" className="rounded-xl border border-slate-200 bg-white p-5">
-      <h2 className="mb-3 text-base font-semibold text-slate-900">{t("aboutRace")}</h2>
+    <section data-testid="race-facts" className="rounded-xl border border-line bg-surface p-5">
+      <h2 className="mb-3 text-base font-semibold text-ink">{t("aboutRace")}</h2>
       <FactList facts={facts} />
     </section>
   );
@@ -216,11 +216,11 @@ function DistanceFacts({ api, distance }: { api: Api; distance: Distance }) {
   const gpxHref = safeHref(distance.gpx_url);
   const mapHref = safeHref(distance.course_map_url);
   return (
-    <div className="space-y-2 text-sm text-slate-700">
+    <div className="space-y-2 text-sm text-soft">
       <FactList facts={distanceFacts(distance)} />
       <div className="flex flex-wrap gap-3 pt-1">
-        {mapHref ? <a data-testid="course-map-link" href={mapHref} target="_blank" rel="noopener noreferrer" className="font-medium text-emerald-800 hover:underline">{t("courseMap")}</a> : null}
-        {gpxHref ? <a data-testid="gpx-link" href={gpxHref} target="_blank" rel="noopener noreferrer" className="font-medium text-emerald-800 hover:underline">{t("gpx")}</a> : null}
+        {mapHref ? <a data-testid="course-map-link" href={mapHref} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">{t("courseMap")}</a> : null}
+        {gpxHref ? <a data-testid="gpx-link" href={gpxHref} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">{t("gpx")}</a> : null}
       </div>
       {gpxHref ? <ElevationChart api={api} distanceId={distance.id} /> : null}
     </div>
@@ -239,11 +239,11 @@ function ElevationChart({ api, distanceId }: { api: Api; distanceId: string }) {
     return null;
   }
   return (
-    <figure className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+    <figure className="space-y-2 rounded-lg border border-line bg-muted p-3">
       <svg data-testid="elevation-preview" viewBox="0 0 100 40" preserveAspectRatio="none" className="h-24 w-full" role="img" aria-label={t("elevation")}>
         <polyline points={points} fill="none" stroke="#065f46" strokeWidth="1.5" />
       </svg>
-      <figcaption data-testid="elevation-stats" className="flex flex-wrap justify-between gap-2 text-xs text-slate-700">
+      <figcaption data-testid="elevation-stats" className="flex flex-wrap justify-between gap-2 text-xs text-soft">
         <span>0 {t("km")} – {stats.maxKm} {t("km")}</span>
         <span>Min {stats.minM} m · Máx {stats.maxM} m · D+ {stats.gainM} m</span>
       </figcaption>
@@ -256,13 +256,13 @@ function Editions({ labels }: { labels: string[] }) {
     return null;
   }
   return (
-    <section data-testid="editions" className="rounded-xl border border-slate-200 bg-white p-5">
-      <h2 className="mb-2 text-base font-semibold text-slate-900">{t("editions")}</h2>
+    <section data-testid="editions" className="rounded-xl border border-line bg-surface p-5">
+      <h2 className="mb-2 text-base font-semibold text-ink">{t("editions")}</h2>
       <div className="flex flex-wrap gap-2">
         {labels.map((label) => {
           const [year, slug] = label.split("|");
           return (
-            <Link key={label} to={`/events/${slug || label}`} data-testid={`edition-${slug || label}`} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-emerald-900 hover:bg-emerald-50">
+            <Link key={label} to={`/events/${slug || label}`} data-testid={`edition-${slug || label}`} className="rounded-full bg-strong px-3 py-1 text-xs font-medium text-link hover:bg-accent-soft">
               {year || label}
             </Link>
           );
@@ -274,15 +274,15 @@ function Editions({ labels }: { labels: string[] }) {
 
 function LogisticsPanel({ logistics }: { logistics: EventDetail["logistics"] }) {
   return (
-    <section data-testid="logistics" className="space-y-2 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-700">
-      <h2 className="text-base font-semibold text-slate-900">{t("logistics")}</h2>
+    <section data-testid="logistics" className="space-y-2 rounded-xl border border-line bg-surface p-5 text-sm text-soft">
+      <h2 className="text-base font-semibold text-ink">{t("logistics")}</h2>
       <div className="flex flex-wrap gap-2 text-xs">
-        {logistics.has_bag_drop ? <span className="rounded-full bg-slate-100 px-2.5 py-1">{t("bagDrop")}</span> : null}
-        {logistics.has_showers ? <span className="rounded-full bg-slate-100 px-2.5 py-1">{t("showers")}</span> : null}
-        {logistics.has_shuttle ? <span className="rounded-full bg-slate-100 px-2.5 py-1">{t("shuttle")}</span> : null}
-        {logistics.includes_post_race_meal ? <span className="rounded-full bg-slate-100 px-2.5 py-1">{t("meal")}</span> : null}
-        {logistics.includes_tshirt ? <span className="rounded-full bg-slate-100 px-2.5 py-1">{t("tshirt")}</span> : null}
-        {logistics.includes_medal ? <span className="rounded-full bg-slate-100 px-2.5 py-1">{t("medal")}</span> : null}
+        {logistics.has_bag_drop ? <span className="rounded-full bg-strong px-2.5 py-1">{t("bagDrop")}</span> : null}
+        {logistics.has_showers ? <span className="rounded-full bg-strong px-2.5 py-1">{t("showers")}</span> : null}
+        {logistics.has_shuttle ? <span className="rounded-full bg-strong px-2.5 py-1">{t("shuttle")}</span> : null}
+        {logistics.includes_post_race_meal ? <span className="rounded-full bg-strong px-2.5 py-1">{t("meal")}</span> : null}
+        {logistics.includes_tshirt ? <span className="rounded-full bg-strong px-2.5 py-1">{t("tshirt")}</span> : null}
+        {logistics.includes_medal ? <span className="rounded-full bg-strong px-2.5 py-1">{t("medal")}</span> : null}
       </div>
       {logistics.bib_pickup_info ? <p data-testid="bib-pickup">{logistics.bib_pickup_info}</p> : null}
       <p data-testid="gear">{logistics.mandatory_gear_summary}</p>

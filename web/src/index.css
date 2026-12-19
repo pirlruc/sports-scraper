@@ -1,11 +1,177 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Every colour has a name. The theme changes the values, so a component has one set of classes. */
+:root {
+  color-scheme: light;
+  --page: #f8fafc;
+  --surface: #ffffff;
+  --muted: #f8fafc;
+  --strong: #f1f5f9;
+  --line: #e2e8f0;
+  --edge: #8190a5;
+  --ink: #0f172a;
+  --soft: #475569;
+  --accent: #065f46;
+  --accent-hover: #064e3b;
+  --accent-soft: #ecfdf5;
+  --on-accent: #ffffff;
+  --link: #065f46;
+  --danger: #be123c;
+  --danger-soft: #fff1f2;
+  --danger-line: #fecdd3;
+  --danger-ink: #9f1239;
+  --on-danger: #ffffff;
+  --emerald-soft: #ecfdf5;
+  --emerald-ink: #065f46;
+  --sky-soft: #f0f9ff;
+  --sky-ink: #075985;
+  --amber-soft: #fffbeb;
+  --amber-ink: #92400e;
+  --violet-soft: #f5f3ff;
+  --violet-ink: #5b21b6;
+  --orange-soft: #fff7ed;
+  --orange-ink: #9a3412;
+  --green-soft: #f0fdf4;
+  --green-ink: #166534;
+}
+
+.dark {
+  color-scheme: dark;
+  --page: #0b1220;
+  --surface: #111a2c;
+  --muted: #18233a;
+  --strong: #22304b;
+  --line: #25334d;
+  --edge: #64748b;
+  --ink: #f1f5f9;
+  --soft: #b6c2d4;
+  --accent: #34d399;
+  --accent-hover: #6ee7b7;
+  --accent-soft: #0f2f27;
+  --on-accent: #052e21;
+  --link: #6ee7b7;
+  --danger: #fb7185;
+  --danger-soft: #3a1420;
+  --danger-line: #7f1d35;
+  --danger-ink: #fda4af;
+  --on-danger: #3b0512;
+  --emerald-soft: #0f2f27;
+  --emerald-ink: #6ee7b7;
+  --sky-soft: #0c2a3f;
+  --sky-ink: #7dd3fc;
+  --amber-soft: #33240a;
+  --amber-ink: #fcd34d;
+  --violet-soft: #271b45;
+  --violet-ink: #c4b5fd;
+  --orange-soft: #38200f;
+  --orange-ink: #fdba74;
+  --green-soft: #12301c;
+  --green-ink: #86efac;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-strong: var(--strong);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-link: var(--link);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-danger-ink: var(--danger-ink);
+  --color-on-danger: var(--on-danger);
+  --color-emerald-soft: var(--emerald-soft);
+  --color-emerald-ink: var(--emerald-ink);
+  --color-sky-soft: var(--sky-soft);
+  --color-sky-ink: var(--sky-ink);
+  --color-amber-soft: var(--amber-soft);
+  --color-amber-ink: var(--amber-ink);
+  --color-violet-soft: var(--violet-soft);
+  --color-violet-ink: var(--violet-ink);
+  --color-orange-soft: var(--orange-soft);
+  --color-orange-ink: var(--orange-ink);
+  --color-green-soft: var(--green-soft);
+  --color-green-ink: var(--green-ink);
+}
+
 @layer base {
+  html {
+    /* A short page and a long one keep the same width. */
+    scrollbar-gutter: stable;
+  }
+
   body {
     font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--page);
+    color: var(--ink);
     margin: 0;
   }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  input[type="range"] {
+    accent-color: var(--accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+/* Leaflet sets colours as attributes and in its own sheet, so these rules replace them. */
+.race-marker {
+  fill: var(--accent);
+  stroke: var(--surface);
+}
+
+.leaflet-container {
+  background-color: var(--strong);
+  font: inherit;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip,
+.leaflet-container a.leaflet-popup-close-button,
+.leaflet-bar a,
+.leaflet-container .leaflet-control-attribution {
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.leaflet-container a {
+  color: var(--link);
+}
+
+.leaflet-popup-content ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0;
+}
+
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9);
 }

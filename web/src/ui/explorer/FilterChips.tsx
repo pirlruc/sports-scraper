@@ -1,4 +1,4 @@
-import type { FacetsOut } from "../../api/client.ts";
+import type { Api, FacetsOut } from "../../api/client.ts";
 import { bucketsFor, clampDistance, monthValue, RANGES } from "../../filterRules.ts";
 import { monthBounds, type Filters } from "../../filters.ts";
 import {
@@ -10,6 +10,9 @@ import {
   regionLabel,
   t,
 } from "../../i18n/catalog.ts";
+import { choiceClass, FIELD, FIELD_LABEL } from "../styles.ts";
+import { FilterGroup } from "./FilterGroup.tsx";
+import { NearMe } from "./NearMe.tsx";
 import { RangeFilter } from "./RangeFilter.tsx";
 
 const DISTRICTS = [
@@ -18,101 +21,54 @@ const DISTRICTS = [
   "Viana do Castelo", "Vila Real", "Viseu", "Madeira", "Açores",
 ] as const;
 
-function chipClass(active: boolean): string {
-  return active
-    ? "min-h-9 rounded-full border border-emerald-800 bg-emerald-800 px-3 py-1 text-xs font-semibold text-white"
-    : "min-h-9 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50";
-}
-
 function facetBadge(items: { key: string; count: number }[] | undefined, key: string): string {
   const found = items?.find((item) => item.key === key);
   return found === undefined ? "" : ` (${found.count})`;
 }
 
 export function FilterChips({
+  api,
   filters,
   facets,
   onChange,
 }: {
+  api: Api;
   filters: Filters;
   facets?: FacetsOut;
   onChange: (patch: Partial<Filters>) => void;
 }) {
   const buckets = bucketsFor(filters.eventTypes);
 
+  const more = monthValue(filters) !== "" || filters.enrollmentStatus !== "" || filters.certification !== "";
+
   return (
-    <div data-testid="chips" className="space-y-4">
-      <div className="flex flex-wrap gap-1.5">
-        {buckets.map((bucket) => {
-          const active = filters.distanceBucket === bucket;
-          return (
-            <button
-              key={bucket}
-              type="button"
-              data-testid={`bucket-${bucket}`}
-              aria-pressed={active}
-              className={chipClass(active)}
-              onClick={() => onChange({ distanceBucket: active ? "" : bucket })}
-            >
-              {distanceLabel(bucket)}
-              {facetBadge(facets?.distance_bucket, bucket)}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="flex flex-wrap gap-1.5">
-        {(["mainland", "madeira", "azores"] as const).map((region) => {
-          const active = filters.region === region;
-          return (
-            <button
-              key={region}
-              type="button"
-              data-testid={`region-${region}`}
-              aria-pressed={active}
-              className={chipClass(active)}
-              onClick={() => onChange({ region: active ? "" : region })}
-            >
-              {regionLabel(region)}
-              {facetBadge(facets?.region, region)}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="grid gap-3 text-xs font-medium text-slate-700 sm:grid-cols-2 lg:grid-cols-1">
-        <RangeFilter
-          id="min-km"
-          label={t("minKm")}
-          unit="km"
-          limits={RANGES.minDistanceKm}
-          value={filters.minDistanceKm}
-          clamp={(text) => clampDistance(text, "minDistanceKm", filters)}
-          onCommit={(minDistanceKm) => onChange({ minDistanceKm })}
-        />
-        <RangeFilter
-          id="max-km"
-          label={t("maxKm")}
-          unit="km"
-          limits={RANGES.maxDistanceKm}
-          value={filters.maxDistanceKm}
-          clamp={(text) => clampDistance(text, "maxDistanceKm", filters)}
-          onCommit={(maxDistanceKm) => onChange({ maxDistanceKm })}
-        />
-        <RangeFilter
-          id="min-elev"
-          label={t("minElev")}
-          unit="m"
-          limits={RANGES.minElevationM}
-          value={filters.minElevationM}
-          onCommit={(minElevationM) => onChange({ minElevationM })}
-        />
-
-        <label className="flex flex-col gap-1">
+    <div data-testid="chips">
+      <FilterGroup testId="group-place" title={t("groupPlace")} open>
+        <NearMe api={api} filters={filters} onChange={onChange} />
+        <div role="group" aria-label={t("region")} className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs font-medium text-soft">{t("region")}</span>
+          {(["mainland", "madeira", "azores"] as const).map((region) => {
+            const active = filters.region === region;
+            return (
+              <button
+                key={region}
+                type="button"
+                data-testid={`region-${region}`}
+                aria-pressed={active}
+                className={choiceClass(active)}
+                onClick={() => onChange({ region: active ? "" : region })}
+              >
+                {regionLabel(region)}
+                {facetBadge(facets?.region, region)}
+              </button>
+            );
+          })}
+        </div>
+        <label className={FIELD_LABEL}>
           {t("district")}
           <select
             data-testid="district"
-            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+            className={FIELD}
             value={filters.district}
             onChange={(event) => onChange({ district: event.target.value })}
           >
@@ -124,23 +80,74 @@ export function FilterChips({
             ))}
           </select>
         </label>
+      </FilterGroup>
 
-        <label className="flex flex-col gap-1">
+      <FilterGroup testId="group-distance" title={t("groupDistance")} open>
+        <div className="flex flex-wrap gap-1.5">
+          {buckets.map((bucket) => {
+            const active = filters.distanceBucket === bucket;
+            return (
+              <button
+                key={bucket}
+                type="button"
+                data-testid={`bucket-${bucket}`}
+                aria-pressed={active}
+                className={choiceClass(active)}
+                onClick={() => onChange({ distanceBucket: active ? "" : bucket })}
+              >
+                {distanceLabel(bucket)}
+                {facetBadge(facets?.distance_bucket, bucket)}
+              </button>
+            );
+          })}
+        </div>
+        <div className="grid gap-3 text-xs font-medium text-soft sm:grid-cols-2 lg:grid-cols-1">
+          <RangeFilter
+            id="min-km"
+            label={t("minKm")}
+            unit="km"
+            limits={RANGES.minDistanceKm}
+            value={filters.minDistanceKm}
+            clamp={(text) => clampDistance(text, "minDistanceKm", filters)}
+            onCommit={(minDistanceKm) => onChange({ minDistanceKm })}
+          />
+          <RangeFilter
+            id="max-km"
+            label={t("maxKm")}
+            unit="km"
+            limits={RANGES.maxDistanceKm}
+            value={filters.maxDistanceKm}
+            clamp={(text) => clampDistance(text, "maxDistanceKm", filters)}
+            onCommit={(maxDistanceKm) => onChange({ maxDistanceKm })}
+          />
+          <RangeFilter
+            id="min-elev"
+            label={t("minElev")}
+            unit="m"
+            limits={RANGES.minElevationM}
+            value={filters.minElevationM}
+            onCommit={(minElevationM) => onChange({ minElevationM })}
+          />
+        </div>
+      </FilterGroup>
+
+      <FilterGroup testId="group-more" title={t("groupMore")} open={more}>
+        <label className={FIELD_LABEL}>
           {t("month")}
           <input
             data-testid="month"
             type="month"
             value={monthValue(filters)}
-            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+            className={FIELD}
             onChange={(event) => onChange(monthBounds(event.target.value))}
           />
         </label>
 
-        <label className="flex flex-col gap-1">
+        <label className={FIELD_LABEL}>
           {t("enrollment")}
           <select
             data-testid="enrollment"
-            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+            className={FIELD}
             value={filters.enrollmentStatus}
             onChange={(event) => onChange({ enrollmentStatus: event.target.value })}
           >
@@ -153,11 +160,11 @@ export function FilterChips({
           </select>
         </label>
 
-        <label className="flex flex-col gap-1">
+        <label className={FIELD_LABEL}>
           {t("certification")}
           <select
             data-testid="certification"
-            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+            className={FIELD}
             value={filters.certification}
             onChange={(event) => onChange({ certification: event.target.value })}
           >
@@ -169,7 +176,7 @@ export function FilterChips({
             ))}
           </select>
         </label>
-      </div>
+      </FilterGroup>
     </div>
   );
 }

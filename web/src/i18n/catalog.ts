@@ -41,7 +41,7 @@ export const catalog = {
   apiKey: "Chave da API",
   save: "Guardar",
   missingCoords: "Provas sem coordenadas",
-  nearMe: "Provas perto de mim",
+  nearMe: "Perto de mim",
   useLocation: "Usar a minha localização",
   municipality: "Concelho",
   wholeRegion: "Ver região toda",
@@ -96,6 +96,8 @@ export const catalog = {
   sortDistance: "Distância",
   sortPrice: "Preço",
   sortName: "Nome",
+  raceOne: "prova",
+  raceMany: "provas",
   foundOne: "1 prova encontrada",
   foundMany: "provas encontradas",
   showing: "A mostrar",
@@ -122,7 +124,6 @@ export const catalog = {
   removeAll: "Remover todas",
   confirm: "Confirmar",
   cancel: "Cancelar",
-  clearFilters: "Limpar filtros",
   filters: "Filtros",
   loading: "A carregar provas…",
   errorLoad: "Não foi possível carregar as provas.",
@@ -189,6 +190,31 @@ export const catalog = {
   moreRaces: "mais",
   never: "Nunca",
   online: "Operacional",
+  from: "desde",
+  theme: "Tema",
+  themeSystem: "sistema",
+  themeLight: "claro",
+  themeDark: "escuro",
+  mainMenu: "Menu principal",
+  clearAll: "Limpar tudo",
+  removeFilter: "Remover filtro",
+  groupPlace: "Local",
+  groupDistance: "Distância e desnível",
+  groupMore: "Data, inscrição e certificação",
+  placeExample: "Ex.: Sintra",
+  searchExample: "Nome, organizador ou local",
+  modality: "Modalidade",
+  region: "Região",
+  radius: "Raio",
+  pageTitle: "Provas em Portugal",
+  placeUnknown: "Local por confirmar",
+  viewAs: "Ver como",
+  placeHint: "Escolhe um concelho ou usa a tua localização para aplicar o raio.",
+  placeError: "Não foi possível obter a tua localização.",
+  noPlace: "Nenhum concelho com esse nome.",
+  refreshing: "A atualizar…",
+  noRaceInMonth: "Sem provas neste mês.",
+  allMonth: "Ver o mês todo",
   aboutRace: "Sobre a prova",
   edition: "Edição",
   countsFor: "Conta para",
@@ -416,6 +442,10 @@ export function foundLabel(total: number): string {
     return t("foundOne");
   }
   return `${total} ${t("foundMany")}`;
+}
+
+export function raceCount(total: number): string {
+  return `${total} ${t(total === 1 ? "raceOne" : "raceMany")}`;
 }
 
 export function showingLabel(shown: number, total: number): string {

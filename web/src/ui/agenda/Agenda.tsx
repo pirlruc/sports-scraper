@@ -22,27 +22,27 @@ export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
   return (
     <main data-testid="agenda-page" className="mx-auto max-w-4xl space-y-6 px-4 py-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">{t("agenda")}</h1>
-        <p data-testid="agenda-note" className="text-sm text-slate-600">{t("browserOnly")}</p>
+        <h1 className="text-2xl font-bold text-ink">{t("agenda")}</h1>
+        <p data-testid="agenda-note" className="text-sm text-soft">{t("browserOnly")}</p>
       </div>
       {ids.length === 0 ? (
-        <p data-testid="agenda-empty" className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+        <p data-testid="agenda-empty" className="rounded-xl border border-line bg-surface p-6 text-sm text-soft">
           {t("empty")}
         </p>
       ) : null}
       {groups.map((group) => (
-        <section key={group.label} className="rounded-xl border border-slate-200 bg-white p-5">
-          <h2 data-testid={`month-${group.items[0]?.start_date.slice(0, 7)}`} className="mb-3 text-base font-semibold capitalize text-slate-900">
+        <section key={group.label} className="rounded-xl border border-line bg-surface p-5">
+          <h2 data-testid={`month-${group.items[0]?.start_date.slice(0, 7)}`} className="mb-3 text-base font-semibold capitalize text-ink">
             {group.label}
           </h2>
           <ul className="space-y-2">
             {group.items.map((event) => (
-              <li key={event.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm">
+              <li key={event.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
                 <div>
-                  <Link to={`/events/${event.slug}`} data-testid={`agenda-${event.slug}`} className="font-semibold text-emerald-900 hover:underline">
+                  <Link to={`/events/${event.slug}`} data-testid={`agenda-${event.slug}`} className="font-semibold text-link hover:underline">
                     {event.name}
                   </Link>
-                  <span className="ml-2 text-slate-600">{formatDate(event.start_date)}</span>
+                  <span className="ml-2 text-soft">{formatDate(event.start_date)}</span>
                 </div>
                 <button
                   type="button"
@@ -51,7 +51,7 @@ export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
                     removeFavorite(window.localStorage, event.id);
                     setRevision((current) => current + 1);
                   }}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-800 hover:bg-slate-100"
+                  className="rounded-lg border border-edge bg-surface px-3 py-1 text-xs font-medium text-ink hover:bg-strong"
                 >
                   {t("remove")}
                 </button>
@@ -62,7 +62,7 @@ export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
       ))}
       <div className="flex flex-wrap items-center gap-3">
         {ids.length > 0 ? (
-          <a data-testid="agenda-ics" href={agendaIcs(baseUrl, activeIds)} className="rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900">
+          <a data-testid="agenda-ics" href={agendaIcs(baseUrl, activeIds)} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover">
             {t("exportCalendar")}
           </a>
         ) : null}
@@ -71,7 +71,7 @@ export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
             type="button"
             data-testid="remove-all"
             onClick={() => setConfirming(true)}
-            className="rounded-lg border border-rose-300 bg-white px-4 py-2 text-sm font-medium text-rose-800 hover:bg-rose-50"
+            className="rounded-lg border border-danger-line bg-surface px-4 py-2 text-sm font-medium text-danger-ink hover:bg-danger-soft"
           >
             {t("removeAll")}
           </button>
@@ -86,7 +86,7 @@ export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
                 setRevision((current) => current + 1);
                 setConfirming(false);
               }}
-              className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-800"
+              className="rounded-lg bg-danger px-4 py-2 text-sm font-semibold text-on-danger hover:opacity-90"
             >
               {t("confirm")}
             </button>
@@ -94,7 +94,7 @@ export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
               type="button"
               data-testid="cancel-remove"
               onClick={() => setConfirming(false)}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+              className="rounded-lg border border-edge bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-muted"
             >
               {t("cancel")}
             </button>

@@ -168,7 +168,7 @@ export function fillControl(host: ParentNode, selector: string, value: string, e
     return;
   }
   const tracked = field as HTMLInputElement & { _valueTracker?: { setValue: (next: string) => void } };
-  tracked._valueTracker?.setValue("");
+  tracked._valueTracker?.setValue(`not ${value}`);
   const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")?.set;
   setter?.call(field, value);
   field.dispatchEvent(new window.Event(eventName, { bubbles: true }));

@@ -5,12 +5,12 @@ interface DayCell {
   count: number;
 }
 
-export function gridAnchor(dateFrom: string, dates: readonly string[]): string {
+export function gridAnchor(dateFrom: string, dates: readonly string[], today = new Date().toISOString().slice(0, 10)): string {
   if (dateFrom.length >= 7) {
     return dateFrom;
   }
   const sorted = dates.filter((date) => date.length >= 7).sort();
-  return sorted[0] ?? "2026-01-01";
+  return sorted[0] ?? today;
 }
 
 export function monthGrid(anchor: string, dates: readonly string[]): DayCell[] {
