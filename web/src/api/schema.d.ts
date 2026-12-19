@@ -540,10 +540,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/discovery-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Discovery Runs
+         * @description List recent search discovery runs, with the reasons pages were turned down.
+         *
+         *     Args:
+         *         session: Database session.
+         *         request: Incoming HTTP request.
+         *         api_key: Operator key.
+         *
+         *     Returns:
+         *         Up to 100 search discovery runs, newest first.
+         */
+        get: operations["admin_discovery_runs_api_v1_admin_discovery_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * DiscoveryRunOut
+         * @description One search discovery run: what it found, read, and turned down.
+         */
+        DiscoveryRunOut: {
+            /** Id */
+            id: string;
+            /** Started At */
+            started_at: string;
+            /** Finished At */
+            finished_at?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "success" | "warning" | "skipped" | "error" | "failed";
+            /** Error Summary */
+            error_summary: string;
+            /** Candidates */
+            candidates: number;
+            /** Pages Fetched */
+            pages_fetched: number;
+            /** Events Seen */
+            events_seen: number;
+            /** Events New */
+            events_new: number;
+            /** Rejected */
+            rejected: components["schemas"]["RejectionOut"][];
+            /** Errors */
+            errors: string[];
+        };
+        /**
+         * DiscoveryRunsPageOut
+         * @description Recent search discovery runs for the operator.
+         */
+        DiscoveryRunsPageOut: {
+            /** Items */
+            items: components["schemas"]["DiscoveryRunOut"][];
+        };
         /**
          * DistanceOut
          * @description One distance on an event card or detail page.
@@ -1093,7 +1160,7 @@ export interface components {
              * Source Id
              * @enum {string}
              */
-            source_id: "atrp" | "islands" | "lap2go" | "trilhoperdido" | "recordepessoal" | "xistarca" | "werun" | "runporto" | "maratonaclube" | "aaporto" | "aaalgarve" | "adac" | "aamadeira" | "fpatletismo" | "all4running" | "portugal_running" | "aminhacorrida" | "acorrer" | "search_discovery" | "stopandgo" | "racefinder";
+            source_id: "atrp" | "islands" | "lap2go" | "trilhoperdido" | "recordepessoal" | "xistarca" | "werun" | "runporto" | "maratonaclube" | "aaporto" | "aaalgarve" | "adac" | "aamadeira" | "fpatletismo" | "all4running" | "portugal_running" | "aminhacorrida" | "acorrer" | "stopandgo" | "racefinder";
             /** Started At */
             started_at: string;
             /** Finished At */
@@ -1119,8 +1186,6 @@ export interface components {
              * @default 0
              */
             pages_fetched: number;
-            /** Rejected */
-            rejected?: components["schemas"]["RejectionOut"][];
             /** Errors */
             errors?: string[];
         };
@@ -2761,6 +2826,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunsPageOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    admin_discovery_runs_api_v1_admin_discovery_runs_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoveryRunsPageOut"];
                 };
             };
             /** @description Bad Request */

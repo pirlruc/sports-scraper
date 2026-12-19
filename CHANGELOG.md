@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Search discovery: once a week the worker follows the sites that races link to and the sitemaps of the open sources, checks each page, and adds the races that no calendar carries. It needs no key. `SEARCH_MAX_URLS_PER_RUN` and `SEARCH_MIN_CONFIDENCE` set its limits, and `rejected` on each run counts the pages turned down by reason.
+- Search discovery: once a week the worker follows the sites that races link to and the sitemaps of the open sources, checks each page, and adds the races that no calendar carries. It needs no key. `SEARCH_MAX_URLS_PER_RUN` and `SEARCH_MIN_CONFIDENCE` set its limits. `GET /api/v1/admin/discovery-runs` and `/ops` count the pages turned down by reason.
 - A place given as a parish, such as `Querença` or `Leça da Palmeira`, resolves to its municipality when only one place in the country has that name. `scripts/build_gazetteer.py` rebuilds the tables from the official map.
 - Events have the edition number, the championships and circuits they count for, the timing company, chip timing, pacers, and a short code of the organizer. Each distance says whether it is for children or juniors, and its minimum age. The page of a race shows them.
 - `GET /api/v1/series?q=` lists race series with their editions, years, and towns. The name is not an identity: towns can share one.

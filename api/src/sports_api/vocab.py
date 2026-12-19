@@ -8,7 +8,7 @@ from typing import Annotated
 
 from pydantic import Field, JsonValue
 
-from sports_api.adapters_types import SOURCE_IDS
+from sports_api.adapters_types import DISCOVERY_ID, SOURCE_IDS
 
 
 def _listed(values: tuple[str, ...]) -> dict[str, JsonValue]:
@@ -82,4 +82,6 @@ JobKindCode = Annotated[str, Field(json_schema_extra=_listed(JOB_KIND_CODES))]
 RunStatusCode = Annotated[str, Field(json_schema_extra=_listed(RUN_STATUS_CODES))]
 RejectionCode = Annotated[str, Field(json_schema_extra=_listed(REJECTION_CODES))]
 SubmissionStatusCode = Annotated[str, Field(json_schema_extra=_listed(SUBMISSION_STATUS_CODES))]
-SourceCode = Annotated[str, Field(json_schema_extra=_listed(SOURCE_IDS))]
+# Discovery is not a calendar: its runs have their own list, with their own counters.
+CALENDAR_IDS = tuple(code for code in SOURCE_IDS if code != DISCOVERY_ID)
+SourceCode = Annotated[str, Field(json_schema_extra=_listed(CALENDAR_IDS))]

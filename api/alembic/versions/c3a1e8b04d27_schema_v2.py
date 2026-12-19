@@ -102,9 +102,11 @@ def _map_codes() -> None:
         "UPDATE race_distances SET normalized_name = lower(trim(name)) WHERE normalized_name = ''",
     )
     op.execute(
-        "UPDATE race_distances AS target SET normalized_name = normalized_name || '-' || left(id::text, 8) "
+        "UPDATE race_distances AS target SET normalized_name = normalized_name || '-' "
+        "|| left(id::text, 8) "
         "WHERE id IN (SELECT id FROM (SELECT id, row_number() OVER "
-        "(PARTITION BY event_id, normalized_name ORDER BY id) AS n FROM race_distances) ranked WHERE n > 1)",
+        "(PARTITION BY event_id, normalized_name ORDER BY id) AS n "
+        "FROM race_distances) ranked WHERE n > 1)",
     )
 
 
@@ -174,7 +176,8 @@ def _add_indexes() -> None:
         "(race_distance_id, bib_number, normalized_athlete_name)",
     )
     op.execute(
-        "CREATE INDEX events_normalized_name_trgm ON events USING gin (normalized_name gin_trgm_ops)",
+        "CREATE INDEX events_normalized_name_trgm ON events "
+        "USING gin (normalized_name gin_trgm_ops)",
     )
     op.execute(
         "CREATE INDEX race_results_athlete_trgm ON race_results "

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from sports_api.models import Event
 from sports_api.pipeline import upsert_event
-from sports_api.submissions import list_runs
+from sports_api.runs import list_discovery_runs, list_runs
 from sports_api.vocab import REJECTION_CODES
 from tests.discoverykit import CLUB, RACE, TRAIL, Web, club_race, discover
 from tests.test_pipeline import _draft
@@ -40,7 +40,8 @@ def test_a_calendar_race_is_never_changed_by_an_unknown_page(session: Session) -
     run = discover(session, Web({CLUB: f"{body}<p>A prova foi cancelada</p>"}))
     assert (event.status, event.source_count) == ("upcoming", 1)
     assert run.rejected == {"duplicate": 1}
-    (shown,) = list_runs(session)
+    (shown,) = list_discovery_runs(session)
+    assert (shown.status, shown.candidates, list_runs(session)) == (run.status, 1, [])
     assert [(item.reason, item.pages) for item in shown.rejected] == [("duplicate", 1)]
     assert "duplicate" in REJECTION_CODES
 

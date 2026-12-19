@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from sports_api.models import Event
+from sports_api.models import Event, RaceDistance
 from sports_api.textutil import normalize_name, slug_for
 
 
@@ -35,4 +35,16 @@ def make_event(
         start_date=day,
         edition_year=day.year,
         status="upcoming",
+    )
+
+
+def make_distance(event: Event, distance: int, bucket: str) -> RaceDistance:
+    """Return a distance of a saved race, named after its length."""
+    name = f"{distance} km"
+    return RaceDistance(
+        event_id=event.id,
+        name=name,
+        normalized_name=name,
+        distance_km=distance,
+        distance_bucket=bucket,
     )

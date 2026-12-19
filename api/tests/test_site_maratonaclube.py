@@ -16,7 +16,7 @@ def test_maratona_clube_lists_the_races_of_a_weekend() -> None:
         _RACE,
         "https://maratonaclubedeportugal.com/corrida-marco/meia-ficticia/",
     ]
-    assert adapter.next_pages(saved("maratonaclube_race.html", _RACE)) == []
+    assert not adapter.next_pages(saved("maratonaclube_race.html", _RACE))
     marathon, short = adapter.discover(home)
     assert (marathon.source_url, marathon.start_date) == (_RACE, date(2027, 10, 9))
     assert short.registration_url == "https://inscricoes.example.test/?prova_id=1"

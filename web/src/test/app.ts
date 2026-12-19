@@ -98,6 +98,7 @@ export function fakeApi(events: EventSummary[] = [event]): Api {
     }),
     adminJobs: async () => [{ id: "j1", kind: "full", source_id: "", status: "done", error: "", created_at: "2026-06-01T00:00:00Z" }],
     adminRuns: async () => [{ id: "r1", source_id: "atrp", started_at: "2026-06-01T00:00:00Z", status: "success", error_summary: "", events_seen: 12, events_new: 3, raw_cards_found: 14, pages_fetched: 1, errors: [] }],
+    discoveryRuns: async () => [],
     triggerSync: async () => "job-42",
     adminSubmissions: async () => [{
       id: "s1",

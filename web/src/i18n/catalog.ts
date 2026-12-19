@@ -7,7 +7,7 @@ type RegionCode = Schemas["EventSummaryOut"]["region"];
 type EnrollmentCode = Schemas["EventSummaryOut"]["enrollment_status"];
 type CertificationCode = NonNullable<Schemas["EventSummaryOut"]["certifications"]>[number];
 type CompetitionCode = NonNullable<Schemas["EventSummaryOut"]["competitions"]>[number];
-type SourceCode = Schemas["ScrapeRunOut"]["source_id"];
+type SourceCode = Schemas["ScrapeRunOut"]["source_id"] | "search_discovery";
 type RunStatusCode = Schemas["ScrapeRunOut"]["status"];
 type RejectionCode = Schemas["RejectionOut"]["reason"];
 type JobStatusCode = Schemas["JobStateOut"]["status"];
@@ -158,6 +158,8 @@ export const catalog = {
   syncQueued: "Sincronização em fila",
   jobs: "Tarefas recentes",
   runs: "Execuções recentes",
+  discoveryRuns: "Execuções da descoberta",
+  candidates: "Candidatas",
   submissions: "Submissões pendentes",
   approve: "Aprovar",
   reject: "Rejeitar",

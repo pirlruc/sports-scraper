@@ -5,10 +5,10 @@ from datetime import UTC, date, datetime
 import pytest
 from sqlalchemy.orm import Session
 
-from sports_api.models import Event, RaceDistance
+from sports_api.models import Event
 from sports_api.present import ApiError, _filters
 from sports_api.queries import EventFilters, list_events
-from tests.rows import make_event
+from tests.rows import make_distance, make_event
 
 
 def _race(
@@ -35,24 +35,7 @@ def _seed(session: Session) -> None:
     )
     _race(session, "Charlie", kind="road", district="Faro", day=date(2026, 3, 1), cents=None)
     session.flush()
-    session.add(
-        RaceDistance(
-            event_id=alfa.id,
-            name="10 km",
-            normalized_name="10 km",
-            distance_km=10,
-            distance_bucket="10k",
-        ),
-    )
-    session.add(
-        RaceDistance(
-            event_id=bravo.id,
-            name="42 km",
-            normalized_name="42 km",
-            distance_km=42,
-            distance_bucket="marathon",
-        ),
-    )
+    session.add_all([make_distance(alfa, 10, "10k"), make_distance(bravo, 42, "marathon")])
     session.commit()
 
 

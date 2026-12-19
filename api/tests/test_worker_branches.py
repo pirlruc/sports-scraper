@@ -29,12 +29,14 @@ def test_refresh_one_source_and_non_event_job_branches(session: Session) -> None
         source_id = "atrp"
 
         def discover(self, _page: FetchResult) -> list[EventDraft]:
+            """Find nothing."""
             return []
 
     class _OneAdapter:
         source_id = "atrp"
 
         def discover(self, _page: FetchResult) -> list[EventDraft]:
+            """Find one race."""
             return [_draft("atrp")]
 
     src_denied = EventSource(

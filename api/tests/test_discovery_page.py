@@ -82,4 +82,4 @@ def test_the_threshold_is_inclusive_and_files_are_not_pages() -> None:
     assert _read(body, minimum=6).reason == "low_confidence"
     page = FetchResult("https://example.pt/a", 200, b"%PDF-1.7 <a>", "", False)
     assert verify(page, TODAY, 6).reason == "not_html"
-    assert DiscoveryAdapter(minimum=1).discover(page) == []
+    assert not DiscoveryAdapter(minimum=1).discover(page)

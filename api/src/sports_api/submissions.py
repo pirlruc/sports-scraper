@@ -1,4 +1,4 @@
-"""Moderated public event submissions and scrape-run logs."""
+"""Moderated public event submissions."""
 
 import re
 import uuid
@@ -10,11 +10,10 @@ from sqlalchemy.orm import Session
 from sports_api.attributes import competitions_in_name
 from sports_api.editions import edition_and_key
 from sports_api.gazetteer import fill_missing
-from sports_api.models import Event, EventSubmission, ScrapeRun, ScrapeRunError
+from sports_api.models import Event, EventSubmission
 from sports_api.pipeline import unique_event_slug
 from sports_api.present import ApiError
-from sports_api.schema_health import RejectionOut
-from sports_api.schemas import ScrapeRunOut, SubmissionIn, SubmissionOut
+from sports_api.schemas import SubmissionIn, SubmissionOut
 from sports_api.textutil import normalize_name, slug_for
 from sports_api.urls import require_http_url
 
@@ -192,49 +191,6 @@ def _get_pending(session: Session, submission_id: uuid.UUID) -> EventSubmission:
     if row.status != "pending":
         raise ApiError(409, "already_reviewed", "submission was already reviewed")
     return row
-
-
-def list_runs(session: Session) -> list[ScrapeRunOut]:
-    """Return the 100 newest scrape runs with their error messages.
-
-    Args:
-        session: Open database session.
-
-    Returns:
-        Recent scrape run diagnostics.
-    """
-    runs = list(
-        session.scalars(select(ScrapeRun).order_by(ScrapeRun.started_at.desc()).limit(100)).all()
-    )
-    if not runs:
-        return []
-    run_ids = [run.id for run in runs]
-    error_rows = session.scalars(
-        select(ScrapeRunError).where(ScrapeRunError.scrape_run_id.in_(run_ids))
-    ).all()
-    by_run: dict[uuid.UUID, list[str]] = {}
-    for err in error_rows:
-        by_run.setdefault(err.scrape_run_id, []).append(err.message)
-    return [
-        ScrapeRunOut(
-            id=str(run.id),
-            source_id=run.source_id,
-            started_at=run.started_at.isoformat(),
-            finished_at=run.finished_at.isoformat() if run.finished_at else None,
-            status=run.status,
-            error_summary=run.error_summary,
-            events_seen=run.events_seen,
-            events_new=run.events_new,
-            raw_cards_found=run.raw_cards_found,
-            pages_fetched=run.pages_fetched,
-            rejected=[
-                RejectionOut(reason=reason, pages=pages)
-                for reason, pages in sorted(run.rejected.items(), key=lambda item: -item[1])
-            ],
-            errors=by_run.get(run.id, []),
-        )
-        for run in runs
-    ]
 
 
 def submission_out(row: EventSubmission) -> SubmissionOut:

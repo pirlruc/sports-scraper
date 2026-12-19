@@ -8,7 +8,7 @@ from sports_api.adapters_build import races_from_lines
 from sports_api.adapters_dates import build_distances
 from sports_api.adapters_html import extract_doc_links, node_attr, node_lines, node_text
 from sports_api.adapters_jsonld import jsonld_events
-from sports_api.adapters_types import EventDraft, HTMLParser
+from sports_api.adapters_types import DISCOVERY_ID, EventDraft, HTMLParser
 from sports_api.discovery_dates import race_days
 from sports_api.discovery_place import labelled_place, place_in_name
 from sports_api.discovery_score import (
@@ -27,7 +27,7 @@ from sports_api.pipeline_status import text_says_cancelled
 from sports_api.places import find_municipality, region_of
 from sports_api.textutil import normalize_name
 
-SOURCE_ID = "search_discovery"
+SOURCE_ID = DISCOVERY_ID
 _FOREIGN = re.compile(r"r\$ ?\d|\bbrasil\b|\bbrazil\b|\bangola\b|\bmocambique\b")
 _PORTUGAL = re.compile(r"\bportugal\b|\+351")
 _TITLE_END = re.compile(r"\s+[|\u2013\u2014-]\s+")

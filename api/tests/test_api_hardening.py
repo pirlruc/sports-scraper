@@ -57,10 +57,13 @@ def test_elevation_upsert_updates_http_cache_on_conflict(session: Session, tmp_p
             self.etag = "e1"
 
         def cache_path(self, _url: str) -> Path:
+            """Return the one cached file."""
             return self._path
 
         def fetch(self, url: str, _etag: str = "") -> FetchResult:
-            gpx = b'<gpx><trk><trkseg><trkpt lat="38.8" lon="-9.4"><ele>50</ele></trkpt></trkseg></trk></gpx>'
+            """Answer with a track of one point."""
+            point = b'<trkpt lat="38.8" lon="-9.4"><ele>50</ele></trkpt>'
+            gpx = b"<gpx><trk><trkseg>" + point + b"</trkseg></trk></gpx>"
             return FetchResult(url, 200, gpx, self.etag, False)
 
     event = Event(

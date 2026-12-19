@@ -50,13 +50,6 @@ class JobsPageOut(BaseModel):
     items: list[JobStateOut]
 
 
-class RejectionOut(BaseModel):
-    """How many pages search discovery turned down for one reason."""
-
-    reason: RejectionCode
-    pages: int
-
-
 class ScrapeRunOut(BaseModel):
     """One scrape run and its recorded errors."""
 
@@ -70,7 +63,6 @@ class ScrapeRunOut(BaseModel):
     events_new: int
     raw_cards_found: int = 0
     pages_fetched: int = 0
-    rejected: list[RejectionOut] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)
 
 
@@ -78,6 +70,35 @@ class RunsPageOut(BaseModel):
     """Recent scrape runs for the operator."""
 
     items: list[ScrapeRunOut]
+
+
+class RejectionOut(BaseModel):
+    """How many pages search discovery turned down for one reason."""
+
+    reason: RejectionCode
+    pages: int
+
+
+class DiscoveryRunOut(BaseModel):
+    """One search discovery run: what it found, read, and turned down."""
+
+    id: str
+    started_at: str
+    finished_at: str | None = None
+    status: RunStatusCode
+    error_summary: str
+    candidates: int
+    pages_fetched: int
+    events_seen: int
+    events_new: int
+    rejected: list[RejectionOut]
+    errors: list[str]
+
+
+class DiscoveryRunsPageOut(BaseModel):
+    """Recent search discovery runs for the operator."""
+
+    items: list[DiscoveryRunOut]
 
 
 class FacetCountOut(BaseModel):

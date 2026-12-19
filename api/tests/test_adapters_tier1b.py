@@ -21,34 +21,13 @@ def _page(body: bytes, url: str = "https://example.test/eventos") -> FetchResult
 
 
 def test_tier1b_disabled_by_default_and_tier1a_enabled() -> None:
-    """Default registry disables Tier 1B and excluded hosts while enabling Tier 1A."""
+    """By default Tier 1B, excluded hosts, and discovery without a page budget are off."""
     off = build_registry(Path("src/sports_api/islands.yml"), private_noncommercial=False)
-    disabled = (
-        "fpatletismo",
-        "all4running",
-        "portugal_running",
-        "aminhacorrida",
-        "acorrer",
-        "stopandgo",
-        "racefinder",
-    )
-    enabled = (
-        "atrp",
-        "islands",
-        "lap2go",
-        "trilhoperdido",
-        "recordepessoal",
-        "xistarca",
-        "werun",
-        "runporto",
-        "maratonaclube",
-        "aaporto",
-        "aaalgarve",
-        "adac",
-        "aamadeira",
-    )
-    assert all(is_adapter_disabled(off[sid]) for sid in disabled)
-    assert all(not is_adapter_disabled(off[sid]) for sid in enabled)
+    disabled = {source for source, adapter in off.items() if is_adapter_disabled(adapter)}
+    assert disabled == {
+        *("acorrer", "all4running", "aminhacorrida", "fpatletismo", "portugal_running"),
+        *("racefinder", "search_discovery", "stopandgo"),
+    }
 
 
 def test_tier1b_enabled_parses_sitemap_cards_and_details() -> None:
