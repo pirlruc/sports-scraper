@@ -161,7 +161,7 @@ test("a day narrows the calendar list without a new request", async () => {
   assert.match(get(view, "calendar-list-heading")?.textContent ?? "", /junho de 2026: 2 provas/);
   assert.equal(get<HTMLButtonElement>(view, "day-2026-06-15")?.disabled, true);
   await click(view, "day-2026-06-20");
-  assert.equal(get(view, "calendar-list-heading")?.textContent, "20/06/2026: 1 prova");
+  assert.equal(get(view, "calendar-list-heading")?.textContent, "sáb, 20/06/2026: 1 prova");
   assert.equal(get(view, "event-serra"), null);
   assert.match(get(view, "list")?.textContent ?? "", /Açores/);
   await click(view, "day-2026-06-20");

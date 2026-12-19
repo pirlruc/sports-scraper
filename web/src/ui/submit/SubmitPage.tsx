@@ -3,6 +3,7 @@ import type { Api, SubmissionIn } from "../../api/client.ts";
 import { EVENT_TYPES } from "../../filters.ts";
 import { eventTypeLabel, regionLabel, t } from "../../i18n/catalog.ts";
 import { PageTitle } from "../States.tsx";
+import { MAIN_BUTTON } from "../styles.ts";
 
 const REGIONS = ["mainland", "madeira", "azores"] as const;
 
@@ -24,10 +25,11 @@ const INITIAL: SubmissionIn = {
 
 export function SubmitPage({ api }: { api: Api }) {
   const [form, setForm] = useState<SubmissionIn>(INITIAL);
-  const [status, setStatus] = useState<"idle" | "ok" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "ok" | "error">("idle");
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    setStatus("sending");
     try {
       await api.createSubmission(form);
       setStatus("ok");
@@ -50,6 +52,7 @@ export function SubmitPage({ api }: { api: Api }) {
         }}
         className="space-y-4 rounded-xl border border-line bg-surface p-5"
       >
+        <p className="text-xs text-soft">{t("requiredHelp")}</p>
         <label className="flex flex-col gap-1 text-xs font-medium text-ink">
           {t("raceName")}
           <input required data-testid="sub-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="min-h-11 rounded-lg border border-edge px-3 text-sm text-ink" />
@@ -98,10 +101,10 @@ export function SubmitPage({ api }: { api: Api }) {
             <input data-testid="sub-organizer" value={form.organizer_name} onChange={(e) => setForm({ ...form, organizer_name: e.target.value })} className="min-h-11 rounded-lg border border-edge px-3 text-sm text-ink" />
           </label>
         </div>
-        <button type="submit" data-testid="sub-submit" className="min-h-11 rounded-lg bg-accent px-5 text-sm font-semibold text-on-accent hover:bg-accent-hover">
+        <button type="submit" data-testid="sub-submit" disabled={status === "sending"} className={`${MAIN_BUTTON} max-sm:w-full disabled:opacity-60`}>
           {t("submitButton")}
         </button>
-        {status === "ok" ? <p data-testid="sub-ok" className="text-sm font-medium text-link">{t("submitOk")}</p> : null}
+        {status === "ok" ? <p data-testid="sub-ok" role="status" className="text-sm font-medium text-link">{t("submitOk")}</p> : null}
         {status === "error" ? <p data-testid="sub-error" role="alert" className="text-sm font-medium text-danger-ink">{t("submitError")}</p> : null}
       </form>
     </main>

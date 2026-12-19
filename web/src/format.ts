@@ -1,5 +1,7 @@
 /** pt-PT display for dates, distances, and prices. */
 
+const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"] as const;
+
 const dateFormat = new Intl.DateTimeFormat("pt-PT", {
   day: "2-digit",
   month: "2-digit",
@@ -38,6 +40,12 @@ const eurFormat = new Intl.NumberFormat("pt-PT", { style: "currency", currency: 
 export function formatDate(iso: string): string {
   const [year, month, day] = iso.slice(0, 10).split("-").map(Number);
   return dateFormat.format(new Date(Date.UTC(year, month - 1, day)));
+}
+
+/** A race day with its weekday, because most people can race only on some days. */
+export function formatRaceDay(iso: string): string {
+  const [year, month, day] = iso.slice(0, 10).split("-").map(Number);
+  return `${WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]}, ${formatDate(iso)}`;
 }
 
 /** The current day in Lisbon, as the API writes dates. */

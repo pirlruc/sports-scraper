@@ -224,11 +224,7 @@ test("sparse distance fields and an empty calendar still render", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = async () => new Response("no elevation");
   await act(async () => {
-    const select = view.host.querySelector<HTMLSelectElement>("[data-testid=distance-select]");
-    if (select) {
-      select.value = "b";
-      select.dispatchEvent(new window.Event("change", { bubbles: true }));
-    }
+    view.host.querySelector<HTMLButtonElement>("[data-testid=distance-b]")?.click();
     await new Promise((resolve) => setTimeout(resolve, 30));
   });
   assert.match(view.host.querySelector("[data-testid=distance]")?.textContent ?? "", /Longo|18/);

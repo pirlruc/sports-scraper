@@ -25,6 +25,9 @@ function calendarHref(baseUrl: string, event: EventDetail): string {
 export function ActionBar({ event, baseUrl }: { event: EventDetail; baseUrl: string }) {
   const [saved, setSaved] = useState(() => readFavorites(window.localStorage).includes(event.id));
   const register = safeHref(event.registration_url);
+  // Without a registration link, the official page is the next step.
+  const next = register ?? safeHref(event.official_url);
+  const others = LINKS.filter(([field]) => register || field !== "official_url");
   const Mark = saved ? BookmarkCheck : Bookmark;
 
   function onToggle() {
@@ -33,28 +36,28 @@ export function ActionBar({ event, baseUrl }: { event: EventDetail; baseUrl: str
   }
 
   return (
-    <div data-testid="detail-actions" className="flex flex-wrap gap-2 pt-2">
-      {register ? (
-        <a data-testid="register-detail" href={register} target="_blank" rel="noopener noreferrer" className={MAIN_BUTTON}>
-          {t("register")}
-          <ExternalLink aria-hidden="true" className="size-4" />
+    <div data-testid="detail-actions" className="grid grid-cols-2 gap-2 pt-2 sm:flex sm:flex-wrap">
+      {next ? (
+        <a data-testid={register ? "register-detail" : "official"} href={next} target="_blank" rel="noopener noreferrer" className={`${MAIN_BUTTON} max-sm:col-span-2`}>
+          {t(register ? "register" : "official")}
+          <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
         </a>
       ) : null}
       <button type="button" data-testid="favourite" aria-pressed={saved} onClick={onToggle} className={`${QUIET_BUTTON} aria-pressed:border-accent aria-pressed:text-link`}>
-        <Mark aria-hidden="true" className="size-4" />
+        <Mark aria-hidden="true" className="size-4 shrink-0" />
         {t("favourite")}
       </button>
       <a data-testid="event-ics" href={calendarHref(baseUrl, event)} className={QUIET_BUTTON}>
-        <CalendarPlus aria-hidden="true" className="size-4" />
+        <CalendarPlus aria-hidden="true" className="size-4 shrink-0" />
         {t("addCalendar")}
       </a>
       <ShareButton testId="share-event" />
-      {LINKS.map(([field, testId, label]) => {
+      {others.map(([field, testId, label]) => {
         const href = safeHref(event[field]);
         return href ? (
           <a key={field} data-testid={testId} href={href} target="_blank" rel="noopener noreferrer" className={QUIET_BUTTON}>
             {t(label)}
-            <ExternalLink aria-hidden="true" className="size-4" />
+            <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
           </a>
         ) : null;
       })}

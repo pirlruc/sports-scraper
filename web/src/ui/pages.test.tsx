@@ -107,7 +107,7 @@ test("a race with few facts has no empty boxes", async () => {
     ...fakeApi(),
     event: async () => ({ ...detail, distances: [], certifications: [], logistics: { ...detail.logistics, mandatory_gear_summary: "" } }),
   });
-  for (const testId of ["logistics", "timeline", "race-facts", "editions", "distance-select"]) {
+  for (const testId of ["logistics", "timeline", "race-facts", "editions", "distance-choice"]) {
     assert.equal(has(view, testId), false, testId);
   }
   view.unmount();
@@ -176,5 +176,65 @@ test("a service that never read a source says so", async () => {
     health: async () => ({ database: "offline", adapters: {}, events_total: 0, sources: {} }),
   });
   assert.match(text(view, "ops-health"), /offline.*Ainda nenhuma fonte/);
+  view.unmount();
+});
+
+test("a followed link opens its page at the top, and a filter does not scroll", async () => {
+  const calls: unknown[][] = [];
+  const original = window.scrollTo;
+  window.scrollTo = (...args: unknown[]) => { calls.push(args); };
+  const view = await render("/");
+  await click(view, "tab-trail");
+  assert.equal(calls.length, 0);
+  await click(view, "event-serra");
+  assert.ok(has(view, "detail"));
+  assert.deepEqual(calls, [[0, 0]]);
+  assert.equal(document.activeElement?.id, "content");
+  window.scrollTo = original;
+  view.unmount();
+});
+
+test("the skip link moves the focus and keeps the filters", async () => {
+  const view = await render("/prazos?region=madeira");
+  await click(view, "skip-link");
+  assert.equal(document.activeElement?.id, "content");
+  assert.ok(has(view, "active-region"));
+  view.unmount();
+});
+
+test("the calendar and the map keep their frame while the races load", async () => {
+  const waiting: Api = { ...fakeApi(), events: () => new Promise(() => undefined) };
+  const calendar = await render("/?view=calendar", waiting);
+  assert.ok(has(calendar, "month-grid") && has(calendar, "month-loading"));
+  assert.equal(has(calendar, "loading-skeletons"), false);
+  assert.match(text(calendar, "result-count"), /A carregar/);
+  assert.doesNotMatch(text(calendar, "calendar-list-heading"), /prova/);
+  calendar.unmount();
+  const failing = await render("/?view=calendar", { ...fakeApi(), events: () => Promise.reject(new Error("down")) });
+  assert.equal(text(failing, "result-count"), "Sem resposta");
+  assert.equal(has(failing, "month-grid"), false);
+  failing.unmount();
+});
+
+test("the next step of a race without a registration link is its official page", async () => {
+  const view = await render("/events/serra", { ...fakeApi(), event: async () => ({ ...detail, registration_url: "", official_url: "https://example.invalid/serra" }) });
+  assert.equal(has(view, "register-detail"), false);
+  assert.equal(view.host.querySelectorAll("[data-testid=official]").length, 1);
+  assert.equal(view.host.querySelector("[data-testid=detail-actions]")?.firstElementChild?.getAttribute("data-testid"), "official");
+  view.unmount();
+});
+
+test("a decision that fails is reported", async () => {
+  clearOperatorKey();
+  const { state, call } = flaky(() => fakeApi().approveSubmission("k", "s1"));
+  const view = await render("/ops", { ...fakeApi(), approveSubmission: call });
+  await act(async () => fillControl(view.host, "[data-testid=ops-key-input]", "good", "input"));
+  await click(view, "ops-unlock");
+  await click(view, "approve-s1");
+  assert.match(text(view, "ops-moderated"), /Não foi possível guardar/);
+  state.broken = false;
+  await click(view, "approve-s1");
+  assert.equal(has(view, "ops-moderated"), false);
+  clearOperatorKey();
   view.unmount();
 });

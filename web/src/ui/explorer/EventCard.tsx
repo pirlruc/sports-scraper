@@ -3,7 +3,7 @@ import { Link } from "react-router";
 
 import type { EventSummary } from "../../api/client.ts";
 import type { Filters } from "../../filters.ts";
-import { formatDate, formatEur, formatKm } from "../../format.ts";
+import { formatEur, formatKm, formatRaceDay } from "../../format.ts";
 import { enrollmentLabel, eventTypeLabel, t } from "../../i18n/catalog.ts";
 import { distanceName, placeText } from "../../place.ts";
 import { safeHref } from "../../urls.ts";
@@ -23,7 +23,7 @@ function Facts({ event }: { event: EventSummary }) {
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-soft">
       <span className="inline-flex items-center gap-1.5 font-medium text-ink tabular-nums">
         <CalendarDays aria-hidden="true" className="size-4 text-soft" />
-        {formatDate(event.start_date)}
+        {formatRaceDay(event.start_date)}
       </span>
       {event.start_time ? (
         <span className="inline-flex items-center gap-1.5 tabular-nums">
