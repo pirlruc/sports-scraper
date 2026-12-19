@@ -60,6 +60,14 @@ def test_atrp_detail_and_empty_feed() -> None:
     assert not adapter.is_empty_calendar(_page(notice.replace("Não existem", "Novos").encode()))
 
 
+def test_atrp_blank_feed_leads_to_the_calendar_page() -> None:
+    """A blank feed may be a fault, so the page decides."""
+    adapter = AtrpAdapter()
+    assert adapter.next_pages(_page(b"")) == ["https://atrp.pt/provas/"]
+    assert not adapter.is_empty_calendar(_page(b""))
+    assert adapter.next_pages(_page(_calendar("Trail", UID="a", DTSTART="20260425"))) == []
+
+
 def test_atrp_ical_drops_incomplete_events() -> None:
     """Broken, nameless, and undated calendars add nothing."""
     registry = build_registry(Path("src/sports_api/islands.yml"))

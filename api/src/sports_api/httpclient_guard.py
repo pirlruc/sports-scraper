@@ -96,14 +96,14 @@ def validate_target_url(url: str) -> tuple[str, str, str]:
     parsed = urlparse(url)
     scheme = parsed.scheme.lower()
     if scheme not in {"http", "https"}:
-        raise UnsafeAddressError(url)
+        raise UnsafeAddressError(f"unsafe address: {url}")
     host = (parsed.hostname or "").lower().rstrip(".")
     if not host:
-        raise UnsafeAddressError(url)
+        raise UnsafeAddressError(f"unsafe address: {url}")
     if host_is_denied(host):
         raise DeniedHostError(host)
     if is_gdpr_path(parsed.path):
-        raise RobotsDeniedError(url)
+        raise RobotsDeniedError(f"personal data path, not read: {url}")
     return scheme, host, f"{scheme}://{parsed.netloc}"
 
 

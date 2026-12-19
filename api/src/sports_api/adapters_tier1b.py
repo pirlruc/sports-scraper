@@ -15,7 +15,7 @@ from sports_api.modalities import classify_event
 from sports_api.urls import safe_http_url
 
 
-class _GatedTier1BAdapter(CalendarAdapter):
+class GatedTier1BAdapter(CalendarAdapter):
     """Base adapter that skips when ``SCRAPER_PRIVATE_NONCOMMERCIAL`` is false."""
 
     def __init__(self, *, enabled: bool = False) -> None:
@@ -26,13 +26,17 @@ class _GatedTier1BAdapter(CalendarAdapter):
         """
         self.enabled = enabled
 
-    def _require_enabled(self) -> None:
-        """Raise ``AdapterNotImplementedError`` when gated off."""
+    def require_enabled(self) -> None:
+        """Stop when the source is gated off.
+
+        Raises:
+            AdapterNotImplementedError: The operator did not opt in.
+        """
         if not self.enabled:
             raise AdapterNotImplementedError(self.source_id)
 
 
-class PortugalRunningAdapter(_GatedTier1BAdapter):
+class PortugalRunningAdapter(GatedTier1BAdapter):
     """Portugal Running sitemap and calendar adapter (opt-in Tier 1B)."""
 
     source_id = "portugal_running"
@@ -48,7 +52,7 @@ class PortugalRunningAdapter(_GatedTier1BAdapter):
         Returns:
             List of draft events.
         """
-        self._require_enabled()
+        self.require_enabled()
         drafts = html_card_drafts(
             page.body,
             self.source_id,
@@ -68,11 +72,11 @@ class PortugalRunningAdapter(_GatedTier1BAdapter):
         Returns:
             Draft event or ``None``.
         """
-        self._require_enabled()
+        self.require_enabled()
         return detail_from_html(page, self.source_id)
 
 
-class AMinhaCorridaAdapter(_GatedTier1BAdapter):
+class AMinhaCorridaAdapter(GatedTier1BAdapter):
     """A Minha Corrida ``/calendario/`` adapter (opt-in Tier 1B)."""
 
     source_id = "aminhacorrida"
@@ -88,7 +92,7 @@ class AMinhaCorridaAdapter(_GatedTier1BAdapter):
         Returns:
             List of draft events.
         """
-        self._require_enabled()
+        self.require_enabled()
         return html_card_drafts(
             page.body,
             self.source_id,
@@ -105,11 +109,11 @@ class AMinhaCorridaAdapter(_GatedTier1BAdapter):
         Returns:
             Draft event or ``None``.
         """
-        self._require_enabled()
+        self.require_enabled()
         return detail_from_html(page, self.source_id)
 
 
-class AcorrerAdapter(_GatedTier1BAdapter):
+class AcorrerAdapter(GatedTier1BAdapter):
     """Acorrer factual metadata adapter (opt-in Tier 1B)."""
 
     source_id = "acorrer"
@@ -125,7 +129,7 @@ class AcorrerAdapter(_GatedTier1BAdapter):
         Returns:
             List of draft events.
         """
-        self._require_enabled()
+        self.require_enabled()
         return html_card_drafts(
             page.body, self.source_id, page.url, (".event-card", "article", ".card")
         )
@@ -139,7 +143,7 @@ class AcorrerAdapter(_GatedTier1BAdapter):
         Returns:
             Draft event or ``None``.
         """
-        self._require_enabled()
+        self.require_enabled()
         return detail_from_html(page, self.source_id)
 
 

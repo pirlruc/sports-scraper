@@ -19,7 +19,13 @@ _CLIMB = re.compile(
 )
 _NOT_A_RACE = re.compile(
     r"abastecimento|altitude|estacionamento|a cada|por km|raio|distancia entre|tempo"
-    r"|ultimos|primeiros"
+    r"|ultimos|primeiros|vencedor|categoria|escalao|escaloes|premio|cerimonia|mapa|percurso"
+    r"|dorsal|reembolso"
+)
+# A name cut out of a sentence starts or ends with a joining word or a section number.
+_FRAGMENT = re.compile(
+    r"^(?:n[ao]s?|um|uma|com|para|pel[ao]s?|d[aeo]s?|ou|e|\d+\.\d+\.?)\s"
+    r"|(?:^|\s)(?:e|ou|de|d[ao]s?|n[ao]s?|com|para|a|o|os|as)$"
 )
 _START = re.compile(
     r"^(?P<hour>\d{1,2})[h:](?P<minute>\d{2})\s*[-\u2013:]*\s*"
@@ -59,7 +65,8 @@ def split_lines(text: str) -> list[str]:
     Returns:
         The lines that are not empty, without list bullets.
     """
-    composed = unicodedata.normalize("NFC", text)
+    visible = "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
+    composed = unicodedata.normalize("NFC", visible)
     parts = (" ".join(part.split()).strip("•»* ") for part in composed.split(LINE_MARK))
     return [part for part in parts if part]
 
@@ -77,7 +84,8 @@ def named_lengths(lines: list[str]) -> list[NamedLength]:
     for line in lines:
         item = named_length(line)
         if item is not None:
-            found.setdefault((normalize_name(item.name), item.km), item)
+            key = re.sub(r"[^a-z0-9]", "", normalize_name(item.name))
+            found.setdefault((key, item.km), item)
     return list(found.values())
 
 
@@ -92,6 +100,10 @@ def named_length(line: str, *, metres: bool = False) -> NamedLength | None:
         The race, or None.
     """
     folded = normalize_name(line)
+    start = _START.match(folded)
+    if start is not None:
+        # ``17h30 - Partida Corrida 10km`` names the race after the start.
+        line, folded = line[start.start("name") :], folded[start.start("name") :]
     match = _length_match(line, folded)
     if match is None:
         return None
@@ -132,11 +144,22 @@ def _race_name(line: str, match: re.Match[str]) -> str | None:
     # Folding keeps the length of Portuguese text once composed, so offsets hold.
     before = line[: match.end("before")].strip(" -\u2013\u2014:(|/.")
     after = line[match.end("unit") :].strip(" -\u2013\u2014:)|/.")
-    if len(before) > _MAX_NAME or ". " in before or ", " in before:
+    if _is_prose(before) or _FRAGMENT.search(normalize_name(after)):
         return None
     if before:
         return before
+    # ``10 km Baía – 10 km`` repeats the length after the name.
+    repeated = _LENGTH.match(normalize_name(after))
+    if repeated is not None:
+        after = after[: repeated.end("before")].strip(" -\u2013\u2014:(|/.")
     return after if len(after) <= _MAX_NAME and not _CLIMB.search(normalize_name(after)) else ""
+
+
+def _is_prose(name: str) -> bool:
+    """Return whether the text before a length is part of a sentence."""
+    if len(name) > _MAX_NAME or ". " in name or ", " in name:
+        return True
+    return _FRAGMENT.search(normalize_name(name)) is not None
 
 
 def parse_clock_time(text: str) -> tuple[int, int] | None:

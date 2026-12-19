@@ -1,7 +1,12 @@
+# Sites for Madeira and the Azores that no calendar covers.
+# A site of a single race needs event, municipality, and type. The page gives the date.
 watchers:
   - name: MIUT
-    url: https://www.miutmadeira.com/
+    url: https://miutmadeira.com/
     region: madeira
+    event: Madeira Island Ultra Trail (MIUT)
+    municipality: Machico
+    type: ultra trail
   - name: Azores Trail Run
-    url: https://azorestrailrun.com/
+    url: https://www.azorestrailrun.com/
     region: azores

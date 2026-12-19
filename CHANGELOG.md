@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Sources on by default: WeRun, Runporto, Maratona Clube de Portugal, and the athletics associations of Porto, Algarve, Coimbra, and Madeira. `docs/sources.md` has the dated verdict of each site.
+- Opt-in sources: the portal of the national federation and All4Running.
+- A single-race site in `islands.yml` gives its event from the date it announces, in Portuguese or English.
 - `raw_cards_found` and `pages_fetched` on scrape runs and source health. OpenAPI is now 1.1.0.
 - `SCHEDULE_ENABLED=false` keeps the worker from crawling on its own. Jobs queued by hand still run. Smoke and local checks use it, so they no longer call real sites.
 - `PAGE_CAP` (default 20) limits the calendar pages followed per source.
@@ -27,6 +30,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `fpatletismo` read a page without a calendar. It now reads the federation portal, and is opt-in because of the portal's terms.
+- JSON-LD events typed `Event` are read, and one without a date no longer fails the page.
+- Prices written as `10km: até 31 de outubro 11€` belong to that race, and phases shared by two races are joined.
+- A link to a list of entrants is no longer taken for the registration link.
+- Links returned by the LLM are checked against subdomains of denied hosts too.
+- A refused request says whether `robots.txt`, a TDM reservation, or the personal data rule stopped it.
 - Lap2Go, Recorde Pessoal, Trilho Perdido, and Xistarca have their own parsers, with races, start times, and price phases. Lap2Go and Recorde Pessoal gave no event before.
 - Trilho Perdido and Recorde Pessoal read every calendar page and leave cycling out.
 - Event pages take lengths from race lines only, so an aid station at 5 km is no longer a race.

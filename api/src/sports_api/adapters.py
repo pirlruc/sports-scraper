@@ -4,17 +4,23 @@ import logging
 from datetime import date
 from pathlib import Path
 
+from sports_api.adapters_aaalgarve import AlgarveAdapter
+from sports_api.adapters_aamadeira import MadeiraAdapter
+from sports_api.adapters_aaporto import PortoAdapter
+from sports_api.adapters_adac import CoimbraAdapter
 from sports_api.adapters_bomsite import RecordePessoalAdapter, TrilhoPerdidoAdapter
 from sports_api.adapters_html import (
     build_distances,
     detail_from_html,
-    html_card_drafts,
     region_from_text,
 )
 from sports_api.adapters_ical import ical_events
+from sports_api.adapters_islands import IslandsAdapter
 from sports_api.adapters_jsonld import jsonld_events
 from sports_api.adapters_lap2go import Lap2GoAdapter
-from sports_api.adapters_tier1a import FpAtletismoAdapter
+from sports_api.adapters_maratonaclube import MaratonaClubeAdapter
+from sports_api.adapters_portals import All4RunningAdapter, FpAtletismoAdapter
+from sports_api.adapters_runporto import RunportoAdapter
 from sports_api.adapters_tier1b import (
     AcorrerAdapter,
     AMinhaCorridaAdapter,
@@ -31,6 +37,7 @@ from sports_api.adapters_types import (
     SkipAdapter,
     WindowDraft,
 )
+from sports_api.adapters_werun import WerunAdapter
 from sports_api.adapters_xistarca import XistarcaAdapter
 from sports_api.httpclient import FetchResult
 from sports_api.modalities import classify_event
@@ -43,6 +50,14 @@ __all__ = [
     "Adapter",
     "AdapterNotImplementedError",
     "AtrpAdapter",
+    "AlgarveAdapter",
+    "All4RunningAdapter",
+    "CoimbraAdapter",
+    "MadeiraAdapter",
+    "MaratonaClubeAdapter",
+    "PortoAdapter",
+    "RunportoAdapter",
+    "WerunAdapter",
     "CalendarAdapter",
     "DistanceDraft",
     "EventDraft",
@@ -72,11 +87,24 @@ class AtrpAdapter(CalendarAdapter):
     entry_urls = ("https://atrp.pt/provas/?ical=1",)
     card_selector = "article.race"
 
+    def next_pages(self, page: FetchResult) -> list[str]:
+        """Return the calendar page when the feed has no content.
+
+        Without events the feed is a 200 response of zero bytes, which could also
+        be a fault. The calendar page says which one it is.
+
+        Args:
+            page: Feed or calendar page.
+
+        Returns:
+            The calendar page, or nothing.
+        """
+        return [] if page.body.strip() else ["https://atrp.pt/provas/"]
+
     def is_empty_calendar(self, page: FetchResult) -> bool:
         """Return whether the feed says that nothing is planned.
 
-        Without events, The Events Calendar answers the iCal address with the
-        calendar page and a notice.
+        The calendar page shows a notice when it has no events.
 
         Args:
             page: Calendar feed.
@@ -142,59 +170,6 @@ class RacefinderAdapter(SkipAdapter):
         super().__init__("racefinder")
 
 
-class IslandsAdapter(CalendarAdapter):
-    """JSON-LD and HTML watchers for Madeira and the Azores."""
-
-    source_id = "islands"
-    card_selector = "article, .event-card, .race-card"
-
-    def __init__(self, config_path: Path) -> None:
-        """Load watcher URLs.
-
-        Args:
-            config_path: YAML file of regional calendars.
-        """
-        self.config_path = config_path
-
-    def calendar_urls(self) -> list[str]:
-        """Return configured watcher URLs.
-
-        Returns:
-            Absolute URLs.
-        """
-        return _watcher_urls(self.config_path.read_text(encoding="utf-8"))
-
-    def discover(self, page: FetchResult) -> list[EventDraft]:
-        """Parse JSON-LD or HTML cards from a regional calendar page.
-
-        Args:
-            page: HTML containing SportsEvent JSON-LD or event cards.
-
-        Returns:
-            Draft events.
-        """
-        drafts = jsonld_events(page.body, self.source_id, page.url)
-        if drafts:
-            return drafts
-        return html_card_drafts(
-            page.body, self.source_id, page.url, ("article", ".event-card", ".race-card")
-        )
-
-    def detail(self, page: FetchResult) -> EventDraft | None:
-        """Parse one regional event detail page.
-
-        Args:
-            page: Fetched event page.
-
-        Returns:
-            Draft event or ``None``.
-        """
-        drafts = jsonld_events(page.body, self.source_id, page.url)
-        if drafts:
-            return drafts[0]
-        return detail_from_html(page, self.source_id)
-
-
 def is_adapter_disabled(adapter: Adapter) -> bool:
     """Return True when an adapter is excluded or gated off.
 
@@ -204,11 +179,9 @@ def is_adapter_disabled(adapter: Adapter) -> bool:
     Returns:
         True when the worker must make zero HTTP requests for this adapter.
     """
-    if isinstance(adapter, (SkipAdapter, StopAndGoAdapter, RacefinderAdapter)):
-        return True
-    if isinstance(adapter, (PortugalRunningAdapter, AMinhaCorridaAdapter, AcorrerAdapter)):
+    if isinstance(adapter, CalendarAdapter):
         return not adapter.enabled
-    return False
+    return isinstance(adapter, SkipAdapter)
 
 
 def build_registry(
@@ -230,7 +203,15 @@ def build_registry(
         "trilhoperdido": TrilhoPerdidoAdapter(),
         "recordepessoal": RecordePessoalAdapter(),
         "xistarca": XistarcaAdapter(),
-        "fpatletismo": FpAtletismoAdapter(),
+        "werun": WerunAdapter(),
+        "runporto": RunportoAdapter(),
+        "maratonaclube": MaratonaClubeAdapter(),
+        "aaporto": PortoAdapter(),
+        "aaalgarve": AlgarveAdapter(),
+        "adac": CoimbraAdapter(),
+        "aamadeira": MadeiraAdapter(),
+        "fpatletismo": FpAtletismoAdapter(enabled=private_noncommercial),
+        "all4running": All4RunningAdapter(enabled=private_noncommercial),
         "portugal_running": PortugalRunningAdapter(enabled=private_noncommercial),
         "aminhacorrida": AMinhaCorridaAdapter(enabled=private_noncommercial),
         "acorrer": AcorrerAdapter(enabled=private_noncommercial),
@@ -272,13 +253,3 @@ def _article_events(body: bytes, source_id: str, page_url: str) -> list[EventDra
             ),
         )
     return drafts
-
-
-def _watcher_urls(text: str) -> list[str]:
-    """Watcher urls."""
-    found: list[str] = []
-    for line in text.splitlines():
-        stripped = line.strip()
-        if stripped.startswith("url:"):
-            found.append(stripped.split(":", 1)[1].strip())
-    return found

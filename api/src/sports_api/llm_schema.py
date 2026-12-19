@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from sports_api.httpclient_guard import DENY_HOSTS, is_gdpr_path
+from sports_api.httpclient_guard import host_is_denied, is_gdpr_path
 from sports_api.textutil import EVENT_TYPES
 from sports_api.urls import safe_http_url
 
@@ -49,8 +49,7 @@ def _clean_url(value: str) -> str:
     if not checked:
         return ""
     parsed = urlparse(checked)
-    host = (parsed.hostname or "").lower().rstrip(".")
-    if host in DENY_HOSTS or is_gdpr_path(parsed.path):
+    if host_is_denied(parsed.hostname or "") or is_gdpr_path(parsed.path):
         return ""
     return checked
 

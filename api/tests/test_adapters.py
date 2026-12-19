@@ -14,8 +14,8 @@ def _page(body: bytes, url: str = "https://example.test/races") -> Page:
     return Page(url=url, status_code=200, body=body, etag="", from_cache=False)
 
 
-def test_registry_has_eight_sources() -> None:
-    """Test registry has eight sources."""
+def test_registry_covers_every_source() -> None:
+    """Every source id has an adapter."""
     registry = build_registry(Path(__file__).parents[1] / "src/sports_api/islands.yml")
     assert set(registry) == set(SOURCE_IDS)
     islands = registry["islands"]

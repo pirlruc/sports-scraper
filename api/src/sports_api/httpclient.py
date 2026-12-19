@@ -157,7 +157,7 @@ class SafeClient:
         _, host, origin = validate_target_url(url)
         pinned_ip = self._pin(host or url)
         if not self._policy.allows(url, origin):
-            raise RobotsDeniedError(url)
+            raise RobotsDeniedError(f"refused by robots.txt or tdmrep.json: {url}")
         return pinned_ip
 
     def _pin(self, host: str) -> str:
@@ -201,7 +201,7 @@ class SafeClient:
             "GET", req_url, headers=req_headers, extensions=extensions
         ) as resp:
             if header_value(resp.headers, "tdm-reservation").strip() == "1":
-                raise RobotsDeniedError(url)
+                raise RobotsDeniedError(f"refused by a TDM reservation: {url}")
             body = _read_stream_capped(resp, self._settings.body_limit_bytes)
             return _RawResponse(resp.status_code, resp.headers, body)
 

@@ -42,7 +42,7 @@ def test_adapter_edge_branches() -> None:
     bad_table = (
         b"<table><tbody><tr><td>1</td></tr><tr><td>Foo</td><td>Bar</td></tr></tbody></table>"
     )
-    assert FpAtletismoAdapter().discover(_page(bad_table)) == []
+    assert FpAtletismoAdapter(enabled=True).discover(_page(bad_table)) == []
 
     sitemap = (
         b"<urlset>"

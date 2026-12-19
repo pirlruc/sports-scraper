@@ -21,8 +21,10 @@ __all__ = [
     "extract_doc_links",
     "html_card_drafts",
     "make_event_draft",
+    "node_attr",
     "node_lines",
     "node_text",
+    "node_url",
     "parse_pt_date",
     "region_from_text",
 ]
@@ -50,6 +52,33 @@ def node_text(node: HtmlNode | None) -> str:
     return "" if node is None else " ".join(node.text(separator=" ").split())
 
 
+def node_attr(node: HtmlNode | None, name: str) -> str:
+    """Return an attribute of a node.
+
+    Args:
+        node: HTML node, or None.
+        name: Attribute name.
+
+    Returns:
+        The value. Empty without a node or attribute.
+    """
+    return "" if node is None else node.attributes.get(name) or ""
+
+
+def node_url(node: HtmlNode | None, page_url: str) -> str:
+    """Return the absolute address of a link.
+
+    Args:
+        node: Anchor, or None.
+        page_url: Address of the page.
+
+    Returns:
+        The address. Empty without a link.
+    """
+    href = node_attr(node, "href")
+    return urljoin(page_url, href) if href else ""
+
+
 def node_lines(node: HtmlNode | None) -> list[str]:
     """Return the text of a node as the lines a reader sees.
 
@@ -65,11 +94,11 @@ def node_lines(node: HtmlNode | None) -> list[str]:
     return split_lines(body.text(separator="")) if body is not None else []
 
 
-def extract_doc_links(parser: HTMLParser, base_url: str) -> dict[str, str]:
+def extract_doc_links(parser: HTMLParser | HtmlNode, base_url: str) -> dict[str, str]:
     """Extract sanitized document, GPX, registration, and results links.
 
     Args:
-        parser: Parsed HTML document.
+        parser: Parsed document, or the part of it to read.
         base_url: Page URL for resolving relative hrefs.
 
     Returns:
@@ -86,7 +115,9 @@ def extract_doc_links(parser: HTMLParser, base_url: str) -> dict[str, str]:
 
 
 def _classify_link(found: dict[str, str], label: str, href: str) -> None:
-    """Classify one anchor into a catalog link field."""
+    """Classify one anchor into a catalog link field. Lists of entrants are never kept."""
+    if "inscritos" in label:
+        return
     for key, keywords in _LINK_RULES:
         if key not in found and any(word in label for word in keywords):
             found[key] = href

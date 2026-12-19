@@ -19,7 +19,15 @@ SOURCE_IDS = (
     "trilhoperdido",
     "recordepessoal",
     "xistarca",
+    "werun",
+    "runporto",
+    "maratonaclube",
+    "aaporto",
+    "aaalgarve",
+    "adac",
+    "aamadeira",
     "fpatletismo",
+    "all4running",
     "portugal_running",
     "aminhacorrida",
     "acorrer",
@@ -130,6 +138,8 @@ class CalendarAdapter:
     entry_urls: tuple[str, ...] = ()
     # Matches one event on a calendar page, parsed or not.
     card_selector: str = ""
+    # False keeps the worker from making any request for the source.
+    enabled: bool = True
 
     def calendar_urls(self) -> list[str]:
         """Return the pages the crawl starts from.
