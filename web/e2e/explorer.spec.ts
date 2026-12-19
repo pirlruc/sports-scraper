@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("filter to detail and subscribe", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?past=true");
   await page.getByTestId("tab-trail").click();
   const toggle = page.getByTestId("toggle-filters");
   if (await toggle.isVisible()) {
@@ -18,5 +18,5 @@ test("filter to detail and subscribe", async ({ page }) => {
   await page.getByTestId("nav-calendar").click();
   await expect(page.getByRole("heading", { name: "A abrir em breve" })).toBeVisible();
   await expect(page.getByTestId("closing-week")).toBeVisible();
-  await expect(page.getByTestId("calendar-ics")).toHaveAttribute("href", /events\.ics/);
+  await expect(page.getByTestId("calendar-ics")).toHaveAttribute("href", /enrollments\.ics/);
 });

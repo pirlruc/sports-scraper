@@ -2,6 +2,7 @@
 
 import type { paths } from "./api/schema.d.ts";
 import { cleanRanges } from "./filterRules.ts";
+import { lisbonToday } from "./format.ts";
 
 export const EVENT_TYPES = ["road", "trail", "walk", "cross_country", "track", "ocr"] as const;
 export const SORTS = ["date", "-date", "distance_km", "price", "name"] as const;
@@ -31,6 +32,8 @@ export interface Filters {
   youth: boolean;
   priceMaxEur: string;
   hasResultsLink: boolean;
+  /** Show races that already happened too. */
+  past: boolean;
   sort: SortCode;
   view: "list" | "card" | "calendar" | "map";
 }
@@ -56,6 +59,7 @@ export const emptyFilters: Filters = {
   youth: false,
   priceMaxEur: "",
   hasResultsLink: false,
+  past: false,
   sort: "date",
   view: "list",
 };
@@ -148,13 +152,19 @@ export function fromSearchParams(params: URLSearchParams): Filters {
   next.weekend = flag(params, "weekend");
   next.youth = flag(params, "youth");
   next.hasResultsLink = flag(params, "has_results_link");
+  next.past = flag(params, "past");
   next.priceMaxEur = params.get("price_max_eur") ?? "";
   next.sort = parseSort(params.get("sort"));
   next.view = parseView(params.get("view"));
   return cleanRanges(next);
 }
 
-export function toEventQuery(filters: Filters, cursor = ""): EventQuery {
+/** Without dates, the list starts today. Results belong to races of the past, so they lift that. */
+export function startsToday(filters: Filters): boolean {
+  return !filters.past && !filters.hasResultsLink && filters.dateFrom === "" && filters.dateTo === "";
+}
+
+export function toEventQuery(filters: Filters, today = lisbonToday()): EventQuery {
   const query: EventQuery = {};
   writeTypes(query, filters.eventTypes);
   writeQueryText(query, filters);
@@ -175,8 +185,8 @@ export function toEventQuery(filters: Filters, cursor = ""): EventQuery {
   if (filters.sort !== "date") {
     query.sort = filters.sort;
   }
-  if (cursor) {
-    query.cursor = cursor;
+  if (startsToday(filters)) {
+    query.date_from = today;
   }
   return query;
 }
@@ -196,10 +206,15 @@ export function monthBounds(value: string): { dateFrom: string; dateTo: string }
   };
 }
 
-export function icsHref(baseUrl: string, filters: Filters): string {
-  const params = toSearchParams({ ...filters, view: "list" });
+export function icsHref(baseUrl: string, filters: Filters, feed: "events" | "enrollments" = "events"): string {
+  const params = toSearchParams({ ...filters, view: "list", sort: "date", past: false });
   const query = params.toString();
-  return `${baseUrl}/api/v1/calendar/events.ics${query ? `?${query}` : ""}`;
+  return `${baseUrl}/api/v1/calendar/${feed}.ics${query ? `?${query}` : ""}`;
+}
+
+/** A calendar app follows a webcal link and keeps the feed up to date. */
+export function subscribeHref(icsUrl: string): string {
+  return icsUrl.replace(/^https?:/, "webcal:");
 }
 
 function writeScalars(params: URLSearchParams, filters: Filters): void {
@@ -220,6 +235,9 @@ function writeFlags(params: URLSearchParams, filters: Filters): void {
   }
   if (filters.hasResultsLink) {
     params.set("has_results_link", "true");
+  }
+  if (filters.past) {
+    params.set("past", "true");
   }
   if (filters.priceMaxEur !== "") {
     params.set("price_max_eur", filters.priceMaxEur);

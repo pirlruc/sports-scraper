@@ -639,7 +639,7 @@ export interface components {
         };
         /**
          * EnrollmentRowOut
-         * @description An enrollment window joined to its event name.
+         * @description An enrollment window with what a list needs to show and link its event.
          */
         EnrollmentRowOut: {
             /** Id */
@@ -662,6 +662,26 @@ export interface components {
             event_id: string;
             /** Name */
             name: string;
+            /**
+             * Slug
+             * @default
+             */
+            slug: string;
+            /**
+             * Start Date
+             * @default
+             */
+            start_date: string;
+            /**
+             * Municipality
+             * @default
+             */
+            municipality: string;
+            /**
+             * Distance Name
+             * @default
+             */
+            distance_name: string;
         };
         /**
          * ErrorOut

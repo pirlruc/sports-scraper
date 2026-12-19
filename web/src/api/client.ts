@@ -6,8 +6,8 @@ export type EventDetail = components["schemas"]["EventDetailOut"];
 export type EnrollmentRow = components["schemas"]["EnrollmentRowOut"];
 export type FacetsOut = components["schemas"]["FacetsOut"];
 type HealthOut = components["schemas"]["HealthOut"];
-type JobStateOut = components["schemas"]["JobStateOut"];
-type ScrapeRunOut = components["schemas"]["ScrapeRunOut"];
+export type JobStateOut = components["schemas"]["JobStateOut"];
+export type ScrapeRunOut = components["schemas"]["ScrapeRunOut"];
 export type SubmissionIn = components["schemas"]["SubmissionIn"];
 type SubmissionOut = components["schemas"]["SubmissionOut"];
 type EventQuery = NonNullable<paths["/api/v1/events"]["get"]["parameters"]["query"]>;
@@ -17,6 +17,9 @@ export interface EventPage {
   nextCursor: string | null;
   total: number;
 }
+
+/** The API answered that there is nothing at this address. */
+export class NotFoundError extends Error {}
 
 function authHeader(apiKey: string): Record<string, string> {
   return { "X-API-Key": apiKey };
@@ -37,9 +40,12 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       };
     },
     async event(id: string): Promise<EventDetail> {
-      const { data, error } = await client.GET("/api/v1/events/{event_id}", {
+      const { data, error, response } = await client.GET("/api/v1/events/{event_id}", {
         params: { path: { event_id: id } },
       });
+      if (response.status === 404) {
+        throw new NotFoundError("event");
+      }
       if (error || !data) {
         throw new Error("event");
       }
@@ -52,8 +58,8 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       }
       return data;
     },
-    async enrollments(): Promise<EnrollmentRow[]> {
-      const { data, error } = await client.GET("/api/v1/calendar/enrollments");
+    async enrollments(query: EventQuery = {}): Promise<EnrollmentRow[]> {
+      const { data, error } = await client.GET("/api/v1/calendar/enrollments", { params: { query: { ...query, limit: 200 } } });
       if (error || !data) {
         throw new Error("enrollments");
       }

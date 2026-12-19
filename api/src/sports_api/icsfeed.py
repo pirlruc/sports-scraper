@@ -4,6 +4,8 @@ from datetime import UTC, date, datetime, timedelta
 
 from sports_api.models import EnrollmentWindow, Event
 
+_VERBS = {"opens": "abre", "closes": "fecha"}
+
 
 def events_ics(events: list[Event]) -> bytes:
     """Build an iCalendar feed of race dates.
@@ -42,7 +44,7 @@ def enrollment_ics(windows: list[tuple[Event, EnrollmentWindow]]) -> bytes:
     Returns:
         A serialized calendar.
     """
-    body = _calendar("Portugal enrollment deadlines")
+    body = _calendar("Prazos de inscrição")
     for event, window in windows:
         _deadline(body, event, window, window.opens_at, "opens")
         _deadline(body, event, window, window.closes_at, "closes")
@@ -72,7 +74,7 @@ def _deadline(
     body.extend(
         _event(
             f"{window.id}-{label}@sports-scraper",
-            f"{event.name} {window.phase_name} {label}",
+            f"{event.name}: {window.phase_name} {_VERBS[label]}",
             stamp,
             stamp,
             stamp,

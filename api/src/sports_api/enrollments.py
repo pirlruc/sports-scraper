@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.selectable import Select
 
-from sports_api.models import EnrollmentWindow, Event
+from sports_api.models import EnrollmentWindow, Event, RaceDistance
 from sports_api.present import _window_out
 from sports_api.queries import EventFilters, _filtered
 from sports_api.schemas import EnrollmentRowOut
@@ -50,7 +50,8 @@ def list_enrollments(
     rows = _pairs(session, stmt.limit(limit + 1))
     page = rows[:limit]
     cursor = None if len(rows) <= limit else _encode(page[-1][1])
-    return [_row(event, window) for event, window in page], cursor, total
+    names = _distance_names(session, page)
+    return [_row(event, window, names) for event, window in page], cursor, total
 
 
 def enrollment_pairs(
@@ -100,12 +101,26 @@ def _matching(
     return stmt.where(EnrollmentWindow.closes_at >= now)
 
 
-def _row(event: Event, window: EnrollmentWindow) -> EnrollmentRowOut:
+def _distance_names(session: Session, page: list[Pair]) -> dict[uuid.UUID, str]:
+    """Read the distance names of a page at once."""
+    wanted = [window.race_distance_id for _event, window in page if window.race_distance_id]
+    stmt = select(RaceDistance.id, RaceDistance.name).where(RaceDistance.id.in_(wanted))
+    names: dict[uuid.UUID, str] = {}
+    for ident, name in session.execute(stmt).all():
+        names[ident] = name
+    return names
+
+
+def _row(event: Event, window: EnrollmentWindow, names: dict[uuid.UUID, str]) -> EnrollmentRowOut:
     """Row."""
     phase = _window_out(window)
     return EnrollmentRowOut(
         event_id=str(event.id),
         name=event.name,
+        slug=event.slug,
+        start_date=event.start_date.isoformat(),
+        municipality=event.municipality,
+        distance_name=names.get(window.race_distance_id, "") if window.race_distance_id else "",
         id=phase.id,
         race_distance_id=phase.race_distance_id,
         phase_name=phase.phase_name,

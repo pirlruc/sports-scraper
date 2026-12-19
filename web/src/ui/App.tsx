@@ -7,7 +7,8 @@ import { Detail } from "./detail/Detail.tsx";
 import { Explorer } from "./explorer/Explorer.tsx";
 import { Header } from "./layout/Header.tsx";
 import { OpsPage } from "./ops/OpsPage.tsx";
-import { CalendarPage } from "./prazos/CalendarPage.tsx";
+import { NotFound } from "./NotFound.tsx";
+import { DeadlinesPage } from "./prazos/DeadlinesPage.tsx";
 import { SubmitPage } from "./submit/SubmitPage.tsx";
 
 export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
@@ -22,10 +23,11 @@ export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
         <Route path="/" element={<Explorer api={api} baseUrl={baseUrl} />} />
         <Route path="/events/:id" element={<Detail api={api} baseUrl={baseUrl} />} />
         <Route path="/agenda" element={<Agenda api={api} baseUrl={baseUrl} />} />
-        <Route path="/calendar" element={<CalendarPage api={api} baseUrl={baseUrl} />} />
-        <Route path="/prazos" element={<CalendarPage api={api} baseUrl={baseUrl} />} />
+        <Route path="/calendar" element={<DeadlinesPage api={api} baseUrl={baseUrl} />} />
+        <Route path="/prazos" element={<DeadlinesPage api={api} baseUrl={baseUrl} />} />
         <Route path="/ops" element={<OpsPage api={api} />} />
         <Route path="/submit" element={<SubmitPage api={api} />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </QueryClientProvider>
   );

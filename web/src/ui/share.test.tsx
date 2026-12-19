@@ -26,9 +26,11 @@ test("the copied label goes back after two seconds", async (context) => {
   Reflect.deleteProperty(navigator, "clipboard");
 });
 
-test("a blocked clipboard does not claim a copy", async () => {
+test("a blocked clipboard does not claim a copy, and a closed sheet says nothing", async () => {
   const view = await render("/submit");
   withClipboard(() => Promise.reject(new Error("denied")));
+  assert.equal(await share(view.host), "Copia o endereço");
+  withClipboard(() => Promise.reject(Object.assign(new Error("closed"), { name: "AbortError" })));
   assert.equal(await share(view.host), "Partilhar");
   view.unmount();
   Reflect.deleteProperty(navigator, "clipboard");

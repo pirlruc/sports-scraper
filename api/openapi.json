@@ -4180,6 +4180,26 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug",
+            "default": ""
+          },
+          "start_date": {
+            "type": "string",
+            "title": "Start Date",
+            "default": ""
+          },
+          "municipality": {
+            "type": "string",
+            "title": "Municipality",
+            "default": ""
+          },
+          "distance_name": {
+            "type": "string",
+            "title": "Distance Name",
+            "default": ""
           }
         },
         "type": "object",
@@ -4193,7 +4213,7 @@
           "name"
         ],
         "title": "EnrollmentRowOut",
-        "description": "An enrollment window joined to its event name."
+        "description": "An enrollment window with what a list needs to show and link its event."
       },
       "ErrorOut": {
         "properties": {

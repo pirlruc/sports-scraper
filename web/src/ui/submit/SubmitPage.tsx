@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Api, SubmissionIn } from "../../api/client.ts";
 import { EVENT_TYPES } from "../../filters.ts";
 import { eventTypeLabel, regionLabel, t } from "../../i18n/catalog.ts";
+import { PageTitle } from "../States.tsx";
 
 const REGIONS = ["mainland", "madeira", "azores"] as const;
 
@@ -38,6 +39,7 @@ export function SubmitPage({ api }: { api: Api }) {
 
   return (
     <main data-testid="submit-page" className="mx-auto max-w-2xl space-y-5 px-4 py-6">
+      <PageTitle name={t("submit")} />
       <div>
         <h1 className="text-2xl font-bold text-ink">{t("submitTitle")}</h1>
         <p className="text-sm text-soft">{t("submitIntro")}</p>

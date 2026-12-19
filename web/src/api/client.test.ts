@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createApi } from "./client.ts";
+import { NotFoundError, createApi } from "./client.ts";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -21,7 +21,7 @@ test("client reads catalog, ops, and submission endpoints and rejects errors", a
     if (url.endsWith("/elevation")) {
       return jsonResponse({ samples: [[0, 10], [1, 40]] });
     }
-    if (url.endsWith("/enrollments")) {
+    if (url.includes("/enrollments")) {
       return jsonResponse({ items: [] });
     }
     if (url.includes("/geo/municipalities")) {
@@ -100,6 +100,8 @@ test("client reads catalog, ops, and submission endpoints and rejects errors", a
   const failing = createApi("http://127.0.0.1:8000", async () => jsonResponse({ code: "no" }, 500));
   await assert.rejects(() => failing.events({}));
   await assert.rejects(() => failing.event("x"));
+  const missing = createApi("http://127.0.0.1:8000", async () => jsonResponse({ code: "not_found" }, 404));
+  await assert.rejects(() => missing.event("x"), NotFoundError);
   await assert.rejects(() => failing.enrollments());
   await assert.rejects(() => failing.municipalities("si"));
   await assert.rejects(() => failing.elevation("d"));

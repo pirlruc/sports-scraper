@@ -40,6 +40,11 @@ export function formatDate(iso: string): string {
   return dateFormat.format(new Date(Date.UTC(year, month - 1, day)));
 }
 
+/** The current day in Lisbon, as the API writes dates. */
+export function lisbonToday(now = new Date()): string {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Lisbon" }).format(now);
+}
+
 export function monthLabel(iso: string): string {
   const [year, month, day] = iso.slice(0, 10).split("-").map(Number);
   return monthFormat.format(new Date(Date.UTC(year, month - 1, day)));

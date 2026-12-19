@@ -33,6 +33,7 @@ const FLAGS = [
   ["weekend", "weekend"],
   ["youth", "youth"],
   ["hasResultsLink", "hasResults"],
+  ["past", "withPast"],
 ] as const;
 
 function dateLabel(filters: Filters): string {

@@ -6,6 +6,8 @@ import type { Api, EventSummary } from "../../api/client.ts";
 import { clearFavorites, readFavorites, removeFavorite } from "../../favorites.ts";
 import { formatDate } from "../../format.ts";
 import { t } from "../../i18n/catalog.ts";
+import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
+import { MAIN_BUTTON, PANEL, QUIET_BUTTON } from "../styles.ts";
 
 export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
   const [revision, setRevision] = useState(0);
@@ -21,17 +23,29 @@ export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
 
   return (
     <main data-testid="agenda-page" className="mx-auto max-w-4xl space-y-6 px-4 py-6">
+      <PageTitle name={t("agenda")} />
       <div>
         <h1 className="text-2xl font-bold text-ink">{t("agenda")}</h1>
         <p data-testid="agenda-note" className="text-sm text-soft">{t("browserOnly")}</p>
       </div>
       {ids.length === 0 ? (
-        <p data-testid="agenda-empty" className="rounded-xl border border-line bg-surface p-6 text-sm text-soft">
-          {t("empty")}
-        </p>
+        <EmptyPanel testId="agenda-empty">
+          <p>{t("agendaEmpty")}</p>
+          <Link to="/" className={QUIET_BUTTON}>{t("backToRaces")}</Link>
+        </EmptyPanel>
+      ) : null}
+      {query.isLoading && ids.length > 0 ? <LoadingPanel testId="agenda-loading" rows={1} /> : null}
+      {query.isError ? (
+        <ErrorPanel
+          testId="agenda-error"
+          text={t("errorLoad")}
+          onRetry={() => {
+            void query.refetch();
+          }}
+        />
       ) : null}
       {groups.map((group) => (
-        <section key={group.label} className="rounded-xl border border-line bg-surface p-5">
+        <section key={group.label} className={`${PANEL} p-5`}>
           <h2 data-testid={`month-${group.items[0]?.start_date.slice(0, 7)}`} className="mb-3 text-base font-semibold capitalize text-ink">
             {group.label}
           </h2>
@@ -51,7 +65,8 @@ export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
                     removeFavorite(window.localStorage, event.id);
                     setRevision((current) => current + 1);
                   }}
-                  className="rounded-lg border border-edge bg-surface px-3 py-1 text-xs font-medium text-ink hover:bg-strong"
+                  aria-label={`${t("remove")}: ${event.name}`}
+                  className={QUIET_BUTTON}
                 >
                   {t("remove")}
                 </button>
@@ -62,7 +77,7 @@ export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
       ))}
       <div className="flex flex-wrap items-center gap-3">
         {ids.length > 0 ? (
-          <a data-testid="agenda-ics" href={agendaIcs(baseUrl, activeIds)} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover">
+          <a data-testid="agenda-ics" href={agendaIcs(baseUrl, activeIds)} className={MAIN_BUTTON}>
             {t("exportCalendar")}
           </a>
         ) : null}
@@ -71,7 +86,7 @@ export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
             type="button"
             data-testid="remove-all"
             onClick={() => setConfirming(true)}
-            className="rounded-lg border border-danger-line bg-surface px-4 py-2 text-sm font-medium text-danger-ink hover:bg-danger-soft"
+            className={`${QUIET_BUTTON} text-danger-ink`}
           >
             {t("removeAll")}
           </button>
@@ -86,7 +101,7 @@ export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
                 setRevision((current) => current + 1);
                 setConfirming(false);
               }}
-              className="rounded-lg bg-danger px-4 py-2 text-sm font-semibold text-on-danger hover:opacity-90"
+              className="min-h-11 rounded-lg bg-danger px-4 text-sm font-semibold text-on-danger hover:opacity-90"
             >
               {t("confirm")}
             </button>
@@ -94,7 +109,7 @@ export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
               type="button"
               data-testid="cancel-remove"
               onClick={() => setConfirming(false)}
-              className="rounded-lg border border-edge bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-muted"
+              className={QUIET_BUTTON}
             >
               {t("cancel")}
             </button>
