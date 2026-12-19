@@ -14,7 +14,7 @@ def health_report(session: Session) -> HealthOut:
         session: Open database session.
 
     Returns:
-        The health payload. ``last_full_sync`` is the newest finished events job.
+        The health payload. ``last_full_sync`` is the newest finished job that read every source.
     """
     session.execute(select(1))
     latest = _latest_success(session)
@@ -52,7 +52,11 @@ def _full_sync(session: Session) -> str | None:
     """Full sync."""
     job = session.scalars(
         select(SyncJob)
-        .where(SyncJob.kind == "events", SyncJob.status == "done")
+        .where(
+            SyncJob.kind.in_(("events", "full")),
+            SyncJob.source_id == "",
+            SyncJob.status == "done",
+        )
         .order_by(SyncJob.finished_at.desc())
     ).first()
     if job is None or job.finished_at is None:

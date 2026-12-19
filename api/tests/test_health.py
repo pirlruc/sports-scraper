@@ -34,6 +34,16 @@ def test_an_unfinished_events_job_is_not_a_full_sync(session: Session) -> None:
     assert health_report(session).last_full_sync is None
 
 
+def test_only_a_job_over_every_source_is_a_full_sync(session: Session) -> None:
+    """The button of the operator page counts. A job for one source does not."""
+    now = datetime.now(UTC)
+    one = _job("source", now)
+    one.source_id = "atrp"
+    session.add_all([one, _job("full", now - timedelta(hours=2))])
+    session.commit()
+    assert health_report(session).last_full_sync == (now - timedelta(hours=2)).isoformat()
+
+
 def _event() -> Event:
     """Event."""
     event = make_event("Saude")

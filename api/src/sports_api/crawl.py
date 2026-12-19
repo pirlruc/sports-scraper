@@ -100,7 +100,7 @@ def run_source(
         adapter: Source adapter.
         fetcher: URL downloader.
         now: Clock.
-        kind: ``events`` or ``refresh``.
+        kind: ``refresh`` reads near events only. Any other kind reads the calendar.
         settings: Optional settings for document enrichment.
     """
     if is_adapter_disabled(adapter) or not isinstance(adapter, CalendarAdapter):

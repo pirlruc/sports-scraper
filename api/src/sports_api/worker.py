@@ -12,7 +12,7 @@ from sqlalchemy import select, text, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from sports_api.adapters import Adapter, build_registry
+from sports_api.adapters import Adapter, build_registry, is_adapter_disabled
 from sports_api.crawl import Fetcher, refresh_event, run_source
 from sports_api.db import make_engine, make_session_factory
 from sports_api.httpcache import cached_fetcher
@@ -21,6 +21,7 @@ from sports_api.models import JobTick, ScrapeRun, SyncJob
 from sports_api.pipeline_status import mark_calendar
 from sports_api.schedule import Cadence, kind_is_due, lock_key
 from sports_api.settings import Settings, load_settings, validate_settings
+from sports_api.syncjobs import CALENDAR_KINDS, LANES
 
 _LOG = logging.getLogger(__name__)
 
@@ -172,15 +173,25 @@ def _steps(
     settings: Settings | None,
 ) -> list[Callable[[], None]]:
     """Split a job into steps that can fail on their own."""
-    if job.kind not in {"events", "refresh"}:
+    if job.kind not in {*CALENDAR_KINDS, "refresh"}:
         return []
     if job.event_id is not None:
         return [partial(refresh_event, session, job.event_id, registry, fetcher)]
-    chosen = [registry[job.source_id]] if job.source_id in registry else list(registry.values())
+    chosen = list(registry.values())
+    if job.source_id:
+        adapter = registry.get(job.source_id)
+        if adapter is None or is_adapter_disabled(adapter):
+            return [partial(_refuse_source, job.source_id)]
+        chosen = [adapter]
     return [
         partial(run_source, session, adapter, fetcher, now, job.kind, settings)
         for adapter in chosen
     ]
+
+
+def _refuse_source(source_id: str) -> None:
+    """Fail a job for a source that is unknown or turned off, instead of reading all of them."""
+    raise LookupError(f"source is not enabled: {source_id}")
 
 
 def run_once(
@@ -204,7 +215,7 @@ def run_once(
         _islands_path(), private_noncommercial=settings.scraper_private_noncommercial
     )
     finished = 0
-    for kind in ("events", "refresh"):
+    for kind in LANES:
         finished += _run_kind(session, fetcher, clock, registry, kind, settings)
     return finished
 
@@ -252,7 +263,7 @@ def _process_kind(
     """Process kind."""
     expire_stuck(session, now)
     jobs = session.scalars(
-        select(SyncJob).where(SyncJob.status == "queued", SyncJob.kind == kind)
+        select(SyncJob).where(SyncJob.status == "queued", SyncJob.kind.in_(LANES[kind]))
     ).all()
     for job in jobs:
         _execute_job(session, job, registry, fetcher, now, settings)

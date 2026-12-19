@@ -8,6 +8,7 @@ from sqlalchemy import Connection, text
 from sqlalchemy.orm import Session
 
 from sports_api.db import make_engine
+from sports_api.models import SyncJob
 from sports_api.pipeline import upsert_event
 from sports_api.settings import Settings
 from tests.test_editions import CASES
@@ -86,3 +87,23 @@ def test_island_events_move_to_the_official_point(session: Session, settings: Se
         command.upgrade(config, "head")
         engine.dispose()
     assert rows == [("Funchal", 32.67884), ("Machico", 32.7)]
+
+
+def test_jobs_that_never_ran_are_closed(session: Session, settings: Settings) -> None:
+    """Old presses of the sync button must not start together after the upgrade."""
+    session.add_all([SyncJob(kind=kind, status="queued") for kind in ("full", "events")])
+    session.commit()
+    session.close()
+    os.environ["DATABASE_URL"] = settings.database_url
+    config = Config("alembic.ini")
+    engine = make_engine(settings)
+    try:
+        command.downgrade(config, "b7c9e4f16a52")
+        command.upgrade(config, "head")
+        with engine.connect() as link:
+            rows = link.execute(text("SELECT kind, status FROM sync_jobs ORDER BY kind"))
+            states = [tuple(row) for row in rows]
+    finally:
+        command.upgrade(config, "head")
+        engine.dispose()
+    assert states == [("events", "queued"), ("full", "error")]

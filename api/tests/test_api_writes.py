@@ -2,8 +2,10 @@
 
 from datetime import date
 
+import pytest
 from sqlalchemy.orm import Session
 
+from sports_api.models import SyncJob
 from sports_api.queries import decode_cursor, encode_cursor
 from sports_api.schemas import JobOut
 from sports_api.settings import Settings
@@ -37,6 +39,30 @@ def test_admin_sync_auth_and_queue(session: Session, settings: Settings) -> None
     )
     assert job.status_code == 202
     assert read_model(job, JobOut).job_id
+
+
+@pytest.mark.parametrize(
+    ("kind", "source", "code"),
+    [
+        ("results", "", "bad_kind"),
+        ("source", "", "unknown_source"),
+        ("full", "nowhere", "unknown_source"),
+    ],
+)
+def test_a_job_that_cannot_run_is_refused(
+    session: Session, settings: Settings, kind: str, source: str, code: str
+) -> None:
+    """A job is queued only when the worker has something to do with it."""
+    answer = call(
+        _client(settings),
+        "POST",
+        "/api/v1/admin/sync",
+        headers={"X-API-Key": settings.api_key},
+        body={"kind": kind, "source_id": source},
+    )
+    assert answer.status_code == 400
+    assert code in answer.text
+    assert session.query(SyncJob).count() == 0
 
 
 def test_cursor_pagination(session: Session, settings: Settings) -> None:
