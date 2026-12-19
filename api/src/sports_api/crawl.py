@@ -57,6 +57,14 @@ def refresh_event(
         raise RefreshError("; ".join(failures))
 
 
+def _allowed_adapter(src: EventSource, registry: dict[str, Adapter]) -> Adapter | None:
+    """Return the adapter of a source that has a link this project may read."""
+    adapter = registry.get(src.source_id)
+    if adapter is None or is_adapter_disabled(adapter):
+        return None
+    return adapter if src.source_url and not url_is_denied(src.source_url) else None
+
+
 def _refresh_one_source(
     session: Session,
     src: EventSource,
@@ -64,11 +72,9 @@ def _refresh_one_source(
     fetcher: Fetcher,
 ) -> None:
     """Refresh one EventSource row when its adapter and host are allowed."""
-    adapter = registry.get(src.source_id)
+    adapter = _allowed_adapter(src, registry)
     event = session.get(Event, src.event_id)
-    if adapter is None or event is None or is_adapter_disabled(adapter) or not src.source_url:
-        return
-    if url_is_denied(src.source_url):
+    if adapter is None or event is None:
         return
     page, error = fetch_page(fetcher, src.source_url)
     if page is None:
