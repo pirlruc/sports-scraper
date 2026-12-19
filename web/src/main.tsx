@@ -6,7 +6,7 @@ import { createApi } from "./api/client.ts";
 import { App } from "./ui/App.tsx";
 import "./index.css";
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
+const baseUrl = import.meta.env.VITE_API_BASE_URL || window.location.origin;
 const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(

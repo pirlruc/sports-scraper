@@ -1,6 +1,16 @@
 import type { FacetsOut } from "../../api/client.ts";
+import { bucketsFor, clampDistance, monthValue, RANGES } from "../../filterRules.ts";
 import { monthBounds, type Filters } from "../../filters.ts";
-import { distanceLabel, enrollmentLabel, regionLabel, t } from "../../i18n/catalog.ts";
+import {
+  CERTIFICATION_CODES,
+  certificationLabel,
+  distanceLabel,
+  ENROLLMENT_CODES,
+  enrollmentLabel,
+  regionLabel,
+  t,
+} from "../../i18n/catalog.ts";
+import { RangeFilter } from "./RangeFilter.tsx";
 
 const DISTRICTS = [
   "Aveiro", "Beja", "Braga", "Bragança", "Castelo Branco", "Coimbra", "Évora", "Faro",
@@ -28,10 +38,7 @@ export function FilterChips({
   facets?: FacetsOut;
   onChange: (patch: Partial<Filters>) => void;
 }) {
-  const roadOnly = filters.eventTypes.length === 1 && filters.eventTypes[0] === "road";
-  const buckets = roadOnly
-    ? ["5k", "under_10k", "10k", "15k", "half_marathon", "marathon", "other_road"]
-    : ["short_trail", "long_trail", "ultra_trail", "100k_plus", "vertical_km"];
+  const buckets = bucketsFor(filters.eventTypes);
 
   return (
     <div data-testid="chips" className="space-y-4">
@@ -74,59 +81,32 @@ export function FilterChips({
       </div>
 
       <div className="grid gap-3 text-xs font-medium text-slate-700 sm:grid-cols-2 lg:grid-cols-1">
-        <label className="flex flex-col gap-1">
-          {t("minKm")}
-          <input
-            data-testid="slider-min-km"
-            type="range"
-            min="0"
-            max="200"
-            value={filters.minDistanceKm || "0"}
-            onChange={(event) => onChange({ minDistanceKm: event.target.value })}
-          />
-          <input
-            data-testid="min-km"
-            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
-            value={filters.minDistanceKm}
-            onChange={(event) => onChange({ minDistanceKm: event.target.value })}
-          />
-        </label>
-
-        <label className="flex flex-col gap-1">
-          {t("maxKm")}
-          <input
-            data-testid="slider-max-km"
-            type="range"
-            min="0"
-            max="200"
-            value={filters.maxDistanceKm || "0"}
-            onChange={(event) => onChange({ maxDistanceKm: event.target.value })}
-          />
-          <input
-            data-testid="max-km"
-            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
-            value={filters.maxDistanceKm}
-            onChange={(event) => onChange({ maxDistanceKm: event.target.value })}
-          />
-        </label>
-
-        <label className="flex flex-col gap-1">
-          {t("minElev")}
-          <input
-            data-testid="slider-min-elev"
-            type="range"
-            min="0"
-            max="5000"
-            value={filters.minElevationM || "0"}
-            onChange={(event) => onChange({ minElevationM: event.target.value })}
-          />
-          <input
-            data-testid="min-elev"
-            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
-            value={filters.minElevationM}
-            onChange={(event) => onChange({ minElevationM: event.target.value })}
-          />
-        </label>
+        <RangeFilter
+          id="min-km"
+          label={t("minKm")}
+          unit="km"
+          limits={RANGES.minDistanceKm}
+          value={filters.minDistanceKm}
+          clamp={(text) => clampDistance(text, "minDistanceKm", filters)}
+          onCommit={(minDistanceKm) => onChange({ minDistanceKm })}
+        />
+        <RangeFilter
+          id="max-km"
+          label={t("maxKm")}
+          unit="km"
+          limits={RANGES.maxDistanceKm}
+          value={filters.maxDistanceKm}
+          clamp={(text) => clampDistance(text, "maxDistanceKm", filters)}
+          onCommit={(maxDistanceKm) => onChange({ maxDistanceKm })}
+        />
+        <RangeFilter
+          id="min-elev"
+          label={t("minElev")}
+          unit="m"
+          limits={RANGES.minElevationM}
+          value={filters.minElevationM}
+          onCommit={(minElevationM) => onChange({ minElevationM })}
+        />
 
         <label className="flex flex-col gap-1">
           {t("district")}
@@ -150,6 +130,7 @@ export function FilterChips({
           <input
             data-testid="month"
             type="month"
+            value={monthValue(filters)}
             className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
             onChange={(event) => onChange(monthBounds(event.target.value))}
           />
@@ -163,8 +144,8 @@ export function FilterChips({
             value={filters.enrollmentStatus}
             onChange={(event) => onChange({ enrollmentStatus: event.target.value })}
           >
-            <option value="">{t("enrollment")}</option>
-            {["open", "opening_soon", "closing_soon", "sold_out"].map((status) => (
+            <option value="">{t("anyStatus")}</option>
+            {ENROLLMENT_CODES.map((status) => (
               <option key={status} value={status}>
                 {enrollmentLabel(status)}
               </option>
@@ -180,10 +161,10 @@ export function FilterChips({
             value={filters.certification}
             onChange={(event) => onChange({ certification: event.target.value })}
           >
-            <option value="">{t("certification")}</option>
-            {["ATRP", "FPA_certified", "World_Athletics", "UTMB_Index", "ITRA"].map((name) => (
+            <option value="">{t("anyCertification")}</option>
+            {CERTIFICATION_CODES.map((name) => (
               <option key={name} value={name}>
-                {name}
+                {certificationLabel(name)}
               </option>
             ))}
           </select>

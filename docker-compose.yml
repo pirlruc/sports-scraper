@@ -38,6 +38,8 @@ services:
       LOCAL_PUBLISH: "1"
       CORS_ORIGINS: http://127.0.0.1:5173
       SEED_DEMO: "${SEED_DEMO:-0}"
+      # The web container is the only proxy, and it sets the client address itself.
+      FORWARDED_ALLOW_IPS: "${FORWARDED_ALLOW_IPS:-*}"
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

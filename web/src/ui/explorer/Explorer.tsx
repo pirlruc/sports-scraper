@@ -1,8 +1,8 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import type { Api } from "../../api/client.ts";
-import { emptyFilters, fromSearchParams, hasActiveFilters, icsHref, pageLimit, toEventQuery, toSearchParams, type Filters } from "../../filters.ts";
+import { emptyFilters, fromSearchParams, hasActiveFilters, icsHref, isWide, pageLimit, toEventQuery, toSearchParams, type Filters } from "../../filters.ts";
 import { foundLabel, showingLabel, t, viewLabel } from "../../i18n/catalog.ts";
 import { EventList } from "./EventCard.tsx";
 import { FilterChips } from "./FilterChips.tsx";
@@ -11,30 +11,47 @@ import { MonthGrid } from "./MonthGrid.tsx";
 import { NearMe } from "./NearMe.tsx";
 import { LoadMore, QueryControls } from "./QueryControls.tsx";
 
-function setFilters(
-  setParams: (next: URLSearchParams) => void,
-  current: Filters,
-  patch: Partial<Filters>,
-) {
-  setParams(toSearchParams({ ...current, ...patch }));
-}
+// A page has 200 races, so this is more than the catalog holds in a year.
+const WIDE_PAGES = 8;
 
 export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
   const [params, setParams] = useSearchParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const filters = fromSearchParams(params);
+  const latest = useRef(filters);
+  useEffect(() => {
+    latest.current = fromSearchParams(params);
+  }, [params]);
+
+  // Two changes can come before the next render. The second must build on the first.
+  function change(patch: Partial<Filters>) {
+    latest.current = { ...latest.current, ...patch };
+    setParams(toSearchParams(latest.current));
+  }
+
+  const eventQuery = { ...toEventQuery(filters), ...pageLimit(params) };
   const query = useInfiniteQuery({
-    queryKey: ["events", params.toString()],
+    queryKey: ["events", eventQuery],
+    placeholderData: keepPreviousData,
     initialPageParam: "",
-    queryFn: ({ pageParam }) => api.events({ ...toEventQuery(filters, pageParam), ...pageLimit(params) }),
+    queryFn: ({ pageParam }) => api.events(pageParam ? { ...eventQuery, cursor: pageParam } : eventQuery),
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
   const facets = useQuery({
-    queryKey: ["facets", params.toString()],
-    queryFn: () => api.facets(toEventQuery(filters, "")),
+    queryKey: ["facets", toEventQuery(filters)],
+    queryFn: () => api.facets(toEventQuery(filters)),
+    placeholderData: keepPreviousData,
   });
 
-  const events = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const pages = query.data?.pages;
+  const events = useMemo(() => pages?.flatMap((page) => page.items) ?? [], [pages]);
+  const { hasNextPage, isFetching, fetchNextPage } = query;
+  const wantsMore = isWide(filters.view) && hasNextPage && (pages?.length ?? 0) < WIDE_PAGES;
+  useEffect(() => {
+    if (wantsMore && !isFetching) {
+      void fetchNextPage();
+    }
+  }, [wantsMore, isFetching, fetchNextPage]);
   const total = query.data?.pages[0]?.total ?? 0;
   const active = hasActiveFilters(filters);
 
@@ -54,11 +71,11 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
             </button>
           </div>
           <div className={`${drawerOpen ? "block" : "hidden"} space-y-4 rounded-xl border border-slate-200 bg-white p-4 lg:block`}>
-            <NearMe api={api} filters={filters} onChange={(patch) => setFilters(setParams, filters, patch)} />
+            <NearMe api={api} filters={filters} onChange={change} />
             <FilterChips
               filters={filters}
               facets={facets.data}
-              onChange={(patch) => setFilters(setParams, filters, patch)}
+              onChange={change}
             />
           </div>
         </aside>
@@ -68,7 +85,7 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
             <QueryControls
               filters={filters}
               facets={facets.data}
-              onChange={(patch) => setFilters(setParams, filters, patch)}
+              onChange={change}
             />
           </div>
 
@@ -84,7 +101,7 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
                 <button
                   type="button"
                   data-testid="clear-filters"
-                  onClick={() => setParams(toSearchParams({ ...emptyFilters, view: filters.view }))}
+                  onClick={() => change({ ...emptyFilters, view: filters.view, sort: filters.sort })}
                   className="rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
                 >
                   {t("clearFilters")}
@@ -98,7 +115,7 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
                   type="button"
                   data-testid={`view-${view}`}
                   aria-pressed={filters.view === view}
-                  onClick={() => setFilters(setParams, filters, { view })}
+                  onClick={() => change({ view })}
                   className={
                     filters.view === view
                       ? "rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
@@ -145,7 +162,6 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
             <MapView
               events={events}
               region={filters.region}
-              onWhole={() => setFilters(setParams, filters, { region: "" })}
             />
           ) : null}
 
@@ -153,15 +169,15 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
             <MonthGrid
               events={events}
               dateFrom={filters.dateFrom}
-              onPick={(date) => setFilters(setParams, filters, { dateFrom: date, dateTo: date })}
-              onMonth={(from, to) => setFilters(setParams, filters, { dateFrom: from, dateTo: to })}
+              onPick={(date) => change({ dateFrom: date, dateTo: date })}
+              onMonth={(from, to) => change({ dateFrom: from, dateTo: to })}
             />
           ) : null}
 
           {filters.view === "map" ? null : <EventList events={events} view={filters.view} />}
 
           <LoadMore
-            visible={query.hasNextPage}
+            visible={hasNextPage && !wantsMore}
             onClick={() => {
               void query.fetchNextPage();
             }}

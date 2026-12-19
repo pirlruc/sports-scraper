@@ -1,8 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Api } from "../../api/client.ts";
-import { t } from "../../i18n/catalog.ts";
+import { jobKindLabel, jobStatusLabel, runStatusLabel, sourceLabel, submissionStatusLabel, t } from "../../i18n/catalog.ts";
+import { formatDate, formatInstant } from "../../format.ts";
 import { getOperatorKey, setOperatorKey } from "../../session.ts";
+
+function databaseLabel(state: string | undefined): string {
+  if (state === undefined) {
+    return "…";
+  }
+  return state === "ok" ? t("online") : state;
+}
 
 export function OpsPage({ api }: { api: Api }) {
   const [draftKey, setDraftKey] = useState(() => getOperatorKey());
@@ -38,7 +46,7 @@ export function OpsPage({ api }: { api: Api }) {
 
       <section data-testid="ops-health" className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
         <div className="flex flex-wrap gap-6 text-sm">
-          <p>{t("database")}: <strong data-testid="health-db">{health.data?.database ?? "…"}</strong></p>
+          <p>{t("database")}: <strong data-testid="health-db">{databaseLabel(health.data?.database)}</strong></p>
           <p>{t("eventsTotal")}: <strong data-testid="health-total">{health.data?.events_total ?? 0}</strong></p>
         </div>
         <h2 className="text-sm font-semibold text-slate-900">{t("sources")}</h2>
@@ -55,8 +63,8 @@ export function OpsPage({ api }: { api: Api }) {
             <tbody>
               {sources.map(([name, row]) => (
                 <tr key={name} data-testid={`source-${name}`} className="border-b border-slate-100">
-                  <td className="py-2 pr-3 font-medium text-slate-900">{name}</td>
-                  <td className="py-2 pr-3">{row.last_success}</td>
+                  <td className="py-2 pr-3 font-medium text-slate-900">{sourceLabel(name)}</td>
+                  <td className="py-2 pr-3">{formatInstant(row.last_success)}</td>
                   <td className="py-2 pr-3">{row.events_seen}</td>
                   <td className="py-2">{row.events_new}</td>
                 </tr>
@@ -120,7 +128,7 @@ export function OpsPage({ api }: { api: Api }) {
               <ul data-testid="ops-jobs" className="space-y-1 text-xs text-slate-700">
                 {(jobs.data ?? []).map((job) => (
                   <li key={job.id} className="rounded-lg bg-slate-50 px-3 py-2">
-                    {job.kind} {job.source_id} · {job.status} {job.error}
+                    {[jobKindLabel(job.kind), sourceLabel(job.source_id), jobStatusLabel(job.status), formatInstant(job.created_at), job.error].filter(Boolean).join(" · ")}
                   </li>
                 ))}
               </ul>
@@ -131,7 +139,7 @@ export function OpsPage({ api }: { api: Api }) {
               <ul data-testid="ops-runs" className="space-y-1 text-xs text-slate-700">
                 {(runs.data ?? []).map((run) => (
                   <li key={run.id} className="rounded-lg bg-slate-50 px-3 py-2">
-                    {run.source_id} · {run.status} ({run.events_seen}/{run.events_new}) {run.error_summary}
+                    {sourceLabel(run.source_id)} · {runStatusLabel(run.status)} · {formatInstant(run.started_at)} ({run.events_seen}/{run.events_new}) {run.error_summary}
                   </li>
                 ))}
               </ul>
@@ -142,7 +150,7 @@ export function OpsPage({ api }: { api: Api }) {
               <ul data-testid="ops-submissions" className="space-y-2 text-xs text-slate-700">
                 {(subs.data ?? []).map((sub) => (
                   <li key={sub.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2">
-                    <span>{sub.name} ({sub.start_date}) · {sub.status}</span>
+                    <span>{sub.name} ({formatDate(sub.start_date)}) · {submissionStatusLabel(sub.status)}</span>
                     {sub.status === "pending" ? (
                       <div className="flex gap-2">
                         <button type="button" data-testid={`approve-${sub.id}`} onClick={() => { void onModerate(sub.id, true); }} className="rounded bg-emerald-800 px-2.5 py-1 font-semibold text-white">{t("approve")}</button>

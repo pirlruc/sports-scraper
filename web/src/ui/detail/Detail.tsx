@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { Api, EventDetail } from "../../api/client.ts";
 import { addFavorite, readFavorites, removeFavorite } from "../../favorites.ts";
-import { formatDate, formatEur } from "../../format.ts";
+import { formatDate, formatEur, formatInstant, formatInstantDay, formatKm, formatMetres } from "../../format.ts";
 import { elevationStats, previewPath } from "../../gpx.ts";
-import { enrollmentLabel, eventTypeLabel, t } from "../../i18n/catalog.ts";
+import { enrollmentLabel, eventTypeLabel, regionLabel, surfaceLabel, t } from "../../i18n/catalog.ts";
 import { shareUrl } from "../../share.ts";
 import { safeHref } from "../../urls.ts";
 
@@ -41,7 +41,7 @@ export function Detail({ api, baseUrl }: { api: Api; baseUrl: string }) {
           {formatDate(event.start_date)}
           {event.start_time ? <span data-testid="detail-time"> {event.start_time}</span> : null}
         </p>
-        <p data-testid="detail-where" className="text-sm text-slate-600">{event.municipality} · {event.district}</p>
+        <p data-testid="detail-where" className="text-sm text-slate-600">{[event.municipality, event.district].filter(Boolean).join(" · ") || regionLabel(event.region)}</p>
         <ActionBar
           event={event}
           baseUrl={baseUrl}
@@ -85,7 +85,7 @@ export function Detail({ api, baseUrl }: { api: Api; baseUrl: string }) {
               <span>{formatEur(row.price_eur)}</span>
               {row.federated_price_cents != null ? <span>{t("federated")}: {formatEur((row.federated_price_cents / 100).toFixed(2))}</span> : null}
               {row.insurance_cents != null ? <span>{t("insurance")}: {formatEur((row.insurance_cents / 100).toFixed(2))}</span> : null}
-              <span className="text-slate-600">{row.opens_at}</span>
+              <span className="text-slate-600">{formatInstantDay(row.opens_at)} {t("until")} {formatInstantDay(row.closes_at)}</span>
             </li>
           ))}
         </ul>
@@ -135,24 +135,43 @@ function ActionBar({ event, baseUrl, saved, onToggle }: { event: EventDetail; ba
   );
 }
 
-function DistanceFacts({ api, distance }: { api: Api; distance: EventDetail["distances"][number] }) {
+type Distance = EventDetail["distances"][number];
+
+/** List what the source says about a race. What it does not say is left out. */
+function distanceFacts(row: Distance): { id: string; label: string; value: string }[] {
+  const facts: [string, string, string | null][] = [
+    ["distance", t("raceDistance"), formatKm(row.distance_km)],
+    ["climb", t("climb"), known(row.elevation_gain_m, formatMetres)],
+    ["descent", t("descent"), known(row.elevation_loss_m, formatMetres)],
+    ["max-altitude", t("maxAltitude"), known(row.max_altitude_m, formatMetres)],
+    ["distance-start", t("start"), known(row.start_datetime, formatInstant)],
+    ["cutoff", t("cutoff"), known(row.cutoff_minutes, (minutes) => `${minutes} ${t("minutes")}`)],
+    ["aid", t("aid"), known(row.aid_stations_count, String)],
+    ["itra", t("itra"), known(row.itra_points, String)],
+    ["utmb", t("utmb"), row.utmb_index_category],
+    ["surface", t("surface"), surfaceLabel(row.surface_type)],
+    ["max-participants", t("maxParticipants"), known(row.max_participants, String)],
+  ];
+  return facts.flatMap(([id, label, value]) => (value ? [{ id, label, value }] : []));
+}
+
+function known<T>(value: T | null | undefined, show: (value: T) => string): string | null {
+  return value == null ? null : show(value);
+}
+
+function DistanceFacts({ api, distance }: { api: Api; distance: Distance }) {
   const gpxHref = safeHref(distance.gpx_url);
   const mapHref = safeHref(distance.course_map_url);
   return (
     <div className="space-y-2 text-sm text-slate-700">
-      <p data-testid="distance" className="font-semibold text-slate-900">
-        {distance.distance_km} {t("km")} / {distance.elevation_gain_m ?? 0} / {distance.elevation_loss_m ?? 0}
-      </p>
-      <div className="grid gap-1 sm:grid-cols-2">
-        <p data-testid="cutoff">{t("cutoff")}: {distance.cutoff_minutes ?? 0} {t("minutes")}</p>
-        <p data-testid="aid">{t("aid")}: {distance.aid_stations_count ?? 0}</p>
-        <p data-testid="itra">{t("itra")}: {distance.itra_points ?? 0}</p>
-        <p data-testid="utmb">{t("utmb")}: {distance.utmb_index_category}</p>
-        {distance.surface_type ? <p data-testid="surface">{t("surface")}: {distance.surface_type}</p> : null}
-        {distance.max_altitude_m != null ? <p data-testid="max-altitude">{t("maxAltitude")}: {distance.max_altitude_m} m</p> : null}
-        {distance.max_participants != null ? <p data-testid="max-participants">{t("maxParticipants")}: {distance.max_participants}</p> : null}
-        {distance.start_datetime ? <p data-testid="distance-start">{distance.start_datetime}</p> : null}
-      </div>
+      <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+        {distanceFacts(distance).map((fact) => (
+          <div key={fact.id} data-testid={fact.id} className="flex gap-1.5">
+            <dt>{fact.label}:</dt>
+            <dd className="font-semibold text-slate-900">{fact.value}</dd>
+          </div>
+        ))}
+      </dl>
       <div className="flex flex-wrap gap-3 pt-1">
         {mapHref ? <a data-testid="course-map-link" href={mapHref} target="_blank" rel="noopener noreferrer" className="font-medium text-emerald-800 hover:underline">{t("courseMap")}</a> : null}
         {gpxHref ? <a data-testid="gpx-link" href={gpxHref} target="_blank" rel="noopener noreferrer" className="font-medium text-emerald-800 hover:underline">{t("gpx")}</a> : null}

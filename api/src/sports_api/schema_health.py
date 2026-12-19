@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel, Field
 
+from sports_api.vocab import JobKindCode, JobStatusCode, RunStatusCode, SourceCode
+
 
 class SourceHealthOut(BaseModel):
     """The latest successful scrape for one source."""
@@ -33,9 +35,9 @@ class JobStateOut(BaseModel):
     """One sync job and its current state."""
 
     id: str
-    kind: str
+    kind: JobKindCode
     source_id: str
-    status: str
+    status: JobStatusCode
     error: str
     created_at: str
     started_at: str | None = None
@@ -52,10 +54,10 @@ class ScrapeRunOut(BaseModel):
     """One scrape run and its recorded errors."""
 
     id: str
-    source_id: str
+    source_id: SourceCode
     started_at: str
     finished_at: str | None = None
-    status: str
+    status: RunStatusCode
     error_summary: str
     events_seen: int
     events_new: int

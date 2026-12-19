@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The web server forwards `/api/` to the API, so the browser uses one address. Mount your own `api-upstream.conf` when the API is elsewhere. The API sees the address of the visitor, and its rate limits apply per visitor.
+- The API document lists the codes of modalities, regions, registration states, sources, and runs. A code without a Portuguese label no longer builds.
 - Sources on by default: WeRun, Runporto, Maratona Clube de Portugal, and the athletics associations of Porto, Algarve, Coimbra, and Madeira. `docs/sources.md` has the dated verdict of each site.
 - Opt-in sources: the portal of the national federation and All4Running.
 - A single-race site in `islands.yml` gives its event from the date it announces, in Portuguese or English.
@@ -21,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The map is created once. New filters replace the markers and keep the place and zoom; only a region change or `Ver região toda` moves it. A concelho button opens its place on the map.
+- The map and the month view read every page of results, not only the first 50 races.
+- Distance, climb, and price limits show their unit, wait until the value settles, and treat the end of the scale as no limit. The smallest distance stays at or below the largest.
+- The race page leaves out facts the source does not give, instead of showing 0. Dates and times show in Lisbon time.
 - Each source commits on its own, so a crash keeps the sources before it and `/ops` shows progress. The advisory lock has its own connection.
 - One scrape run covers all pages of a source.
 - An event that a source lists again leaves the `unconfirmed` state. An event is unconfirmed after two missed syncs.
@@ -30,6 +36,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Map tiles and the location button work in the web image. The policy blocked the tile address and the location.
+- The registration filter returns the races whose card shows that state. `upcoming` also returned open races, and `unconfirmed` returned everything.
+- Choosing a modality clears a distance group it cannot have, and the month field follows the filters.
+- Municipalities with the same name in two regions, such as Lagoa, have their own place on the map.
+- Races of the federation portal are stored. A certification code that the database refuses was set on them.
 - `fpatletismo` read a page without a calendar. It now reads the federation portal, and is opt-in because of the portal's terms.
 - JSON-LD events typed `Event` are read, and one without a date no longer fails the page.
 - Prices written as `10km: até 31 de outubro 11€` belong to that race, and phases shared by two races are joined.

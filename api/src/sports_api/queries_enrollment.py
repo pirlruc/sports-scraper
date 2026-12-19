@@ -7,7 +7,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.selectable import Select
 
 from sports_api.models import EnrollmentWindow, Event, RaceDistance
-from sports_api.textutil import CLOSING_SOON, OPENING_SOON
+from sports_api.textutil import CLOSING_SOON, OPENING_SOON, STORED_TERMINAL
 
 
 def distance_exists(predicate: ColumnElement[bool]) -> ColumnElement[bool]:
@@ -47,25 +47,32 @@ def apply_enrollment_filter(stmt: Select[Event], status: str, now: datetime) -> 
     Returns:
         Filtered select statement.
     """
-    if status == "open":
-        return stmt.where(
-            Event.status.notin_(("cancelled", "completed")),
-            ~sold_out_expr(),
-            _open_window(now, None),
-        )
-    if status == "closing_soon":
-        return stmt.where(
-            Event.status.notin_(("cancelled", "completed")),
-            ~sold_out_expr(),
-            _open_window(now, now + CLOSING_SOON),
-        )
-    if status == "opening_soon":
-        return stmt.where(_opens_soon(now))
-    if status == "sold_out":
-        return stmt.where(sold_out_expr())
-    if status in {"cancelled", "completed", "upcoming", "closed"}:
+    if status in STORED_TERMINAL:
         return stmt.where(Event.status == status)
-    return stmt
+    clauses = _live_clauses(status, now)
+    return stmt.where(_alive(), *clauses) if clauses else stmt
+
+
+def _live_clauses(status: str, now: datetime) -> list[ColumnElement[bool]]:
+    """Return the clauses of a status that follows from the windows and the spots left."""
+    spots_left = ~sold_out_expr()
+    closed_now = ~_open_window(now, None)
+    if status == "sold_out":
+        return [sold_out_expr()]
+    if status == "open":
+        return [spots_left, _open_window(now, None)]
+    if status == "closing_soon":
+        return [spots_left, _open_window(now, now + CLOSING_SOON)]
+    if status == "opening_soon":
+        return [spots_left, closed_now, _opens_soon(now)]
+    if status in {"upcoming", "unconfirmed", "closed"}:
+        return [Event.status == status, spots_left, closed_now, ~_opens_soon(now)]
+    return []
+
+
+def _alive() -> ColumnElement[bool]:
+    """Keep races that were neither cancelled nor run."""
+    return Event.status.notin_(sorted(STORED_TERMINAL))
 
 
 def _open_window(now: datetime, closes_before: datetime | None) -> ColumnElement[bool]:

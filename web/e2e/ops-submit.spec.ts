@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 test("ops status page renders live health and has no serious a11y violations", async ({ page }) => {
   await page.goto("/ops");
-  await expect(page.getByTestId("health-db")).toHaveText("ok");
+  await expect(page.getByTestId("health-db")).toHaveText("Operacional");
   await expect(page.getByTestId("health-total")).toHaveText("12");
   const results = await new AxeBuilder({ page }).analyze();
   const blocking = results.violations.filter((item) => item.impact === "serious" || item.impact === "critical");

@@ -4,6 +4,8 @@ from datetime import date
 
 from pydantic import BaseModel
 
+from sports_api.vocab import SubmissionStatusCode
+
 
 class EventChangeOut(BaseModel):
     """One tracked change on an event."""
@@ -52,7 +54,7 @@ class SubmissionOut(BaseModel):
     event_type: str
     sub_discipline: str
     region: str
-    status: str
+    status: SubmissionStatusCode
     district: str
     municipality: str
     official_url: str

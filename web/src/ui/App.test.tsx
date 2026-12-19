@@ -5,196 +5,11 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 
 import type { Api, EventDetail, EventPage, EventSummary } from "../api/client.ts";
+import { detail, event, fakeApi, fillControl, page, render } from "../test/app.ts";
 import type { EventQuery } from "../filters.ts";
 import { addFavorite, clearFavorites } from "../favorites.ts";
 import { clearOperatorKey } from "../session.ts";
 import { App } from "./App.tsx";
-
-const event: EventSummary = {
-  id: "1",
-  slug: "serra",
-  name: "Trail da Serra Ficticia",
-  event_type: "trail",
-  sub_discipline: "trail",
-  region: "mainland",
-  district: "Lisboa",
-  municipality: "Sintra",
-  latitude: 38.8,
-  longitude: -9.4,
-  start_date: "2026-06-14",
-  status: "upcoming",
-  enrollment_status: "closing_soon",
-  certifications: ["ATRP"],
-  coords_precision: "exact",
-  series_key: "trail-serra-ficticia",
-};
-
-const detail: EventDetail = {
-  ...event,
-  distances: [{
-    id: "d",
-    name: "Curto",
-    distance_km: 18,
-    elevation_gain_m: 700,
-    elevation_loss_m: 700,
-    cutoff_minutes: null,
-    aid_stations_count: 4,
-    itra_points: 1,
-    utmb_index_category: "",
-    gpx_url: "",
-    distance_bucket: "short_trail",
-    surface_type: "trail",
-    course_map_url: "",
-    is_active: true,
-  }],
-  enrollment_windows: [],
-  logistics: {
-    bib_pickup_info: "",
-    mandatory_gear_summary: "Manta e apito.",
-    has_bag_drop: false,
-    has_showers: false,
-    has_shuttle: false,
-    includes_post_race_meal: false,
-    includes_tshirt: false,
-    includes_medal: false,
-    refund_transfer_policy: "",
-  },
-  regulamento_url: "https://example.invalid/regulamento",
-};
-
-function page(events: EventSummary[], nextCursor: string | null = null, total = events.length) {
-  return { items: events, nextCursor, total };
-}
-
-function fakeApi(events: EventSummary[] = [event]): Api {
-  return {
-    events: async () => page(events),
-    event: async () => detail,
-    enrollments: async () => [{
-      id: "w",
-      event_id: event.id,
-      name: event.name,
-      phase_name: "Regular",
-      opens_at: new Date(Date.now() + 3 * 86_400_000).toISOString(),
-      closes_at: new Date(Date.now() + 2 * 86_400_000).toISOString(),
-      price_eur: "25.00",
-    }],
-    elevation: async () => [],
-    municipalities: async () => [],
-    facets: async () => ({
-      total: 1,
-      missing_coordinates: 0,
-      region: [{ key: "mainland", count: 1 }],
-      event_type: [{ key: "trail", count: 1 }],
-      distance_bucket: [{ key: "short_trail", count: 1 }],
-      district: [{ key: "Lisboa", count: 1 }],
-    }),
-    health: async () => ({
-      database: "ok",
-      adapters: { atrp: "2026-06-01T00:00:00Z" },
-      events_total: 12,
-      sources: { atrp: { last_success: "2026-06-01T00:00:00Z", events_seen: 12, events_new: 3, raw_cards_found: 14, pages_fetched: 1 } },
-    }),
-    adminJobs: async () => [{ id: "j1", kind: "full", source_id: "", status: "done", error: "", created_at: "2026-06-01T00:00:00Z" }],
-    adminRuns: async () => [{ id: "r1", source_id: "atrp", started_at: "2026-06-01T00:00:00Z", status: "ok", error_summary: "", events_seen: 12, events_new: 3, raw_cards_found: 14, pages_fetched: 1, errors: [] }],
-    triggerSync: async () => "job-42",
-    adminSubmissions: async () => [{
-      id: "s1",
-      name: "Prova Comunitaria",
-      start_date: "2026-09-20",
-      event_type: "trail",
-      sub_discipline: "",
-      region: "mainland",
-      status: "pending",
-      district: "Lisboa",
-      municipality: "Sintra",
-      official_url: "",
-      registration_url: "",
-      regulamento_url: "",
-      guia_do_atleta_url: "",
-      organizer_name: "",
-      notes: "",
-      review_note: "",
-      created_at: "2026-06-01T00:00:00Z",
-    }],
-    approveSubmission: async (_k, id) => ({
-      id,
-      name: "Prova Comunitaria",
-      start_date: "2026-09-20",
-      event_type: "trail",
-      sub_discipline: "",
-      region: "mainland",
-      status: "approved",
-      district: "Lisboa",
-      municipality: "Sintra",
-      official_url: "",
-      registration_url: "",
-      regulamento_url: "",
-      guia_do_atleta_url: "",
-      organizer_name: "",
-      notes: "",
-      review_note: "",
-      created_at: "2026-06-01T00:00:00Z",
-    }),
-    rejectSubmission: async (_k, id) => ({
-      id,
-      name: "Prova Comunitaria",
-      start_date: "2026-09-20",
-      event_type: "trail",
-      sub_discipline: "",
-      region: "mainland",
-      status: "rejected",
-      district: "Lisboa",
-      municipality: "Sintra",
-      official_url: "",
-      registration_url: "",
-      regulamento_url: "",
-      guia_do_atleta_url: "",
-      organizer_name: "",
-      notes: "",
-      review_note: "",
-      created_at: "2026-06-01T00:00:00Z",
-    }),
-    createSubmission: async (body) => ({
-      ...body,
-      id: "s-new",
-      status: "pending",
-      review_note: "",
-      created_at: "2026-06-01T00:00:00Z",
-    }),
-  };
-}
-
-function fillControl(host: ParentNode, selector: string, value: string, eventName: "input" | "change") {
-  const field = host.querySelector<HTMLInputElement | HTMLSelectElement>(selector);
-  if (!field) {
-    return;
-  }
-  const tracked = field as HTMLInputElement & { _valueTracker?: { setValue: (next: string) => void } };
-  tracked._valueTracker?.setValue("");
-  const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")?.set;
-  setter?.call(field, value);
-  field.dispatchEvent(new window.Event(eventName, { bubbles: true }));
-}
-
-async function render(path: string, api: Api = fakeApi()) {
-  const host = document.createElement("div");
-  document.body.append(host);
-  const root = createRoot(host);
-  await act(async () => {
-    root.render(createElement(MemoryRouter, { initialEntries: [path] }, createElement(App, { api, baseUrl: "http://127.0.0.1:8000" })));
-  });
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  });
-  return {
-    host,
-    unmount() {
-      root.unmount();
-      host.remove();
-    },
-  };
-}
 
 test("explorer filters, map, and calendar subscribe link", async () => {
   const view = await render("/");
@@ -295,7 +110,8 @@ test("detail action links use the stored urls", async () => {
   assert.equal(view.host.querySelector("[data-testid=course-map-link]")?.getAttribute("href"), "https://example.invalid/map");
   assert.match(view.host.querySelector("[data-testid=max-altitude]")?.textContent ?? "", /520/);
   assert.match(view.host.querySelector("[data-testid=max-participants]")?.textContent ?? "", /600/);
-  assert.match(view.host.querySelector("[data-testid=timeline]")?.textContent ?? "", /Fase 1/);
+  assert.match(view.host.querySelector("[data-testid=timeline]")?.textContent ?? "", /Fase 1.*01\/03\/2026 até 01\/05\/2026/);
+  assert.match(view.host.querySelector("[data-testid=distance-start]")?.textContent ?? "", /14\/06\/2026.*10:30/);
   await act(async () => {
     view.host.querySelector<HTMLButtonElement>("[data-testid=share-event]")?.click();
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -337,7 +153,8 @@ test("detail and calendar", async () => {
       distances: [{ ...detail.distances[0], elevation_gain_m: null }],
     }),
   });
-  assert.match(sparse.host.querySelector("[data-testid=distance]")?.textContent ?? "", /0/);
+  assert.equal(sparse.host.querySelector("[data-testid=climb]"), null);
+  assert.match(sparse.host.querySelector("[data-testid=descent]")?.textContent ?? "", /700 m/);
   sparse.unmount();
   const bare = await render("/events/serra", {
     ...fakeApi(),
@@ -462,7 +279,7 @@ test("explorer sends the new filters and loads the next page", async () => {
     fillControl(view.host, "[data-testid=price-max]", "15", "input");
   });
   await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 140));
+    await new Promise((resolve) => setTimeout(resolve, 300));
   });
   await act(async () => {
     fillControl(view.host, "[data-testid=sort]", "name", "change");
@@ -617,7 +434,7 @@ test("month grid, concelho panel, and a location search", async () => {
   };
   const view = await render("/?view=calendar&date_from=2026-01-01", api);
   assert.equal(view.host.querySelector("[data-testid=day-2026-01-15]")?.getAttribute("data-count"), "1");
-  assert.match(view.host.querySelector("[data-testid=away-serra]")?.textContent ?? "", /3\.2/);
+  assert.match(view.host.querySelector("[data-testid=away-serra]")?.textContent ?? "", /3,2 km/);
   await act(async () => {
     view.host.querySelector<HTMLButtonElement>("[data-testid=prev-month]")?.click();
     view.host.querySelector<HTMLButtonElement>("[data-testid=next-month]")?.click();
@@ -731,7 +548,7 @@ test("ops page shows health, unlocks in memory, triggers sync, and moderates sub
     },
   };
   const view = await render("/ops", api);
-  assert.equal(view.host.querySelector("[data-testid=health-db]")?.textContent, "ok");
+  assert.equal(view.host.querySelector("[data-testid=health-db]")?.textContent, "Operacional");
   assert.ok(view.host.querySelector("[data-testid=source-atrp]"));
   await act(async () => {
     fillControl(view.host, "[data-testid=ops-key-input]", "op-secret", "input");
@@ -741,8 +558,8 @@ test("ops page shows health, unlocks in memory, triggers sync, and moderates sub
     await new Promise((resolve) => setTimeout(resolve, 40));
   });
   assert.equal(window.sessionStorage.length, 0);
-  assert.match(view.host.querySelector("[data-testid=ops-jobs]")?.textContent ?? "", /full/);
-  assert.match(view.host.querySelector("[data-testid=ops-runs]")?.textContent ?? "", /atrp/);
+  assert.match(view.host.querySelector("[data-testid=ops-jobs]")?.textContent ?? "", /Sincronização completa · Concluída/);
+  assert.match(view.host.querySelector("[data-testid=ops-runs]")?.textContent ?? "", /ATRP · Sucesso/);
   await act(async () => {
     fillControl(view.host, "[data-testid=ops-source-input]", "atrp", "input");
     view.host.querySelector<HTMLButtonElement>("[data-testid=ops-trigger-sync]")?.click();
