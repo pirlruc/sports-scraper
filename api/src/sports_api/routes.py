@@ -29,7 +29,9 @@ from sports_api.queries import EventFilters, count_events, km_between, list_even
 from sports_api.queries_facets import event_facets
 from sports_api.queries_series import list_series
 from sports_api.ratelimit import allow_request
+from sports_api.runs import list_discovery_runs, list_runs
 from sports_api.runtime import current_settings, open_session
+from sports_api.schema_health import DiscoveryRunsPageOut
 from sports_api.schema_series import SeriesPageOut
 from sports_api.schemas import (
     ElevationOut,
@@ -53,7 +55,6 @@ from sports_api.schemas import (
 from sports_api.submissions import (
     approve_submission,
     create_submission,
-    list_runs,
     list_submissions,
     reject_submission,
 )
@@ -517,3 +518,21 @@ def admin_runs(session: SessionDep, request: Request, api_key: ApiKey = "") -> R
     """
     _guard(request, api_key)
     return RunsPageOut(items=list_runs(session))
+
+
+@router.get("/api/v1/admin/discovery-runs", response_model=DiscoveryRunsPageOut)
+def admin_discovery_runs(
+    session: SessionDep, request: Request, api_key: ApiKey = ""
+) -> DiscoveryRunsPageOut:
+    """List recent search discovery runs, with the reasons pages were turned down.
+
+    Args:
+        session: Database session.
+        request: Incoming HTTP request.
+        api_key: Operator key.
+
+    Returns:
+        Up to 100 search discovery runs, newest first.
+    """
+    _guard(request, api_key)
+    return DiscoveryRunsPageOut(items=list_discovery_runs(session))

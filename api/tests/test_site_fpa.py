@@ -27,7 +27,7 @@ def test_fpa_month_lists_each_event_once() -> None:
     (draft,) = adapter.discover(page)
     assert (draft.name, draft.start_date) == ("Corrida Fictícia", date(2026, 12, 19))
     assert adapter.next_pages(page) == [f"{_FPA}?mes=2027-01"]
-    assert adapter.next_pages(saved("fpa_event.html", _FPA)) == []
+    assert not adapter.next_pages(saved("fpa_event.html", _FPA))
 
 
 def test_fpa_event_reads_place_tracks_and_links() -> None:

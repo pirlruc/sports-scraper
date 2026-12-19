@@ -28,4 +28,4 @@ def test_madeira_stops_at_a_month_without_events() -> None:
     url = "http://atletismodamadeira.pt/events/"
     assert adapter.next_pages(saved("aamadeira.html", url)) == [f"{url}2027-01/"]
     empty = b'<a rel="next" href="/events/2027-02/">Fevereiro</a>'
-    assert adapter.next_pages(FetchResult(url, 200, empty, "", False)) == []
+    assert not adapter.next_pages(FetchResult(url, 200, empty, "", False))

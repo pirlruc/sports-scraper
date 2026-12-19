@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 LISBON = ZoneInfo("Europe/Lisbon")
 LOCK_KEYS = {"events": 814001, "refresh": 814001}
+DISCOVER_EVERY = timedelta(days=7)
 SYNC_EVERY = timedelta(hours=48)
 REFRESH_EVERY = timedelta(hours=24)
 
@@ -28,6 +29,7 @@ class Cadence:
 
     events: timedelta = SYNC_EVERY
     refresh: timedelta = REFRESH_EVERY
+    discovery: timedelta = DISCOVER_EVERY
 
 
 def kind_is_due(
@@ -36,7 +38,7 @@ def kind_is_due(
     """Return whether a job should be queued.
 
     Args:
-        kind: ``events`` or ``refresh``.
+        kind: ``events``, ``refresh``, or ``discovery``.
         now: Current clock.
         last: When this job last started.
         cadence: Job intervals. Defaults to 48 hours and 24 hours.
@@ -49,6 +51,8 @@ def kind_is_due(
         return events_are_due(now, last, every.events)
     if kind == "refresh":
         return refresh_is_due(now, last, every.refresh)
+    if kind == "discovery":
+        return events_are_due(now, last, every.discovery)
     return False
 
 

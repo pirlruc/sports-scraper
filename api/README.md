@@ -20,4 +20,5 @@ This service is strictly an event catalog with zero athlete or personal data. It
 ## Optional Environment Flags
 
 - `SCRAPER_PRIVATE_NONCOMMERCIAL=true`: enables opt-in Tier 1B adapters restricted to private/non-commercial use (see `docs/sources.md`).
+- `SEARCH_MAX_URLS_PER_RUN` (default 40), `SEARCH_MIN_CONFIDENCE` (default 6): limits of the weekly search discovery. `0` pages turns it off (see `docs/sources.md`).
 - `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_DAILY_BUDGET`: enables server-side hash-cached structured extraction for unstructured race documents (`regulamento` HTML/PDF). Never exposed to browsers.

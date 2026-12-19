@@ -9,6 +9,7 @@ from sports_api.adapters_aamadeira import MadeiraAdapter
 from sports_api.adapters_aaporto import PortoAdapter
 from sports_api.adapters_adac import CoimbraAdapter
 from sports_api.adapters_bomsite import RecordePessoalAdapter, TrilhoPerdidoAdapter
+from sports_api.adapters_discovery import DiscoveryAdapter
 from sports_api.adapters_html import (
     build_distances,
     detail_from_html,
@@ -59,6 +60,7 @@ __all__ = [
     "RunportoAdapter",
     "WerunAdapter",
     "CalendarAdapter",
+    "DiscoveryAdapter",
     "DistanceDraft",
     "EventDraft",
     "FpAtletismoAdapter",
@@ -185,13 +187,17 @@ def is_adapter_disabled(adapter: Adapter) -> bool:
 
 
 def build_registry(
-    islands_config: Path, *, private_noncommercial: bool = False
+    islands_config: Path,
+    *,
+    private_noncommercial: bool = False,
+    discovery: DiscoveryAdapter | None = None,
 ) -> dict[str, Adapter]:
     """Register every source id with Tier 1A enabled and Tier 1B gated.
 
     Args:
         islands_config: Path to the island watcher file.
         private_noncommercial: Enable Tier 1B opt-in adapters when True.
+        discovery: Search discovery with its limits. It is off when absent.
 
     Returns:
         Adapters keyed by source id.
@@ -215,6 +221,7 @@ def build_registry(
         "portugal_running": PortugalRunningAdapter(enabled=private_noncommercial),
         "aminhacorrida": AMinhaCorridaAdapter(enabled=private_noncommercial),
         "acorrer": AcorrerAdapter(enabled=private_noncommercial),
+        "search_discovery": discovery or DiscoveryAdapter(),
         "stopandgo": StopAndGoAdapter(),
         "racefinder": RacefinderAdapter(),
     }

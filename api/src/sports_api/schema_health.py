@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field
 
-from sports_api.vocab import JobKindCode, JobStatusCode, RunStatusCode, SourceCode
+from sports_api.vocab import JobKindCode, JobStatusCode, RejectionCode, RunStatusCode, SourceCode
 
 
 class SourceHealthOut(BaseModel):
@@ -70,6 +70,35 @@ class RunsPageOut(BaseModel):
     """Recent scrape runs for the operator."""
 
     items: list[ScrapeRunOut]
+
+
+class RejectionOut(BaseModel):
+    """How many pages search discovery turned down for one reason."""
+
+    reason: RejectionCode
+    pages: int
+
+
+class DiscoveryRunOut(BaseModel):
+    """One search discovery run: what it found, read, and turned down."""
+
+    id: str
+    started_at: str
+    finished_at: str | None = None
+    status: RunStatusCode
+    error_summary: str
+    candidates: int
+    pages_fetched: int
+    events_seen: int
+    events_new: int
+    rejected: list[RejectionOut]
+    errors: list[str]
+
+
+class DiscoveryRunsPageOut(BaseModel):
+    """Recent search discovery runs for the operator."""
+
+    items: list[DiscoveryRunOut]
 
 
 class FacetCountOut(BaseModel):

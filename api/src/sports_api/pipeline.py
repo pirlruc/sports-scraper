@@ -71,7 +71,7 @@ def upsert_event_with_flag(session: Session, draft: EventDraft) -> tuple[Event, 
     settle_place(draft)
     draft.external_id = stored_id(draft.external_id)
     draft.name = tidy_name(draft.name)
-    existing = _find_existing(session, draft)
+    existing = find_existing(session, draft)
     if existing is None:
         return _insert_event(session, draft), True
     before = snapshot_event(existing)
@@ -98,8 +98,16 @@ def stored_id(external_id: str) -> str:
     return sha256(external_id.encode()).hexdigest()
 
 
-def _find_existing(session: Session, draft: EventDraft) -> Event | None:
-    """Find the source row first, then a similar name on a nearby date."""
+def find_existing(session: Session, draft: EventDraft) -> Event | None:
+    """Find the source row first, then a similar name on a nearby date.
+
+    Args:
+        session: Open database session.
+        draft: Event with an official municipality.
+
+    Returns:
+        The stored event, or None.
+    """
     linked = _find_by_source(session, draft)
     if linked is not None:
         return linked
@@ -272,6 +280,7 @@ def open_run(session: Session, source_id: str) -> ScrapeRun:
         events_new=0,
         raw_cards_found=0,
         pages_fetched=0,
+        rejected={},
         error_summary="",
     )
     session.add(run)

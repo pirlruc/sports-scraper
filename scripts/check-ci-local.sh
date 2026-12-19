@@ -88,6 +88,11 @@ python3 scripts/check_suppressions.py --base origin/main
 echo "==> scaffold"
 sh scripts/check-scaffold-local.sh
 
+echo "==> openapi breaking changes"
+# The scaffold step fetched the pinned script. CI compares with the base of the pull request.
+git show "$(git merge-base origin/main HEAD):api/openapi.json" > /tmp/sports-openapi-base.json
+bash .cache/commondevops/scripts/openapi-diff.sh /tmp/sports-openapi-base.json "$ROOT/api/openapi.json"
+
 echo "==> workflow callers"
 sh scripts/check-workflow-callers.sh
 
@@ -113,6 +118,7 @@ echo "==> api gates"
 	CC_MAX="$CC_MAX" python3 - <<'PY'
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -146,13 +152,14 @@ for line in report.splitlines():
 if anys is None:
     bad.append("any-exprs report has no Total row")
 else:
+    # cloc, which CI uses, counts a docstring as a comment.
     sloc = 0
-    root = Path(".")
-    for path in root.rglob("*.py"):
+    quoted = re.compile(r'^\s*"""[\s\S]*?"""[^\S\n]*$', re.MULTILINE)
+    for path in Path(".").rglob("*.py"):
         rel = path.as_posix()
         if rel.startswith((".venv/", ".devops/", "docs/")) or "/.venv/" in rel:
             continue
-        for raw in path.read_text(encoding="utf-8").splitlines():
+        for raw in quoted.sub("", path.read_text(encoding="utf-8")).splitlines():
             body = raw.strip()
             if body and not body.startswith("#"):
                 sloc += 1

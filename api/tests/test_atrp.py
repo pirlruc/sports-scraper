@@ -65,7 +65,7 @@ def test_atrp_blank_feed_leads_to_the_calendar_page() -> None:
     adapter = AtrpAdapter()
     assert adapter.next_pages(_page(b"")) == ["https://atrp.pt/provas/"]
     assert not adapter.is_empty_calendar(_page(b""))
-    assert adapter.next_pages(_page(_calendar("Trail", UID="a", DTSTART="20260425"))) == []
+    assert not adapter.next_pages(_page(_calendar("Trail", UID="a", DTSTART="20260425")))
 
 
 def test_atrp_ical_drops_incomplete_events() -> None:

@@ -3,16 +3,18 @@
 import re
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, or_, update
+from sqlalchemy import and_, or_, select, update
 from sqlalchemy.orm import Session
 
-from sports_api.adapters import EventDraft
-from sports_api.models import Event
+from sports_api.adapters_types import EventDraft
+from sports_api.models import Event, EventSource
 from sports_api.schedule import lisbon_slot
 
 _CANCELLED = re.compile(
     r"\b(?:evento|prova|corrida|trail|edição|edicao)\s+(?:foi\s+|está\s+)?cancelad[oa]\b"
 )
+
+_DISCOVERY_GRACE = timedelta(days=15)
 
 
 def source_says_cancelled(draft: EventDraft) -> bool:
@@ -27,7 +29,19 @@ def source_says_cancelled(draft: EventDraft) -> bool:
     """
     if "cancelad" in draft.name.casefold():
         return True
-    return _CANCELLED.search(draft.description.casefold()) is not None
+    return text_says_cancelled(draft.description)
+
+
+def text_says_cancelled(text: str) -> bool:
+    """Return whether a text says that the race itself is cancelled.
+
+    Args:
+        text: Page text.
+
+    Returns:
+        True for phrases such as ``a prova foi cancelada``.
+    """
+    return _CANCELLED.search(text.casefold()) is not None
 
 
 def mark_calendar(session: Session, now: datetime, grace: timedelta = timedelta(days=3)) -> None:
@@ -48,12 +62,20 @@ def mark_calendar(session: Session, now: datetime, grace: timedelta = timedelta(
     session.execute(
         update(Event).where(Event.status != "cancelled", past_event).values(status="completed")
     )
+    # Search discovery reads its pages once a week, so its races may be silent for longer.
+    discovered = (
+        select(EventSource.id)
+        .where(EventSource.event_id == Event.id, EventSource.source_id == "search_discovery")
+        .exists()
+    )
+    late = min(cutoff, lisbon_slot(now) - _DISCOVERY_GRACE)
+    silent = or_(Event.last_seen_at < late, and_(~discovered, Event.last_seen_at < cutoff))
     session.execute(
         update(Event)
         .where(
             Event.status == "upcoming",
             Event.start_date > today,
-            or_(Event.last_seen_at.is_(None), Event.last_seen_at < cutoff),
+            or_(Event.last_seen_at.is_(None), silent),
         )
         .values(status="unconfirmed")
     )

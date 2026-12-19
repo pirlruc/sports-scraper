@@ -42,7 +42,7 @@ def test_adapter_edge_branches() -> None:
     bad_table = (
         b"<table><tbody><tr><td>1</td></tr><tr><td>Foo</td><td>Bar</td></tr></tbody></table>"
     )
-    assert FpAtletismoAdapter(enabled=True).discover(_page(bad_table)) == []
+    assert not FpAtletismoAdapter(enabled=True).discover(_page(bad_table))
 
     sitemap = (
         b"<urlset>"
@@ -59,7 +59,10 @@ def test_adapter_edge_branches() -> None:
     atrp = AtrpAdapter().discover(_page(ics))
     assert atrp[0].end_date == date(2026, 6, 14)
 
-    ld = b'<script type="application/ld+json">{"@type":"SportsEvent","name":"MIUT","startDate":"2026-04-25"}</script>'
+    ld = (
+        b'<script type="application/ld+json">'
+        b'{"@type":"SportsEvent","name":"MIUT","startDate":"2026-04-25"}</script>'
+    )
     assert IslandsAdapter(Path("src/sports_api/islands.yml")).detail(_page(ld)) is not None
 
 

@@ -3846,10 +3846,192 @@
           }
         }
       }
+    },
+    "/api/v1/admin/discovery-runs": {
+      "get": {
+        "summary": "Admin Discovery Runs",
+        "description": "List recent search discovery runs, with the reasons pages were turned down.\n\nArgs:\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    Up to 100 search discovery runs, newest first.",
+        "operationId": "admin_discovery_runs_api_v1_admin_discovery_runs_get",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryRunsPageOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "DiscoveryRunOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "success",
+              "warning",
+              "skipped",
+              "error",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "error_summary": {
+            "type": "string",
+            "title": "Error Summary"
+          },
+          "candidates": {
+            "type": "integer",
+            "title": "Candidates"
+          },
+          "pages_fetched": {
+            "type": "integer",
+            "title": "Pages Fetched"
+          },
+          "events_seen": {
+            "type": "integer",
+            "title": "Events Seen"
+          },
+          "events_new": {
+            "type": "integer",
+            "title": "Events New"
+          },
+          "rejected": {
+            "items": {
+              "$ref": "#/components/schemas/RejectionOut"
+            },
+            "type": "array",
+            "title": "Rejected"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "started_at",
+          "status",
+          "error_summary",
+          "candidates",
+          "pages_fetched",
+          "events_seen",
+          "events_new",
+          "rejected",
+          "errors"
+        ],
+        "title": "DiscoveryRunOut",
+        "description": "One search discovery run: what it found, read, and turned down."
+      },
+      "DiscoveryRunsPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryRunOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "DiscoveryRunsPageOut",
+        "description": "Recent search discovery runs for the operator."
+      },
       "DistanceOut": {
         "properties": {
           "id": {
@@ -5377,6 +5559,48 @@
         ],
         "title": "MunicipalityOut",
         "description": "One municipality in the typeahead."
+      },
+      "RejectionOut": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "bad_url",
+              "denied",
+              "tier_1b_off",
+              "personal_path",
+              "own_adapter",
+              "not_organizer",
+              "known",
+              "examined",
+              "refused",
+              "fetch_failed",
+              "not_html",
+              "listing",
+              "not_race",
+              "no_date",
+              "ambiguous_date",
+              "past",
+              "no_municipality",
+              "foreign",
+              "low_confidence",
+              "duplicate",
+              "error"
+            ],
+            "title": "Reason"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "pages"
+        ],
+        "title": "RejectionOut",
+        "description": "How many pages search discovery turned down for one reason."
       },
       "RunsPageOut": {
         "properties": {

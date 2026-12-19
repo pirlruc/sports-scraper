@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from sqlalchemy.orm import Session
 
 from sports_api.models import ScrapeRun, ScrapeRunError
+from sports_api.schema_health import DiscoveryRunsPageOut
 from sports_api.schemas import RunsPageOut, SubmissionOut, SubmissionPageOut
 from sports_api.settings import Settings
 from tests.callapi import call
@@ -144,3 +145,6 @@ def test_admin_runs_diagnostics(session: Session, settings: Settings) -> None:
     session.commit()
     runs = read_model(call(client, "GET", "/api/v1/admin/runs", headers=headers), RunsPageOut)
     assert runs.items[0].errors == ["HTTP 504"]
+    page = call(client, "GET", "/api/v1/admin/discovery-runs", headers=headers)
+    assert read_model(page, DiscoveryRunsPageOut).items == []
+    assert call(client, "GET", "/api/v1/admin/discovery-runs").status_code == 401

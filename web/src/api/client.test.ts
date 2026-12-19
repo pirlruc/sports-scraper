@@ -36,6 +36,9 @@ test("client reads catalog, ops, and submission endpoints and rejects errors", a
     if (url.endsWith("/admin/runs")) {
       return jsonResponse({ items: [{ id: "r1", source_id: "atrp", started_at: "2026-01-01", status: "ok", error_summary: "", events_seen: 2, events_new: 1, errors: [] }] });
     }
+    if (url.endsWith("/admin/discovery-runs")) {
+      return jsonResponse({ items: [{ id: "d1" }] });
+    }
     if (url.endsWith("/admin/sync")) {
       return jsonResponse({ job_id: "j2" });
     }
@@ -75,6 +78,7 @@ test("client reads catalog, ops, and submission endpoints and rejects errors", a
   assert.equal((await api.health()).database, "ok");
   assert.equal((await api.adminJobs("k"))[0]?.id, "j1");
   assert.equal((await api.adminRuns("k"))[0]?.id, "r1");
+  assert.equal((await api.discoveryRuns("k"))[0]?.id, "d1");
   assert.equal(await api.triggerSync("k"), "j2");
   assert.equal(await api.triggerSync("k", "atrp"), "j2");
   assert.equal((await api.adminSubmissions("k"))[0]?.id, "s1");
@@ -109,6 +113,7 @@ test("client reads catalog, ops, and submission endpoints and rejects errors", a
   await assert.rejects(() => failing.health());
   await assert.rejects(() => failing.adminJobs("k"));
   await assert.rejects(() => failing.adminRuns("k"));
+  await assert.rejects(() => failing.discoveryRuns("k"));
   await assert.rejects(() => failing.triggerSync("k"));
   await assert.rejects(() => failing.adminSubmissions("k"));
   await assert.rejects(() => failing.approveSubmission("k", "s1"));

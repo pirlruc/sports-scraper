@@ -38,9 +38,9 @@ def test_a_text_counts_only_when_it_says_the_race_scores() -> None:
     scoring = "A prova pontua para o Circuito Nacional de Trail. Há banhos."
     assert facts_in_text(scoring).competitions == ["atrp_national_trail"]
     past = "O vencedor do Campeonato Nacional de Trail esteve presente."
-    assert facts_in_text(past).competitions == []
+    assert not facts_in_text(past).competitions
     negated = "A prova não conta para o Circuito Nacional de Trail."
-    assert facts_in_text(negated).competitions == []
+    assert not facts_in_text(negated).competitions
 
 
 STATED = facts_in_text(

@@ -7,7 +7,7 @@ import { PageTitle } from "../States.tsx";
 import { FIELD, MAIN_BUTTON, PANEL, QUIET_BUTTON } from "../styles.ts";
 import { getOperatorKey, setOperatorKey } from "../../session.ts";
 import { HealthPanel } from "./HealthPanel.tsx";
-import { JobList, RunList } from "./RunList.tsx";
+import { DiscoveryRunList, JobList, RunList } from "./RunList.tsx";
 
 export function OpsPage({ api }: { api: Api }) {
   const [draftKey, setDraftKey] = useState(() => getOperatorKey());
@@ -17,6 +17,7 @@ export function OpsPage({ api }: { api: Api }) {
 
   const jobs = useQuery({ queryKey: ["admin-jobs", activeKey], queryFn: () => api.adminJobs(activeKey), enabled: Boolean(activeKey) });
   const runs = useQuery({ queryKey: ["admin-runs", activeKey], queryFn: () => api.adminRuns(activeKey), enabled: Boolean(activeKey) });
+  const discoveries = useQuery({ queryKey: ["discovery-runs", activeKey], queryFn: () => api.discoveryRuns(activeKey), enabled: Boolean(activeKey) });
   const subs = useQuery({ queryKey: ["admin-subs", activeKey], queryFn: () => api.adminSubmissions(activeKey), enabled: Boolean(activeKey) });
 
   async function onSync() {
@@ -101,6 +102,13 @@ export function OpsPage({ api }: { api: Api }) {
               <h2 className="mb-1 text-base font-semibold text-ink">{t("runs")}</h2>
               <RunList runs={runs.data ?? []} />
             </div>
+
+            {discoveries.data && discoveries.data.length > 0 ? (
+              <div>
+                <h2 className="mb-1 text-base font-semibold text-ink">{t("discoveryRuns")}</h2>
+                <DiscoveryRunList runs={discoveries.data} />
+              </div>
+            ) : null}
 
             <div>
               <h2 className="mb-1 text-base font-semibold text-ink">{t("submissions")}</h2>

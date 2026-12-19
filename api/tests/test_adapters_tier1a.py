@@ -52,7 +52,8 @@ def test_generic_event_page_links_and_lengths() -> None:
         b'<a href="/docs/regulamento.pdf">Regulamento</a>'
         b'<a href="/docs/guia-atleta.pdf">Guia do Atleta</a>'
         b'<a href="/tracks/25k.gpx">GPX</a>'
-        b'<a href="/inscricao">Inscrever</a><a href="/resultados">Resultados</a></main></body></html>'
+        b'<a href="/inscricao">Inscrever</a>'
+        b'<a href="/resultados">Resultados</a></main></body></html>'
     )
     detail = detail_from_html(_page(body, "https://example.test/prova/1"), "x")
     assert detail is not None

@@ -12,6 +12,7 @@ HTMLParser = lexbor.LexborHTMLParser
 # Calendar pages and event pages read without settings.
 PAGE_CAP = 20
 
+DISCOVERY_ID = "search_discovery"
 SOURCE_IDS = (
     "atrp",
     "islands",
@@ -31,6 +32,7 @@ SOURCE_IDS = (
     "portugal_running",
     "aminhacorrida",
     "acorrer",
+    DISCOVERY_ID,
     "stopandgo",
     "racefinder",
 )

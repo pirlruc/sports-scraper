@@ -8,6 +8,7 @@ export type FacetsOut = components["schemas"]["FacetsOut"];
 type HealthOut = components["schemas"]["HealthOut"];
 export type JobStateOut = components["schemas"]["JobStateOut"];
 export type ScrapeRunOut = components["schemas"]["ScrapeRunOut"];
+export type DiscoveryRunOut = components["schemas"]["DiscoveryRunOut"];
 export type SubmissionIn = components["schemas"]["SubmissionIn"];
 type SubmissionOut = components["schemas"]["SubmissionOut"];
 type EventQuery = NonNullable<paths["/api/v1/events"]["get"]["parameters"]["query"]>;
@@ -99,6 +100,13 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       const { data, error } = await client.GET("/api/v1/admin/runs", { headers: authHeader(apiKey) });
       if (error || !data) {
         throw new Error("adminRuns");
+      }
+      return data.items;
+    },
+    async discoveryRuns(apiKey: string): Promise<DiscoveryRunOut[]> {
+      const { data, error } = await client.GET("/api/v1/admin/discovery-runs", { headers: authHeader(apiKey) });
+      if (error || !data) {
+        throw new Error("discoveryRuns");
       }
       return data.items;
     },

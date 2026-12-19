@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     page_cap: int = Field(default=20, ge=1)
     detail_page_cap: int = Field(default=60, ge=0)
     body_limit_bytes: int = Field(default=2_000_000)
+    search_max_urls_per_run: int = Field(default=40, ge=0, le=200)
+    search_min_confidence: int = Field(default=6, ge=1, le=10)
     seed_demo: bool = False
 
     def origin_list(self) -> list[str]:

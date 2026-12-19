@@ -1,6 +1,6 @@
-import type { JobStateOut, ScrapeRunOut } from "../../api/client.ts";
+import type { DiscoveryRunOut, JobStateOut, ScrapeRunOut } from "../../api/client.ts";
 import { formatInstant } from "../../format.ts";
-import { jobKindLabel, jobStatusLabel, runStatusLabel, sourceLabel, t } from "../../i18n/catalog.ts";
+import { jobKindLabel, jobStatusLabel, rejectionLabel, runStatusLabel, sourceLabel, t } from "../../i18n/catalog.ts";
 
 const GOOD = "bg-green-soft text-green-ink";
 const NOTICE = "bg-amber-soft text-amber-ink";
@@ -29,6 +29,44 @@ export function JobList({ jobs }: { jobs: readonly JobStateOut[] }) {
   );
 }
 
+function RunErrors({ summary, errors }: { summary: string; errors: readonly string[] }) {
+  return (
+    <>
+      {summary ? <p className="break-words text-danger-ink">{summary}</p> : null}
+      {errors.length > 0 ? (
+        <details>
+          <summary className="min-h-6 text-link">{t("errors")} ({errors.length})</summary>
+          <ul className="mt-1 list-disc space-y-1 pl-5 break-words">
+            {errors.map((text, index) => <li key={index}>{text}</li>)}
+          </ul>
+        </details>
+      ) : null}
+    </>
+  );
+}
+
+export function DiscoveryRunList({ runs }: { runs: readonly DiscoveryRunOut[] }) {
+  return (
+    <ul data-testid="ops-discovery-runs" className="divide-y divide-line text-sm text-soft">
+      {runs.map((run) => (
+        <li key={run.id} data-testid={`discovery-${run.id}`} className="space-y-1 py-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Status code={run.status} label={runStatusLabel(run.status)} />
+            <span className="tabular-nums">{formatInstant(run.started_at)}</span>
+            <span className="tabular-nums">
+              {t("candidates")} {run.candidates} · {t("pages")} {run.pages_fetched} · {t("seen")} {run.events_seen} · {t("created")} {run.events_new}
+            </span>
+          </div>
+          {run.rejected.length > 0 ? (
+            <p>{t("turnedDown")}: {run.rejected.map(({ reason, pages }) => `${rejectionLabel(reason)} (${pages})`).join(", ")}</p>
+          ) : null}
+          <RunErrors summary={run.error_summary} errors={run.errors} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function RunList({ runs }: { runs: readonly ScrapeRunOut[] }) {
   return (
     <ul data-testid="ops-runs" className="divide-y divide-line text-sm text-soft">
@@ -42,15 +80,7 @@ export function RunList({ runs }: { runs: readonly ScrapeRunOut[] }) {
               {t("pages")} {run.pages_fetched} · {t("cards")} {run.raw_cards_found} · {t("seen")} {run.events_seen} · {t("created")} {run.events_new}
             </span>
           </div>
-          {run.error_summary ? <p className="break-words text-danger-ink">{run.error_summary}</p> : null}
-          {run.errors && run.errors.length > 0 ? (
-            <details>
-              <summary className="min-h-6 text-link">{t("errors")} ({run.errors.length})</summary>
-              <ul className="mt-1 list-disc space-y-1 pl-5 break-words">
-                {run.errors.map((text, index) => <li key={index}>{text}</li>)}
-              </ul>
-            </details>
-          ) : null}
+          <RunErrors summary={run.error_summary} errors={run.errors ?? []} />
         </li>
       ))}
     </ul>
