@@ -386,7 +386,7 @@ export interface paths {
          *         api_key: Operator key.
          *
          *     Returns:
-         *         The queued job id.
+         *         The queued job id. A kind or source that does not exist answers 400.
          */
         post: operations["admin_sync_api_v1_admin_sync_post"];
         delete?: never;

@@ -57,6 +57,7 @@ from sports_api.submissions import (
     list_submissions,
     reject_submission,
 )
+from sports_api.syncjobs import queue_job
 
 router = APIRouter(
     responses={
@@ -409,17 +410,10 @@ def admin_sync(
         api_key: Operator key.
 
     Returns:
-        The queued job id.
+        The queued job id. A kind or source that does not exist answers 400.
     """
     _guard(request, api_key)
-    job = SyncJob(
-        kind=body.kind,
-        source_id=body.source_id,
-        event_id=body.event_id,
-        status="queued",
-    )
-    session.add(job)
-    session.commit()
+    job = queue_job(session, body.kind, body.source_id, body.event_id)
     return JobOut(job_id=str(job.id))
 
 

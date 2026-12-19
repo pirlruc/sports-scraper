@@ -3292,7 +3292,7 @@
     "/api/v1/admin/sync": {
       "post": {
         "summary": "Admin Sync",
-        "description": "Queue a sync job.\n\nArgs:\n    body: Job kind and optional source or event.\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    The queued job id.",
+        "description": "Queue a sync job.\n\nArgs:\n    body: Job kind and optional source or event.\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    The queued job id. A kind or source that does not exist answers 400.",
         "operationId": "admin_sync_api_v1_admin_sync_post",
         "parameters": [
           {
