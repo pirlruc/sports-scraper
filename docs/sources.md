@@ -64,6 +64,28 @@ limits the new pages of a run, and 0 turns discovery off.
 - The address of a rejected page is not stored. A SHA-256 digest keeps it from being
   read again for 28 days. `/ops` counts the rejections by reason.
 
+### With a Search API
+
+With `SEARCH_API_KEY`, the run also asks an official search API for pages such as
+`trail Viseu março 2027 inscrições regulamento`. The queries rotate over 20 regions, the
+next four months, and three modalities. Search engines are never scraped.
+
+| Provider | Terms, read on 2026-12-19 | What is kept |
+|---|---|---|
+| `tavily` (default) | [Storing results is allowed](https://help.tavily.com/articles/1612400809-storing-caching-retaining-output) | Query text, counts, and digests of rejected pages |
+| `brave` | [Only transient storage](https://api-dashboard.search.brave.com/documentation/resources/terms-of-service) | Query text and counts |
+
+Result lists, titles, and excerpts are never stored. A race that passes the checks is
+stored from the page of the organizer, which the worker reads itself. Read the current
+terms again before you enable a key.
+
+`SEARCH_MAX_QUERIES_PER_DAY` is a hard limit. Each query is recorded before it is sent,
+so a restart cannot spend the budget twice. A refused key or a used-up plan ends the
+search of that run with a warning, and the rest of the run goes on.
+
+When a language model is configured, it can name the day or the town of a page that the
+rules could not read. The answer counts only when the page itself states both.
+
 ## Tier 1B — Opt-in (`SCRAPER_PRIVATE_NONCOMMERCIAL=true`)
 
 Disabled by default (`SCRAPER_PRIVATE_NONCOMMERCIAL=false`). When disabled, the

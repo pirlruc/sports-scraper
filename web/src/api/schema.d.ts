@@ -590,6 +590,8 @@ export interface components {
             status: "running" | "success" | "warning" | "skipped" | "error" | "failed";
             /** Error Summary */
             error_summary: string;
+            /** Queries Used */
+            queries_used: number;
             /** Candidates */
             candidates: number;
             /** Pages Fetched */

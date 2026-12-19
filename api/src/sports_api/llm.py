@@ -21,6 +21,7 @@ __all__ = [
     "DailyBudget",
     "LlmBudgetError",
     "LlmError",
+    "complete_json",
     "enrich_event_from_document",
     "extract_structured_from_text",
     "reset_llm_budget",
@@ -89,45 +90,78 @@ def extract_structured_from_text(
         LlmBudgetError: The daily budget is spent.
         LlmError: The call failed or the answer was not valid.
     """
+    raw = complete_json(text, _SYSTEM_PROMPT, settings, transport=transport)
+    if not raw:
+        return None
+    try:
+        return LlmExtractionOut.model_validate_json(raw)
+    except ValidationError as exc:
+        raise LlmError(f"LLM answer was invalid: {exc.error_count()} errors") from exc
+
+
+def complete_json(
+    text: str, prompt: str, settings: Settings, *, transport: httpx.BaseTransport | None = None
+) -> str:
+    """Ask the configured model for a JSON answer about a text.
+
+    Args:
+        text: Document text. It is cut at ``llm_max_chars``.
+        prompt: System prompt.
+        settings: Server-side LLM configuration and limits.
+        transport: Optional httpx transport for offline tests.
+
+    Returns:
+        The raw answer. Empty when no model is configured or the text is empty.
+
+    Raises:
+        LlmBudgetError: The daily budget is spent.
+        LlmError: The call failed or the answer was empty.
+    """
     model = model_id_for(settings.llm_base_url, settings.llm_model, settings.llm_api_key)
     if not model or not text.strip():
-        return None
+        return ""
     if not consume_llm_slot(settings.llm_daily_budget):
         raise LlmBudgetError("LLM daily budget is spent")
-    clipped = text.strip()[: settings.llm_max_chars]
     endpoint = f"{settings.llm_base_url.rstrip('/')}/chat/completions"
     payload = {
         "model": model,
         "temperature": 0,
         "response_format": {"type": "json_object"},
         "messages": [
-            {"role": "system", "content": _SYSTEM_PROMPT},
-            {"role": "user", "content": clipped},
+            {"role": "system", "content": prompt},
+            {"role": "user", "content": text.strip()[: settings.llm_max_chars]},
         ],
     }
     headers = {"Authorization": f"Bearer {settings.llm_api_key}"}
     try:
         with httpx.Client(transport=transport, timeout=30) as client:
-            response = client.post(endpoint, json=payload, headers=headers)
-        return _read_answer(response)
+            return _read_answer(client.post(endpoint, json=payload, headers=headers))
     except httpx.HTTPError as exc:
         raise LlmError(f"LLM request failed: {type(exc).__name__}") from exc
     except ValidationError as exc:
         raise LlmError(f"LLM answer was invalid: {exc.error_count()} errors") from exc
 
 
-def _read_answer(response: httpx.Response) -> LlmExtractionOut:
-    """Validate a chat completion response."""
+def _read_answer(response: httpx.Response) -> str:
+    """Return the text of a chat completion response."""
     if response.status_code != 200:
         raise LlmError(f"LLM endpoint answered HTTP {response.status_code}")
     parsed = _ChatResponse.model_validate_json(response.content)
     if not parsed.choices or not parsed.choices[0].message.content:
         raise LlmError("LLM answer was empty")
-    return LlmExtractionOut.model_validate_json(parsed.choices[0].message.content)
+    return parsed.choices[0].message.content
 
 
-def _document_text(body: bytes, *, is_pdf: bool) -> str:
-    """Extract clean text from a PDF or HTML document."""
+def document_text(body: bytes, *, is_pdf: bool = False) -> str:
+    """Extract clean text from a PDF or HTML document.
+
+    Args:
+        body: Document bytes.
+        is_pdf: Force PDF text extraction when True.
+
+    Returns:
+        Visible text. Empty for a PDF that cannot be read.
+    """
     if is_pdf or body.startswith(b"%PDF"):
         try:
             return extract_pdf_text(body)
@@ -171,7 +205,7 @@ def enrich_event_from_document(
     """
     if not body:
         return False
-    text = _document_text(body, is_pdf=is_pdf)
+    text = document_text(body, is_pdf=is_pdf)
     if not text.strip():
         return False
     model = model_id_for(settings.llm_base_url, settings.llm_model, settings.llm_api_key)

@@ -6,7 +6,16 @@ import structlog
 from structlog.typing import EventDict, Processor, WrappedLogger
 
 REDACTED = "[redacted]"
-_SECRET_KEYS = frozenset({"api_key", "authorization", "llm_api_key", "x-api-key"})
+_SECRET_KEYS = frozenset(
+    {
+        "api_key",
+        "authorization",
+        "llm_api_key",
+        "search_api_key",
+        "x-api-key",
+        "x-subscription-token",
+    }
+)
 
 
 def configure_logging() -> None:

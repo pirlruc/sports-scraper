@@ -14,6 +14,8 @@ from sports_api.discovery_place import labelled_place, place_in_name
 from sports_api.discovery_score import (
     DATA_DATE,
     LABELLED_PLACE,
+    MODEL_DATE,
+    MODEL_PLACE,
     NAMED_PLACE,
     TEXT_DATE,
     Signals,
@@ -54,7 +56,12 @@ class _Facts:
 
 
 def verify(
-    page: FetchResult, today: date, minimum: int, known: EventDraft | None = None
+    page: FetchResult,
+    today: date,
+    minimum: int,
+    known: EventDraft | None = None,
+    *,
+    by_model: bool = False,
 ) -> Verdict:
     """Read one race from a page, or say why it is not one.
 
@@ -62,7 +69,8 @@ def verify(
         page: Fetched page.
         today: Earliest race day accepted.
         minimum: Lowest confidence accepted, from 0 to 10.
-        known: What the adapter of the site read, when the site has one.
+        known: What the adapter of the site or the language model read.
+        by_model: ``known`` comes from the model, so it counts for less.
 
     Returns:
         A draft under the identity of the page, or a reason code.
@@ -80,6 +88,8 @@ def verify(
     if facts.place is None:
         return Verdict(reason="no_municipality")
     draft = _draft(page, parser, lines, facts, facts.place, known)
+    if by_model:
+        facts = replace(facts, date_points=MODEL_DATE, place_points=MODEL_PLACE)
     if confidence(_signals(page, text, facts, draft)) < minimum:
         return Verdict(reason="low_confidence")
     return Verdict(draft)

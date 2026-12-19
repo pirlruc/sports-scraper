@@ -281,6 +281,7 @@ def open_run(session: Session, source_id: str) -> ScrapeRun:
         raw_cards_found=0,
         pages_fetched=0,
         rejected={},
+        queries_used=0,
         error_summary="",
     )
     session.add(run)

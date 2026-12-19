@@ -1,8 +1,10 @@
 """Bookkeeping of search discovery."""
 
-from datetime import datetime
+import uuid
+from datetime import date, datetime
 
-from sqlalchemy import DateTime, String
+from sqlalchemy import Date, DateTime, Integer, String, func
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from sports_api.models import Base
@@ -18,3 +20,17 @@ class SearchExamined(Base):
 
     url_sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class SearchQuery(Base):
+    """One query sent to a search API. It is the budget and the rotation, not a result."""
+
+    __tablename__ = "search_queries"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    provider: Mapped[str] = mapped_column(String(20))
+    query_text: Mapped[str] = mapped_column(String(200))
+    results_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    fresh_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

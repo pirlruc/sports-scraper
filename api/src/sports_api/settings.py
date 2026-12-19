@@ -1,8 +1,9 @@
 """Process settings. The API key is never logged."""
 
 from pathlib import Path
+from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -33,6 +34,9 @@ class Settings(BaseSettings):
     page_cap: int = Field(default=20, ge=1)
     detail_page_cap: int = Field(default=60, ge=0)
     body_limit_bytes: int = Field(default=2_000_000)
+    search_provider: Literal["tavily", "brave"] = "tavily"
+    search_api_key: SecretStr = SecretStr("")
+    search_max_queries_per_day: int = Field(default=20, ge=0, le=100)
     search_max_urls_per_run: int = Field(default=40, ge=0, le=200)
     search_min_confidence: int = Field(default=6, ge=1, le=10)
     seed_demo: bool = False
