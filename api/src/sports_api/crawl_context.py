@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 
 from sqlalchemy.orm import Session
 
-from sports_api.adapters import Adapter
+from sports_api.adapters import CalendarAdapter
 from sports_api.httpclient import FetchResult, HttpStatusError, host_is_denied
 from sports_api.models_ops import ScrapeRun
 from sports_api.pipeline import add_run_error
@@ -21,11 +21,13 @@ class Crawl:
     """What every step of one source scrape needs."""
 
     session: Session
-    adapter: Adapter
+    adapter: CalendarAdapter
     fetcher: Fetcher
     now: datetime
     run: ScrapeRun
     settings: Settings | None = None
+    # Whether any calendar page parsed, or was rightly empty.
+    understood: bool = False
 
     def fetch(self, url: str) -> FetchResult | None:
         """Fetch a linked page. A failure is recorded on the run.

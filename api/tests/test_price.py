@@ -1,33 +1,18 @@
 """Price ceiling, youth flag, and an external results link."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
 from sports_api.models import Event, RaceDistance
 from sports_api.queries import EventFilters, list_events
-from sports_api.textutil import normalize_name, slug_for
+from tests.rows import make_event
 
 
 def _race(session: Session, name: str, *, cents: int | None, youth: bool, link: str) -> Event:
     """Race."""
-    event = Event(
-        name=name,
-        slug=slug_for(name, 2026, "Sintra"),
-        normalized_name=normalize_name(name),
-        search_text=normalize_name(name),
-        event_type="road",
-        sub_discipline="road",
-        region="mainland",
-        district="Lisboa",
-        municipality="Sintra",
-        start_date=date(2026, 8, 1),
-        edition_year=2026,
-        status="upcoming",
-        price_min_cents=cents,
-        is_youth=youth,
-        results_url=link,
-    )
+    event = make_event(name)
+    event.price_min_cents, event.is_youth, event.results_url = cents, youth, link
     session.add(event)
     return event
 

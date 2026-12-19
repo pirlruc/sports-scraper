@@ -5,7 +5,9 @@ from urllib.parse import urljoin
 
 from selectolax import lexbor
 
+from sports_api.adapters_build import races_from_lines
 from sports_api.adapters_dates import build_distances, parse_pt_date, region_from_text
+from sports_api.adapters_lines import mark_lines, split_lines
 from sports_api.adapters_types import EventDraft, HTMLParser
 from sports_api.httpclient import FetchResult
 from sports_api.modalities import classify_event
@@ -19,6 +21,8 @@ __all__ = [
     "extract_doc_links",
     "html_card_drafts",
     "make_event_draft",
+    "node_lines",
+    "node_text",
     "parse_pt_date",
     "region_from_text",
 ]
@@ -32,6 +36,33 @@ _LINK_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("results_url", ("resultado", "classificac")),
     ("registration_url", ("inscr", "regist")),
 )
+
+
+def node_text(node: HtmlNode | None) -> str:
+    """Return the text of a node on one line.
+
+    Args:
+        node: HTML node, or None.
+
+    Returns:
+        Text with single spaces. Empty without a node.
+    """
+    return "" if node is None else " ".join(node.text(separator=" ").split())
+
+
+def node_lines(node: HtmlNode | None) -> list[str]:
+    """Return the text of a node as the lines a reader sees.
+
+    Args:
+        node: HTML node, or None.
+
+    Returns:
+        Lines that are not empty.
+    """
+    if node is None or node.html is None:
+        return []
+    body = HTMLParser(mark_lines(node.html)).body
+    return split_lines(body.text(separator="")) if body is not None else []
 
 
 def extract_doc_links(parser: HTMLParser, base_url: str) -> dict[str, str]:
@@ -176,12 +207,16 @@ def detail_from_html(page: FetchResult, source_id: str) -> EventDraft | None:
     parser = HTMLParser(page.body)
     title_node = parser.css_first("h1, h2")
     title = title_node.text(strip=True) if title_node is not None else ""
-    text = parser.body.text(separator=" ", strip=True) if parser.body is not None else ""
+    main = parser.css_first("main, article") or parser.body
+    text = node_text(main)
     start = parse_pt_date(text)
     if not title or start is None:
         return None
     links = extract_doc_links(parser, page.url)
-    event_type, sub, is_youth = classify_event(title, text)
+    event_type, sub, is_youth = classify_event(title)
+    races = races_from_lines(node_lines(main), start, sub) or build_distances(title, "", sub)
+    for race in races:
+        race.gpx_url = links.get("gpx_url", "")
     return EventDraft(
         source_id=source_id,
         external_id=page.url,
@@ -198,5 +233,5 @@ def detail_from_html(page: FetchResult, source_id: str) -> EventDraft | None:
         results_url=links.get("results_url", ""),
         is_youth=is_youth,
         description=text[:1500],
-        distances=build_distances(title, text, sub, gpx_url=links.get("gpx_url", "")),
+        distances=races,
     )

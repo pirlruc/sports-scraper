@@ -20,7 +20,7 @@ def test_registry_has_eight_sources() -> None:
     assert set(registry) == set(SOURCE_IDS)
     islands = registry["islands"]
     assert isinstance(islands, IslandsAdapter)
-    assert len(islands.urls()) == 2
+    assert len(islands.calendar_urls()) == 2
 
 
 def test_atrp_jsonld_and_html() -> None:

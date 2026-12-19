@@ -3,14 +3,15 @@
 from dataclasses import replace
 from datetime import datetime, timedelta
 
-from sports_api.adapters import PAGE_CAP, EventDraft
+from sports_api.adapters import EventDraft
+from sports_api.adapters_types import PAGE_CAP
 from sports_api.crawl_context import Crawl, url_is_denied
-from sports_api.crawl_sources import calendar_urls, has_event_pages, read_event_page
 from sports_api.httpcache import due_first
 from sports_api.httpclient import FetchResult
 from sports_api.llm import LlmBudgetError, LlmError, enrich_event_from_document
 from sports_api.models import Event
 from sports_api.pipeline import add_run_error, upsert_event
+from sports_api.places import find_municipality
 
 # A race this close is read again daily, any other race weekly.
 _NEAR_DAYS = 30
@@ -25,8 +26,6 @@ def read_details(crawl: Crawl, listed: list[EventDraft]) -> None:
         crawl: The running scrape.
         listed: Events found on the calendar.
     """
-    if not has_event_pages(crawl.adapter):
-        return
     by_url = _detail_targets(crawl, listed)
     fresh_since = {url: _fresh_since(draft, crawl.now) for url, draft in by_url.items()}
     cap = crawl.settings.detail_page_cap if crawl.settings is not None else PAGE_CAP
@@ -39,7 +38,7 @@ def read_details(crawl: Crawl, listed: list[EventDraft]) -> None:
 
 def _detail_targets(crawl: Crawl, listed: list[EventDraft]) -> dict[str, EventDraft]:
     """Map each event page worth reading to its calendar entry."""
-    calendars = set(calendar_urls(crawl.adapter))
+    calendars = set(crawl.adapter.calendar_urls())
     return {
         draft.source_url: draft
         for draft in listed
@@ -65,7 +64,7 @@ def _fresh_since(draft: EventDraft, now: datetime) -> datetime:
 def _store_detail(crawl: Crawl, page: FetchResult, listed: EventDraft) -> None:
     """Merge one event page into its listed event, then read its documents."""
     try:
-        richer = read_event_page(crawl.adapter, page)
+        richer = crawl.adapter.detail(page)
         if richer is None:
             return
         with crawl.session.begin_nested():
@@ -101,10 +100,18 @@ def merge_detail(listed: EventDraft, richer: EventDraft) -> EventDraft:
         sub_discipline=listed.sub_discipline,
         is_youth=listed.is_youth,
         region=listed.region if listed.municipality else richer.region,
-        municipality=listed.municipality or richer.municipality,
+        municipality=_better_place(listed.municipality, richer.municipality),
+        distances=richer.distances or listed.distances,
         district=listed.district or richer.district,
         certifications=sorted({*listed.certifications, *richer.certifications}),
     )
+
+
+def _better_place(listed: str, richer: str) -> str:
+    """Prefer the place that names a municipality. The calendar wins a tie."""
+    if listed and (find_municipality(listed) is not None or not richer):
+        return listed
+    return richer if richer and find_municipality(richer) is not None else listed or richer
 
 
 def _enrich_event_docs(crawl: Crawl, event: Event, page: FetchResult) -> None:

@@ -4,6 +4,7 @@ import logging
 from datetime import date
 from pathlib import Path
 
+from sports_api.adapters_bomsite import RecordePessoalAdapter, TrilhoPerdidoAdapter
 from sports_api.adapters_html import (
     build_distances,
     detail_from_html,
@@ -12,40 +13,37 @@ from sports_api.adapters_html import (
 )
 from sports_api.adapters_ical import ical_events
 from sports_api.adapters_jsonld import jsonld_events
-from sports_api.adapters_tier1a import (
-    FpAtletismoAdapter,
-    Lap2GoAdapter,
-    RecordePessoalAdapter,
-    TrilhoPerdidoAdapter,
-    XistarcaAdapter,
-)
+from sports_api.adapters_lap2go import Lap2GoAdapter
+from sports_api.adapters_tier1a import FpAtletismoAdapter
 from sports_api.adapters_tier1b import (
     AcorrerAdapter,
     AMinhaCorridaAdapter,
     PortugalRunningAdapter,
 )
 from sports_api.adapters_types import (
-    PAGE_CAP,
     SOURCE_IDS,
     Adapter,
     AdapterNotImplementedError,
+    CalendarAdapter,
     DistanceDraft,
     EventDraft,
     HTMLParser,
     SkipAdapter,
     WindowDraft,
 )
+from sports_api.adapters_xistarca import XistarcaAdapter
 from sports_api.httpclient import FetchResult
 from sports_api.modalities import classify_event
+from sports_api.textutil import normalize_name
 
 __all__ = [
-    "PAGE_CAP",
     "SOURCE_IDS",
     "AMinhaCorridaAdapter",
     "AcorrerAdapter",
     "Adapter",
     "AdapterNotImplementedError",
     "AtrpAdapter",
+    "CalendarAdapter",
     "DistanceDraft",
     "EventDraft",
     "FpAtletismoAdapter",
@@ -62,16 +60,36 @@ __all__ = [
     "XistarcaAdapter",
     "build_registry",
     "is_adapter_disabled",
-    "page_urls",
 ]
 
 _LOG = logging.getLogger(__name__)
 
 
-class AtrpAdapter:
+class AtrpAdapter(CalendarAdapter):
     """ATRP calendar. iCal is preferred, then JSON-LD, then an article list."""
 
     source_id = "atrp"
+    entry_urls = ("https://atrp.pt/provas/?ical=1",)
+    card_selector = "article.race"
+
+    def is_empty_calendar(self, page: FetchResult) -> bool:
+        """Return whether the feed says that nothing is planned.
+
+        Without events, The Events Calendar answers the iCal address with the
+        calendar page and a notice.
+
+        Args:
+            page: Calendar feed.
+
+        Returns:
+            True when the federation has published nothing.
+        """
+        if b"BEGIN:VCALENDAR" in page.body:
+            return b"BEGIN:VEVENT" not in page.body
+        return any(
+            "nao existem eventos" in normalize_name(notice.text())
+            for notice in HTMLParser(page.body).css(".tribe-events-c-messages__message--notice")
+        )
 
     def discover(self, page: FetchResult) -> list[EventDraft]:
         """Parse an ATRP calendar page.
@@ -124,10 +142,11 @@ class RacefinderAdapter(SkipAdapter):
         super().__init__("racefinder")
 
 
-class IslandsAdapter:
+class IslandsAdapter(CalendarAdapter):
     """JSON-LD and HTML watchers for Madeira and the Azores."""
 
     source_id = "islands"
+    card_selector = "article, .event-card, .race-card"
 
     def __init__(self, config_path: Path) -> None:
         """Load watcher URLs.
@@ -137,7 +156,7 @@ class IslandsAdapter:
         """
         self.config_path = config_path
 
-    def urls(self) -> list[str]:
+    def calendar_urls(self) -> list[str]:
         """Return configured watcher URLs.
 
         Returns:
@@ -174,26 +193,6 @@ class IslandsAdapter:
         if drafts:
             return drafts[0]
         return detail_from_html(page, self.source_id)
-
-
-def page_urls(first: str, total: int) -> list[str]:
-    """Build a paged list and stop at the hard cap.
-
-    Args:
-        first: URL of page 1.
-        total: Pages the source claims to have.
-
-    Returns:
-        At most ``PAGE_CAP`` URLs.
-    """
-    count = min(max(total, 0), PAGE_CAP)
-    if count == 0:
-        return []
-    urls = [first]
-    for number in range(2, count + 1):
-        join = "&" if "?" in first else "?"
-        urls.append(f"{first}{join}page={number}")
-    return urls
 
 
 def is_adapter_disabled(adapter: Adapter) -> bool:

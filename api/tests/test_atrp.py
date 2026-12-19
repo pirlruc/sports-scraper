@@ -5,7 +5,7 @@ from pathlib import Path
 from hypothesis import given
 from hypothesis import strategies as st
 
-from sports_api.adapters import PAGE_CAP, AtrpAdapter, build_registry, page_urls
+from sports_api.adapters import AtrpAdapter, build_registry
 from sports_api.httpclient import FetchResult
 
 
@@ -44,16 +44,20 @@ def test_atrp_ical_fields() -> None:
     assert draft.distances[0].distance_km == 10
 
 
-def test_atrp_detail_and_page_cap() -> None:
-    """Detail returns the one event, and paging stops at 30."""
+def test_atrp_detail_and_empty_feed() -> None:
+    """Detail returns the one event. A feed without events is not a parser problem."""
     adapter = AtrpAdapter()
     body = _calendar("Trail Ficticio", UID="a", DTSTART="20260425")
     assert adapter.detail(_page(body)) == adapter.discover(_page(body))[0]
     assert adapter.detail(_page(b"<html></html>")) is None
-    assert len(page_urls("https://example.test/provas", 40)) == PAGE_CAP
-    assert page_urls("https://example.test/provas", 2)[1].endswith("?page=2")
-    assert not page_urls("https://example.test/provas", 0)
-    assert "page=2" in page_urls("https://example.test/provas?ical=1", 2)[1]
+    assert adapter.is_empty_calendar(_page(b"BEGIN:VCALENDAR\nEND:VCALENDAR"))
+    assert not adapter.is_empty_calendar(_page(body))
+    assert not adapter.is_empty_calendar(_page(b"<html>maintenance</html>"))
+    notice = (
+        '<div class="tribe-events-c-messages__message--notice">Não existem eventos futuros.</div>'
+    )
+    assert adapter.is_empty_calendar(_page(notice.encode()))
+    assert not adapter.is_empty_calendar(_page(notice.replace("Não existem", "Novos").encode()))
 
 
 def test_atrp_ical_drops_incomplete_events() -> None:

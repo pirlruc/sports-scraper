@@ -7,10 +7,6 @@ from sports_api.adapters import (
     AtrpAdapter,
     FpAtletismoAdapter,
     IslandsAdapter,
-    Lap2GoAdapter,
-    RecordePessoalAdapter,
-    TrilhoPerdidoAdapter,
-    XistarcaAdapter,
 )
 from sports_api.adapters_html import parse_pt_date
 from sports_api.httpclient import FetchResult
@@ -49,38 +45,27 @@ def test_atrp_unfolding_multiday_and_empty_warning() -> None:
     assert AtrpAdapter().discover(_page(b"<html><body>empty</body></html>")) == []
 
 
-def test_aspnet_tier1a_adapters_and_detail_links() -> None:
-    """Lap2Go, TrilhoPerdido, and RecordePessoal parse cards and detail document links."""
-    card = (
-        b'<div class="event-card"><h3><a href="/prova/1">Trail do Mar 25 km</a></h3>'
-        b'<span>15/07/2026</span><span class="local">Funchal</span></div>'
-    )
-    detail_html = (
-        b"<html><body><h1>Trail do Mar 25 km</h1><p>15 de julho de 2026 Madeira</p>"
+def test_generic_event_page_links_and_lengths() -> None:
+    """Links are classified. Only short lines give lengths, so prose does not."""
+    body = (
+        b"<html><body><nav>1 km 2 km</nav><main><h1>Trail do Mar</h1><p>15 de julho de 2026</p>"
+        b"<p>Estacionamento a 3 km</p><ul><li>Trail Longo - 25 km</li></ul>"
         b'<a href="/docs/regulamento.pdf">Regulamento</a>'
         b'<a href="/docs/guia-atleta.pdf">Guia do Atleta</a>'
         b'<a href="/tracks/25k.gpx">GPX</a>'
-        b'<a href="/inscricao">Inscrever</a><a href="/resultados">Resultados</a></body></html>'
+        b'<a href="/inscricao">Inscrever</a><a href="/resultados">Resultados</a></main></body></html>'
     )
-    for adapter in (Lap2GoAdapter(), TrilhoPerdidoAdapter(), RecordePessoalAdapter()):
-        found = adapter.discover(_page(card))
-        assert len(found) == 1 and found[0].region == "madeira"
-        detail = adapter.detail(_page(detail_html, "https://example.test/prova/1"))
-        assert detail is not None
-        assert detail.regulamento_url.endswith("regulamento.pdf")
-        assert detail.guia_do_atleta_url.endswith("guia-atleta.pdf")
-        assert detail.distances[0].gpx_url.endswith("25k.gpx")
+    detail = FpAtletismoAdapter().detail(_page(body, "https://example.test/prova/1"))
+    assert detail is not None
+    assert detail.regulamento_url.endswith("regulamento.pdf")
+    assert detail.guia_do_atleta_url.endswith("guia-atleta.pdf")
+    assert [(race.name, race.distance_km) for race in detail.distances] == [("Trail Longo", 25)]
+    assert detail.distances[0].gpx_url.endswith("25k.gpx")
 
 
-def test_xistarca_fpa_and_islands_adapters() -> None:
-    """Xistarca WP JSON, FPA TablePress, and Islands HTML fallback parse drafts."""
-    wp_json = (
-        b'[{"id":42,"link":"https://xistarca.pt/eventos/10k","date":"2026-09-20T09:00:00",'
-        b'"title":{"rendered":"Corrida 10 km Lisboa"},"excerpt":{"rendered":"Estrada 10 km"}}]'
-    )
+def test_fpa_and_islands_adapters() -> None:
+    """FPA TablePress and Islands HTML fallback parse drafts."""
     card = b'<article><h3><a href="/p">Trail do Mar 25 km</a></h3><span>15/07/2026</span></article>'
-    assert XistarcaAdapter().discover(_page(wp_json))[0].event_type == "road"
-    assert XistarcaAdapter().discover(_page(card))[0].name == "Trail do Mar 25 km"
 
     fpa_html = (
         b'<table class="tablepress"><tbody><tr><td>10/10/2026</td>'

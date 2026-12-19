@@ -1,14 +1,14 @@
 """Search expands abbreviations, and the calendar export walks every page."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy.orm import Session
 
-from sports_api.models import Event
 from sports_api.present_links import calendar_events
 from sports_api.queries import EventFilters, list_events
-from sports_api.textutil import normalize_name, search_name, slug_for
+from sports_api.textutil import normalize_name, search_name
+from tests.rows import make_event
 
 
 def test_search_expands_abbreviations_and_drops_ordinals() -> None:
@@ -45,18 +45,5 @@ def test_the_calendar_export_walks_past_the_first_page(
 
 def _event(session: Session, name: str) -> None:
     """Event."""
-    folded = normalize_name(name)
-    event = Event()
-    event.name = name
-    event.slug = slug_for(name, 2026, "Sintra")
-    event.normalized_name = folded
-    event.search_text = folded
-    event.event_type = "road"
-    event.sub_discipline = "road"
-    event.region = "mainland"
-    event.district = "Lisboa"
-    event.municipality = "Sintra"
-    event.start_date = date(2026, 8, 1)
-    event.edition_year = 2026
-    event.status = "upcoming"
+    event = make_event(name)
     session.add(event)

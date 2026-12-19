@@ -9,7 +9,8 @@ from selectolax import lexbor
 from sports_api.httpclient import FetchResult
 
 HTMLParser = lexbor.LexborHTMLParser
-PAGE_CAP = 30
+# Calendar pages and event pages read without settings.
+PAGE_CAP = 20
 
 SOURCE_IDS = (
     "atrp",
@@ -36,7 +37,8 @@ class WindowDraft:
     """One priced enrollment phase discovered for a distance."""
 
     phase_name: str
-    opens_at: datetime
+    # None when the source does not say. The first time it was seen is stored.
+    opens_at: datetime | None
     closes_at: datetime
     price_cents: int
     federated_price_cents: int | None = None
@@ -119,6 +121,81 @@ class Adapter(Protocol):
             Draft events.
         """
         ...
+
+
+class CalendarAdapter:
+    """A source with calendar pages, and usually one page per event."""
+
+    source_id: str = ""
+    entry_urls: tuple[str, ...] = ()
+    # Matches one event on a calendar page, parsed or not.
+    card_selector: str = ""
+
+    def calendar_urls(self) -> list[str]:
+        """Return the pages the crawl starts from.
+
+        Returns:
+            Absolute URLs.
+        """
+        return list(self.entry_urls)
+
+    def next_pages(self, page: FetchResult) -> list[str]:
+        """Return further calendar pages named by a fetched one.
+
+        Args:
+            page: Calendar page.
+
+        Returns:
+            Absolute URLs. Repeats are fine, the crawl reads each once.
+        """
+        del page
+        return []
+
+    def count_cards(self, page: FetchResult) -> int:
+        """Count the events a calendar page shows, before parsing.
+
+        Args:
+            page: Calendar page.
+
+        Returns:
+            The number of cards.
+        """
+        return len(HTMLParser(page.body).css(self.card_selector)) if self.card_selector else 0
+
+    def is_empty_calendar(self, page: FetchResult) -> bool:
+        """Return whether the page is a valid calendar that has no events.
+
+        Args:
+            page: Calendar page.
+
+        Returns:
+            True when finding nothing is not a parser problem.
+        """
+        del page
+        return False
+
+    def discover(self, page: FetchResult) -> list[EventDraft]:
+        """Parse a calendar page.
+
+        Args:
+            page: Fetched calendar.
+
+        Returns:
+            Draft events.
+        """
+        del page
+        return []
+
+    def detail(self, page: FetchResult) -> EventDraft | None:
+        """Parse one event page.
+
+        Args:
+            page: Fetched event page.
+
+        Returns:
+            The draft, or None when the page is not an event.
+        """
+        return next(iter(self.discover(page)), None)
 
 
 class SkipAdapter:

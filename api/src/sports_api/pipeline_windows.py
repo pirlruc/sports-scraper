@@ -1,5 +1,7 @@
 """Upsert multi-tier enrollment windows for a stored race distance."""
 
+from datetime import UTC, datetime
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -51,7 +53,7 @@ def sync_windows(
                     event_id=event.id,
                     race_distance_id=distance.id,
                     phase_name=tier.phase_name,
-                    opens_at=tier.opens_at,
+                    opens_at=tier.opens_at or min(datetime.now(UTC), tier.closes_at),
                     closes_at=tier.closes_at,
                     price_cents=tier.price_cents,
                     federated_price_cents=tier.federated_price_cents,
@@ -62,7 +64,7 @@ def sync_windows(
             continue
         if window.price_cents != tier.price_cents:
             changed = True
-        window.opens_at = tier.opens_at
+        window.opens_at = tier.opens_at or window.opens_at
         window.closes_at = tier.closes_at
         window.price_cents = tier.price_cents
         window.federated_price_cents = tier.federated_price_cents

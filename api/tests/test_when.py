@@ -7,25 +7,12 @@ from sqlalchemy.orm import Session
 from sports_api.models import Event
 from sports_api.queries import EventFilters, count_events, list_events
 from sports_api.schedule import next_weekend
-from sports_api.textutil import normalize_name, slug_for
+from tests.rows import make_event
 
 
 def _race(session: Session, name: str, day: date) -> Event:
     """Race."""
-    event = Event(
-        name=name,
-        slug=slug_for(name, day.year, "Sintra"),
-        normalized_name=normalize_name(name),
-        search_text=normalize_name(name),
-        event_type="road",
-        sub_discipline="road",
-        region="mainland",
-        district="Lisboa",
-        municipality="Sintra",
-        start_date=day,
-        edition_year=day.year,
-        status="upcoming",
-    )
+    event = make_event(name, day)
     session.add(event)
     return event
 

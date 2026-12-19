@@ -15,6 +15,10 @@ ROAD_RANGES: tuple[tuple[float, float, str], ...] = (
 TRAIL_DISCIPLINES = frozenset({"trail", "ultra_trail", "skyrunning"})
 EVENT_TYPES = frozenset({"road", "trail", "walk", "cross_country", "track", "ocr"})
 _KILOMETRES = re.compile(r"(\d+[.,]?\d*)\s*km", re.IGNORECASE)
+_SMALL_WORDS = frozenset(
+    ("a", "as", "ao", "aos", "da", "das", "de", "do", "dos", "e", "em", "na", "no", "o", "os")
+)
+_ROMAN = re.compile(r"[ivxl]+")
 _YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
 _ORDINAL = re.compile(r"\b\d+[aªº]\b")
 _ABBREVIATION = re.compile(r"\bsta\.(?=\s|$)|\bs\.(?=\s|$)")
@@ -35,6 +39,34 @@ def normalize_name(value: str) -> str:
     decomposed = unicodedata.normalize("NFD", value)
     stripped = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
     return " ".join(stripped.casefold().split())
+
+
+def tidy_name(name: str) -> str:
+    """Turn a name written in capitals into title case.
+
+    Args:
+        name: Event name as published.
+
+    Returns:
+        The same name, or title case when nearly every letter is a capital.
+        Words without a vowel and Roman numerals stay, as they are initials.
+    """
+    letters = [ch for ch in name if ch.isalpha()]
+    if len(letters) < 8 or sum(ch.isupper() for ch in letters) < 0.8 * len(letters):
+        return name
+    words = name.split()
+    return " ".join(_tidy_word(word, first=index == 0) for index, word in enumerate(words))
+
+
+def _tidy_word(word: str, *, first: bool) -> str:
+    """Lower one word, except initials and numerals."""
+    folded = normalize_name(word)
+    if folded in _SMALL_WORDS and not first:
+        return word.lower()
+    core = folded.strip("().,-'\"")
+    if _ROMAN.fullmatch(core) or not any(ch in "aeiouy" for ch in core):
+        return word
+    return "-".join(part[:1].upper() + part[1:].lower() for part in word.split("-"))
 
 
 def search_name(value: str) -> str:
