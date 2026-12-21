@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_daily_budget: int = 100
     llm_max_chars: int = 16_000
+    llm_analysis_max_chars: int = 60_000
     scraper_private_noncommercial: bool = False
     fuzzy_link_threshold: int = 90
     fuzzy_suggest_threshold: int = 80

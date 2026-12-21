@@ -8,6 +8,7 @@ import { formatEur, formatInstant, formatInstantDay, formatKm, formatMetres, for
 import { elevationStats, previewPath } from "../../gpx.ts";
 import { certificationLabel, competitionLabel, sourceLabel, surfaceLabel, t } from "../../i18n/catalog.ts";
 import { distanceName, placeText } from "../../place.ts";
+import { getOperatorKey } from "../../session.ts";
 import { safeHref } from "../../urls.ts";
 import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
 import { choiceClass, PANEL, QUIET_BUTTON } from "../styles.ts";
@@ -56,6 +57,7 @@ function Race({ api, baseUrl, event }: { api: Api; baseUrl: string; event: Event
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
           <TypeBadge testId="modality" code={event.event_type} />
           <StatusBadge testId="enrollment-badge" code={event.enrollment_status} />
+          {getOperatorKey() ? <Link to={`/events/${event.slug}/editar`} data-testid="edit-race" className="ml-auto text-link hover:underline">{t("editRace")}</Link> : null}
         </div>
         <h1 className="text-2xl font-bold break-words text-ink">{event.name}</h1>
         <p data-testid="detail-when" className="flex items-center gap-1.5 text-sm font-medium text-ink tabular-nums">

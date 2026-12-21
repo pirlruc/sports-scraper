@@ -92,6 +92,8 @@ class Event(Base):
     includes_tshirt: Mapped[bool] = mapped_column(Boolean, default=False)
     includes_medal: Mapped[bool] = mapped_column(Boolean, default=False)
     refund_transfer_policy: Mapped[str] = mapped_column(Text, default="")
+    # Names from ``locks.LOCKS``. A crawl does not change these.
+    locked_fields: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
     distances: Mapped[list["RaceDistance"]] = relationship(back_populates="event")
     windows: Mapped[list["EnrollmentWindow"]] = relationship(back_populates="event")
     sources: Mapped[list["EventSource"]] = relationship(back_populates="event")

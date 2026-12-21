@@ -127,7 +127,8 @@ def _merge_text(event: Event, draft: EventDraft) -> None:
 
 def _adopt_identity(event: Event, draft: EventDraft) -> None:
     """Follow the only source when it corrects a name, type, or place."""
-    renamed = bool(draft.name) and draft.name != event.name
+    held = event.locked_fields
+    renamed = bool(draft.name) and draft.name != event.name and "name" not in held
     if renamed:
         event.name = draft.name
         event.normalized_name = normalize_name(draft.name)
@@ -138,6 +139,12 @@ def _adopt_identity(event: Event, draft: EventDraft) -> None:
         # An unchanged name that says nothing about the type cannot undo what a document said.
         event.event_type = draft.event_type
         event.sub_discipline = draft.sub_discipline
+    if "place" not in held:
+        _adopt_place(event, draft)
+
+
+def _adopt_place(event: Event, draft: EventDraft) -> None:
+    """Follow the only source to another town."""
     if draft.municipality:
         event.municipality = draft.municipality
         event.district = draft.district or event.district

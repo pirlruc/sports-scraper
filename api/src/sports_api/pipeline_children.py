@@ -72,7 +72,7 @@ def add_unlisted(
     used_names = {row.normalized_name for row in free}
     known: list[tuple[RaceDistance, DistanceDraft]] = []
     for item in _unique_drafts(drafts):
-        row = _stored_as(free, item)
+        row = match_stored(free, normalize_name(item.name), item.distance_km, item.sub_discipline)
         if row is None:
             _add_unlisted(session, event, item, used_names)
             continue
@@ -93,22 +93,30 @@ def _add_unlisted(
     sync_windows(session, event, added, named)
 
 
-def _stored_as(free: list[RaceDistance], item: DistanceDraft) -> RaceDistance | None:
-    """Find a distance among the stored ones, by name and then by length."""
-    named = [row for row in free if _is_named(row, item)]
-    return next(iter(named or [row for row in free if _is_as_long(row, item)]), None)
+def match_stored(
+    free: list[RaceDistance], key: str, distance_km: float, sub_discipline: str = ""
+) -> RaceDistance | None:
+    """Find a distance among the stored ones, by name and then by length.
 
+    Args:
+        free: Stored distances that are not taken yet.
+        key: Normalized name.
+        distance_km: Length.
+        sub_discipline: Kind of race. Empty means unknown.
 
-def _is_named(row: RaceDistance, item: DistanceDraft) -> bool:
-    """Return whether a stored distance has the same name."""
-    return row.normalized_name == normalize_name(item.name)
-
-
-def _is_as_long(row: RaceDistance, item: DistanceDraft) -> bool:
-    """Return whether a stored distance has the same length. A walk is not a run."""
-    if item.sub_discipline and (item.sub_discipline == _WALK) != (row.sub_discipline == _WALK):
-        return False
-    return abs(row.distance_km - item.distance_km) <= max(0.5, 0.05 * item.distance_km)
+    Returns:
+        The stored distance, or None.
+    """
+    for row in free:
+        if row.normalized_name == key:
+            return row
+    near = max(0.5, 0.05 * distance_km)
+    for row in free:
+        # A walk is not a run of the same length.
+        same_kind = (sub_discipline == _WALK) == (row.sub_discipline == _WALK)
+        if (same_kind or not sub_discipline) and abs(row.distance_km - distance_km) <= near:
+            return row
+    return None
 
 
 def _deactivate_unmatched(existing: list[RaceDistance], matched_ids: set[uuid.UUID]) -> None:

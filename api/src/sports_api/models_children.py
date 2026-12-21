@@ -75,6 +75,8 @@ class RaceDistance(Base):
         DateTime(timezone=True), nullable=True
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # An operator corrected this distance, so a crawl changes neither it nor its phases.
+    is_locked: Mapped[bool] = mapped_column(Boolean, default=False)
     event: Mapped[Event] = relationship(back_populates="distances")
 
 

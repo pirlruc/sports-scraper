@@ -261,7 +261,7 @@ def settle_dates(event: Event, draft: EventDraft, link: EventSource) -> None:
     before = (link.announced_start, link.announced_end)
     link.announced_start, link.announced_end = said
     news = before[0] is not None and before != said
-    if event.source_count > 1 and not news:
+    if "dates" in event.locked_fields or (event.source_count > 1 and not news):
         draft.start_date, draft.end_date = event.start_date, event.end_date
 
 

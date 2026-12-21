@@ -4,6 +4,7 @@ import { Route, Routes } from "react-router";
 import type { Api } from "../api/client.ts";
 import { Agenda } from "./agenda/Agenda.tsx";
 import { Detail } from "./detail/Detail.tsx";
+import { EditPage } from "./edit/EditPage.tsx";
 import { Explorer } from "./explorer/Explorer.tsx";
 import { Content, SkipLink } from "./layout/Content.tsx";
 import { Header } from "./layout/Header.tsx";
@@ -25,6 +26,7 @@ export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
         <Routes>
           <Route path="/" element={<Explorer api={api} baseUrl={baseUrl} />} />
           <Route path="/events/:id" element={<Detail api={api} baseUrl={baseUrl} />} />
+          <Route path="/events/:id/editar" element={<EditPage api={api} />} />
           <Route path="/agenda" element={<Agenda api={api} baseUrl={baseUrl} />} />
           <Route path="/calendar" element={<DeadlinesPage api={api} baseUrl={baseUrl} />} />
           <Route path="/prazos" element={<DeadlinesPage api={api} baseUrl={baseUrl} />} />

@@ -5,13 +5,19 @@ A zero-PII catalog of road running, trail running, walking, cross-country, track
 Two packages live in this repository and deploy separately:
 
 - `api/` is the ingestion worker, PostgreSQL schema, and HTTP API (`/api/v1`, OpenAPI 1.2.0).
-- `web/` is the Tailwind React web application (explorer, calendar, map, detail, `/prazos`, `/agenda`, `/submit`, and `/ops`). It talks to `api/` only over HTTP.
+- `web/` is the Tailwind React web application (explorer, calendar, map, detail, `/prazos`, `/agenda`, `/submit`, `/ops`, and the correction page `/events/<id>/editar`). It talks to `api/` only over HTTP.
 
 ## Data
 
 Municipality centroids for all 308 Portuguese municipalities (Mainland Portugal, Madeira, and the Azores) are bundled in `api/src/sports_api/data/concelhos.csv` from the Carta Administrativa Oficial de Portugal (CAOP 2025, Direção-Geral do Território, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Polygon outlines are not included.
 
 Source eligibility, `robots.txt` / ToS reviews, opt-in Tier 1B gating (`SCRAPER_PRIVATE_NONCOMMERCIAL=true`), and permanently denied hosts are documented in [docs/sources.md](docs/sources.md).
+
+## Corrections by the operator
+
+Enter the operator key (`API_KEY`) in `/ops`, open a race, and choose "Corrigir prova". Each field that you change is locked: the sources no longer change it until you choose "Soltar". The key stays in memory, so a reload forgets it.
+
+With `LLM_MODEL` and `LLM_API_KEY` set (see [.env.example](.env.example)), the page can also read the regulations, from the stored link or from a PDF. The text goes to the configured provider. The answer is a proposal: nothing is saved until you accept it and save. Scanned PDFs without text cannot be read. Each reading counts towards `LLM_DAILY_BUDGET`.
 
 ## Test deployment on a virtual machine
 

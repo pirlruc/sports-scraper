@@ -274,7 +274,7 @@ for path in / /prazos; do
 done
 
 echo "==> playwright"
-docker run --rm --network host -v "$ROOT/web:/src" -w /src -e CI=1 -e WEB_URL="$WEB_URL" "$PLAYWRIGHT_IMAGE" \
+docker run --rm --network host -v "$ROOT/web:/src" -w /src -e CI=1 -e WEB_URL="$WEB_URL" -e API_KEY "$PLAYWRIGHT_IMAGE" \
 	npx playwright test
 
 echo "==> check-ci-local passed"

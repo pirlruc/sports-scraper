@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The operator can correct a race at `/events/<id>/editar`: its facts, place, links, logistics, distances, and prices. A corrected field is locked, so later syncs do not change it until the operator releases it. The endpoints are `GET` and `PATCH /api/v1/admin/events/{id}`.
+- With a model configured, that page can read the regulations of a race from its link or from a PDF of at most 10 MB. The model only proposes, the operator picks what to keep, and the PDF is not stored. The endpoint is `POST /api/v1/admin/events/{id}/analysis`. `GET /api/v1/admin/capabilities` says if a model is configured.
 - Each type of race has its own colour and icon in the list, the cards, the map, the calendar, and the deadlines. The colours pass contrast and colour-blind checks in both themes, and a label always comes with them.
 - A marker on the map is a ring that shows the share of each type and the number of races.
 - The deadlines page can be filtered by type. `GET /api/v1/calendar/enrollments` returns `event_type` in each row.

@@ -24,6 +24,14 @@ from sports_api.schema_bits import ElevationOut
 from sports_api.settings import Settings
 
 _LIMIT = 200
+# Why a document of a race cannot be had.
+FETCH_ERRORS = (
+    DeniedHostError,
+    UnsafeAddressError,
+    RobotsDeniedError,
+    httpx.HTTPError,
+    OSError,
+)
 
 
 class _Node(Protocol):
@@ -40,8 +48,15 @@ class _Node(Protocol):
 _CLIENTS: dict[tuple[Path, float, int], SafeClient] = {}
 
 
-def _shared_client(settings: Settings) -> SafeClient:
-    """Return a cached SafeClient for the given settings."""
+def shared_client(settings: Settings) -> SafeClient:
+    """Return the one client for some settings, so the delay per site holds across requests.
+
+    Args:
+        settings: Cache directory, delay, and body cap.
+
+    Returns:
+        The shared client.
+    """
     key = (settings.cache_dir, settings.http_delay_seconds, settings.body_limit_bytes)
     client = _CLIENTS.get(key)
     if client is None:
@@ -62,7 +77,7 @@ def elevation_response(session: Session, distance_id: str, settings: Settings) -
         At most 200 samples.
     """
     distance = _distance(session, distance_id)
-    return profile(session, _shared_client(settings), distance.gpx_url)
+    return profile(session, shared_client(settings), distance.gpx_url)
 
 
 def profile(session: Session, tracks: CachingClient, url: str) -> ElevationOut:
@@ -82,13 +97,7 @@ def profile(session: Session, tracks: CachingClient, url: str) -> ElevationOut:
     try:
         body = _body(session, tracks, url)
         points = parse_points(body)
-    except (
-        DeniedHostError,
-        UnsafeAddressError,
-        RobotsDeniedError,
-        httpx.HTTPError,
-        OSError,
-    ) as exc:
+    except FETCH_ERRORS as exc:
         raise ApiError(502, "gpx_unavailable", "gpx could not be fetched") from exc
     if not points:
         raise ApiError(422, "gpx_unreadable", "gpx has no track")

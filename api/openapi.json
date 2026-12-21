@@ -4213,10 +4213,468 @@
           }
         }
       }
+    },
+    "/api/v1/admin/capabilities": {
+      "get": {
+        "summary": "Capabilities",
+        "description": "Say what this server can do. The analysis needs a language model.\n\nArgs:\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    The capabilities.",
+        "operationId": "capabilities_api_v1_admin_capabilities_get",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilitiesOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/events/{event_id}": {
+      "get": {
+        "summary": "Editable Event",
+        "description": "Return an event as it can be corrected, with its locks.\n\nArgs:\n    event_id: Id or slug.\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    The stored values.",
+        "operationId": "editable_event_api_v1_admin_events__event_id__get",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventEditOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Correct Event",
+        "description": "Correct an event. A crawl no longer changes what was corrected.\n\nArgs:\n    event_id: Id or slug.\n    body: Only the values to change.\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    The event after the edit.",
+        "operationId": "correct_event_api_v1_admin_events__event_id__patch",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventEditOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/events/{event_id}/analysis": {
+      "post": {
+        "summary": "Analyse Regulations",
+        "description": "Read the regulations with the language model, and propose corrections.\n\nNothing is stored, also not the document. Without a body, the stored link is read.\n\nArgs:\n    event_id: Id or slug.\n    session: Database session.\n    request: Incoming HTTP request.\n    document: A PDF of at most 10 MB.\n    api_key: Operator key.\n\nReturns:\n    What differs from the stored event, in the shape of an edit.",
+        "operationId": "analyse_regulations_api_v1_admin_events__event_id__analysis_post",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "contentMediaType": "application/octet-stream",
+                "default": "",
+                "title": "Document"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AnalysisOut": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated"
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/EventEdit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "truncated",
+          "proposal"
+        ],
+        "title": "AnalysisOut",
+        "description": "What a model read in the regulations. Nothing is stored.\n\nThe proposal has only what differs from the stored event. Send the accepted part back\nas an edit."
+      },
+      "CapabilitiesOut": {
+        "properties": {
+          "analysis": {
+            "type": "boolean",
+            "title": "Analysis"
+          }
+        },
+        "type": "object",
+        "required": [
+          "analysis"
+        ],
+        "title": "CapabilitiesOut",
+        "description": "What this server can do for an operator."
+      },
       "DiscoveryRunOut": {
         "properties": {
           "id": {
@@ -4343,6 +4801,367 @@
         ],
         "title": "DismissBody",
         "description": "Two events that are different races."
+      },
+      "DistanceEdit": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "facts": {
+            "$ref": "#/components/schemas/DistanceFactsEdit"
+          },
+          "phases": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PhaseEdit"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phases"
+          },
+          "unlock": {
+            "type": "boolean",
+            "title": "Unlock"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DistanceEdit",
+        "description": "One distance to correct, or to add when it has no id.\n\nThe phases replace the stored ones. Without them, the stored ones stay."
+      },
+      "DistanceEditOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "is_locked": {
+            "type": "boolean",
+            "title": "Is Locked"
+          },
+          "facts": {
+            "$ref": "#/components/schemas/DistanceFacts"
+          },
+          "phases": {
+            "items": {
+              "$ref": "#/components/schemas/PhaseFacts"
+            },
+            "type": "array",
+            "title": "Phases"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "is_locked",
+          "facts",
+          "phases"
+        ],
+        "title": "DistanceEditOut",
+        "description": "A stored distance, also one that is switched off."
+      },
+      "DistanceFacts": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km"
+          },
+          "sub_discipline": {
+            "type": "string",
+            "title": "Sub Discipline"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "is_youth": {
+            "type": "boolean",
+            "title": "Is Youth"
+          },
+          "min_age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Age"
+          },
+          "start_datetime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Datetime"
+          },
+          "elevation_gain_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Gain M"
+          },
+          "elevation_loss_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Loss M"
+          },
+          "cutoff_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoff Minutes"
+          },
+          "aid_stations_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aid Stations Count"
+          },
+          "itra_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Itra Points"
+          },
+          "max_participants": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Participants"
+          },
+          "gpx_url": {
+            "type": "string",
+            "title": "Gpx Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "distance_km",
+          "sub_discipline",
+          "is_active",
+          "is_youth",
+          "min_age",
+          "start_datetime",
+          "elevation_gain_m",
+          "elevation_loss_m",
+          "cutoff_minutes",
+          "aid_stations_count",
+          "itra_points",
+          "max_participants",
+          "gpx_url"
+        ],
+        "title": "DistanceFacts",
+        "description": "Facts of a distance that an operator can correct, as they are stored."
+      },
+      "DistanceFactsEdit": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 110,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "distance_km": {
+            "type": "number",
+            "maximum": 500.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Distance Km"
+          },
+          "sub_discipline": {
+            "type": "string",
+            "enum": [
+              "cross_country",
+              "ocr",
+              "road",
+              "skyrunning",
+              "track",
+              "trail",
+              "ultra_trail",
+              "vertical_km",
+              "walk"
+            ],
+            "title": "Sub Discipline"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "is_youth": {
+            "type": "boolean",
+            "title": "Is Youth"
+          },
+          "min_age": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 99.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Age"
+          },
+          "start_datetime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Datetime"
+          },
+          "elevation_gain_m": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 25000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Gain M"
+          },
+          "elevation_loss_m": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 25000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Loss M"
+          },
+          "cutoff_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoff Minutes"
+          },
+          "aid_stations_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aid Stations Count"
+          },
+          "itra_points": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 6.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Itra Points"
+          },
+          "max_participants": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Participants"
+          },
+          "gpx_url": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Gpx Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DistanceFactsEdit",
+        "description": "Corrections of a distance. A new one needs a name and a length."
       },
       "DistanceOut": {
         "properties": {
@@ -5190,6 +6009,540 @@
         ],
         "title": "EventDetailOut",
         "description": "An event with distances, windows, and logistics."
+      },
+      "EventEdit": {
+        "properties": {
+          "facts": {
+            "$ref": "#/components/schemas/EventFactsEdit"
+          },
+          "unlock": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "bib_pickup_info",
+                "dates",
+                "edition_number",
+                "event_type",
+                "guia_do_atleta_url",
+                "has_bag_drop",
+                "has_chip_timing",
+                "has_pacers",
+                "has_showers",
+                "has_shuttle",
+                "includes_medal",
+                "includes_post_race_meal",
+                "includes_tshirt",
+                "is_youth",
+                "mandatory_gear_summary",
+                "name",
+                "news_url",
+                "official_url",
+                "organizer_name",
+                "place",
+                "refund_transfer_policy",
+                "registration_url",
+                "regulamento_url",
+                "results_url",
+                "start_time",
+                "status",
+                "timing_provider"
+              ]
+            },
+            "type": "array",
+            "title": "Unlock"
+          },
+          "distances": {
+            "items": {
+              "$ref": "#/components/schemas/DistanceEdit"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Distances"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EventEdit",
+        "description": "Corrections of one event. ``unlock`` lets the sources decide again."
+      },
+      "EventEditOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "locked_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Locked Fields"
+          },
+          "facts": {
+            "$ref": "#/components/schemas/EventFacts"
+          },
+          "distances": {
+            "items": {
+              "$ref": "#/components/schemas/DistanceEditOut"
+            },
+            "type": "array",
+            "title": "Distances"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "locked_fields",
+          "facts",
+          "distances"
+        ],
+        "title": "EventEditOut",
+        "description": "An event as the operator can correct it."
+      },
+      "EventFacts": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "road",
+              "trail",
+              "walk",
+              "cross_country",
+              "track",
+              "ocr"
+            ],
+            "title": "Event Type"
+          },
+          "sub_discipline": {
+            "type": "string",
+            "title": "Sub Discipline"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "municipality": {
+            "type": "string",
+            "title": "Municipality"
+          },
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "mainland",
+              "madeira",
+              "azores"
+            ],
+            "title": "Region"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "organizer_name": {
+            "type": "string",
+            "title": "Organizer Name"
+          },
+          "official_url": {
+            "type": "string",
+            "title": "Official Url"
+          },
+          "registration_url": {
+            "type": "string",
+            "title": "Registration Url"
+          },
+          "regulamento_url": {
+            "type": "string",
+            "title": "Regulamento Url"
+          },
+          "guia_do_atleta_url": {
+            "type": "string",
+            "title": "Guia Do Atleta Url"
+          },
+          "news_url": {
+            "type": "string",
+            "title": "News Url"
+          },
+          "results_url": {
+            "type": "string",
+            "title": "Results Url"
+          },
+          "edition_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition Number"
+          },
+          "timing_provider": {
+            "type": "string",
+            "title": "Timing Provider"
+          },
+          "has_chip_timing": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Chip Timing"
+          },
+          "has_pacers": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Pacers"
+          },
+          "is_youth": {
+            "type": "boolean",
+            "title": "Is Youth"
+          },
+          "bib_pickup_info": {
+            "type": "string",
+            "title": "Bib Pickup Info"
+          },
+          "mandatory_gear_summary": {
+            "type": "string",
+            "title": "Mandatory Gear Summary"
+          },
+          "refund_transfer_policy": {
+            "type": "string",
+            "title": "Refund Transfer Policy"
+          },
+          "has_shuttle": {
+            "type": "boolean",
+            "title": "Has Shuttle"
+          },
+          "includes_medal": {
+            "type": "boolean",
+            "title": "Includes Medal"
+          },
+          "includes_post_race_meal": {
+            "type": "boolean",
+            "title": "Includes Post Race Meal"
+          },
+          "has_bag_drop": {
+            "type": "boolean",
+            "title": "Has Bag Drop"
+          },
+          "has_showers": {
+            "type": "boolean",
+            "title": "Has Showers"
+          },
+          "includes_tshirt": {
+            "type": "boolean",
+            "title": "Includes Tshirt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "event_type",
+          "sub_discipline",
+          "start_date",
+          "end_date",
+          "start_time",
+          "municipality",
+          "district",
+          "region",
+          "status",
+          "organizer_name",
+          "official_url",
+          "registration_url",
+          "regulamento_url",
+          "guia_do_atleta_url",
+          "news_url",
+          "results_url",
+          "edition_number",
+          "timing_provider",
+          "has_chip_timing",
+          "has_pacers",
+          "is_youth",
+          "bib_pickup_info",
+          "mandatory_gear_summary",
+          "refund_transfer_policy",
+          "has_shuttle",
+          "includes_medal",
+          "includes_post_race_meal",
+          "has_bag_drop",
+          "has_showers",
+          "includes_tshirt"
+        ],
+        "title": "EventFacts",
+        "description": "Facts of an event that an operator can correct, as they are stored."
+      },
+      "EventFactsEdit": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Name"
+          },
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "road",
+              "trail",
+              "walk",
+              "cross_country",
+              "track",
+              "ocr"
+            ],
+            "title": "Event Type"
+          },
+          "sub_discipline": {
+            "type": "string",
+            "enum": [
+              "cross_country",
+              "ocr",
+              "road",
+              "skyrunning",
+              "track",
+              "trail",
+              "ultra_trail",
+              "vertical_km",
+              "walk"
+            ],
+            "title": "Sub Discipline"
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "mainland",
+              "madeira",
+              "azores"
+            ],
+            "title": "Region"
+          },
+          "district": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "District"
+          },
+          "municipality": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Municipality"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "unconfirmed",
+              "cancelled",
+              "completed"
+            ],
+            "title": "Status"
+          },
+          "organizer_name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Organizer Name"
+          },
+          "official_url": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Official Url"
+          },
+          "registration_url": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Registration Url"
+          },
+          "regulamento_url": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Regulamento Url"
+          },
+          "guia_do_atleta_url": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Guia Do Atleta Url"
+          },
+          "news_url": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "News Url"
+          },
+          "results_url": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Results Url"
+          },
+          "edition_number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 999.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition Number"
+          },
+          "timing_provider": {
+            "type": "string",
+            "enum": [
+              "",
+              "lap2go",
+              "recordepessoal",
+              "stopandgo",
+              "trilhoperdido",
+              "xistarca"
+            ],
+            "title": "Timing Provider"
+          },
+          "has_chip_timing": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Chip Timing"
+          },
+          "has_pacers": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Pacers"
+          },
+          "is_youth": {
+            "type": "boolean",
+            "title": "Is Youth"
+          },
+          "bib_pickup_info": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Bib Pickup Info"
+          },
+          "mandatory_gear_summary": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Mandatory Gear Summary"
+          },
+          "refund_transfer_policy": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Refund Transfer Policy"
+          },
+          "has_bag_drop": {
+            "type": "boolean",
+            "title": "Has Bag Drop"
+          },
+          "has_showers": {
+            "type": "boolean",
+            "title": "Has Showers"
+          },
+          "has_shuttle": {
+            "type": "boolean",
+            "title": "Has Shuttle"
+          },
+          "includes_post_race_meal": {
+            "type": "boolean",
+            "title": "Includes Post Race Meal"
+          },
+          "includes_tshirt": {
+            "type": "boolean",
+            "title": "Includes Tshirt"
+          },
+          "includes_medal": {
+            "type": "boolean",
+            "title": "Includes Medal"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EventFactsEdit",
+        "description": "Corrections of an event. Each one locks its field."
       },
       "EventPageOut": {
         "properties": {
@@ -6044,6 +7397,129 @@
         ],
         "title": "MunicipalityOut",
         "description": "One municipality in the typeahead."
+      },
+      "PhaseEdit": {
+        "properties": {
+          "phase_name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Phase Name"
+          },
+          "opens_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opens At"
+          },
+          "closes_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Closes At"
+          },
+          "price_cents": {
+            "type": "integer",
+            "maximum": 500000.0,
+            "minimum": 0.0,
+            "title": "Price Cents"
+          },
+          "federated_price_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 500000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Federated Price Cents"
+          },
+          "insurance_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 500000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Cents"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "phase_name",
+          "closes_at",
+          "price_cents"
+        ],
+        "title": "PhaseEdit",
+        "description": "One priced enrollment phase. Without an opening it is open from now on."
+      },
+      "PhaseFacts": {
+        "properties": {
+          "phase_name": {
+            "type": "string",
+            "title": "Phase Name"
+          },
+          "opens_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opens At"
+          },
+          "closes_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Closes At"
+          },
+          "price_cents": {
+            "type": "integer",
+            "title": "Price Cents"
+          },
+          "federated_price_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Federated Price Cents"
+          },
+          "insurance_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "phase_name",
+          "opens_at",
+          "closes_at",
+          "price_cents",
+          "federated_price_cents",
+          "insurance_cents"
+        ],
+        "title": "PhaseFacts",
+        "description": "One priced enrollment phase, as it is stored."
       },
       "RejectionOut": {
         "properties": {

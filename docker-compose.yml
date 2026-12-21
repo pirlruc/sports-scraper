@@ -41,6 +41,11 @@ services:
       # The web container is the only proxy, and it sets the client address itself.
       FORWARDED_ALLOW_IPS: "${FORWARDED_ALLOW_IPS:-*}"
       CACHE_DIR: /opt/sports/.cache
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_DAILY_BUDGET: "${LLM_DAILY_BUDGET:-100}"
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     depends_on:

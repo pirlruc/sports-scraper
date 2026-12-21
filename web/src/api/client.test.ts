@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CatalogBusyError, NotFoundError, createApi } from "./client.ts";
+import { ApiProblem, CatalogBusyError, NotFoundError, createApi } from "./client.ts";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -148,4 +148,33 @@ test("a merge tells a running crawl from any other refusal", async () => {
   await assert.rejects(() => refusing("duplicate_event").mergeEvents("k", "a", "b"), (error) => !(error instanceof CatalogBusyError));
   await assert.rejects(() => refusing("no").mergeSuggestions("k"));
   await assert.rejects(() => refusing("no").dismissSuggestion("k", "a", "b"));
+});
+
+test("edits and analyses send what the operator chose, and name a refusal", async () => {
+  const sent: string[] = [];
+  const good = createApi("http://127.0.0.1:8000", async (input) => {
+    const request = input as Request;
+    sent.push(`${request.method} ${new URL(request.url).pathname} ${request.headers.get("content-type") ?? ""} ${await request.text()}`);
+    return jsonResponse({ analysis: true });
+  });
+  assert.deepEqual(await good.capabilities("k"), { analysis: true });
+  await good.editableEvent("k", "a");
+  await good.editEvent("k", "a", { facts: { name: "Outra" } });
+  await good.analyseEvent("k", "a", new File(["%PDF-1"], "r.pdf"));
+  await good.analyseEvent("k", "a", null);
+  assert.deepEqual(sent, [
+    "GET /api/v1/admin/capabilities  ",
+    "GET /api/v1/admin/events/a  ",
+    'PATCH /api/v1/admin/events/a application/json {"facts":{"name":"Outra"}}',
+    "POST /api/v1/admin/events/a/analysis application/pdf %PDF-1",
+    "POST /api/v1/admin/events/a/analysis  ",
+  ]);
+  const refusing = createApi("http://127.0.0.1:8000", async () => jsonResponse({ code: "event_busy" }, 409));
+  const busy = (error: unknown) => error instanceof ApiProblem && error.code === "event_busy";
+  await assert.rejects(() => refusing.capabilities("k"), busy);
+  await assert.rejects(() => refusing.editableEvent("k", "a"), busy);
+  await assert.rejects(() => refusing.editEvent("k", "a", {}), busy);
+  await assert.rejects(() => refusing.analyseEvent("k", "a", null), busy);
+  const odd = createApi("http://127.0.0.1:8000", async () => jsonResponse({ detail: [] }, 422));
+  await assert.rejects(() => odd.editEvent("k", "a", {}), (error) => error instanceof ApiProblem && error.code === "");
 });

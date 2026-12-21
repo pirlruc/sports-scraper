@@ -1,4 +1,5 @@
 import createClient from "openapi-fetch";
+import type { EditableEvent, EventEdit } from "../edit.ts";
 import type { components, paths } from "./schema.d.ts";
 
 export type EventSummary = components["schemas"]["EventSummaryOut"];
@@ -12,6 +13,7 @@ export type DiscoveryRunOut = components["schemas"]["DiscoveryRunOut"];
 export type SubmissionIn = components["schemas"]["SubmissionIn"];
 type SubmissionOut = components["schemas"]["SubmissionOut"];
 type MergeSuggestion = components["schemas"]["MergeSuggestionOut"];
+export type Analysis = components["schemas"]["AnalysisOut"];
 export type MergeSide = components["schemas"]["MergeSideOut"];
 type EventQuery = NonNullable<paths["/api/v1/events"]["get"]["parameters"]["query"]>;
 
@@ -29,6 +31,21 @@ export class NotFoundError extends Error {}
 
 /** A crawl is running, so the catalog cannot change now. */
 export class CatalogBusyError extends Error {}
+
+/** The API refused an operator, and its code says why. */
+export class ApiProblem extends Error {
+  readonly code: string;
+
+  constructor(code: string) {
+    super(code);
+    this.code = code;
+  }
+}
+
+function problem(error: unknown): ApiProblem {
+  const code = typeof error === "object" && error !== null && "code" in error ? error.code : "";
+  return new ApiProblem(typeof code === "string" ? code : "");
+}
 
 function authHeader(apiKey: string): Record<string, string> {
   return { "X-API-Key": apiKey };
@@ -190,6 +207,47 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       if (!response.ok) {
         throw new Error("dismiss");
       }
+    },
+    async capabilities(apiKey: string): Promise<{ analysis: boolean }> {
+      const { data, error } = await client.GET("/api/v1/admin/capabilities", { headers: authHeader(apiKey) });
+      if (!data) {
+        throw problem(error);
+      }
+      return data;
+    },
+    async editableEvent(apiKey: string, id: string): Promise<EditableEvent> {
+      const { data, error } = await client.GET("/api/v1/admin/events/{event_id}", {
+        headers: authHeader(apiKey),
+        params: { path: { event_id: id } },
+      });
+      if (!data) {
+        throw problem(error);
+      }
+      return data;
+    },
+    async editEvent(apiKey: string, id: string, body: EventEdit): Promise<EditableEvent> {
+      const { data, error } = await client.PATCH("/api/v1/admin/events/{event_id}", {
+        headers: authHeader(apiKey),
+        params: { path: { event_id: id } },
+        body,
+      });
+      if (!data) {
+        throw problem(error);
+      }
+      return data;
+    },
+    /** Without a file, the server reads the stored link. */
+    async analyseEvent(apiKey: string, id: string, file: File | null): Promise<Analysis> {
+      const upload = file ? { body: file.name, bodySerializer: () => file } : {};
+      const { data, error } = await client.POST("/api/v1/admin/events/{event_id}/analysis", {
+        headers: { ...authHeader(apiKey), ...(file ? { "Content-Type": "application/pdf" } : {}) },
+        params: { path: { event_id: id } },
+        ...upload,
+      });
+      if (!data) {
+        throw problem(error);
+      }
+      return data;
     },
     async createSubmission(body: SubmissionIn): Promise<SubmissionOut> {
       const { data, error } = await client.POST("/api/v1/submissions", { body });
