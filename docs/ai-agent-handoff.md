@@ -12,7 +12,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Wave 5 (`RACE-021`–`RACE-028`) | Done. Working parsers for every Tier 1A source (270 events on the first live run), new sources, catalog fields, series, parishes, search discovery, same-origin web proxy, dark mode, UI review, and `v1.1.0` |
 | Wave 6 (`RACE-029`–`RACE-030`) | Done. Editions kept apart, one change tracker, visible refresh errors, and `v1.2.0` |
 | Wave 7 (`RACE-031`–`RACE-036`) | Done. Matching and merging, extraction, worker and VM file, type colours and screens, corrections and regulations, and `v1.3.0` |
-| Quotes and review (`RACE-038`–`RACE-039`) | `RACE-038` done: quotes per fact, `LLM_WORKER`, meeting place, review list, distance table, error page. `RACE-039` (release `v1.4.0`) open |
+| Quotes and review (`RACE-038`–`RACE-039`) | `RACE-038` done: quotes per fact, `LLM_WORKER`, meeting place, review list, distance table, error page. `RACE-039` done: `v1.4.0` |
 | Login (`RACE-037`) | Open. It waits for a domain name with HTTPS |
 
 ## Commands / CI
@@ -86,7 +86,7 @@ Pinned reusable workflows:
 
 ## Recent history
 
-- Quotes, review list, and detail changes on `feature-evidence-and-review`, for `v1.4.0` (asked as v1.3.1; new fields make it a minor release).
+- PR #214 (quotes, review list, meeting place) shipped as `v1.4.0`. It was asked as v1.3.1; new fields make it a minor release.
 - Wave 7 PRs #186–#191 merged to `main` and shipped as `v1.3.0`. `main` takes merge commits only, from a branch that is up to date.
 - Wave 5 PRs #155–#168 merged to `main`. The 12 events of v1.0.x came from broken selectors, not from missing pages.
 - Discovery runs have their own list, `/api/v1/admin/discovery-runs`, so the contract of `/api/v1/admin/runs` did not change.
@@ -94,4 +94,4 @@ Pinned reusable workflows:
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-21 — quotes per fact, review list, and meeting place for v1.4.0.*
+*Last updated: 2026-12-21 — v1.4.0 released.*
