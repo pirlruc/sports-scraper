@@ -568,6 +568,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/merge-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Merge Suggestions
+         * @description List pairs of events that may be one race.
+         *
+         *     Args:
+         *         session: Database session.
+         *         request: Incoming HTTP request.
+         *         api_key: Operator key.
+         *
+         *     Returns:
+         *         At most 200 pairs, the surest first.
+         */
+        get: operations["merge_suggestions_api_v1_admin_merge_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/merge-suggestions/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss Suggestion
+         * @description Say that two events are different races, so they are not suggested again.
+         *
+         *     Args:
+         *         body: The two events.
+         *         session: Database session.
+         *         request: Incoming HTTP request.
+         *         api_key: Operator key.
+         */
+        post: operations["dismiss_suggestion_api_v1_admin_merge_suggestions_dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/events/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge Duplicate
+         * @description Merge a duplicate event into the one that is kept.
+         *
+         *     The id and slug of the duplicate keep working. While a crawl runs the answer is 409.
+         *
+         *     Args:
+         *         body: Which event stays and which one goes.
+         *         session: Database session.
+         *         request: Incoming HTTP request.
+         *         api_key: Operator key.
+         *
+         *     Returns:
+         *         The kept event.
+         */
+        post: operations["merge_duplicate_api_v1_admin_events_merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -612,6 +697,22 @@ export interface components {
         DiscoveryRunsPageOut: {
             /** Items */
             items: components["schemas"]["DiscoveryRunOut"][];
+        };
+        /**
+         * DismissBody
+         * @description Two events that are different races.
+         */
+        DismissBody: {
+            /**
+             * First Id
+             * Format: uuid
+             */
+            first_id: string;
+            /**
+             * Second Id
+             * Format: uuid
+             */
+            second_id: string;
         };
         /**
          * DistanceOut
@@ -1115,6 +1216,81 @@ export interface components {
             includes_medal: boolean;
             /** Refund Transfer Policy */
             refund_transfer_policy: string;
+        };
+        /**
+         * MergeBody
+         * @description Which event stays and which one goes.
+         */
+        MergeBody: {
+            /**
+             * Keep Id
+             * Format: uuid
+             */
+            keep_id: string;
+            /**
+             * Duplicate Id
+             * Format: uuid
+             */
+            duplicate_id: string;
+        };
+        /**
+         * MergeOut
+         * @description The event that was kept.
+         */
+        MergeOut: {
+            /** Event Id */
+            event_id: string;
+            /** Slug */
+            slug: string;
+            /** Source Count */
+            source_count: number;
+        };
+        /**
+         * MergeSideOut
+         * @description What an operator needs to compare one event with another.
+         */
+        MergeSideOut: {
+            /** Id */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Start Date */
+            start_date: string;
+            /** Municipality */
+            municipality: string;
+            /**
+             * Event Type
+             * @enum {string}
+             */
+            event_type: "road" | "trail" | "walk" | "cross_country" | "track" | "ocr";
+            /** Organizer Name */
+            organizer_name: string;
+            /** Official Url */
+            official_url?: string | null;
+            /** Sources */
+            sources: string[];
+        };
+        /**
+         * MergeSuggestionOut
+         * @description Two events that may be one race. ``keep`` is only the proposal.
+         */
+        MergeSuggestionOut: {
+            keep: components["schemas"]["MergeSideOut"];
+            duplicate: components["schemas"]["MergeSideOut"];
+            /** Score */
+            score: number;
+            /** Strong */
+            strong: boolean;
+        };
+        /**
+         * MergeSuggestionsOut
+         * @description Pairs to judge, the surest first.
+         */
+        MergeSuggestionsOut: {
+            /** Items */
+            items: components["schemas"]["MergeSuggestionOut"][];
         };
         /**
          * MunicipalityOut
@@ -2917,6 +3093,240 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    merge_suggestions_api_v1_admin_merge_suggestions_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeSuggestionsOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    dismiss_suggestion_api_v1_admin_merge_suggestions_dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    merge_duplicate_api_v1_admin_events_merge_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

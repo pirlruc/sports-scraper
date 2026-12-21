@@ -11,6 +11,8 @@ export type ScrapeRunOut = components["schemas"]["ScrapeRunOut"];
 export type DiscoveryRunOut = components["schemas"]["DiscoveryRunOut"];
 export type SubmissionIn = components["schemas"]["SubmissionIn"];
 type SubmissionOut = components["schemas"]["SubmissionOut"];
+type MergeSuggestion = components["schemas"]["MergeSuggestionOut"];
+export type MergeSide = components["schemas"]["MergeSideOut"];
 type EventQuery = NonNullable<paths["/api/v1/events"]["get"]["parameters"]["query"]>;
 
 export interface EventPage {
@@ -21,6 +23,9 @@ export interface EventPage {
 
 /** The API answered that there is nothing at this address. */
 export class NotFoundError extends Error {}
+
+/** A crawl is running, so the catalog cannot change now. */
+export class CatalogBusyError extends Error {}
 
 function authHeader(apiKey: string): Record<string, string> {
   return { "X-API-Key": apiKey };
@@ -148,6 +153,31 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
         throw new Error("rejectSubmission");
       }
       return data;
+    },
+    async mergeSuggestions(apiKey: string): Promise<MergeSuggestion[]> {
+      const { data, error } = await client.GET("/api/v1/admin/merge-suggestions", { headers: authHeader(apiKey) });
+      if (error || !data) {
+        throw new Error("mergeSuggestions");
+      }
+      return data.items;
+    },
+    async mergeEvents(apiKey: string, keepId: string, duplicateId: string): Promise<void> {
+      const { error } = await client.POST("/api/v1/admin/events/merge", {
+        headers: authHeader(apiKey),
+        body: { keep_id: keepId, duplicate_id: duplicateId },
+      });
+      if (error) {
+        throw "code" in error && error.code === "catalog_busy" ? new CatalogBusyError("merge") : new Error("merge");
+      }
+    },
+    async dismissSuggestion(apiKey: string, firstId: string, secondId: string): Promise<void> {
+      const { response } = await client.POST("/api/v1/admin/merge-suggestions/dismiss", {
+        headers: authHeader(apiKey),
+        body: { first_id: firstId, second_id: secondId },
+      });
+      if (!response.ok) {
+        throw new Error("dismiss");
+      }
     },
     async createSubmission(body: SubmissionIn): Promise<SubmissionOut> {
       const { data, error } = await client.POST("/api/v1/submissions", { body });

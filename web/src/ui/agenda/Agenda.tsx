@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
 import { agendaIcs, groupByMonth } from "../../agenda.ts";
-import type { Api, EventSummary } from "../../api/client.ts";
-import { clearFavorites, readFavorites, removeFavorite } from "../../favorites.ts";
+import { type Api, type EventSummary, NotFoundError } from "../../api/client.ts";
+import { addFavorite, clearFavorites, readFavorites, removeFavorite } from "../../favorites.ts";
 import { formatRaceDay } from "../../format.ts";
 import { t } from "../../i18n/catalog.ts";
 import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
@@ -126,10 +126,21 @@ async function loadBatch(api: Api, ids: string[]): Promise<EventSummary[]> {
   }
   const page = await api.events({ ids: ids.join(","), limit: 200 });
   const returned = new Set(page.items.map((item) => item.id));
-  for (const id of ids) {
-    if (!returned.has(id)) {
+  await Promise.all(ids.filter((id) => !returned.has(id)).map((id) => followFavorite(api, id)));
+  return page.items;
+}
+
+/** A merged race answers with the id of the one that was kept. Only a missing race is dropped. */
+async function followFavorite(api: Api, id: string): Promise<void> {
+  try {
+    const kept = await api.event(id);
+    if (kept.id !== id) {
+      addFavorite(window.localStorage, kept.id);
+      removeFavorite(window.localStorage, id);
+    }
+  } catch (error) {
+    if (error instanceof NotFoundError) {
       removeFavorite(window.localStorage, id);
     }
   }
-  return page.items;
 }

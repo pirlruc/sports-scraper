@@ -10,10 +10,12 @@ from sqlalchemy.orm import Session
 from sports_api.attributes import competitions_in_name
 from sports_api.editions import edition_and_key
 from sports_api.gazetteer import fill_missing
+from sports_api.matching import Race, limits_from, linked_event
 from sports_api.models import Event, EventSubmission
 from sports_api.pipeline import unique_event_slug
 from sports_api.present import ApiError
 from sports_api.schemas import SubmissionIn, SubmissionOut
+from sports_api.settings import load_settings
 from sports_api.textutil import normalize_name, slug_for
 from sports_api.urls import require_http_url
 
@@ -111,17 +113,8 @@ def approve_submission(
         The approved submission with ``approved_event_id``.
     """
     row = _get_pending(session, submission_id)
-    normalized = normalize_name(row.name)
-    if row.municipality and (
-        session.scalars(
-            select(Event.id).where(
-                Event.normalized_name == normalized,
-                Event.start_date == row.start_date,
-                Event.municipality == row.municipality,
-            )
-        ).first()
-        is not None
-    ):
+    race = Race(row.name, row.start_date, row.municipality, row.region)
+    if linked_event(session, race, limits_from(load_settings())) is not None:
         raise ApiError(409, "duplicate_event", "matching event already exists")
     district, lat, lon = fill_missing(row.district, None, None, row.municipality)
     slug = unique_event_slug(session, slug_for(row.name, row.start_date.year, row.municipality))

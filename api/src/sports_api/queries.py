@@ -4,13 +4,14 @@ import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from sqlalchemy import and_, extract, func, select
+from sqlalchemy import and_, extract, func, or_, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.selectable import Select
 
 from sports_api.gazetteer import lookup
 from sports_api.models import Event, RaceDistance
+from sports_api.models_merge import EventAlias
 from sports_api.queries_cursor import decode_cursor, encode_cursor
 from sports_api.queries_enrollment import apply_enrollment_filter, distance_exists
 from sports_api.queries_geo import haversine_expr, km_between
@@ -108,7 +109,8 @@ def _equals(stmt: Stmt, filters: EventFilters) -> Stmt:
 def _sync_filters(stmt: Stmt, filters: EventFilters) -> Stmt:
     """Batch and incremental sync filters."""
     if filters.ids:
-        stmt = stmt.where(Event.id.in_(filters.ids))
+        merged = select(EventAlias.event_id).where(EventAlias.old_id.in_(filters.ids))
+        stmt = stmt.where(or_(Event.id.in_(filters.ids), Event.id.in_(merged)))
     if filters.updated_since is not None:
         stmt = stmt.where(Event.updated_at >= filters.updated_since)
     return stmt

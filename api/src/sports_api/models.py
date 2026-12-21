@@ -20,6 +20,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from sports_api.models_base import Base
 from sports_api.models_children import EnrollmentWindow, EventSource, RaceDistance
+from sports_api.models_merge import EventAlias, MergeDismissal
 from sports_api.models_ops import (
     EventChange,
     EventSubmission,
@@ -100,11 +101,13 @@ __all__ = [
     "Base",
     "EnrollmentWindow",
     "Event",
+    "EventAlias",
     "EventChange",
     "EventSource",
     "EventSubmission",
     "HttpCache",
     "JobTick",
+    "MergeDismissal",
     "RaceDistance",
     "ScrapeRun",
     "ScrapeRunError",

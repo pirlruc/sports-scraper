@@ -1541,3 +1541,300 @@ milestones:
                 - docs/ai-agent-handoff.md
             verification:
               - sh scripts/check-ci-local.sh
+
+  - name: Wave 7
+    epics:
+      - id: RACE-031
+        status: done
+        title: Store each race once, and let the operator merge duplicates
+        overview:
+          problem: >-
+            Two calendars rarely write a race name the same way, and many rows
+            have no town, so about 40 of 444 races were stored twice.
+          goal: >-
+            A new crawl links a race to the stored one, and stored duplicates
+            can be merged without losing data.
+        decision: >-
+          In the context of calendars that name one race in different ways,
+          facing duplicates and look-alike names of different towns, we decided
+          to score names after removing editions and short forms, to let towns,
+          numbers, and sources veto a match, and to merge stored rows only on
+          request, to achieve one row per race, accepting a manual step for
+          doubtful pairs.
+        acceptance_criteria:
+          - The labelled pairs of a real catalog give no wrong link
+          - Merging keeps every source, distance, phase, and change
+          - The old id and slug of a merged race still answer
+        guardrail_refs:
+          - APP-HTTP-004
+          - APP-SQL-001
+          - PY-TEST-002
+        tasks:
+          - id: RACE-031-T1
+            status: done
+            title: Match races by name, day, and place
+            instructions:
+              files:
+                - api/src/sports_api/matching.py
+                - api/src/sports_api/pipeline.py
+            verification:
+              - uv run pytest tests/test_matching.py
+          - id: RACE-031-T2
+            status: done
+            title: Merge duplicates and keep their addresses
+            instructions:
+              files:
+                - api/src/sports_api/merging.py
+                - api/src/sports_api/aliases.py
+                - web/src/ui/ops/DuplicatesPanel.tsx
+            verification:
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-032
+        status: open
+        title: Keep every fact that the model extracts
+        overview:
+          problem: >-
+            The type, extra distances, and prices that the model finds are
+            dropped, the prompt does not state the schema, and one bad page can
+            use the whole daily budget.
+          goal: >-
+            A regulation with three distances ends with all three and their
+            prices, and a page that always fails stops after four calls.
+        decision: >-
+          In the context of facts read by a language model, facing dropped
+          answers and repeated failures, we decided to generate the schema from
+          the output model, to back off per page, and to support two provider
+          formats behind one transport, to achieve more facts for the same
+          budget, accepting a second request format to maintain.
+        acceptance_criteria:
+          - OpenAI-compatible and Anthropic formats are tested offline
+          - A page that always fails stops at four calls
+          - Stored values are never overwritten by the model
+        guardrail_refs:
+          - APP-PIPE-001
+          - PY-TEST-002
+        tasks:
+          - id: RACE-032-T1
+            status: open
+            title: Extraction prompt, transports, backoff, and merge rules
+            instructions:
+              files:
+                - api/src/sports_api/llm.py
+                - api/src/sports_api/llm_merge.py
+            verification:
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-033
+        status: open
+        title: Keep the worker running, and prepare the containers for a VM
+        overview:
+          problem: >-
+            An unexpected error ends the worker and nothing restarts it, most
+            pages are downloaded again because Last-Modified is ignored, and
+            Compose publishes the database.
+          goal: >-
+            The worker survives an error, unchanged pages cost one short answer,
+            and one Compose file runs a private test deployment.
+        decision: >-
+          In the context of a test deployment on one virtual machine, facing a
+          worker that stops for good, we decided to log and back off per tick,
+          and to publish only the web port on the loopback address, to achieve
+          an unattended service without a login yet, accepting access through an
+          SSH tunnel.
+        acceptance_criteria:
+          - The tick after an unexpected error runs
+          - A server with only Last-Modified answers 304 on the second fetch
+          - No container port is reachable from outside the machine
+        guardrail_refs:
+          - APP-PIPE-001
+          - DOCKER-COMPOSE-008
+        tasks:
+          - id: RACE-033-T1
+            status: open
+            title: Worker errors, orphan jobs, and conditional requests
+            instructions:
+              files:
+                - api/src/sports_api/worker.py
+                - api/src/sports_api/httpcache.py
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-033-T2
+            status: open
+            title: Compose file and guide for a virtual machine
+            instructions:
+              files:
+                - docker-compose.prod.yml
+                - README.md
+            verification:
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-034
+        status: open
+        title: Show the event type by colour, with a calendar beside the list
+        overview:
+          problem: >-
+            The type of a race is hard to see on the list, cards, and map, the
+            deadlines page cannot be filtered by type, and the app has no icon.
+          goal: >-
+            One colour and icon per type everywhere, a month beside the list,
+            and a type filter on every view.
+        decision: >-
+          In the context of readers who scan many races, facing types told apart
+          only by text, we decided on one colour set per type that always comes
+          with an icon and a label, to achieve quick scanning, accepting a
+          neutral style for the registration status.
+        acceptance_criteria:
+          - Colours pass contrast and colour-blind checks in both themes
+          - Deadlines can be filtered by type and show every page
+          - axe finds no serious problem at three widths
+        guardrail_refs:
+          - NODE-TEST-004
+        tasks:
+          - id: RACE-034-T1
+            status: open
+            title: Type colours, layout, filters, and icon
+            instructions:
+              files:
+                - web/src/ui/tones.ts
+                - web/src/index.css
+            verification:
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-035
+        status: open
+        title: Let the operator correct a race and analyse its regulations
+        overview:
+          problem: >-
+            A wrong or missing fact cannot be corrected, and a crawl would
+            overwrite a correction.
+          goal: >-
+            The operator edits a race, the edit survives every crawl, and a
+            model can propose facts from the regulations.
+        decision: >-
+          In the context of an operator who knows a race better than its
+          sources, facing crawls that overwrite, we decided to lock each edited
+          field and to let the model only propose, to achieve corrections that
+          last, accepting that a locked field no longer follows its source until
+          it is unlocked.
+        acceptance_criteria:
+          - An edited name is still there after the next crawl
+          - The analysis writes nothing by itself
+          - Without a model key the button is absent and the endpoint answers 409
+        guardrail_refs:
+          - APP-HTTP-004
+          - APP-SQL-001
+        tasks:
+          - id: RACE-035-T1
+            status: open
+            title: Field locks and the edit form
+            instructions:
+              files:
+                - api/src/sports_api/pipeline_changes.py
+                - api/src/sports_api/routes_admin.py
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-035-T2
+            status: open
+            title: Proposals from the regulations
+            instructions:
+              files:
+                - api/src/sports_api/routes_admin.py
+                - web/nginx.conf
+            verification:
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-036
+        status: open
+        title: Release v1.3.0
+        overview:
+          problem: >-
+            The changes of this wave need one tagged release.
+          goal: >-
+            v1.3.0 is tagged and its images are published.
+        decision: >-
+          In the context of consumers that pin a version, facing several
+          additive changes, we decided to ship them as one minor release, to
+          achieve a single upgrade, accepting that the first ones wait for the
+          last.
+        acceptance_criteria:
+          - v1.3.0 images pass attestation verification
+          - The changelog, handoff, and backlog match the release
+        guardrail_refs:
+          - CI-034
+        tasks:
+          - id: RACE-036-T1
+            status: open
+            title: Tag and publish v1.3.0
+            instructions:
+              files:
+                - CHANGELOG.md
+                - docs/ai-agent-handoff.md
+            verification:
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-037
+        status: open
+        title: Require a login on every endpoint
+        overview:
+          problem: >-
+            Every read is public and one shared key guards the operator routes,
+            so the service cannot be opened to the internet.
+          goal: >-
+            Only the owner and the people they add can read or change anything.
+        decision: >-
+          In the context of a private catalog for a few people, facing public
+          reads, we decided on OpenID Connect with Authelia behind a standard
+          client, to achieve one login for people and tokens for programs,
+          accepting that it needs a domain name with a trusted certificate
+          first, because Authelia works neither over plain HTTP nor on a bare
+          address.
+        acceptance_criteria:
+          - A test calls every route without a token and gets 401
+          - No token is readable by JavaScript
+          - The identity provider can be replaced without code changes
+        guardrail_refs:
+          - APP-HTTP-004
+          - APP-LOG-001
+        tasks:
+          - id: RACE-037-T1
+            status: open
+            title: Give the VM a domain name and HTTPS
+            instructions:
+              files:
+                - docker-compose.prod.yml
+                - README.md
+            verification:
+              - curl over HTTPS shows a trusted certificate, and only ports 80 and 443 answer
+          - id: RACE-037-T2
+            status: open
+            title: Log in with OpenID Connect in the API and the web app
+            instructions:
+              files:
+                - api/src/sports_api/guard.py
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-037-T3
+            status: open
+            title: Give tokens to other programs and private links to calendar apps
+            instructions:
+              files:
+                - api/src/sports_api/guard.py
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-037-T4
+            status: open
+            title: Add the Authelia container
+            instructions:
+              files:
+                - docker-compose.prod.yml
+            verification:
+              - An end-to-end test logs in and out
+          - id: RACE-037-T5
+            status: open
+            title: Refuse calls without a token, and release v2.0.0
+            instructions:
+              files:
+                - CHANGELOG.md
+            verification:
+              - sh scripts/check-ci-local.sh

@@ -3927,6 +3927,292 @@
           }
         }
       }
+    },
+    "/api/v1/admin/merge-suggestions": {
+      "get": {
+        "summary": "Merge Suggestions",
+        "description": "List pairs of events that may be one race.\n\nArgs:\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    At most 200 pairs, the surest first.",
+        "operationId": "merge_suggestions_api_v1_admin_merge_suggestions_get",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeSuggestionsOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/merge-suggestions/dismiss": {
+      "post": {
+        "summary": "Dismiss Suggestion",
+        "description": "Say that two events are different races, so they are not suggested again.\n\nArgs:\n    body: The two events.\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.",
+        "operationId": "dismiss_suggestion_api_v1_admin_merge_suggestions_dismiss_post",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DismissBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/events/merge": {
+      "post": {
+        "summary": "Merge Duplicate",
+        "description": "Merge a duplicate event into the one that is kept.\n\nThe id and slug of the duplicate keep working. While a crawl runs the answer is 409.\n\nArgs:\n    body: Which event stays and which one goes.\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    The kept event.",
+        "operationId": "merge_duplicate_api_v1_admin_events_merge_post",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4036,6 +4322,27 @@
         ],
         "title": "DiscoveryRunsPageOut",
         "description": "Recent search discovery runs for the operator."
+      },
+      "DismissBody": {
+        "properties": {
+          "first_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "First Id"
+          },
+          "second_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Second Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first_id",
+          "second_id"
+        ],
+        "title": "DismissBody",
+        "description": "Two events that are different races."
       },
       "DistanceOut": {
         "properties": {
@@ -5535,6 +5842,166 @@
         ],
         "title": "LogisticsOut",
         "description": "Organiser logistics copied onto the event."
+      },
+      "MergeBody": {
+        "properties": {
+          "keep_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Keep Id"
+          },
+          "duplicate_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Duplicate Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keep_id",
+          "duplicate_id"
+        ],
+        "title": "MergeBody",
+        "description": "Which event stays and which one goes."
+      },
+      "MergeOut": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "source_count": {
+            "type": "integer",
+            "title": "Source Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "slug",
+          "source_count"
+        ],
+        "title": "MergeOut",
+        "description": "The event that was kept."
+      },
+      "MergeSideOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "start_date": {
+            "type": "string",
+            "title": "Start Date"
+          },
+          "municipality": {
+            "type": "string",
+            "title": "Municipality"
+          },
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "road",
+              "trail",
+              "walk",
+              "cross_country",
+              "track",
+              "ocr"
+            ],
+            "title": "Event Type"
+          },
+          "organizer_name": {
+            "type": "string",
+            "title": "Organizer Name"
+          },
+          "official_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Url"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "start_date",
+          "municipality",
+          "event_type",
+          "organizer_name",
+          "sources"
+        ],
+        "title": "MergeSideOut",
+        "description": "What an operator needs to compare one event with another."
+      },
+      "MergeSuggestionOut": {
+        "properties": {
+          "keep": {
+            "$ref": "#/components/schemas/MergeSideOut"
+          },
+          "duplicate": {
+            "$ref": "#/components/schemas/MergeSideOut"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "strong": {
+            "type": "boolean",
+            "title": "Strong"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keep",
+          "duplicate",
+          "score",
+          "strong"
+        ],
+        "title": "MergeSuggestionOut",
+        "description": "Two events that may be one race. ``keep`` is only the proposal."
+      },
+      "MergeSuggestionsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MergeSuggestionOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "MergeSuggestionsOut",
+        "description": "Pairs to judge, the surest first."
       },
       "MunicipalityOut": {
         "properties": {

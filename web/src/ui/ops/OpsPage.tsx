@@ -6,6 +6,7 @@ import { formatDate } from "../../format.ts";
 import { PageTitle } from "../States.tsx";
 import { FIELD, MAIN_BUTTON, PANEL, QUIET_BUTTON } from "../styles.ts";
 import { getOperatorKey, setOperatorKey } from "../../session.ts";
+import { DuplicatesPanel } from "./DuplicatesPanel.tsx";
 import { HealthPanel } from "./HealthPanel.tsx";
 import { DiscoveryRunList, JobList, RunList } from "./RunList.tsx";
 
@@ -111,6 +112,8 @@ export function OpsPage({ api }: { api: Api }) {
                 <DiscoveryRunList runs={discoveries.data} />
               </div>
             ) : null}
+
+            <DuplicatesPanel api={api} apiKey={activeKey} />
 
             <div>
               <h2 className="mb-1 text-base font-semibold text-ink">{t("submissions")}</h2>

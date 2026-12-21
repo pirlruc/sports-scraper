@@ -19,7 +19,7 @@ from sports_api.adapters_tier1b import GatedTier1BAdapter
 from sports_api.adapters_types import DistanceDraft, EventDraft, HTMLParser
 from sports_api.httpclient import FetchResult
 from sports_api.modalities import is_other_sport
-from sports_api.textutil import normalize_name
+from sports_api.textutil import normalize_name, without_pending
 
 
 class FpAtletismoAdapter(GatedTier1BAdapter):
@@ -63,7 +63,8 @@ class FpAtletismoAdapter(GatedTier1BAdapter):
             if start is None:
                 continue
             for link in cell.css("a[href*='/home/eventos/']"):
-                url, title = node_url(link, page.url), node_text(link)
+                url = node_url(link, page.url)
+                title = without_pending(node_text(link))
                 if title and not is_other_sport(title):
                     draft = make_event_draft(self.source_id, url, url, title, start, "")
                     found.setdefault(url, draft)
@@ -80,7 +81,7 @@ class FpAtletismoAdapter(GatedTier1BAdapter):
         """
         self.require_enabled()
         root = HTMLParser(page.body)
-        title = node_text(root.css_first("h1"))
+        title = without_pending(node_text(root.css_first("h1")))
         lines = [node_text(node) for node in root.css("p")]
         when = next((line for line in lines if parse_pt_date(line)), "")
         start = parse_pt_date(when)

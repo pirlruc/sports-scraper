@@ -1,6 +1,6 @@
 """Dedup, change tracking, and scrape-run isolation."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from hashlib import sha256
 
@@ -13,10 +13,12 @@ from sports_api.adapters import (
     CalendarAdapter,
     EventDraft,
 )
+from sports_api.aliases import kept_id
 from sports_api.attributes import competitions_in_name, timing_of_source
 from sports_api.editions import edition_and_key
 from sports_api.gazetteer import fill_missing
 from sports_api.httpclient import FetchResult
+from sports_api.matching import limits_from, linked_event, race_of_draft
 from sports_api.models import Event, EventSource, ScrapeRun, ScrapeRunError
 from sports_api.pipeline_changes import tracked
 from sports_api.pipeline_children import replace_children
@@ -28,6 +30,7 @@ from sports_api.pipeline_merge import (
 )
 from sports_api.pipeline_status import source_says_cancelled
 from sports_api.places import settle_place
+from sports_api.settings import load_settings
 from sports_api.textutil import normalize_name, slug_for, tidy_name
 from sports_api.urls import safe_http_url
 
@@ -35,7 +38,7 @@ from sports_api.urls import safe_http_url
 _RECENT = timedelta(days=30)
 _MAX_ID = 120
 _FINISHED = frozenset({"completed", "cancelled"})
-_EDITION_GAP = timedelta(days=180)
+EDITION_GAP = timedelta(days=180)
 
 
 @dataclass(frozen=True)
@@ -70,9 +73,9 @@ def upsert_event_with_flag(session: Session, draft: EventDraft) -> tuple[Event, 
     Returns:
         Stored event and whether it was newly inserted.
     """
-    settle_place(draft)
-    draft.external_id = stored_id(draft.external_id)
-    draft.name = tidy_name(draft.name)
+    # A caller can use its draft again, and the merge below changes the dates of this one.
+    draft = replace(draft)
+    settle_draft(draft)
     existing = find_existing(session, draft)
     if existing is None:
         return _insert_event(session, draft), True
@@ -81,6 +84,19 @@ def upsert_event_with_flag(session: Session, draft: EventDraft) -> tuple[Event, 
         merge_event_draft(existing, draft)
         replace_children(session, existing, draft.distances, complete=draft.distances_complete)
     return existing, False
+
+
+def settle_draft(draft: EventDraft) -> None:
+    """Give a draft its official place, its stored identity, and a tidy name.
+
+    Do this before any comparison with stored events. Doing it twice changes nothing.
+
+    Args:
+        draft: Parsed event.
+    """
+    settle_place(draft)
+    draft.external_id = stored_id(draft.external_id)
+    draft.name = tidy_name(draft.name)
 
 
 def stored_id(external_id: str) -> str:
@@ -98,13 +114,13 @@ def stored_id(external_id: str) -> str:
 
 
 def find_existing(session: Session, draft: EventDraft) -> Event | None:
-    """Find the source row first, then a similar name on a nearby date.
+    """Find the source row first, then the same race from another source.
 
     A page that now announces the next edition does not match the finished one.
 
     Args:
         session: Open database session.
-        draft: Event with an official municipality.
+        draft: Settled event.
 
     Returns:
         The stored event, or None.
@@ -112,7 +128,21 @@ def find_existing(session: Session, draft: EventDraft) -> Event | None:
     linked = _find_by_source(session, draft)
     if linked is not None and not is_next_edition(linked, draft.start_date):
         return linked
-    return _find_by_name(session, draft)
+    return _find_equal(session, draft) or linked_event(
+        session, race_of_draft(draft), limits_from(load_settings())
+    )
+
+
+def _find_equal(session: Session, draft: EventDraft) -> Event | None:
+    """Find the row with the same name, day, and town. The table allows only one."""
+    if not draft.municipality:
+        return None
+    stmt = select(Event).where(
+        Event.normalized_name == normalize_name(draft.name),
+        Event.start_date == draft.start_date,
+        Event.municipality == draft.municipality,
+    )
+    return session.scalars(stmt).first()
 
 
 def is_next_edition(event: Event, announced: date) -> bool:
@@ -127,7 +157,7 @@ def is_next_edition(event: Event, announced: date) -> bool:
     Returns:
         True when the stored race is over and the date is half a year or more later.
     """
-    return event.status in _FINISHED and announced - event.start_date >= _EDITION_GAP
+    return event.status in _FINISHED and announced - event.start_date >= EDITION_GAP
 
 
 def _find_by_source(session: Session, draft: EventDraft) -> Event | None:
@@ -140,54 +170,6 @@ def _find_by_source(session: Session, draft: EventDraft) -> Event | None:
             EventSource.external_id == draft.external_id,
         )
     )
-    return session.scalars(stmt).first()
-
-
-def _find_by_name(session: Session, draft: EventDraft) -> Event | None:
-    """Find the closest name on a nearby date in the same municipality."""
-    if not draft.municipality:
-        return _find_without_place(session, draft)
-    folded = normalize_name(draft.name)
-    start = draft.start_date
-    closeness = func.similarity(Event.normalized_name, folded)
-    stmt = (
-        select(Event)
-        .where(
-            closeness >= 0.6,
-            Event.start_date >= start - timedelta(days=1),
-            Event.start_date <= start + timedelta(days=1),
-            func.unaccent(func.lower(Event.municipality))
-            == func.unaccent(func.lower(draft.municipality)),
-        )
-        .order_by(closeness.desc(), Event.created_at)
-    )
-    return session.scalars(stmt).first() or _find_without_place(session, draft)
-
-
-def _find_without_place(session: Session, draft: EventDraft) -> Event | None:
-    """Match when a municipality is missing on one side.
-
-    The place cannot confirm the match, so the date must be equal, the name must
-    be almost equal, and the row must not already belong to the same source.
-    """
-    closeness = func.similarity(Event.normalized_name, normalize_name(draft.name))
-    same_source = (
-        select(EventSource.id)
-        .where(EventSource.event_id == Event.id, EventSource.source_id == draft.source_id)
-        .exists()
-    )
-    stmt = (
-        select(Event)
-        .where(
-            closeness >= 0.85,
-            Event.start_date == draft.start_date,
-            Event.region == draft.region,
-            ~same_source,
-        )
-        .order_by(closeness.desc(), Event.created_at)
-    )
-    if draft.municipality:
-        stmt = stmt.where(Event.municipality == "")
     return session.scalars(stmt).first()
 
 
@@ -245,10 +227,17 @@ def unique_event_slug(session: Session, base: str) -> str:
     """Return a unique event slug derived from ``base``."""
     slug = base
     suffix = 2
-    while session.scalars(select(Event.id).where(Event.slug == slug)).first() is not None:
+    while _slug_is_taken(session, slug):
         slug = f"{base}-{suffix}"
         suffix += 1
     return slug
+
+
+def _slug_is_taken(session: Session, slug: str) -> bool:
+    """Return whether an event has a slug, or had it before it was merged."""
+    if session.scalars(select(Event.id).where(Event.slug == slug)).first() is not None:
+        return True
+    return kept_id(session, None, slug) is not None
 
 
 def _unique_slug(session: Session, draft: EventDraft) -> str:

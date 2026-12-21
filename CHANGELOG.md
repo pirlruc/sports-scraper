@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `/ops` lists pairs of races that may be one, with both sides next to each other. The operator keeps one of them, or says that they are different races. The worker never merges stored races. The endpoints are `GET /api/v1/admin/merge-suggestions`, `POST /api/v1/admin/merge-suggestions/dismiss`, and `POST /api/v1/admin/events/merge`.
+- The id and slug of a merged race keep working in event addresses, `?ids=`, `?event_ids=`, calendars, and saved favourites. The answer carries the id of the race that was kept, and the change feed reports `merged`.
+
+### Changed
+
+- Two sources that write a race name differently now give one race. Editions, years, and short forms such as "S. Silvestre" are ignored. Different towns, numbers, or age groups keep races apart. `FUZZY_LINK_THRESHOLD` and `FUZZY_SUGGEST_THRESHOLD` now have an effect.
+
+### Fixed
+
+- A race that one source lists without a town is found again when the town is in its name.
+- Names from the federation calendar no longer start with "Homologação por concluir".
+- Approving a submission refuses a race that is already listed under a similar name.
+- A favourite is removed only when its race no longer exists, not when a request fails.
+
 ## [1.2.0] - 2026-12-19
 
 ### Added
