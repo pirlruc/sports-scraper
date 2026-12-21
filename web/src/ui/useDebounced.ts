@@ -16,7 +16,13 @@ export function useDebounced(send: (value: string) => void): {
   return {
     later(value) {
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => latest.current(value), DELAY_MS);
+      const { pathname } = window.location;
+      timer.current = setTimeout(() => {
+        // The address changes before the next page is drawn. A late filter would undo that step.
+        if (window.location.pathname === pathname) {
+          latest.current(value);
+        }
+      }, DELAY_MS);
     },
     now(value) {
       clearTimeout(timer.current);

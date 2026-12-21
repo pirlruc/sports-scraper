@@ -52,6 +52,18 @@ test("an unset largest distance rests at the far end and a drag sends one reques
   view.unmount();
 });
 
+test("a filter that settles after a race was opened does not bring the list back", async () => {
+  const { api, seen } = recording();
+  const view = await render("/", api);
+  const before = window.location.pathname;
+  await act(async () => fillControl(view.host, "[data-testid=slider-max-km]", "42", "input"));
+  window.history.pushState(null, "", "/events/outra-prova");
+  await wait(300);
+  assert.equal(seen.length, 1);
+  window.history.replaceState(null, "", before);
+  view.unmount();
+});
+
 test("a typed limit that crosses the other one settles when the field is left", async () => {
   const { api, seen } = recording();
   const view = await render("/?min_distance_km=10", api);

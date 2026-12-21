@@ -241,6 +241,8 @@ vm_stack down -v
 echo "==> root compose"
 # The browser checks count seeded races, and a check must not crawl real sites.
 export SCHEDULE_ENABLED=false
+# A key in .env would switch the model on, and the checks would spend its budget.
+export LLM_API_KEY=
 remove_stack
 docker compose up --wait --build
 

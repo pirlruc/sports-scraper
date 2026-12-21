@@ -41,6 +41,8 @@ services:
       # The web container is the only proxy, and it sets the client address itself.
       FORWARDED_ALLOW_IPS: "${FORWARDED_ALLOW_IPS:-*}"
       CACHE_DIR: /opt/sports/.cache
+      # The analysis reads regulations from the same sites as the worker.
+      SCRAPER_PRIVATE_NONCOMMERCIAL: "${SCRAPER_PRIVATE_NONCOMMERCIAL:-false}"
       LLM_PROVIDER: ${LLM_PROVIDER:-openai}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_MODEL: ${LLM_MODEL:-}
