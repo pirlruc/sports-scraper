@@ -17,8 +17,8 @@ from sports_api.present import ApiError, _event_or_404
 from sports_api.schema_edit import (
     DistanceEdit,
     DistanceFactsEdit,
-    EventEdit,
     EventFactsEdit,
+    EventProposal,
     PhaseEdit,
 )
 from sports_api.schema_edit_out import AnalysisOut
@@ -75,10 +75,15 @@ def analyse_event(
         raise ApiError(429, "llm_budget", "the daily budget of the model is spent") from exc
     except LlmError as exc:
         raise ApiError(502, "llm_failed", "the model gave no usable answer") from exc
+    read = answer or LlmExtractionOut()
+    proposal, shown = _proposal(session, event, read)
+    quotes = read.quotes()
     return AnalysisOut(
         model=settings.llm_in_use(),
         truncated=len(text.strip()) > longest,
-        proposal=_proposal(session, event, answer or LlmExtractionOut()),
+        proposal=proposal,
+        evidence={name: quotes[name] for name in proposal.facts.model_fields_set & quotes.keys()},
+        distance_evidence=shown,
     )
 
 
@@ -105,11 +110,14 @@ def _linked_text(
     return _text_of(page.body) if page.body.startswith(b"%PDF") else document_text(page.body)
 
 
-def _proposal(session: Session, event: Event, answer: LlmExtractionOut) -> EventEdit:
-    """Keep what the model states and the stored event does not have."""
+def _proposal(
+    session: Session, event: Event, answer: LlmExtractionOut
+) -> tuple[EventProposal, list[str]]:
+    """Keep what the model states and the stored event does not have, with its quotes."""
     stmt = select(RaceDistance).where(RaceDistance.event_id == event.id)
     free = list(session.scalars(stmt.order_by(RaceDistance.distance_km, RaceDistance.id)))
     found: list[DistanceEdit] = []
+    shown: list[str] = []
     for item in answer.distances:
         row = match_stored(free, normalize_name(item.name), item.distance_km, item.sub_discipline)
         if row is not None:
@@ -117,10 +125,9 @@ def _proposal(session: Session, event: Event, answer: LlmExtractionOut) -> Event
         edit = _distance(session, row, item)
         if row is None or edit.phases or edit.facts.model_fields_set:
             found.append(edit)
-    return EventEdit(
-        facts=EventFactsEdit.model_validate(_news(event, answer, EventFactsEdit)),
-        distances=found,
-    )
+            shown.append(" … ".join([item.evidence, *(phase.evidence for phase in item.windows)]))
+    facts = EventFactsEdit.model_validate(_news(event, answer, EventFactsEdit))
+    return EventProposal(facts=facts, distances=found), shown
 
 
 def _distance(session: Session, row: RaceDistance | None, item: LlmDistanceOut) -> DistanceEdit:

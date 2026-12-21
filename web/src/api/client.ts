@@ -13,6 +13,7 @@ export type DiscoveryRunOut = components["schemas"]["DiscoveryRunOut"];
 export type SubmissionIn = components["schemas"]["SubmissionIn"];
 type SubmissionOut = components["schemas"]["SubmissionOut"];
 type MergeSuggestion = components["schemas"]["MergeSuggestionOut"];
+type ReviewPage = components["schemas"]["ReviewPageOut"];
 export type Analysis = components["schemas"]["AnalysisOut"];
 export type MergeSide = components["schemas"]["MergeSideOut"];
 type EventQuery = NonNullable<paths["/api/v1/events"]["get"]["parameters"]["query"]>;
@@ -189,6 +190,13 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
         throw new Error("mergeSuggestions");
       }
       return data.items;
+    },
+    async reviewList(apiKey: string): Promise<ReviewPage> {
+      const { data, error } = await client.GET("/api/v1/admin/review", { headers: authHeader(apiKey), params: { query: { limit: 200 } } });
+      if (error || !data) {
+        throw new Error("review");
+      }
+      return data;
     },
     async mergeEvents(apiKey: string, keepId: string, duplicateId: string): Promise<void> {
       const { error } = await client.POST("/api/v1/admin/events/merge", {

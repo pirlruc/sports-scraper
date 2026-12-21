@@ -1838,3 +1838,85 @@ milestones:
                 - CHANGELOG.md
             verification:
               - sh scripts/check-ci-local.sh
+
+      - id: RACE-038
+        status: done
+        title: Show where each fact of a model comes from, and what to review
+        overview:
+          problem: >-
+            A model invented facts that the regulations do not state, the
+            worker could spend the model budget unseen, and the operator had no
+            list of races with missing or model-read facts.
+          goal: >-
+            Every fact of a model carries a quote that the server finds in the
+            document, the worker asks the model only when allowed, and /ops
+            lists what to review. The detail page compares the distances and
+            shows where the runners meet.
+        decision: >-
+          In the context of a cheap model reading regulations, facing facts
+          that it invents, we decided to keep only the facts whose quote the
+          server finds in the document, to achieve proposals that an operator
+          can check at a glance, accepting that a true fact without a quote is
+          dropped.
+        acceptance_criteria:
+          - A fact or distance whose quote is not in the document is dropped
+          - The worker makes no model call unless LLM_WORKER is true
+          - /ops lists upcoming races without distances or prices, or read by a model
+          - The detail page links the meeting place, or the town, to a map
+          - A page that fails, or blocked site storage, shows a message instead of a blank page
+        guardrail_refs:
+          - APP-HTTP-004
+          - APP-SQL-001
+          - NODE-TEST-004
+        tasks:
+          - id: RACE-038-T1
+            status: done
+            title: Quotes per fact, the worker switch, and the meeting place
+            instructions:
+              files:
+                - api/src/sports_api/llm_evidence.py
+                - api/src/sports_api/review.py
+                - api/alembic/versions/e8b3f1c07a52_start_place.py
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-038-T2
+            status: done
+            title: Review list, distance table, map links, and the error page
+            instructions:
+              files:
+                - web/src/ui/ops/ReviewPanel.tsx
+                - web/src/ui/detail/Distances.tsx
+                - web/src/ui/detail/MeetingPlace.tsx
+                - web/src/ui/CrashPanel.tsx
+            verification:
+              - sh scripts/check-ci-local.sh
+
+      - id: RACE-039
+        status: open
+        title: Release v1.4.0
+        overview:
+          problem: >-
+            The quotes, the review list, and the new fields need one tagged
+            release.
+          goal: >-
+            v1.4.0 is tagged and its images are published.
+        decision: >-
+          In the context of consumers that pin a version, facing new response
+          fields and endpoints, we decided on a minor release, to achieve an
+          upgrade that breaks no client, accepting a new number where a patch
+          was asked for.
+        acceptance_criteria:
+          - v1.4.0 images pass attestation verification
+          - The changelog, handoff, and backlog match the release
+        guardrail_refs:
+          - CI-034
+        tasks:
+          - id: RACE-039-T1
+            status: open
+            title: Tag and publish v1.4.0
+            instructions:
+              files:
+                - CHANGELOG.md
+                - docs/ai-agent-handoff.md
+            verification:
+              - sh scripts/check-ci-local.sh

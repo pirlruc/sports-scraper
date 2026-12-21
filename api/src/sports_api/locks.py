@@ -44,6 +44,7 @@ SINGLE_LOCKS = (
     "registration_url",
     "regulamento_url",
     "results_url",
+    "start_place",
     "start_time",
     "status",
     "timing_provider",

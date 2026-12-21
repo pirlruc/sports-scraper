@@ -299,6 +299,7 @@ def _logistics(event: Event) -> LogisticsOut:
     """Logistics."""
     return LogisticsOut(
         bib_pickup_info=event.bib_pickup_info,
+        start_place=event.start_place,
         mandatory_gear_summary=event.mandatory_gear_summary,
         has_bag_drop=event.has_bag_drop,
         has_showers=event.has_showers,

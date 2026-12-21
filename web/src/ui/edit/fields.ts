@@ -50,6 +50,7 @@ export const EVENT_GROUPS: { title: string; fields: Spec<Facts>[] }[] = [
   {
     title: t("logistics"),
     fields: [
+      { key: "start_place", label: t("meetingPlace"), kind: "text" },
       { key: "bib_pickup_info", label: t("bibPickup"), kind: "area" },
       { key: "mandatory_gear_summary", label: t("gear"), kind: "area" },
       { key: "refund_transfer_policy", label: t("refund"), kind: "area" },

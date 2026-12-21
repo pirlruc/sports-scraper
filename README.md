@@ -19,6 +19,10 @@ Enter the operator key (`API_KEY`) in `/ops`, open a race, and choose "Corrigir 
 
 With `LLM_MODEL` and `LLM_API_KEY` set (see [.env.example](.env.example)), the page can also read the regulations, from the stored link or from a PDF. The text goes to the configured provider. The answer is a proposal: nothing is saved until you accept it and save. Scanned PDFs without text cannot be read. Each reading counts towards `LLM_DAILY_BUDGET`.
 
+The model must quote the document for every fact it proposes, and the server drops any fact whose quote it cannot find in the text. Each proposal shows its quote, so you can check it before you accept it. The worker asks the model only when `LLM_WORKER=true`; by default only your own requests use the budget.
+
+`/ops` lists under "Rever" the upcoming races without distances or prices, or with facts read by a model, with links to open or correct each one.
+
 ## Test deployment on a virtual machine
 
 `docker-compose.prod.yml` runs the published images on one machine, such as a Google Cloud VM. There is no login yet ([RACE-037](docs/issues.yml)), so the file publishes only the web app, and only on `127.0.0.1` of the machine. Do not add a firewall rule for it, and do not change that address: everyone who reaches the port can read the catalog.

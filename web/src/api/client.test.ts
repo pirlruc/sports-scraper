@@ -150,6 +150,19 @@ test("a merge tells a running crawl from any other refusal", async () => {
   await assert.rejects(() => refusing("no").dismissSuggestion("k", "a", "b"));
 });
 
+test("the review list asks for a long page and fails loudly", async () => {
+  const asked: string[] = [];
+  const good = createApi("http://127.0.0.1:8000", async (input) => {
+    const request = input instanceof Request ? input : new Request(input);
+    asked.push(`${new URL(request.url).pathname}${new URL(request.url).search} ${request.headers.get("X-API-Key") ?? ""}`);
+    return jsonResponse({ items: [], total: 0 });
+  });
+  assert.deepEqual(await good.reviewList("k"), { items: [], total: 0 });
+  assert.deepEqual(asked, ["/api/v1/admin/review?limit=200 k"]);
+  const failing = createApi("http://127.0.0.1:8000", async () => jsonResponse({ code: "no" }, 401));
+  await assert.rejects(() => failing.reviewList("k"));
+});
+
 test("edits and analyses send what the operator chose, and name a refusal", async () => {
   const sent: string[] = [];
   const good = createApi("http://127.0.0.1:8000", async (input) => {

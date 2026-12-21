@@ -135,6 +135,21 @@ test("a refused location says so, and a radius without a place explains itself",
   view.unmount();
 });
 
+test("my location adds the distances and keeps every race", async () => {
+  const view = await render("/", fakeApi([{ ...event, distance_from_km: 183.7 }]));
+  Object.defineProperty(navigator, "geolocation", {
+    configurable: true,
+    value: {
+      getCurrentPosition: (ok: (at: object) => void) => ok({ coords: { latitude: 38.804321, longitude: -9.401234 } }),
+    },
+  });
+  await click(view, "near-me");
+  assert.equal(get(view, "active-place")?.textContent, "Perto de mim");
+  assert.equal(get(view, `away-${event.slug}`)?.textContent, "a 183,7 km");
+  Reflect.deleteProperty(navigator, "geolocation");
+  view.unmount();
+});
+
 test("each chip removes its filter and the button counts them", async () => {
   const view = await render("/?event_type=road&region=madeira&certification=ATRP&view=card");
   assert.match(get(view, "toggle-filters")?.textContent ?? "", /\(3\)/);

@@ -5,7 +5,7 @@ from datetime import date, datetime, time
 
 from pydantic import BaseModel, ConfigDict
 
-from sports_api.schema_edit import EventEdit
+from sports_api.schema_edit import EventProposal
 from sports_api.vocab import EventTypeCode, RegionCode
 
 
@@ -37,6 +37,7 @@ class EventFacts(BaseModel):
     has_pacers: bool | None
     is_youth: bool
     bib_pickup_info: str
+    start_place: str
     mandatory_gear_summary: str
     refund_transfer_policy: str
     has_shuttle: bool
@@ -109,7 +110,32 @@ class AnalysisOut(BaseModel):
 
     model: str
     truncated: bool
-    proposal: EventEdit
+    proposal: EventProposal
+    evidence: dict[str, str] = {}
+    distance_evidence: list[str] = []
+
+
+class ReviewItemOut(BaseModel):
+    """An upcoming race to look at.
+
+    ``missing`` names what it lacks: distances, prices, start_place, or regulation. ``model``
+    names the model that filled some of its facts.
+    """
+
+    id: uuid.UUID
+    slug: str
+    name: str
+    start_date: date
+    municipality: str
+    missing: list[str]
+    model: str
+
+
+class ReviewPageOut(BaseModel):
+    """The soonest races to look at, and how many there are."""
+
+    items: list[ReviewItemOut]
+    total: int
 
 
 class CapabilitiesOut(BaseModel):

@@ -110,7 +110,7 @@ test("a race with few facts has no empty boxes", async () => {
     ...fakeApi(),
     event: async () => ({ ...detail, distances: [], certifications: [], logistics: { ...detail.logistics, mandatory_gear_summary: "" } }),
   });
-  for (const testId of ["logistics", "timeline", "race-facts", "editions", "distance-choice"]) {
+  for (const testId of ["logistics", "timeline", "race-facts", "editions", "distance-table"]) {
     assert.equal(has(view, testId), false, testId);
   }
   view.unmount();

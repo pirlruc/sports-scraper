@@ -14,6 +14,7 @@ interface Item {
   label: string;
   before: string;
   after: string;
+  quote: string;
   accept: (copy: WorkingCopy) => WorkingCopy;
 }
 
@@ -26,12 +27,13 @@ function distanceText(item: ProposedDistance): string {
 }
 
 /** One line per thing that the model would change. */
-function itemsOf(proposal: EventEdit, copy: WorkingCopy): Item[] {
+function itemsOf({ proposal, evidence, distance_evidence: quotes }: Analysis, copy: WorkingCopy): Item[] {
   const facts = Object.entries(proposal.facts ?? {}).map(([key, value]) => ({
     key,
     label: labelOf(key),
     before: shown(key, copy.facts[key as keyof WorkingCopy["facts"]]),
     after: shown(key, value),
+    quote: evidence[key] ?? "",
     accept: (now: WorkingCopy) => ({ ...now, facts: { ...now.facts, [key]: value } }),
   }));
   const distances = (proposal.distances ?? []).map((item, index) => {
@@ -41,6 +43,7 @@ function itemsOf(proposal: EventEdit, copy: WorkingCopy): Item[] {
       label: known?.facts.name ?? `${t("newDistance")}: ${item.facts?.name ?? ""}`,
       before: "",
       after: distanceText(item),
+      quote: quotes[index] ?? "",
       accept: (now: WorkingCopy) => acceptDistance(now, item),
     };
   });
@@ -54,7 +57,7 @@ export function AnalysisPanel({ api, apiKey, eventId, copy, hasLink, onAccept }:
   const [problem, setProblem] = useState("");
   const [answer, setAnswer] = useState<Analysis | null>(null);
   const [ticked, setTicked] = useState<readonly string[]>([]);
-  const items = answer ? itemsOf(answer.proposal, copy) : [];
+  const items = answer ? itemsOf(answer, copy) : [];
 
   async function read(document: File | null) {
     setState("reading");
@@ -102,6 +105,7 @@ export function AnalysisPanel({ api, apiKey, eventId, copy, hasLink, onAccept }:
                   <span className="min-w-0 break-words">
                     <span className="font-semibold text-ink">{item.label}</span>
                     <span className="block">{item.before ? `${item.before} → ` : ""}<span className="text-ink">{item.after}</span></span>
+                    {item.quote ? <q data-testid={`quote-${item.key}`} className="mt-1 block border-l-2 border-line pl-2 text-xs italic">{item.quote}</q> : null}
                   </span>
                 </label>
               </li>

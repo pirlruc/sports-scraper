@@ -189,7 +189,7 @@ test("ticked proposals go to the form, and only saving stores them", async () =>
     capabilities: async () => ({ analysis: true }),
     analyseEvent: async (_key, _id, file) => {
       asked.push(file);
-      return { model: "m", truncated: true, proposal: PROPOSAL };
+      return { model: "m", truncated: true, proposal: PROPOSAL, evidence: { event_type: "corrida de estrada" }, distance_evidence: ["", "Caminhada de 5 km"] };
     },
   });
   const view = await render(PATH, api);
@@ -198,6 +198,9 @@ test("ticked proposals go to the form, and only saving stores them", async () =>
   assert.ok(find(view, "analysis-truncated"));
   assert.match(text(view, "analysis"), /Trail → Estrada/);
   assert.match(text(view, "analysis"), /Nova distância: Caminhada/);
+  assert.equal(find(view, "quote-event_type")?.textContent, "corrida de estrada");
+  assert.equal(find(view, "quote-distance-1")?.textContent, "Caminhada de 5 km");
+  assert.equal(find(view, "quote-distance-0"), null);
   await click(view, "accept-edition_number");
   await click(view, "accept-edition_number");
   await click(view, "accept-event_type");
@@ -218,7 +221,7 @@ test("an uploaded file is read, and an empty answer is said", async () => {
     capabilities: async () => ({ analysis: true }),
     analyseEvent: async (_key, _id, file) => {
       asked.push(file);
-      return { model: "m", truncated: false, proposal: {} };
+      return { model: "m", truncated: false, proposal: {}, evidence: {}, distance_evidence: [] };
     },
   });
   const input = find(view, "analysis-file");

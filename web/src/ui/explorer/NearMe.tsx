@@ -37,7 +37,6 @@ export function NearMe({
           nearLat: coarse(coords.latitude),
           nearLon: coarse(coords.longitude),
           municipality: "",
-          radiusKm: filters.radiusKm || "25",
         });
       },
       () => setFailed(true),

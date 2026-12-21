@@ -4305,6 +4305,109 @@
         }
       }
     },
+    "/api/v1/admin/review": {
+      "get": {
+        "summary": "Races To Review",
+        "description": "List upcoming races that lack distances or prices, or that a model filled.\n\nArgs:\n    session: Database session.\n    request: Incoming HTTP request.\n    limit: Most rows to return.\n    api_key: Operator key.\n\nReturns:\n    The soonest races first.",
+        "operationId": "races_to_review_api_v1_admin_review_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewPageOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/events/{event_id}": {
       "get": {
         "summary": "Editable Event",
@@ -4649,7 +4752,23 @@
             "title": "Truncated"
           },
           "proposal": {
-            "$ref": "#/components/schemas/EventEdit"
+            "$ref": "#/components/schemas/EventProposal"
+          },
+          "evidence": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Evidence",
+            "default": {}
+          },
+          "distance_evidence": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Distance Evidence",
+            "default": []
           }
         },
         "type": "object",
@@ -6015,6 +6134,14 @@
           "facts": {
             "$ref": "#/components/schemas/EventFactsEdit"
           },
+          "distances": {
+            "items": {
+              "$ref": "#/components/schemas/DistanceEdit"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Distances"
+          },
           "unlock": {
             "items": {
               "type": "string",
@@ -6043,6 +6170,7 @@
                 "registration_url",
                 "regulamento_url",
                 "results_url",
+                "start_place",
                 "start_time",
                 "status",
                 "timing_provider"
@@ -6050,14 +6178,6 @@
             },
             "type": "array",
             "title": "Unlock"
-          },
-          "distances": {
-            "items": {
-              "$ref": "#/components/schemas/DistanceEdit"
-            },
-            "type": "array",
-            "maxItems": 40,
-            "title": "Distances"
           }
         },
         "additionalProperties": false,
@@ -6250,6 +6370,10 @@
             "type": "string",
             "title": "Bib Pickup Info"
           },
+          "start_place": {
+            "type": "string",
+            "title": "Start Place"
+          },
           "mandatory_gear_summary": {
             "type": "string",
             "title": "Mandatory Gear Summary"
@@ -6308,6 +6432,7 @@
           "has_pacers",
           "is_youth",
           "bib_pickup_info",
+          "start_place",
           "mandatory_gear_summary",
           "refund_transfer_policy",
           "has_shuttle",
@@ -6504,6 +6629,11 @@
             "maxLength": 2000,
             "title": "Bib Pickup Info"
           },
+          "start_place": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Start Place"
+          },
           "mandatory_gear_summary": {
             "type": "string",
             "maxLength": 2000,
@@ -6582,6 +6712,25 @@
         ],
         "title": "EventPageOut",
         "description": "A keyset page of events."
+      },
+      "EventProposal": {
+        "properties": {
+          "facts": {
+            "$ref": "#/components/schemas/EventFactsEdit"
+          },
+          "distances": {
+            "items": {
+              "$ref": "#/components/schemas/DistanceEdit"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Distances"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EventProposal",
+        "description": "Corrections of one event that a model proposes. A proposal never unlocks a field."
       },
       "EventSummaryOut": {
         "properties": {
@@ -7165,6 +7314,11 @@
             "type": "string",
             "title": "Mandatory Gear Summary"
           },
+          "start_place": {
+            "type": "string",
+            "title": "Start Place",
+            "default": ""
+          },
           "has_bag_drop": {
             "type": "boolean",
             "title": "Has Bag Drop"
@@ -7562,6 +7716,77 @@
         ],
         "title": "RejectionOut",
         "description": "How many pages search discovery turned down for one reason."
+      },
+      "ReviewItemOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "municipality": {
+            "type": "string",
+            "title": "Municipality"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "start_date",
+          "municipality",
+          "missing",
+          "model"
+        ],
+        "title": "ReviewItemOut",
+        "description": "An upcoming race to look at.\n\n``missing`` names what it lacks: distances, prices, start_place, or regulation. ``model``\nnames the model that filled some of its facts."
+      },
+      "ReviewPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "ReviewPageOut",
+        "description": "The soonest races to look at, and how many there are."
       },
       "RunsPageOut": {
         "properties": {

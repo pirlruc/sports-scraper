@@ -19,6 +19,7 @@ LLM = Settings(
     llm_model="gpt-test",
     llm_api_key="secret",
     llm_daily_budget=0,
+    llm_worker=True,
 )
 
 

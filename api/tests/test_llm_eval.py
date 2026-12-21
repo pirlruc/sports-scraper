@@ -23,6 +23,7 @@ def _llm_settings(*, model: str = "gpt-test", budget: int = 10) -> Settings:
         llm_api_key="secret-llm-key",
         llm_daily_budget=budget,
         llm_max_chars=4000,
+        llm_worker=True,
     )
 
 
@@ -88,13 +89,16 @@ def test_enrich_event_hash_cache_and_non_overwrite(session: Session) -> None:
             '\\"distances\\":[{\\"name\\":\\"Curto\\",\\"distance_km\\":18,'
             '\\"sub_discipline\\":\\"trail\\",\\"elevation_gain_m\\":900,'
             '\\"cutoff_minutes\\":240,\\"aid_stations_count\\":3,\\"itra_points\\":1,'
-            '\\"gpx_url\\":\\"https://example.test/curto.gpx\\"}]}"}}]}'
+            '\\"gpx_url\\":\\"https://example.test/curto.gpx\\",'
+            '\\"evidence\\":\\"Curto de 18 km\\"}],'
+            '\\"evidence\\":[{\\"field\\":\\"guia_do_atleta_url\\",'
+            '\\"quote\\":\\"Guia do atleta\\"}]}"}}]}'
         )
         return httpx.Response(200, content=payload.encode("utf-8"))
 
     body = (
         b"<html><body><p>Equipamento obrigatorio: manta e apito. "
-        b"Levantamento de dorsais: sabado 18h.</p></body></html>"
+        b"Levantamento de dorsais: sabado 18h. Guia do atleta. Curto de 18 km.</p></body></html>"
     )
     cfg = _llm_settings()
     assert enrich_event_from_document(

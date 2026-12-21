@@ -56,6 +56,7 @@ export const detail: EventDetail = {
     includes_tshirt: false,
     includes_medal: false,
     refund_transfer_policy: "",
+    start_place: "",
   },
   regulamento_url: "https://example.invalid/regulamento",
 };
@@ -90,6 +91,7 @@ export const editable: EditableEvent = {
     bib_pickup_info: "",
     mandatory_gear_summary: "",
     refund_transfer_policy: "",
+    start_place: "",
     has_bag_drop: false,
     has_showers: false,
     has_shuttle: false,
@@ -225,8 +227,9 @@ export function fakeApi(events: EventSummary[] = [event]): Api {
     capabilities: async () => ({ analysis: false }),
     editableEvent: async () => editable,
     editEvent: async () => editable,
-    analyseEvent: async () => ({ model: "m", truncated: false, proposal: {} }),
+    analyseEvent: async () => ({ model: "m", truncated: false, proposal: {}, evidence: {}, distance_evidence: [] }),
     mergeSuggestions: async () => [],
+    reviewList: async () => ({ items: [], total: 0 }),
     mergeEvents: async () => undefined,
     dismissSuggestion: async () => undefined,
     createSubmission: async (body) => ({

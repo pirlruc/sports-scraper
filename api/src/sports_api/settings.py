@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     llm_daily_budget: int = 100
     llm_max_chars: int = 16_000
     llm_analysis_max_chars: int = 60_000
+    # The worker fills empty facts with the model only when this is on.
+    llm_worker: bool = False
     scraper_private_noncommercial: bool = False
     fuzzy_link_threshold: int = 90
     fuzzy_suggest_threshold: int = 80
@@ -60,6 +62,14 @@ class Settings(BaseSettings):
         """
         ready = self.llm_endpoint() and self.llm_model and self.llm_api_key
         return self.llm_model if ready else ""
+
+    def llm_for_worker(self) -> str:
+        """Return the model that the worker may ask.
+
+        Returns:
+            Its name, or an empty string when the switch is off or the model is missing.
+        """
+        return self.llm_in_use() if self.llm_worker else ""
 
     def origin_list(self) -> list[str]:
         """Return configured browser origins.

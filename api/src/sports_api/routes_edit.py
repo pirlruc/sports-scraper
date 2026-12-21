@@ -1,15 +1,17 @@
 """Routes that correct one event, and that analyse its regulations."""
 
+from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Request
+from fastapi import APIRouter, Body, Query, Request
 
 from sports_api.analysis import analyse_event
 from sports_api.edits import edit_event, editable
 from sports_api.guard import ApiKey, SessionDep, guard
+from sports_api.review import review_list
 from sports_api.runtime import current_settings
 from sports_api.schema_edit import EventEdit
-from sports_api.schema_edit_out import AnalysisOut, CapabilitiesOut, EventEditOut
+from sports_api.schema_edit_out import AnalysisOut, CapabilitiesOut, EventEditOut, ReviewPageOut
 from sports_api.schemas import ErrorOut
 
 # Part of ``admin_router``, which adds the errors that every operator route can give.
@@ -29,6 +31,28 @@ def capabilities(request: Request, api_key: ApiKey = "") -> CapabilitiesOut:
     """
     guard(request, api_key)
     return CapabilitiesOut(analysis=bool(current_settings().llm_in_use()))
+
+
+@edit_router.get("/api/v1/admin/review", response_model=ReviewPageOut)
+def races_to_review(
+    session: SessionDep,
+    request: Request,
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    api_key: ApiKey = "",
+) -> ReviewPageOut:
+    """List upcoming races that lack distances or prices, or that a model filled.
+
+    Args:
+        session: Database session.
+        request: Incoming HTTP request.
+        limit: Most rows to return.
+        api_key: Operator key.
+
+    Returns:
+        The soonest races first.
+    """
+    guard(request, api_key)
+    return review_list(session, datetime.now(UTC).date(), limit)
 
 
 @edit_router.get("/api/v1/admin/events/{event_id}", response_model=EventEditOut)

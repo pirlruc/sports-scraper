@@ -29,6 +29,7 @@ def llm_settings(
             "llm_model": model,
             "llm_api_key": "secret",
             "llm_daily_budget": budget,
+            "llm_worker": True,
         }
     )
 

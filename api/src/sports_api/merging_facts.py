@@ -21,6 +21,7 @@ _EVENT_BLANKS = (
     "has_chip_timing",
     "has_pacers",
     "bib_pickup_info",
+    "start_place",
     "mandatory_gear_summary",
     "refund_transfer_policy",
 )

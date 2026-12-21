@@ -1,6 +1,7 @@
 """JSON as the model provider sees it: the schema that goes out, and the answer that comes back."""
 
 import re
+from collections.abc import Callable
 
 from pydantic import BaseModel, TypeAdapter
 
@@ -80,18 +81,21 @@ def _is_optional(field: Json) -> bool:
     return {"type": "null"} in _choices(field)
 
 
-def read_answer[AnswerT: BaseModel](raw: str, answer: type[AnswerT]) -> AnswerT:
+def read_answer[AnswerT: BaseModel](
+    raw: str, answer: type[AnswerT], check: Callable[[Json], Json] | None = None
+) -> AnswerT:
     """Read the answer of a model. A null is the same as a field that is not there.
 
     Args:
         raw: JSON text, possibly inside a Markdown fence.
         answer: Model to read it into.
+        check: Optional step that drops what the answer cannot show.
 
     Returns:
         The checked answer.
     """
-    parsed = _JSON.validate_json(_FENCE.sub("", raw))
-    return answer.model_validate(_without_nulls(parsed))
+    parsed = _without_nulls(_JSON.validate_json(_FENCE.sub("", raw)))
+    return answer.model_validate(check(parsed) if check else parsed)
 
 
 def _without_nulls(node: Json) -> Json:

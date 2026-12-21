@@ -100,6 +100,7 @@ class EventFactsEdit(BaseModel):
     has_pacers: bool | None = None
     is_youth: bool = False
     bib_pickup_info: _Prose = ""
+    start_place: Annotated[str, Field(max_length=200)] = ""
     mandatory_gear_summary: _Prose = ""
     refund_transfer_policy: _Prose = ""
     has_bag_drop: bool = False
@@ -169,11 +170,16 @@ class DistanceEdit(BaseModel):
     unlock: bool = False
 
 
-class EventEdit(BaseModel):
-    """Corrections of one event. ``unlock`` lets the sources decide again."""
+class EventProposal(BaseModel):
+    """Corrections of one event that a model proposes. A proposal never unlocks a field."""
 
     model_config = ConfigDict(extra="forbid", json_schema_extra=_without_defaults)
 
     facts: EventFactsEdit = EventFactsEdit()
-    unlock: list[LockCode] = []
     distances: Annotated[list[DistanceEdit], Field(max_length=_MAX_DISTANCES)] = []
+
+
+class EventEdit(EventProposal):
+    """Corrections of one event. ``unlock`` lets the sources decide again."""
+
+    unlock: list[LockCode] = []

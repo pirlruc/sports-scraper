@@ -5,6 +5,7 @@ import type { EventDetail } from "../../api/client.ts";
 import { addFavorite, readFavorites, removeFavorite } from "../../favorites.ts";
 import { t } from "../../i18n/catalog.ts";
 import { safeHref } from "../../urls.ts";
+import { browserStorage } from "../../storage.ts";
 import { ShareButton } from "../ShareButton.tsx";
 import { MAIN_BUTTON, QUIET_BUTTON } from "../styles.ts";
 
@@ -23,7 +24,7 @@ function calendarHref(baseUrl: string, event: EventDetail): string {
 
 /** Links of the race and the two things a visitor keeps: the agenda entry and the address. */
 export function ActionBar({ event, baseUrl }: { event: EventDetail; baseUrl: string }) {
-  const [saved, setSaved] = useState(() => readFavorites(window.localStorage).includes(event.id));
+  const [saved, setSaved] = useState(() => readFavorites(browserStorage()).includes(event.id));
   const register = safeHref(event.registration_url);
   // Without a registration link, the official page is the next step.
   const next = register ?? safeHref(event.official_url);
@@ -31,7 +32,7 @@ export function ActionBar({ event, baseUrl }: { event: EventDetail; baseUrl: str
   const Mark = saved ? BookmarkCheck : Bookmark;
 
   function onToggle() {
-    (saved ? removeFavorite : addFavorite)(window.localStorage, event.id);
+    (saved ? removeFavorite : addFavorite)(browserStorage(), event.id);
     setSaved(!saved);
   }
 
