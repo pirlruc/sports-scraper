@@ -54,19 +54,23 @@ _DISTANCE_BLANKS = (
 )
 
 
+def _read(row: object, name: str) -> object:
+    """Return a column."""
+    value: object = getattr(row, name)
+    return value
+
+
 def _fill(kept: object, gone: object, fields: Iterable[str]) -> None:
     """Copy each field that the kept row leaves empty. Zero and False are answers."""
     for name in fields:
-        current: object = getattr(kept, name)
-        if current is None or current == "":
-            value: object = getattr(gone, name)
-            setattr(kept, name, value)
+        if _read(kept, name) in (None, ""):
+            setattr(kept, name, _read(gone, name))
 
 
 def _either(kept: object, gone: object, flags: Iterable[str]) -> None:
     """Set each flag that one of the rows has."""
     for name in flags:
-        if getattr(gone, name) is True:
+        if _read(gone, name) is True:
             setattr(kept, name, True)
 
 
@@ -87,8 +91,7 @@ def fill_event(keep: Event, gone: Event) -> None:
     if not keep.municipality and gone.municipality:
         # The parts of a place belong together.
         for name in _PLACE:
-            value: object = getattr(gone, name)
-            setattr(keep, name, value)
+            setattr(keep, name, _read(gone, name))
     keep.competitions = sorted({*keep.competitions, *gone.competitions})
     keep.circuits_and_certifications = sorted(
         {*keep.circuits_and_certifications, *gone.circuits_and_certifications}

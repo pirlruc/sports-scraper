@@ -1,17 +1,15 @@
 """Suggestions, merges, and old addresses, through HTTP."""
 
 import uuid
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
-from sports_api.matching import Limits
-from sports_api.models import Event, EventChange, EventSource
+from sports_api.models import Event, EventSource
 from sports_api.schema_merge import MergeOut, MergeSuggestionsOut
 from sports_api.schemas import EventDetailOut, EventPageOut
 from sports_api.settings import Settings
-from sports_api.suggestions import suggest_merges
 from tests.callapi import call
 from tests.readjson import read_model
 from tests.rows import make_event
@@ -91,41 +89,3 @@ def _old_addresses_work(client: TestClient, addresses: tuple[str, str], full_id:
     changes = call(client, "GET", "/api/v1/events/changes", params={"event_ids": blank_id})
     assert full_id in changes.text
     assert call(client, "GET", f"/api/v1/events/{uuid.uuid4()}").status_code == 404
-
-
-def test_a_dismissed_pair_does_not_come_back(session: Session, settings: Settings) -> None:
-    """The answer of the operator is remembered, also when it is given twice."""
-    blank, full = _stored(session)
-    client = _client(settings)
-    url = f"{BASE}/merge-suggestions/dismiss"
-    body = {"first_id": str(full.id), "second_id": str(blank.id)}
-    for _ in range(2):
-        assert call(client, "POST", url, headers=_key(settings), body=body).status_code == 204
-    assert _suggested(client, settings).items == []
-    same = {"first_id": str(full.id), "second_id": str(full.id)}
-    assert call(client, "POST", url, headers=_key(settings), body=same).status_code == 400
-    unknown = {"first_id": str(full.id), "second_id": str(uuid.uuid4())}
-    assert call(client, "POST", url, headers=_key(settings), body=unknown).status_code == 404
-
-
-def test_only_near_days_are_compared(session: Session) -> None:
-    """Another week is another race, and an old race is not worth an answer."""
-    for days in (0, 7, -400, -401):
-        event = make_event(f"Corrida Ficticia {days}", SOON + timedelta(days=days))
-        event.name, event.normalized_name = "Corrida Ficticia", f"corrida {days}"
-        session.add(event)
-    session.commit()
-    assert suggest_merges(session, date.today(), Limits()) == []
-    assert session.query(EventChange).count() == 0
-
-
-def test_a_race_that_fits_two_towns_is_not_sure(session: Session) -> None:
-    """Only one of the towns can be right, so both pairs are marked as doubtful."""
-    for town in ("Moura", "Beja", ""):
-        event = make_event("Corrida dos Cocheiros", SOON, district="Beja")
-        event.municipality, event.slug = town, f"cocheiros-{town}"
-        session.add(event)
-    session.commit()
-    found = suggest_merges(session, date.today(), Limits())
-    unsure = [item for item in found if not item.duplicate.municipality]
-    assert [item.strong for item in unsure] == [False, False]

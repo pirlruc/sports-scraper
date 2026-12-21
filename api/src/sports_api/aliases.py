@@ -19,9 +19,7 @@ def current_ids(session: Session, idents: Collection[uuid.UUID]) -> list[uuid.UU
     Returns:
         Ids in the order they came. An unknown id is returned as it is.
     """
-    rows = session.execute(
-        select(EventAlias.old_id, EventAlias.event_id).where(EventAlias.old_id.in_(idents))
-    )
+    rows = session.scalars(select(EventAlias).where(EventAlias.old_id.in_(idents)))
     moved = {row.old_id: row.event_id for row in rows}
     return list(dict.fromkeys(moved.get(ident, ident) for ident in idents))
 
