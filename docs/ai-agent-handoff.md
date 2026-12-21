@@ -11,6 +11,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Wave 4 (`RACE-014`–`RACE-020`) | Done. Zero-PII catalog v1.0.0, change feed, batch sync, moderated submissions, 308 CAOP centroids, Tier 1A/1B adapters, server-side LLM enrichment, Tailwind UI overhaul + `/ops` + `/submit`, ops workflow repins, and `v1.0.0` release |
 | Wave 5 (`RACE-021`–`RACE-028`) | Done. Working parsers for every Tier 1A source (270 events on the first live run), new sources, catalog fields, series, parishes, search discovery, same-origin web proxy, dark mode, UI review, and `v1.1.0` |
 | Wave 6 (`RACE-029`–`RACE-030`) | Done. Editions kept apart, one change tracker, visible refresh errors, and `v1.2.0` |
+| Wave 7 (`RACE-031`–`RACE-037`) | In progress. `RACE-031` (matching and merging) is done. All of `RACE-031`–`RACE-036` ship as `v1.3.0`. `RACE-037` (login) waits for a domain name with HTTPS |
 
 ## Commands / CI
 
@@ -49,8 +50,15 @@ Pinned reusable workflows:
 - `pipeline_changes.py` alone writes the change feed and moves `updated_at`. Wrap a new writer of events in `tracked()`.
 - `settle_dates` in `pipeline.py` decides which source moves a date. Each link stores what its source said last.
 - The next edition of a finished race is a new event. `is_next_edition` in `pipeline.py` decides: the stored race is over and the date is 180 days or more later.
+- `matching.py` decides whether two events are one race. Its labelled pairs are in `test_matching.py`. Add a pair there before changing a rule. A plain score is not enough: "Mogadouro" and "Mourão" score 90.
+- A merge takes the lock of the worker and answers 409 `catalog_busy` during a crawl. A merge cannot be undone.
+- A new table that points at an event needs a line in `merging.py`, or its rows are deleted with the duplicate.
+- `guard.py` is the only place that checks who calls an operator route.
 
 ## Suggested next work
+
+- Continue Wave 7 in the order of `docs/issues.yml`.
+- `skadi-api` keeps the id of a merged race. Its team data can move to the new id when it reads `merged` in the change feed. That work belongs to its repository.
 
 - Run Tavily, and Brave if a key exists, on the same 20 queries. Keep the one that finds more new official pages.
 - Find more Azores sources. Coverage there is thin.
@@ -65,4 +73,4 @@ Pinned reusable workflows:
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-19 — Wave 6 and v1.2.0.*
+*Last updated: 2026-12-21 — Wave 7, matching and merging.*
