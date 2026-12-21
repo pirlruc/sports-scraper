@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-21
+
 ### Added
 
 - A model must quote the document for each fact it proposes. The server looks for the quote in the text, and drops the facts, distances, and prices it cannot find. The analysis shows each quote next to its proposal, in `evidence` and `distance_evidence`.

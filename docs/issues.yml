@@ -1892,7 +1892,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-039
-        status: open
+        status: done
         title: Release v1.4.0
         overview:
           problem: >-
@@ -1912,7 +1912,7 @@ milestones:
           - CI-034
         tasks:
           - id: RACE-039-T1
-            status: open
+            status: done
             title: Tag and publish v1.4.0
             instructions:
               files:
