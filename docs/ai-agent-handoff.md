@@ -33,6 +33,9 @@ Pinned reusable workflows:
 
 ## Known pitfalls
 
+- Verify release images with `gh attestation verify oci://ghcr.io/pirlruc/sports-scraper-<api|web>:<version> --owner pirlruc`. `--repo pirlruc/sports-scraper` fails with "verifying with issuer sigstore.dev", also for older releases.
+- The release workflow publishes with the workflow token, which starts no other workflow. Publish the release again from a person (`gh release edit vX --draft`, then `--draft=false --latest`) so `images` runs on `release: published`.
+- One source gave every option of the Maratona do Porto (drinks, T-shirt) a distance and the same three phases. The detail table and the "Rever" list show such races; fix them by hand or in the adapter.
 - Host Node may be 22; web checks run inside `node:24-bookworm-slim`. `rollup` is overridden to `4.70.2` and Vite pinned to `6.4.6` for `npm audit`.
 - `pydevops` Job 5 enforces **branch-only coverage >= 95%**, `radon` max CC <= 8, avg MI >= 60 / min MI >= 40, and mypy `any-exprs < 1.0` per 1k `cloc` SLOC. Never use `del param`, `json.loads()`, or `= Field(...)` without default (`Annotated[T, Field(...)]` keeps 0 `Any`s).
 - The browser uses one origin. nginx forwards `/api/` to the address in `api-upstream.conf`, which a deployment can mount. The CSP allows only `'self'` and the two tile hosts.
