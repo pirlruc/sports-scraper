@@ -800,7 +800,7 @@ export interface components {
             model: string;
             /** Truncated */
             truncated: boolean;
-            proposal: components["schemas"]["EventEdit"];
+            proposal: components["schemas"]["EventProposal"];
             /**
              * Evidence
              * @default {}
@@ -1267,10 +1267,10 @@ export interface components {
          */
         EventEdit: {
             facts?: components["schemas"]["EventFactsEdit"];
-            /** Unlock */
-            unlock?: ("bib_pickup_info" | "dates" | "edition_number" | "event_type" | "guia_do_atleta_url" | "has_bag_drop" | "has_chip_timing" | "has_pacers" | "has_showers" | "has_shuttle" | "includes_medal" | "includes_post_race_meal" | "includes_tshirt" | "is_youth" | "mandatory_gear_summary" | "name" | "news_url" | "official_url" | "organizer_name" | "place" | "refund_transfer_policy" | "registration_url" | "regulamento_url" | "results_url" | "start_place" | "start_time" | "status" | "timing_provider")[];
             /** Distances */
             distances?: components["schemas"]["DistanceEdit"][];
+            /** Unlock */
+            unlock?: ("bib_pickup_info" | "dates" | "edition_number" | "event_type" | "guia_do_atleta_url" | "has_bag_drop" | "has_chip_timing" | "has_pacers" | "has_showers" | "has_shuttle" | "includes_medal" | "includes_post_race_meal" | "includes_tshirt" | "is_youth" | "mandatory_gear_summary" | "name" | "news_url" | "official_url" | "organizer_name" | "place" | "refund_transfer_policy" | "registration_url" | "regulamento_url" | "results_url" | "start_place" | "start_time" | "status" | "timing_provider")[];
         };
         /**
          * EventEditOut
@@ -1468,6 +1468,15 @@ export interface components {
             next_cursor?: string | null;
             /** Total */
             total?: number | null;
+        };
+        /**
+         * EventProposal
+         * @description Corrections of one event that a model proposes. A proposal never unlocks a field.
+         */
+        EventProposal: {
+            facts?: components["schemas"]["EventFactsEdit"];
+            /** Distances */
+            distances?: components["schemas"]["DistanceEdit"][];
         };
         /**
          * EventSummaryOut

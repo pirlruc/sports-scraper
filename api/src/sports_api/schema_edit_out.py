@@ -5,7 +5,7 @@ from datetime import date, datetime, time
 
 from pydantic import BaseModel, ConfigDict
 
-from sports_api.schema_edit import EventEdit
+from sports_api.schema_edit import EventProposal
 from sports_api.vocab import EventTypeCode, RegionCode
 
 
@@ -110,7 +110,7 @@ class AnalysisOut(BaseModel):
 
     model: str
     truncated: bool
-    proposal: EventEdit
+    proposal: EventProposal
     evidence: dict[str, str] = {}
     distance_evidence: list[str] = []
 

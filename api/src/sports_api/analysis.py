@@ -17,8 +17,8 @@ from sports_api.present import ApiError, _event_or_404
 from sports_api.schema_edit import (
     DistanceEdit,
     DistanceFactsEdit,
-    EventEdit,
     EventFactsEdit,
+    EventProposal,
     PhaseEdit,
 )
 from sports_api.schema_edit_out import AnalysisOut
@@ -112,7 +112,7 @@ def _linked_text(
 
 def _proposal(
     session: Session, event: Event, answer: LlmExtractionOut
-) -> tuple[EventEdit, list[str]]:
+) -> tuple[EventProposal, list[str]]:
     """Keep what the model states and the stored event does not have, with its quotes."""
     stmt = select(RaceDistance).where(RaceDistance.event_id == event.id)
     free = list(session.scalars(stmt.order_by(RaceDistance.distance_km, RaceDistance.id)))
@@ -127,7 +127,7 @@ def _proposal(
             found.append(edit)
             shown.append(" … ".join([item.evidence, *(phase.evidence for phase in item.windows)]))
     facts = EventFactsEdit.model_validate(_news(event, answer, EventFactsEdit))
-    return EventEdit(facts=facts, distances=found), shown
+    return EventProposal(facts=facts, distances=found), shown
 
 
 def _distance(session: Session, row: RaceDistance | None, item: LlmDistanceOut) -> DistanceEdit:

@@ -4752,7 +4752,7 @@
             "title": "Truncated"
           },
           "proposal": {
-            "$ref": "#/components/schemas/EventEdit"
+            "$ref": "#/components/schemas/EventProposal"
           },
           "evidence": {
             "additionalProperties": {
@@ -6134,6 +6134,14 @@
           "facts": {
             "$ref": "#/components/schemas/EventFactsEdit"
           },
+          "distances": {
+            "items": {
+              "$ref": "#/components/schemas/DistanceEdit"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Distances"
+          },
           "unlock": {
             "items": {
               "type": "string",
@@ -6170,14 +6178,6 @@
             },
             "type": "array",
             "title": "Unlock"
-          },
-          "distances": {
-            "items": {
-              "$ref": "#/components/schemas/DistanceEdit"
-            },
-            "type": "array",
-            "maxItems": 40,
-            "title": "Distances"
           }
         },
         "additionalProperties": false,
@@ -6712,6 +6712,25 @@
         ],
         "title": "EventPageOut",
         "description": "A keyset page of events."
+      },
+      "EventProposal": {
+        "properties": {
+          "facts": {
+            "$ref": "#/components/schemas/EventFactsEdit"
+          },
+          "distances": {
+            "items": {
+              "$ref": "#/components/schemas/DistanceEdit"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Distances"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EventProposal",
+        "description": "Corrections of one event that a model proposes. A proposal never unlocks a field."
       },
       "EventSummaryOut": {
         "properties": {
