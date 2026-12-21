@@ -1591,7 +1591,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-032
-        status: open
+        status: done
         title: Keep every fact that the model extracts
         overview:
           problem: >-
@@ -1616,7 +1616,7 @@ milestones:
           - PY-TEST-002
         tasks:
           - id: RACE-032-T1
-            status: open
+            status: done
             title: Extraction prompt, transports, backoff, and merge rules
             instructions:
               files:

@@ -9,7 +9,7 @@ from pypdf import PdfWriter
 from sports_api.logging import REDACTED, configure_logging, get_logger, redact
 from sports_api.main import build, serve
 from sports_api.pdftext import PdfRejectedError, extract_pdf_text
-from sports_api.prose import EVAL_CASES, FakeModel, RulesExtractor, loads_fields, model_id_for
+from sports_api.prose import EVAL_CASES, FakeModel, RulesExtractor, loads_fields
 from sports_api.seed import seed_if_requested
 from sports_api.settings import Settings, load_settings, validate_settings
 
@@ -45,8 +45,6 @@ def test_model_client_labels() -> None:
     """Test model client labels."""
     fake = FakeModel({"refund_transfer_policy": "sem reembolso"})
     assert fake.extract("ignored").refund_transfer_policy == "sem reembolso"
-    assert model_id_for("", "", "") == ""
-    assert model_id_for("http://llm", "demo", "key") == "demo"
     parsed = loads_fields('{"mandatory_gear_summary":"apito"}')
     assert parsed.mandatory_gear_summary == "apito"
 

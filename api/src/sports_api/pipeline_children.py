@@ -14,6 +14,7 @@ from sports_api.pipeline_windows import sync_windows
 from sports_api.textutil import distance_bucket, normalize_name
 from sports_api.urls import safe_http_url
 
+_WALK = "walk"
 # "42 km" says less than a stored "Longo", so it does not rename it.
 _BARE_LENGTH = re.compile(r"^\d+(?:[.,]\d+)?\s*km?$", re.IGNORECASE)
 
@@ -51,6 +52,63 @@ def replace_children(
         used_names.add(row.normalized_name)
     if sole:
         _deactivate_unmatched(existing, matched_ids)
+
+
+def add_unlisted(
+    session: Session, event: Event, drafts: list[DistanceDraft]
+) -> list[tuple[RaceDistance, DistanceDraft]]:
+    """Add the distances that the event does not have. Stored ones are left alone.
+
+    Args:
+        session: Open database session.
+        event: Stored event.
+        drafts: Distances from a document. An empty sub-discipline means unknown.
+
+    Returns:
+        The stored distances that the document also has, with what it says about them.
+    """
+    stmt = select(RaceDistance).where(RaceDistance.event_id == event.id)
+    free = list(session.scalars(stmt.order_by(RaceDistance.distance_km, RaceDistance.id)))
+    used_names = {row.normalized_name for row in free}
+    known: list[tuple[RaceDistance, DistanceDraft]] = []
+    for item in _unique_drafts(drafts):
+        row = _stored_as(free, item)
+        if row is None:
+            _add_unlisted(session, event, item, used_names)
+            continue
+        free.remove(row)
+        if row.is_active:
+            known.append((row, item))
+    return known
+
+
+def _add_unlisted(
+    session: Session, event: Event, item: DistanceDraft, used_names: set[str]
+) -> None:
+    """Add one distance with its phases. An unknown kind is the one of the event."""
+    kind = item.sub_discipline or event.sub_discipline or event.event_type
+    named = _ensure_unique_name(replace(item, sub_discipline=kind), used_names)
+    added = _add_distance(session, event, named)
+    used_names.add(added.normalized_name)
+    sync_windows(session, event, added, named)
+
+
+def _stored_as(free: list[RaceDistance], item: DistanceDraft) -> RaceDistance | None:
+    """Find a distance among the stored ones, by name and then by length."""
+    named = [row for row in free if _is_named(row, item)]
+    return next(iter(named or [row for row in free if _is_as_long(row, item)]), None)
+
+
+def _is_named(row: RaceDistance, item: DistanceDraft) -> bool:
+    """Return whether a stored distance has the same name."""
+    return row.normalized_name == normalize_name(item.name)
+
+
+def _is_as_long(row: RaceDistance, item: DistanceDraft) -> bool:
+    """Return whether a stored distance has the same length. A walk is not a run."""
+    if item.sub_discipline and (item.sub_discipline == _WALK) != (row.sub_discipline == _WALK):
+        return False
+    return abs(row.distance_km - item.distance_km) <= max(0.5, 0.05 * item.distance_km)
 
 
 def _deactivate_unmatched(existing: list[RaceDistance], matched_ids: set[uuid.UUID]) -> None:

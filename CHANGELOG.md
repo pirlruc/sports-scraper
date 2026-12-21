@@ -11,13 +11,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `/ops` lists pairs of races that may be one, with both sides next to each other. The operator keeps one of them, or says that they are different races. The worker never merges stored races. The endpoints are `GET /api/v1/admin/merge-suggestions`, `POST /api/v1/admin/merge-suggestions/dismiss`, and `POST /api/v1/admin/events/merge`.
 - The id and slug of a merged race keep working in event addresses, `?ids=`, `?event_ids=`, calendars, and saved favourites. The answer carries the id of the race that was kept, and the change feed reports `merged`.
+- `LLM_PROVIDER=anthropic` uses the Claude API. The default, `openai`, still works with any compatible server, and no longer needs one that knows schemas.
 
 ### Changed
 
+- The model gets the exact shape of the answer and the allowed codes. One wrong distance no longer discards the whole answer.
+- The model can add distances and first prices that the source does not list, and give a type to a race of unknown type. It never replaces a stored value.
+- A document that the model cannot read is tried again after 6 hours, 1 day, and 3 days, and then only when its text changes. It used to be tried at every sync.
 - Two sources that write a race name differently now give one race. Editions, years, and short forms such as "S. Silvestre" are ignored. Different towns, numbers, or age groups keep races apart. `FUZZY_LINK_THRESHOLD` and `FUZZY_SUGGEST_THRESHOLD` now have an effect.
 
 ### Fixed
 
+- Menus, footers, and scripts are no longer sent to the model as page text.
+- Times that the model gives without a zone are Lisbon time, and a phase that closes on a day closes at the end of it.
 - A race that one source lists without a town is found again when the town is in its name.
 - Names from the federation calendar no longer start with "Homologação por concluir".
 - Approving a submission refuses a race that is already listed under a similar name.

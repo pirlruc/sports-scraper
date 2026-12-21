@@ -1,7 +1,7 @@
 """Event pages: identity, single refresh, and document retries."""
 
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy.orm import Session
 
@@ -19,12 +19,15 @@ def test_failed_model_call_is_reported_once_and_retried(session: Session) -> Non
     adapter = FixedAdapter(listed(0), listed(1), detail=listed(0))
     run_source(session, adapter, serve([]), NOW, "events", LLM)
     assert run_errors(session) == ["LLM daily budget is spent"]
-    marks = {row.extraction_sha256 for row in session.query(HttpCache).all()}
-    assert marks == {"retry"}
+    waiting = session.query(HttpCache).all()
+    assert {row.extraction_sha256.split(":")[0] for row in waiting} == {"retry"}
+    assert {row.extraction_attempts for row in waiting} == {0}
     assert session.query(Event).filter_by(extracted_by_model="rules").count() == 2
     calls: list[str] = []
     run_source(session, adapter, serve(calls), NOW, "events", LLM)
-    assert len(calls) == 3
+    assert calls == [CALENDAR]
+    run_source(session, adapter, serve(calls), NOW + timedelta(hours=16), "events", LLM)
+    assert len(calls) == 4
 
 
 def test_detail_never_replaces_the_calendar_identity() -> None:

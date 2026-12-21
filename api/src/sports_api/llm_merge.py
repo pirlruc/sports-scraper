@@ -4,9 +4,10 @@ from sqlalchemy.orm import Session
 
 from sports_api.adapters_types import DistanceDraft, WindowDraft
 from sports_api.llm_schema import LlmDistanceOut, LlmExtractionOut
+from sports_api.modalities import DEFAULT_TYPE
 from sports_api.models import Event, RaceDistance
-from sports_api.pipeline_children import replace_children
-from sports_api.textutil import normalize_name
+from sports_api.pipeline_children import add_unlisted
+from sports_api.pipeline_windows import add_first_windows
 
 
 def apply_llm_extraction(session: Session, event: Event, extracted: LlmExtractionOut) -> None:
@@ -17,6 +18,7 @@ def apply_llm_extraction(session: Session, event: Event, extracted: LlmExtractio
         event: Stored event row to enrich.
         extracted: Validated LLM extraction payload.
     """
+    _fill_event_type(event, extracted)
     _fill_event_links(event, extracted)
     _fill_event_prose(event, extracted)
     event.is_youth = event.is_youth or extracted.is_youth
@@ -52,19 +54,23 @@ def _fill_event_prose(event: Event, extracted: LlmExtractionOut) -> None:
         event.refund_transfer_policy = extracted.refund_transfer_policy
 
 
+def _fill_event_type(event: Event, extracted: LlmExtractionOut) -> None:
+    """Replace the type only when it is the one given to a race of unknown type."""
+    if event.event_type == DEFAULT_TYPE and extracted.event_type:
+        event.event_type = extracted.event_type
+        event.sub_discipline = extracted.sub_discipline or extracted.event_type
+
+
 def _apply_distances(session: Session, event: Event, items: list[LlmDistanceOut]) -> None:
-    """Populate distances if absent, or fill missing metrics on existing rows."""
-    if not items:
-        return
-    existing = list(event.distances)
-    if not existing:
-        drafts = [_to_distance_draft(item) for item in items]
-        replace_children(session, event, drafts)
-        return
-    for item in items:
-        match = _find_matching_distance(existing, item)
-        if match is not None:
-            _fill_distance_gaps(match, item)
+    """Fill the gaps of the stored distances, and add the others. Nothing is overwritten."""
+    drafts = [_to_distance_draft(item) for item in items]
+    for row, draft in add_unlisted(session, event, drafts):
+        _fill_distance_gaps(row, draft)
+        add_first_windows(session, event, row, draft)
+    if event.price_min_cents is None:
+        cents = [window.price_cents for item in items for window in item.windows]
+        event.price_min_cents = min(cents, default=None)
+        event.price_max_cents = max(cents, default=None)
 
 
 def _to_distance_draft(item: LlmDistanceOut) -> DistanceDraft:
@@ -96,20 +102,7 @@ def _to_distance_draft(item: LlmDistanceOut) -> DistanceDraft:
     )
 
 
-def _find_matching_distance(
-    existing: list[RaceDistance], item: LlmDistanceOut
-) -> RaceDistance | None:
-    """Match an existing distance by normalized name or km tolerance."""
-    norm = normalize_name(item.name)
-    for row in existing:
-        if not row.is_active:
-            continue
-        if row.normalized_name == norm or abs(float(row.distance_km) - item.distance_km) <= 0.5:
-            return row
-    return None
-
-
-def _fill_distance_gaps(row: RaceDistance, item: LlmDistanceOut) -> None:
+def _fill_distance_gaps(row: RaceDistance, item: DistanceDraft) -> None:
     """Fill only None/empty fields on an existing distance row."""
     _fill_distance_elevation(row, item)
     _fill_distance_points(row, item)
@@ -119,7 +112,7 @@ def _fill_distance_gaps(row: RaceDistance, item: LlmDistanceOut) -> None:
         row.min_age = item.min_age
 
 
-def _fill_distance_elevation(row: RaceDistance, item: LlmDistanceOut) -> None:
+def _fill_distance_elevation(row: RaceDistance, item: DistanceDraft) -> None:
     """Fill missing elevation and cutoff metrics on a distance."""
     if row.elevation_gain_m is None and item.elevation_gain_m is not None:
         row.elevation_gain_m = item.elevation_gain_m
@@ -129,7 +122,7 @@ def _fill_distance_elevation(row: RaceDistance, item: LlmDistanceOut) -> None:
         row.cutoff_minutes = item.cutoff_minutes
 
 
-def _fill_distance_points(row: RaceDistance, item: LlmDistanceOut) -> None:
+def _fill_distance_points(row: RaceDistance, item: DistanceDraft) -> None:
     """Fill missing aid-station and ITRA point fields."""
     if row.aid_stations_count is None and item.aid_stations_count is not None:
         row.aid_stations_count = item.aid_stations_count
@@ -137,7 +130,7 @@ def _fill_distance_points(row: RaceDistance, item: LlmDistanceOut) -> None:
         row.itra_points = item.itra_points
 
 
-def _fill_distance_links(row: RaceDistance, item: LlmDistanceOut) -> None:
+def _fill_distance_links(row: RaceDistance, item: DistanceDraft) -> None:
     """Fill missing UTMB category and GPX URL fields."""
     if not row.utmb_index_category and item.utmb_index_category:
         row.utmb_index_category = item.utmb_index_category

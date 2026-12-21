@@ -53,6 +53,11 @@ class HttpCache(Base):
     extraction_sha256: Mapped[str] = mapped_column(String(64), default="")
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     status_code: Mapped[int] = mapped_column(Integer, default=0)
+    # Failures of the model on the current text, and when to try again.
+    extraction_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    extraction_retry_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class SyncJob(Base):

@@ -3,8 +3,6 @@
 from datetime import date
 
 import httpx
-import pytest
-from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from sports_api.llm import enrich_event_from_document
@@ -28,7 +26,7 @@ def _llm_settings(*, model: str = "gpt-test", budget: int = 10) -> Settings:
     )
 
 
-def test_llm_schema_validation_scrubs_pii_and_rejects_bad_values() -> None:
+def test_llm_schema_validation_scrubs_pii_and_drops_bad_values() -> None:
     """Validate URL safety, PII scrubbing, enum checks, and numeric bounds."""
     assert "@" not in scrub_pii("Contacte atleta@example.pt ou 912345678")
     valid = LlmExtractionOut.model_validate(
@@ -55,12 +53,19 @@ def test_llm_schema_validation_scrubs_pii_and_rejects_bad_values() -> None:
         "https://example.test/guia.pdf",
         "",
     )
-    with pytest.raises(ValidationError):
-        LlmExtractionOut.model_validate({"event_type": "swimming"})
-    with pytest.raises(ValidationError):
-        LlmExtractionOut.model_validate(
-            {"distances": [{"name": "Bad", "distance_km": -5, "sub_discipline": "trail"}]}
-        )
+    odd = LlmExtractionOut.model_validate(
+        {
+            "event_type": "swimming",
+            "edition_number": 2026,
+            "judge": "x",
+            "distances": [
+                {"name": "Bad", "distance_km": -5, "sub_discipline": "trail"},
+                {"name": "Good", "distance_km": 5, "sub_discipline": "swimming"},
+            ],
+        }
+    )
+    assert (odd.event_type, odd.edition_number) == ("", None)
+    assert [(item.name, item.sub_discipline) for item in odd.distances] == [("Good", "")]
 
 
 def test_enrich_event_hash_cache_and_non_overwrite(session: Session) -> None:

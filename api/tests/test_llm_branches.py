@@ -4,7 +4,6 @@ from datetime import UTC, datetime
 
 import httpx
 import pytest
-from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import AtrpAdapter
@@ -75,13 +74,6 @@ def test_llm_error_branches_and_empty_inputs(session: Session) -> None:
             )
     with pytest.raises(LlmBudgetError):
         extract_structured_from_text(session, "text", _cfg(budget=0))
-
-    with pytest.raises(ValidationError):
-        LlmExtractionOut.model_validate({"sub_discipline": "invalid"})
-    with pytest.raises(ValidationError):
-        LlmExtractionOut.model_validate(
-            {"distances": [{"name": "10k", "distance_km": 10, "sub_discipline": "invalid"}]}
-        )
 
 
 def test_apply_llm_inserts_missing_distances_and_fills_gaps(session: Session) -> None:
