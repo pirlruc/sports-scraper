@@ -31,7 +31,7 @@ export function MeetingPlace({ event }: { event: EventDetail }) {
       {place ? null : (
         <p data-testid="place-note" className="text-xs text-soft">
           {t("placeFromRules")}{" "}
-          {regulation ? <a href={regulation} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">{t("regulation")}</a> : null}
+          {regulation ? <a href={regulation} target="_blank" rel="noopener noreferrer" className="text-link underline">{t("regulation")}</a> : null}
         </p>
       )}
     </div>
