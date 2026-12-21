@@ -282,6 +282,54 @@ export const catalog = {
   years: "anos",
   yes: "Sim",
   no: "Não",
+  unknown: "Não se sabe",
+  editRace: "Corrigir prova",
+  editHelp: "O que corrigires fica fixado: as fontes deixam de o alterar. Podes soltar cada campo para voltar a seguir a fonte.",
+  editDistancesHelp: "Ao corrigir uma distância, ficam fixados todos os seus dados e fases de inscrição.",
+  raceStatus: "Estado da prova",
+  lastDay: "Último dia",
+  youthRace: "Para jovens",
+  links: "Ligações",
+  distanceTitle: "Nome da distância",
+  newDistance: "Nova distância",
+  addDistance: "Adicionar distância",
+  removeDistance: "Remover distância",
+  shownToReaders: "Visível",
+  hidden: "escondida",
+  phaseName: "Nome da fase",
+  addPhase: "Adicionar fase",
+  lockHeld: "Fixado. Soltar",
+  lockReleased: "Vai seguir a fonte. Anular",
+  saveChanges: "Guardar alterações",
+  savedChanges: "Alterações guardadas.",
+  unsaved: "Há alterações por guardar.",
+  backToRace: "Ver prova",
+  analysisTitle: "Ler o regulamento",
+  analysisHelp: "Um modelo de linguagem lê o regulamento e propõe dados. Escolhe o que aceitas e confirma com o documento. Nada é guardado antes de guardares as alterações.",
+  analysisReading: "A ler o regulamento. Pode demorar um minuto…",
+  analysisNothing: "O regulamento não acrescenta nada ao que já está guardado.",
+  analysisTruncated: "O documento é longo e só o início foi lido.",
+  regulationPdf: "Regulamento em PDF (até 10 MB)",
+  readPdf: "Ler PDF",
+  readLink: "Ler a ligação guardada",
+  acceptTicked: "Pôr no formulário",
+  tickAll: "Escolher tudo",
+  problemDuplicate: "Já existe uma prova com este nome, dia e concelho.",
+  problemDistance: "A prova já tem uma distância com este nome.",
+  problemPhases: "Duas fases da mesma distância têm o mesmo nome.",
+  problemDates: "O último dia é anterior ao primeiro.",
+  problemUrl: "Uma das ligações não é um endereço http ou https.",
+  problemPii: "Os textos não podem ter emails nem números de telefone.",
+  problemPdf: "O ficheiro não é um PDF até 10 MB.",
+  problemNoText: "O documento não tem texto. Pode ser uma digitalização.",
+  problemNoDocument: "A prova não tem ligação para o regulamento.",
+  problemFetch: "Não foi possível abrir a ligação do regulamento.",
+  problemBudget: "O limite diário do modelo foi atingido. Tenta amanhã.",
+  problemModel: "O modelo não deu uma resposta útil. Tenta de novo.",
+  problemOff: "O servidor não tem um modelo configurado.",
+  problemOther: "Não foi possível concluir o pedido. Confirma os valores.",
+  subUltra: "Ultra trail",
+  subSky: "Skyrunning",
 } as const;
 
 type MessageKey = keyof typeof catalog;
@@ -477,6 +525,23 @@ export function enrollmentLabel(code: string): string {
 
 export function viewLabel(code: string): string {
   return text(views, code);
+}
+
+const statuses: Record<string, MessageKey> = {
+  upcoming: "enrollmentUpcoming",
+  unconfirmed: "enrollmentUnconfirmed",
+  cancelled: "enrollmentCancelled",
+  completed: "enrollmentCompleted",
+};
+
+export function statusLabel(code: string): string {
+  return text(statuses, code);
+}
+
+const subDisciplines: Record<string, MessageKey> = { ...eventTypes, ultra_trail: "subUltra", skyrunning: "subSky", vertical_km: "distanceVertical" };
+
+export function subDisciplineLabel(code: string): string {
+  return text(subDisciplines, code);
 }
 
 export function eventTypeLabel(code: string): string {

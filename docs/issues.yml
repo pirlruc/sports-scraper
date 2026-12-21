@@ -1702,7 +1702,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-035
-        status: open
+        status: done
         title: Let the operator correct a race and analyse its regulations
         overview:
           problem: >-
@@ -1726,7 +1726,7 @@ milestones:
           - APP-SQL-001
         tasks:
           - id: RACE-035-T1
-            status: open
+            status: done
             title: Field locks and the edit form
             instructions:
               files:
@@ -1735,7 +1735,7 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
           - id: RACE-035-T2
-            status: open
+            status: done
             title: Proposals from the regulations
             instructions:
               files:

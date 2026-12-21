@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from sports_api import ratelimit
 from sports_api.app import create_app
 from sports_api.db import make_engine, make_session_factory
-from sports_api.elevation import _shared_client, profile
+from sports_api.elevation import profile, shared_client
 from sports_api.httpclient import FetchResult
 from sports_api.models import Event, ScrapeRun
 from sports_api.ratelimit import allow_request, reset_limits
@@ -34,7 +34,7 @@ def test_rate_limiter_enforces_window_and_resets(settings: Settings) -> None:
     reset_limits()
     ratelimit._evict_oldest()
     assert allow_request("test:bucket", "127.0.0.1", limit=2, window_seconds=60) is True
-    assert _shared_client(settings) is _shared_client(settings)
+    assert shared_client(settings) is shared_client(settings)
 
 
 def test_rate_limited_admin_endpoint_returns_429(settings: Settings) -> None:

@@ -7,23 +7,15 @@ It writes the change feed and moves ``updated_at`` only when a published fact mo
 import uuid
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import ColumnElement, select, update
+from sqlalchemy import ColumnElement, literal, or_, select, update
 from sqlalchemy.orm import Session
 
-from sports_api.models import EnrollmentWindow, Event, EventChange, RaceDistance
+from sports_api.event_snapshot import EventSnapshot, snapshot_event
+from sports_api.locks import hold_locks
+from sports_api.models import Event, EventChange
 
-# Bookkeeping. A change here is not news for a reader.
-_PRIVATE = frozenset(
-    {"updated_at", "last_seen_at", "search_text", "source_count", "extracted_by_model"}
-)
-_EVENT_COLUMNS = tuple(
-    column.key for column in Event.__table__.columns if column.key not in _PRIVATE
-)
-_DISTANCE_COLUMNS = tuple(column.key for column in RaceDistance.__table__.columns)
-_WINDOW_COLUMNS = tuple(column.key for column in EnrollmentWindow.__table__.columns)
 _LINKS = {
     "regulamento_url": "regulamento_added",
     "guia_do_atleta_url": "guia_added",
@@ -40,59 +32,26 @@ def now_utc() -> datetime:
     return datetime.now(UTC)
 
 
-type _Row = dict[str, object]
-
-
-@dataclass(frozen=True)
-class EventSnapshot:
-    """Published facts of an event at one moment."""
-
-    event: _Row
-    distances: dict[uuid.UUID, _Row]
-    windows: dict[uuid.UUID, _Row]
-
-
-def snapshot_event(session: Session, event: Event) -> EventSnapshot:
-    """Copy the published facts before a change.
-
-    Args:
-        session: Open database session.
-        event: Stored event.
-
-    Returns:
-        The facts of the event, its distances, and its enrollment windows.
-    """
-    distances = session.scalars(select(RaceDistance).where(RaceDistance.event_id == event.id))
-    windows = session.scalars(select(EnrollmentWindow).where(EnrollmentWindow.event_id == event.id))
-    return EventSnapshot(
-        event=_facts(event, _EVENT_COLUMNS),
-        distances={row.id: _facts(row, _DISTANCE_COLUMNS) for row in distances},
-        windows={row.id: _facts(row, _WINDOW_COLUMNS) for row in windows},
-    )
-
-
-def _facts(row: object, columns: tuple[str, ...]) -> _Row:
-    """Copy columns. A list is stored as a tuple, so a later edit cannot reach it."""
-    found: _Row = {}
-    for key in columns:
-        value: object = getattr(row, key)
-        found[key] = tuple(value) if isinstance(value, list) else value
-    return found
-
-
 @contextmanager
-def tracked(session: Session, event: Event) -> Iterator[None]:
-    """Record whatever the block changes on an event.
+def tracked(session: Session, event: Event, *, by_operator: bool = False) -> Iterator[None]:
+    """Record whatever the block changes on an event, and keep what an operator locked.
+
+    The event is read again and locked first. An operator can edit during a crawl, and the
+    crawl may have read the event before that.
 
     Args:
         session: Open database session.
         event: Stored event.
+        by_operator: The operator writes, so locked values may change.
 
     Yields:
         Nothing. A block that raises records nothing.
     """
+    session.refresh(event, with_for_update=True)
     before = snapshot_event(session, event)
     yield
+    if not by_operator:
+        hold_locks(session, event, before)
     record_event_changes(session, event, before)
 
 
@@ -184,6 +143,8 @@ def _tiers(changed: Iterable[tuple[uuid.UUID, _Price]]) -> str:
 def set_status(session: Session, status: str, condition: ColumnElement[bool], now: datetime) -> int:
     """Move every matching event to a status, and report each one.
 
+    A status that an operator locked stays, except that a race ends on its day.
+
     Args:
         session: Open database session.
         status: New status.
@@ -193,8 +154,9 @@ def set_status(session: Session, status: str, condition: ColumnElement[bool], no
     Returns:
         How many events moved.
     """
+    free = or_(literal(status == "completed"), ~Event.locked_fields.contains(["status"]))
     rows = session.execute(
-        select(Event.id, Event.status).where(Event.status != status, condition)
+        select(Event.id, Event.status).where(Event.status != status, condition, free)
     ).all()
     if not rows:
         return 0

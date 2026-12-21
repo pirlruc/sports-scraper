@@ -8,6 +8,7 @@ from sports_api.guard import ApiKey, SessionDep, guard
 from sports_api.matching import limits_from
 from sports_api.merging import merge_events
 from sports_api.models import Event
+from sports_api.routes_edit import edit_router
 from sports_api.runtime import current_settings
 from sports_api.schema_merge import (
     DismissBody,
@@ -112,3 +113,6 @@ def merge_duplicate(
     guard(request, api_key)
     kept = merge_events(session, body.keep_id, body.duplicate_id)
     return MergeOut(event_id=str(kept.id), slug=kept.slug, source_count=kept.source_count)
+
+
+admin_router.include_router(edit_router)

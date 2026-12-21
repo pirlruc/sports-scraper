@@ -3,15 +3,15 @@ import { useState } from "react";
 import type { Api } from "../../api/client.ts";
 import { SOURCE_CODES, sourceLabel, submissionStatusLabel, t } from "../../i18n/catalog.ts";
 import { formatDate } from "../../format.ts";
+import { KeyForm } from "../KeyForm.tsx";
 import { PageTitle } from "../States.tsx";
 import { FIELD, MAIN_BUTTON, PANEL, QUIET_BUTTON } from "../styles.ts";
-import { getOperatorKey, setOperatorKey } from "../../session.ts";
+import { getOperatorKey } from "../../session.ts";
 import { DuplicatesPanel } from "./DuplicatesPanel.tsx";
 import { HealthPanel } from "./HealthPanel.tsx";
 import { DiscoveryRunList, JobList, RunList } from "./RunList.tsx";
 
 export function OpsPage({ api }: { api: Api }) {
-  const [draftKey, setDraftKey] = useState(() => getOperatorKey());
   const [activeKey, setActiveKey] = useState(() => getOperatorKey());
   const [sourceId, setSourceId] = useState("");
   const [notice, setNotice] = useState("");
@@ -49,28 +49,7 @@ export function OpsPage({ api }: { api: Api }) {
       <HealthPanel api={api} />
 
       <section className={`${PANEL} space-y-3 p-5`}>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            setOperatorKey(draftKey);
-            setActiveKey(draftKey.trim());
-          }}
-          className="flex flex-wrap items-end gap-3"
-        >
-          <label className="flex min-w-64 flex-1 flex-col gap-1 text-xs font-medium text-ink">
-            {t("operatorKey")}
-            <input
-              type="password"
-              data-testid="ops-key-input"
-              value={draftKey}
-              onChange={(event) => setDraftKey(event.target.value)}
-              className={FIELD}
-            />
-          </label>
-          <button type="submit" data-testid="ops-unlock" className={MAIN_BUTTON}>
-            {t("unlock")}
-          </button>
-        </form>
+        <KeyForm onKey={setActiveKey} />
 
         {jobs.isError ? <p data-testid="ops-denied" role="alert" className="text-sm text-danger-ink">{t("keyRefused")}</p> : null}
         {jobs.data ? (

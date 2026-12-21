@@ -653,10 +653,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Capabilities
+         * @description Say what this server can do. The analysis needs a language model.
+         *
+         *     Args:
+         *         request: Incoming HTTP request.
+         *         api_key: Operator key.
+         *
+         *     Returns:
+         *         The capabilities.
+         */
+        get: operations["capabilities_api_v1_admin_capabilities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/events/{event_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Editable Event
+         * @description Return an event as it can be corrected, with its locks.
+         *
+         *     Args:
+         *         event_id: Id or slug.
+         *         session: Database session.
+         *         request: Incoming HTTP request.
+         *         api_key: Operator key.
+         *
+         *     Returns:
+         *         The stored values.
+         */
+        get: operations["editable_event_api_v1_admin_events__event_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Correct Event
+         * @description Correct an event. A crawl no longer changes what was corrected.
+         *
+         *     Args:
+         *         event_id: Id or slug.
+         *         body: Only the values to change.
+         *         session: Database session.
+         *         request: Incoming HTTP request.
+         *         api_key: Operator key.
+         *
+         *     Returns:
+         *         The event after the edit.
+         */
+        patch: operations["correct_event_api_v1_admin_events__event_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/events/{event_id}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analyse Regulations
+         * @description Read the regulations with the language model, and propose corrections.
+         *
+         *     Nothing is stored, also not the document. Without a body, the stored link is read.
+         *
+         *     Args:
+         *         event_id: Id or slug.
+         *         session: Database session.
+         *         request: Incoming HTTP request.
+         *         document: A PDF of at most 10 MB.
+         *         api_key: Operator key.
+         *
+         *     Returns:
+         *         What differs from the stored event, in the shape of an edit.
+         */
+        post: operations["analyse_regulations_api_v1_admin_events__event_id__analysis_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AnalysisOut
+         * @description What a model read in the regulations. Nothing is stored.
+         *
+         *     The proposal has only what differs from the stored event. Send the accepted part back
+         *     as an edit.
+         */
+        AnalysisOut: {
+            /** Model */
+            model: string;
+            /** Truncated */
+            truncated: boolean;
+            proposal: components["schemas"]["EventEdit"];
+        };
+        /**
+         * CapabilitiesOut
+         * @description What this server can do for an operator.
+         */
+        CapabilitiesOut: {
+            /** Analysis */
+            analysis: boolean;
+        };
         /**
          * DiscoveryRunOut
          * @description One search discovery run: what it found, read, and turned down.
@@ -713,6 +837,108 @@ export interface components {
              * Format: uuid
              */
             second_id: string;
+        };
+        /**
+         * DistanceEdit
+         * @description One distance to correct, or to add when it has no id.
+         *
+         *     The phases replace the stored ones. Without them, the stored ones stay.
+         */
+        DistanceEdit: {
+            /** Id */
+            id?: string | null;
+            facts?: components["schemas"]["DistanceFactsEdit"];
+            /** Phases */
+            phases?: components["schemas"]["PhaseEdit"][] | null;
+            /** Unlock */
+            unlock?: boolean;
+        };
+        /**
+         * DistanceEditOut
+         * @description A stored distance, also one that is switched off.
+         */
+        DistanceEditOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Locked */
+            is_locked: boolean;
+            facts: components["schemas"]["DistanceFacts"];
+            /** Phases */
+            phases: components["schemas"]["PhaseFacts"][];
+        };
+        /**
+         * DistanceFacts
+         * @description Facts of a distance that an operator can correct, as they are stored.
+         */
+        DistanceFacts: {
+            /** Name */
+            name: string;
+            /** Distance Km */
+            distance_km: number;
+            /** Sub Discipline */
+            sub_discipline: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Is Youth */
+            is_youth: boolean;
+            /** Min Age */
+            min_age: number | null;
+            /** Start Datetime */
+            start_datetime: string | null;
+            /** Elevation Gain M */
+            elevation_gain_m: number | null;
+            /** Elevation Loss M */
+            elevation_loss_m: number | null;
+            /** Cutoff Minutes */
+            cutoff_minutes: number | null;
+            /** Aid Stations Count */
+            aid_stations_count: number | null;
+            /** Itra Points */
+            itra_points: number | null;
+            /** Max Participants */
+            max_participants: number | null;
+            /** Gpx Url */
+            gpx_url: string;
+        };
+        /**
+         * DistanceFactsEdit
+         * @description Corrections of a distance. A new one needs a name and a length.
+         */
+        DistanceFactsEdit: {
+            /** Name */
+            name?: string;
+            /** Distance Km */
+            distance_km?: number;
+            /**
+             * Sub Discipline
+             * @enum {string}
+             */
+            sub_discipline?: "cross_country" | "ocr" | "road" | "skyrunning" | "track" | "trail" | "ultra_trail" | "vertical_km" | "walk";
+            /** Is Active */
+            is_active?: boolean;
+            /** Is Youth */
+            is_youth?: boolean;
+            /** Min Age */
+            min_age?: number | null;
+            /** Start Datetime */
+            start_datetime?: string | null;
+            /** Elevation Gain M */
+            elevation_gain_m?: number | null;
+            /** Elevation Loss M */
+            elevation_loss_m?: number | null;
+            /** Cutoff Minutes */
+            cutoff_minutes?: number | null;
+            /** Aid Stations Count */
+            aid_stations_count?: number | null;
+            /** Itra Points */
+            itra_points?: number | null;
+            /** Max Participants */
+            max_participants?: number | null;
+            /** Gpx Url */
+            gpx_url?: string;
         };
         /**
          * DistanceOut
@@ -993,6 +1219,198 @@ export interface components {
             sources?: string[] | null;
             /** Ics Url */
             ics_url?: string | null;
+        };
+        /**
+         * EventEdit
+         * @description Corrections of one event. ``unlock`` lets the sources decide again.
+         */
+        EventEdit: {
+            facts?: components["schemas"]["EventFactsEdit"];
+            /** Unlock */
+            unlock?: ("bib_pickup_info" | "dates" | "edition_number" | "event_type" | "guia_do_atleta_url" | "has_bag_drop" | "has_chip_timing" | "has_pacers" | "has_showers" | "has_shuttle" | "includes_medal" | "includes_post_race_meal" | "includes_tshirt" | "is_youth" | "mandatory_gear_summary" | "name" | "news_url" | "official_url" | "organizer_name" | "place" | "refund_transfer_policy" | "registration_url" | "regulamento_url" | "results_url" | "start_time" | "status" | "timing_provider")[];
+            /** Distances */
+            distances?: components["schemas"]["DistanceEdit"][];
+        };
+        /**
+         * EventEditOut
+         * @description An event as the operator can correct it.
+         */
+        EventEditOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Locked Fields */
+            locked_fields: string[];
+            facts: components["schemas"]["EventFacts"];
+            /** Distances */
+            distances: components["schemas"]["DistanceEditOut"][];
+        };
+        /**
+         * EventFacts
+         * @description Facts of an event that an operator can correct, as they are stored.
+         */
+        EventFacts: {
+            /** Name */
+            name: string;
+            /**
+             * Event Type
+             * @enum {string}
+             */
+            event_type: "road" | "trail" | "walk" | "cross_country" | "track" | "ocr";
+            /** Sub Discipline */
+            sub_discipline: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date: string | null;
+            /** Start Time */
+            start_time: string | null;
+            /** Municipality */
+            municipality: string;
+            /** District */
+            district: string;
+            /**
+             * Region
+             * @enum {string}
+             */
+            region: "mainland" | "madeira" | "azores";
+            /** Status */
+            status: string;
+            /** Organizer Name */
+            organizer_name: string;
+            /** Official Url */
+            official_url: string;
+            /** Registration Url */
+            registration_url: string;
+            /** Regulamento Url */
+            regulamento_url: string;
+            /** Guia Do Atleta Url */
+            guia_do_atleta_url: string;
+            /** News Url */
+            news_url: string;
+            /** Results Url */
+            results_url: string;
+            /** Edition Number */
+            edition_number: number | null;
+            /** Timing Provider */
+            timing_provider: string;
+            /** Has Chip Timing */
+            has_chip_timing: boolean | null;
+            /** Has Pacers */
+            has_pacers: boolean | null;
+            /** Is Youth */
+            is_youth: boolean;
+            /** Bib Pickup Info */
+            bib_pickup_info: string;
+            /** Mandatory Gear Summary */
+            mandatory_gear_summary: string;
+            /** Refund Transfer Policy */
+            refund_transfer_policy: string;
+            /** Has Shuttle */
+            has_shuttle: boolean;
+            /** Includes Medal */
+            includes_medal: boolean;
+            /** Includes Post Race Meal */
+            includes_post_race_meal: boolean;
+            /** Has Bag Drop */
+            has_bag_drop: boolean;
+            /** Has Showers */
+            has_showers: boolean;
+            /** Includes Tshirt */
+            includes_tshirt: boolean;
+        };
+        /**
+         * EventFactsEdit
+         * @description Corrections of an event. Each one locks its field.
+         */
+        EventFactsEdit: {
+            /** Name */
+            name?: string;
+            /**
+             * Event Type
+             * @enum {string}
+             */
+            event_type?: "road" | "trail" | "walk" | "cross_country" | "track" | "ocr";
+            /**
+             * Sub Discipline
+             * @enum {string}
+             */
+            sub_discipline?: "cross_country" | "ocr" | "road" | "skyrunning" | "track" | "trail" | "ultra_trail" | "vertical_km" | "walk";
+            /**
+             * Region
+             * @enum {string}
+             */
+            region?: "mainland" | "madeira" | "azores";
+            /** District */
+            district?: string;
+            /** Municipality */
+            municipality?: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date?: string;
+            /** End Date */
+            end_date?: string | null;
+            /** Start Time */
+            start_time?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status?: "upcoming" | "unconfirmed" | "cancelled" | "completed";
+            /** Organizer Name */
+            organizer_name?: string;
+            /** Official Url */
+            official_url?: string;
+            /** Registration Url */
+            registration_url?: string;
+            /** Regulamento Url */
+            regulamento_url?: string;
+            /** Guia Do Atleta Url */
+            guia_do_atleta_url?: string;
+            /** News Url */
+            news_url?: string;
+            /** Results Url */
+            results_url?: string;
+            /** Edition Number */
+            edition_number?: number | null;
+            /**
+             * Timing Provider
+             * @enum {string}
+             */
+            timing_provider?: "" | "lap2go" | "recordepessoal" | "stopandgo" | "trilhoperdido" | "xistarca";
+            /** Has Chip Timing */
+            has_chip_timing?: boolean | null;
+            /** Has Pacers */
+            has_pacers?: boolean | null;
+            /** Is Youth */
+            is_youth?: boolean;
+            /** Bib Pickup Info */
+            bib_pickup_info?: string;
+            /** Mandatory Gear Summary */
+            mandatory_gear_summary?: string;
+            /** Refund Transfer Policy */
+            refund_transfer_policy?: string;
+            /** Has Bag Drop */
+            has_bag_drop?: boolean;
+            /** Has Showers */
+            has_showers?: boolean;
+            /** Has Shuttle */
+            has_shuttle?: boolean;
+            /** Includes Post Race Meal */
+            includes_post_race_meal?: boolean;
+            /** Includes Tshirt */
+            includes_tshirt?: boolean;
+            /** Includes Medal */
+            includes_medal?: boolean;
         };
         /**
          * EventPageOut
@@ -1310,6 +1728,51 @@ export interface components {
             latitude: number;
             /** Longitude */
             longitude: number;
+        };
+        /**
+         * PhaseEdit
+         * @description One priced enrollment phase. Without an opening it is open from now on.
+         */
+        PhaseEdit: {
+            /** Phase Name */
+            phase_name: string;
+            /** Opens At */
+            opens_at?: string | null;
+            /**
+             * Closes At
+             * Format: date-time
+             */
+            closes_at: string;
+            /** Price Cents */
+            price_cents: number;
+            /** Federated Price Cents */
+            federated_price_cents?: number | null;
+            /** Insurance Cents */
+            insurance_cents?: number | null;
+        };
+        /**
+         * PhaseFacts
+         * @description One priced enrollment phase, as it is stored.
+         */
+        PhaseFacts: {
+            /** Phase Name */
+            phase_name: string;
+            /**
+             * Opens At
+             * Format: date-time
+             */
+            opens_at: string;
+            /**
+             * Closes At
+             * Format: date-time
+             */
+            closes_at: string;
+            /** Price Cents */
+            price_cents: number;
+            /** Federated Price Cents */
+            federated_price_cents: number | null;
+            /** Insurance Cents */
+            insurance_cents: number | null;
         };
         /**
          * RejectionOut
@@ -3350,6 +3813,333 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    capabilities_api_v1_admin_capabilities_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapabilitiesOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    editable_event_api_v1_admin_events__event_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventEditOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    correct_event_api_v1_admin_events__event_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventEditOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    analyse_regulations_api_v1_admin_events__event_id__analysis_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/pdf": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

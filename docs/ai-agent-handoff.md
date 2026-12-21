@@ -11,7 +11,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Wave 4 (`RACE-014`–`RACE-020`) | Done. Zero-PII catalog v1.0.0, change feed, batch sync, moderated submissions, 308 CAOP centroids, Tier 1A/1B adapters, server-side LLM enrichment, Tailwind UI overhaul + `/ops` + `/submit`, ops workflow repins, and `v1.0.0` release |
 | Wave 5 (`RACE-021`–`RACE-028`) | Done. Working parsers for every Tier 1A source (270 events on the first live run), new sources, catalog fields, series, parishes, search discovery, same-origin web proxy, dark mode, UI review, and `v1.1.0` |
 | Wave 6 (`RACE-029`–`RACE-030`) | Done. Editions kept apart, one change tracker, visible refresh errors, and `v1.2.0` |
-| Wave 7 (`RACE-031`–`RACE-037`) | In progress. `RACE-031` (matching and merging), `RACE-032` (extraction), `RACE-033` (worker and VM file), and `RACE-034` (type colours and screens) are done. All of `RACE-031`–`RACE-036` ship as `v1.3.0`. `RACE-037` (login) waits for a domain name with HTTPS |
+| Wave 7 (`RACE-031`–`RACE-037`) | In progress. `RACE-031` (matching and merging), `RACE-032` (extraction), `RACE-033` (worker and VM file), `RACE-034` (type colours and screens), and `RACE-035` (corrections and regulations) are done. All of `RACE-031`–`RACE-036` ship as `v1.3.0`. `RACE-037` (login) waits for a domain name with HTTPS |
 
 ## Commands / CI
 
@@ -57,6 +57,9 @@ Pinned reusable workflows:
 - A merge takes the lock of the worker and answers 409 `catalog_busy` during a crawl. A merge cannot be undone.
 - A new table that points at an event needs a line in `merging.py`, or its rows are deleted with the duplicate.
 - `llm_wire.py` builds the schema for the model from `llm_schema.py`. Raise `_EXTRACTION_VERSION` in `llm.py` when either changes, so stored documents are read again. Neither provider has been called live, because no key was available.
+- `events.locked_fields` and `race_distances.is_locked` hold what the operator corrected. `tracked()` puts locked values back after every writer, so a writer needs no check of its own. `locks.py` lists the locks. A new editable field needs a line there, in `schema_edit.py`, and in `web/src/ui/edit/fields.ts`.
+- `tracked()` locks the row of the event until the transaction ends. A correction waits 3 seconds for it and then answers 409 `event_busy`.
+- `analysis.py` ends its transaction before it calls the model, and it writes nothing to the event. Keep it so.
 - `guard.py` is the only place that checks who calls an operator route.
 
 ## Suggested next work
@@ -77,4 +80,4 @@ Pinned reusable workflows:
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-21 — Wave 7, type colours and screens.*
+*Last updated: 2026-12-21 — Wave 7, corrections and regulations.*

@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 
 import type { Api, EventDetail, EventSummary } from "../api/client.ts";
+import type { EditableEvent } from "../edit.ts";
 import { App } from "../ui/App.tsx";
 
 export const event: EventSummary = {
@@ -57,6 +58,69 @@ export const detail: EventDetail = {
     refund_transfer_policy: "",
   },
   regulamento_url: "https://example.invalid/regulamento",
+};
+
+export const editable: EditableEvent = {
+  id: "1",
+  slug: "serra",
+  locked_fields: ["place"],
+  facts: {
+    name: "Trail da Serra Ficticia",
+    event_type: "trail",
+    sub_discipline: "trail",
+    region: "mainland",
+    district: "Lisboa",
+    municipality: "Sintra",
+    start_date: "2027-06-14",
+    end_date: "2027-06-14",
+    start_time: "09:30:00",
+    status: "upcoming",
+    organizer_name: "Clube",
+    official_url: "",
+    registration_url: "",
+    regulamento_url: "https://example.invalid/regulamento",
+    guia_do_atleta_url: "",
+    news_url: "",
+    results_url: "",
+    edition_number: null,
+    timing_provider: "",
+    has_chip_timing: null,
+    has_pacers: null,
+    is_youth: false,
+    bib_pickup_info: "",
+    mandatory_gear_summary: "",
+    refund_transfer_policy: "",
+    has_bag_drop: false,
+    has_showers: false,
+    has_shuttle: false,
+    includes_post_race_meal: false,
+    includes_tshirt: false,
+    includes_medal: false,
+  },
+  distances: [{
+    id: "d",
+    is_locked: true,
+    facts: {
+      name: "Curto",
+      distance_km: 18,
+      sub_discipline: "trail",
+      is_active: true,
+      is_youth: false,
+      min_age: null,
+      start_datetime: null,
+      elevation_gain_m: 700,
+      elevation_loss_m: 700,
+      cutoff_minutes: null,
+      aid_stations_count: 4,
+      itra_points: 1,
+      max_participants: null,
+      gpx_url: "",
+    },
+    phases: [
+      { phase_name: "Fase 1", opens_at: "2027-01-10T00:00:00Z", closes_at: "2027-04-30T22:59:59Z", price_cents: 1250, federated_price_cents: null, insurance_cents: null },
+      { phase_name: "Fase 2", opens_at: "2027-05-01T00:00:00Z", closes_at: "2027-06-01T22:59:59Z", price_cents: 1500, federated_price_cents: null, insurance_cents: null },
+    ],
+  }],
 };
 
 export function page(events: EventSummary[], nextCursor: string | null = null, total = events.length) {
@@ -158,6 +222,10 @@ export function fakeApi(events: EventSummary[] = [event]): Api {
       review_note: "",
       created_at: "2026-06-01T00:00:00Z",
     }),
+    capabilities: async () => ({ analysis: false }),
+    editableEvent: async () => editable,
+    editEvent: async () => editable,
+    analyseEvent: async () => ({ model: "m", truncated: false, proposal: {} }),
     mergeSuggestions: async () => [],
     mergeEvents: async () => undefined,
     dismissSuggestion: async () => undefined,
