@@ -39,10 +39,13 @@ Object.defineProperty(view, "matchMedia", {
 // jsdom has no layout, so there is nothing to scroll.
 Object.defineProperty(view, "scrollTo", { value: () => undefined, configurable: true, writable: true });
 
+view.Element.prototype.scrollIntoView = () => undefined;
+
 install("window", view);
 install("document", view.document);
 install("navigator", view.navigator);
 install("sessionStorage", view.sessionStorage);
+install("Element", view.Element);
 install("HTMLElement", view.HTMLElement);
 install("HTMLInputElement", view.HTMLInputElement);
 install("HTMLFormElement", view.HTMLFormElement);

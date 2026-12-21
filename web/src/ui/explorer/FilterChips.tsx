@@ -1,4 +1,5 @@
 import type { Api, FacetsOut } from "../../api/client.ts";
+import { facetText, isEmptyOption } from "../../facets.ts";
 import { bucketsFor, clampDistance, monthValue, RANGES } from "../../filterRules.ts";
 import { monthBounds, type Filters } from "../../filters.ts";
 import {
@@ -20,11 +21,6 @@ const DISTRICTS = [
   "Guarda", "Leiria", "Lisboa", "Portalegre", "Porto", "Santarém", "Setúbal",
   "Viana do Castelo", "Vila Real", "Viseu", "Madeira", "Açores",
 ] as const;
-
-function facetBadge(items: { key: string; count: number }[] | undefined, key: string): string {
-  const found = items?.find((item) => item.key === key);
-  return found === undefined ? "" : ` (${found.count})`;
-}
 
 export function FilterChips({
   api,
@@ -55,11 +51,11 @@ export function FilterChips({
                 type="button"
                 data-testid={`region-${region}`}
                 aria-pressed={active}
-                className={choiceClass(active)}
+                className={choiceClass(active, "chip", { empty: filters.region === "" && isEmptyOption(facets?.region, region) })}
                 onClick={() => onChange({ region: active ? "" : region })}
               >
                 {regionLabel(region)}
-                {facetBadge(facets?.region, region)}
+                {facetText(facets?.region, region)}
               </button>
             );
           })}
@@ -76,6 +72,7 @@ export function FilterChips({
             {DISTRICTS.map((item) => (
               <option key={item} value={item}>
                 {item}
+                {facetText(facets?.district, item)}
               </option>
             ))}
           </select>
@@ -92,11 +89,11 @@ export function FilterChips({
                 type="button"
                 data-testid={`bucket-${bucket}`}
                 aria-pressed={active}
-                className={choiceClass(active)}
+                className={choiceClass(active, "chip", { empty: filters.distanceBucket === "" && isEmptyOption(facets?.distance_bucket, bucket) })}
                 onClick={() => onChange({ distanceBucket: active ? "" : bucket })}
               >
                 {distanceLabel(bucket)}
-                {facetBadge(facets?.distance_bucket, bucket)}
+                {facetText(facets?.distance_bucket, bucket)}
               </button>
             );
           })}

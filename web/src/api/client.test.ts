@@ -72,6 +72,13 @@ test("client reads catalog, ops, and submission endpoints and rejects errors", a
   assert.equal(fallback.nextCursor, "n");
   assert.equal((await api.event("serra")).name, "Serra");
   assert.deepEqual(await api.enrollments(), []);
+  const asked: (string | null)[] = [];
+  const paged = createApi("http://127.0.0.1:8000", async (input) => {
+    asked.push(new URL(input instanceof Request ? input.url : String(input)).searchParams.get("cursor"));
+    return jsonResponse({ items: [{ id: String(asked.length) }], next_cursor: asked.length < 3 ? `c${asked.length}` : null });
+  });
+  assert.deepEqual((await paged.enrollments()).map((row) => row.id), ["1", "2", "3"]);
+  assert.deepEqual(asked, [null, "c1", "c2"]);
   assert.equal((await api.municipalities("si"))[0]?.name, "Sintra");
   assert.deepEqual(await api.elevation("d"), [[0, 10], [1, 40]]);
   assert.equal((await api.facets({})).total, 1);

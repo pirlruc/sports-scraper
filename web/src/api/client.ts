@@ -15,6 +15,9 @@ type MergeSuggestion = components["schemas"]["MergeSuggestionOut"];
 export type MergeSide = components["schemas"]["MergeSideOut"];
 type EventQuery = NonNullable<paths["/api/v1/events"]["get"]["parameters"]["query"]>;
 
+// A page has 200 phases, so this is far more than the catalog holds.
+const DEADLINE_PAGES = 20;
+
 export interface EventPage {
   items: EventSummary[];
   nextCursor: string | null;
@@ -65,11 +68,20 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       return data;
     },
     async enrollments(query: EventQuery = {}): Promise<EnrollmentRow[]> {
-      const { data, error } = await client.GET("/api/v1/calendar/enrollments", { params: { query: { ...query, limit: 200 } } });
-      if (error || !data) {
-        throw new Error("enrollments");
+      const rows: EnrollmentRow[] = [];
+      let cursor: string | undefined;
+      for (let page = 0; page < DEADLINE_PAGES; page += 1) {
+        const { data, error } = await client.GET("/api/v1/calendar/enrollments", { params: { query: { ...query, limit: 200, cursor } } });
+        if (error || !data) {
+          throw new Error("enrollments");
+        }
+        rows.push(...data.items);
+        if (!data.next_cursor) {
+          break;
+        }
+        cursor = data.next_cursor;
       }
-      return data.items;
+      return rows;
     },
     async elevation(id: string): Promise<[number, number][]> {
       const { data, error } = await client.GET("/api/v1/distances/{distance_id}/elevation", {

@@ -71,6 +71,7 @@ export function fakeApi(events: EventSummary[] = [event]): Api {
       id: "w",
       event_id: event.id,
       name: event.name,
+      event_type: event.event_type,
       slug: event.slug,
       start_date: event.start_date,
       municipality: event.municipality,

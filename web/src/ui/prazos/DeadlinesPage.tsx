@@ -5,12 +5,15 @@ import { Link, useSearchParams } from "react-router";
 
 import { activeFilters } from "../../activeFilters.ts";
 import type { Api, EnrollmentRow } from "../../api/client.ts";
-import { fromSearchParams, icsHref, subscribeHref, toEventQuery, toSearchParams } from "../../filters.ts";
+import { fromSearchParams, icsHref, subscribeHref, toEventQuery, toSearchParams, type Filters } from "../../filters.ts";
 import { formatDate, formatEur, formatInstantDay } from "../../format.ts";
 import { t } from "../../i18n/catalog.ts";
 import { distanceName } from "../../place.ts";
 import { mergeDistances, partitionEnrollments } from "../../windows.ts";
 import { ActiveFilters } from "../explorer/ActiveFilters.tsx";
+import { TypeFilter } from "../explorer/TypeFilter.tsx";
+import { TypeBadge } from "../Badges.tsx";
+import { typeClass } from "../tones.ts";
 import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
 import { MAIN_BUTTON, PANEL, QUIET_BUTTON } from "../styles.ts";
 
@@ -25,6 +28,7 @@ export function DeadlinesPage({ api, baseUrl }: { api: Api; baseUrl: string }) {
   });
   const groups = useMemo(() => partitionEnrollments(mergeDistances(query.data ?? [])), [query.data]);
   const active = activeFilters(filters);
+  const change = (patch: Partial<Filters>) => setParams(toSearchParams({ ...filters, ...patch }));
   const feed = icsHref(baseUrl, filters, "enrollments");
 
   return (
@@ -46,7 +50,8 @@ export function DeadlinesPage({ api, baseUrl }: { api: Api; baseUrl: string }) {
           </a>
         </div>
       </div>
-      <ActiveFilters items={active} filters={filters} onChange={(patch) => setParams(toSearchParams({ ...filters, ...patch }))} />
+      <TypeFilter filters={filters} onChange={change} />
+      <ActiveFilters items={active} filters={filters} onChange={change} />
       {query.isLoading ? <LoadingPanel testId="deadlines-loading" /> : null}
       {query.isError ? (
         <ErrorPanel
@@ -77,7 +82,7 @@ function Group({ testId, title, empty, rows, urgent = false }: { testId: string;
       {rows.length === 0 ? (
         <EmptyPanel testId={`${testId}-empty`}>{empty}</EmptyPanel>
       ) : (
-        <ul data-testid={testId} className={`${PANEL} divide-y divide-line`}>
+        <ul data-testid={testId} className={`${PANEL} divide-y divide-line overflow-hidden`}>
           {rows.map((row) => (
             <Row key={row.id} row={row} urgent={urgent} opens={testId === "opening-soon"} />
           ))}
@@ -90,12 +95,15 @@ function Group({ testId, title, empty, rows, urgent = false }: { testId: string;
 function Row({ row, urgent, opens }: { row: EnrollmentRow; urgent: boolean; opens: boolean }) {
   const about = [row.start_date ? formatDate(row.start_date) : "", row.municipality, distanceName(row.distance_name)].filter(Boolean).join(" · ");
   return (
-    <li className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-muted">
+    <li className={`${typeClass(row.event_type)} relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-l-4 border-l-(--type) px-4 py-3 hover:bg-muted`}>
       <div className="min-w-0">
         <Link to={`/events/${row.slug}`} data-testid={`deadline-${row.id}`} className="font-semibold break-words text-ink after:absolute after:inset-0 hover:text-link">
           {row.name}
         </Link>
-        <p className="text-sm text-soft">{about}</p>
+        <p className="flex flex-wrap items-center gap-2 text-sm text-soft">
+          <TypeBadge code={row.event_type} />
+          {about}
+        </p>
       </div>
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-soft tabular-nums">
         <span>{row.phase_name}</span>

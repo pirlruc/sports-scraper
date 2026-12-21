@@ -37,7 +37,7 @@ function flaky<Result>(good: () => Promise<Result>) {
 
 function phase(id: string, opens: number, closes: number): EnrollmentRow {
   const at = (days: number) => new Date(Date.now() + days * DAY).toISOString();
-  return { id, event_id: "1", name: `Prova ${id}`, slug: `prova-${id}`, start_date: "2027-03-14", municipality: "Sintra", distance_name: "10.5 km", phase_name: "Fase 1", opens_at: at(opens), closes_at: at(closes), price_eur: "12.50" };
+  return { id, event_id: "1", name: `Prova ${id}`, event_type: "trail", slug: `prova-${id}`, start_date: "2027-03-14", municipality: "Sintra", distance_name: "10.5 km", phase_name: "Fase 1", opens_at: at(opens), closes_at: at(closes), price_eur: "12.50" };
 }
 
 test("deadlines follow the filters and link to the race", async () => {
@@ -50,13 +50,16 @@ test("deadlines follow the filters and link to the race", async () => {
     },
   });
   assert.equal(seen[0]?.region, "madeira");
-  assert.match(text(view, "closing-week"), /Prova a14\/03\/2027 · Sintra · 10,5 kmFase 112,50\s€Fecha a/);
+  assert.match(text(view, "closing-week"), /Prova aTrail14\/03\/2027 · Sintra · 10,5 kmFase 112,50\s€Fecha a/);
   assert.match(text(view, "opening-soon"), /Prova b.*Abre a/);
   assert.match(text(view, "open-now"), /Prova c/);
   assert.equal(view.host.querySelector("[data-testid=deadline-a]")?.getAttribute("href"), "/events/prova-a");
   assert.equal(view.host.querySelector("[data-testid=calendar-subscribe]")?.getAttribute("href"), "webcal://127.0.0.1:8000/api/v1/calendar/enrollments.ics?region=madeira");
   await click(view, "active-region");
   assert.equal(seen.at(-1)?.region, undefined);
+  await click(view, "tab-trail");
+  assert.equal(seen.at(-1)?.event_type, "trail");
+  assert.ok(view.host.querySelector("li.type-trail"));
   view.unmount();
 });
 

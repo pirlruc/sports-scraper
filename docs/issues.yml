@@ -1670,7 +1670,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-034
-        status: open
+        status: done
         title: Show the event type by colour, with a calendar beside the list
         overview:
           problem: >-
@@ -1692,7 +1692,7 @@ milestones:
           - NODE-TEST-004
         tasks:
           - id: RACE-034-T1
-            status: open
+            status: done
             title: Type colours, layout, filters, and icon
             instructions:
               files:

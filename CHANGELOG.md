@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Each type of race has its own colour and icon in the list, the cards, the map, the calendar, and the deadlines. The colours pass contrast and colour-blind checks in both themes, and a label always comes with them.
+- A marker on the map is a ring that shows the share of each type and the number of races.
+- The deadlines page can be filtered by type. `GET /api/v1/calendar/enrollments` returns `event_type` in each row.
+- Quick dates for this weekend, the next 30 days, and this month.
+- The web app has an icon, also when it is added to a home screen.
 - `/ops` lists pairs of races that may be one, with both sides next to each other. The operator keeps one of them, or says that they are different races. The worker never merges stored races. The endpoints are `GET /api/v1/admin/merge-suggestions`, `POST /api/v1/admin/merge-suggestions/dismiss`, and `POST /api/v1/admin/events/merge`.
 - The id and slug of a merged race keep working in event addresses, `?ids=`, `?event_ids=`, calendars, and saved favourites. The answer carries the id of the race that was kept, and the change feed reports `merged`.
 - `LLM_PROVIDER=anthropic` uses the Claude API. The default, `openai`, still works with any compatible server, and no longer needs one that knows schemas.
@@ -17,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The calendar shows the month to the right of the list on wide screens, with dots for the types on each day.
+- Cards start with the date. The registration status has a neutral style, so it is no longer confused with a type.
+- Filter options that have no races are dimmed, districts show their number of races, and on phones a button closes the filters and goes to the results.
 - Pages of servers that send `Last-Modified` and no `ETag` are no longer downloaded again when they did not change.
 - The API and the worker share one cache directory, `/opt/sports/.cache`, also as the default of the image.
 - The model gets the exact shape of the answer and the allowed codes. One wrong distance no longer discards the whole answer.
@@ -26,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The deadlines page no longer stops at 200 rows.
 - An unexpected error no longer ends the worker. It tries again after 1 minute, and after up to 15 minutes while the error persists.
 - A job that was running when the worker stopped is closed at the next start, not after two hours.
 - A race whose calendar entry says nothing about its type gets the type in the title of its page.

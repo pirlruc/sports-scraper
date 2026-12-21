@@ -7,7 +7,7 @@ import { mergeDistances, partitionEnrollments } from "./windows.ts";
 const NOW = Date.parse("2026-12-13T00:00:00Z");
 
 function phase(name: string, opens: string, closes: string): EnrollmentRow {
-  return { id: name, event_id: "1", name, slug: "serra", start_date: "2027-01-10", municipality: "Sintra", distance_name: "", phase_name: name, opens_at: opens, closes_at: closes, price_eur: "0.00" };
+  return { id: name, event_id: "1", name, event_type: "trail", slug: "serra", start_date: "2027-01-10", municipality: "Sintra", distance_name: "", phase_name: name, opens_at: opens, closes_at: closes, price_eur: "0.00" };
 }
 
 test("each phase is in one list, by its next date", () => {
