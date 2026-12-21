@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Opening a race right after a filter was moved no longer jumps back to the list.
 - In the local `docker-compose.yml`, the API gets `SCRAPER_PRIVATE_NONCOMMERCIAL`. Without it, the analysis could not read regulations from the sites that need this setting.
 
 ## [1.3.0] - 2026-12-21
