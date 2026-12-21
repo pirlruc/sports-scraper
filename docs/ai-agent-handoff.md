@@ -57,16 +57,18 @@ Pinned reusable workflows:
 - `matching.py` decides whether two events are one race. Its labelled pairs are in `test_matching.py`. Add a pair there before changing a rule. A plain score is not enough: "Mogadouro" and "Mourão" score 90.
 - A merge takes the lock of the worker and answers 409 `catalog_busy` during a crawl. A merge cannot be undone.
 - A new table that points at an event needs a line in `merging.py`, or its rows are deleted with the duplicate.
-- `llm_wire.py` builds the schema for the model from `llm_schema.py`. Raise `_EXTRACTION_VERSION` in `llm.py` when either changes, so stored documents are read again. Neither provider has been called live, because no key was available.
+- `llm_wire.py` builds the schema for the model from `llm_schema.py`. Raise `_EXTRACTION_VERSION` in `llm.py` when either changes, so stored documents are read again. Gemini has been called live through the `openai` provider. Anthropic has not.
 - `events.locked_fields` and `race_distances.is_locked` hold what the operator corrected. `tracked()` puts locked values back after every writer, so a writer needs no check of its own. `locks.py` lists the locks. A new editable field needs a line there, in `schema_edit.py`, and in `web/src/ui/edit/fields.ts`.
 - `tracked()` locks the row of the event until the transaction ends. A correction waits 3 seconds for it and then answers 409 `event_busy`.
 - `analysis.py` ends its transaction before it calls the model, and it writes nothing to the event. Keep it so.
 - `guard.py` is the only place that checks who calls an operator route.
 
+- The regulation links of lap2go lead to a page that only holds a link to the document, so the analysis finds nothing there. Upload the PDF instead.
+- Gemini (`gemini-3.5-flash-lite`) answered three real regulations in 3 to 5 seconds. Prices and dates were right, but it once stated chip timing that the document does not mention.
+
 ## Suggested next work
 
 - Merge the pull requests of Wave 7 in order: #186 to #189, corrections, release. They are stacked. `main` takes merge commits only, from a branch that is up to date: after each merge, point the next pull request at `main` and update its branch. Then tag `v1.3.0` and publish it as described in the pitfalls.
-- Try the analysis of regulations with a real provider. It was only tested with a stand-in.
 - Login, `RACE-037`. Until then, do not publish a port of the test VM.
 - `skadi-api` keeps the id of a merged race. Its team data can move to the new id when it reads `merged` in the change feed. That work belongs to its repository.
 
@@ -84,4 +86,4 @@ Pinned reusable workflows:
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-21 — Wave 7, release v1.3.0.*
+*Last updated: 2026-12-21 — Wave 7, first analysis with a real model.*
