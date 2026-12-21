@@ -27,7 +27,13 @@ export POSTGRES_PORT=15432 API_PORT=18000 WEB_PORT=15173
 API_URL="http://127.0.0.1:$API_PORT"
 WEB_URL="http://127.0.0.1:$WEB_PORT"
 
+vm_stack() {
+	SPORTS_VERSION=gate WEB_PORT=15174 SCHEDULE_ENABLED=false \
+		docker compose -p sports-gate-vm -f docker-compose.prod.yml "$@"
+}
+
 remove_stack() {
+	vm_stack down -v --remove-orphans >/dev/null 2>&1 || true
 	docker compose down -v --remove-orphans >/dev/null 2>&1 || true
 }
 trap remove_stack EXIT
@@ -218,6 +224,19 @@ print(f"{image} {size} bytes (limit {limit})")
 if size > limit:
     sys.exit(1)
 PY
+
+echo "==> compose file for a virtual machine"
+docker tag "$API_IMAGE" ghcr.io/pirlruc/sports-scraper-api:gate
+docker tag "$WEB_IMAGE" ghcr.io/pirlruc/sports-scraper-web:gate
+vm_stack up --wait --pull never
+curl -fsS http://127.0.0.1:15174/api/v1/health
+# Only the web port may be published, and only on the loopback address (DOCKER-COMPOSE-006).
+published="$(vm_stack ps --format '{{.Ports}}' | grep -oE '[0-9a-f.:]*->' || true)"
+if [ "$published" != "127.0.0.1:15174->" ]; then
+	echo "unexpected published ports: $published" >&2
+	exit 1
+fi
+vm_stack down -v
 
 echo "==> root compose"
 # The browser checks count seeded races, and a check must not crawl real sites.

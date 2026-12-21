@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from sports_api.models import ScrapeRun
 from sports_api.pipeline import upsert_event
 from sports_api.pipeline_status import mark_calendar, source_says_cancelled
-from sports_api.worker import expire_stuck
+from sports_api.worker import expire_orphans
 from tests.test_pipeline import _draft
 
 
@@ -37,9 +37,9 @@ def test_only_a_cancelled_race_is_cancelled() -> None:
 def test_orphaned_runs_expire(session: Session) -> None:
     """A run left open by a crash is closed as failed."""
     now = datetime(2026, 6, 1, tzinfo=UTC)
-    run = ScrapeRun(source_id="atrp", status="running", started_at=now - timedelta(hours=3))
+    run = ScrapeRun(source_id="atrp", status="running", started_at=now - timedelta(minutes=3))
     session.add(run)
     session.commit()
-    expire_stuck(session, now)
+    expire_orphans(session, now)
     session.refresh(run)
     assert run.status == "failed"

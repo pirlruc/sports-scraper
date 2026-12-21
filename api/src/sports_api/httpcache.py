@@ -21,7 +21,7 @@ RETRY = "retry"
 class CachingClient(Protocol):
     """The SafeClient methods a conditional fetch needs."""
 
-    def fetch(self, url: str, etag: str = "") -> FetchResult:
+    def fetch(self, url: str, etag: str = "", last_modified: str = "") -> FetchResult:
         """Fetch."""
 
     def cache_path(self, url: str) -> Path:
@@ -41,22 +41,20 @@ def fetch_cached(session: Session, client: CachingClient, url: str) -> FetchResu
         ``from_cache`` set.
     """
     path = client.cache_path(url)
-    etag = _validator(session, url) if path.is_file() else ""
-    result = client.fetch(url, etag)
-    if etag and result.status_code == 304:
+    known = _validators(session, url) if path.is_file() else ("", "")
+    result = client.fetch(url, *known)
+    if any(known) and result.status_code == 304:
         store_cache_row(session, url, {"fetched_at": datetime.now(UTC)})
-        return FetchResult(result.url, 200, path.read_bytes(), etag, True)
+        return FetchResult(result.url, 200, path.read_bytes(), known[0], True, known[1])
     if result.status_code == 200 and result.body:
-        if result.etag:
-            _write_atomic(path, result.body)
-        _remember(session, url, result)
+        _remember(session, url, result, path)
     return result
 
 
-def _validator(session: Session, url: str) -> str:
-    """Return the stored ETag of a URL."""
+def _validators(session: Session, url: str) -> tuple[str, str]:
+    """Return the stored ETag and Last-Modified of a URL."""
     stored = session.get(HttpCache, url, populate_existing=True)
-    return stored.etag if stored is not None else ""
+    return (stored.etag, stored.last_modified) if stored is not None else ("", "")
 
 
 def cached_fetcher(session: Session, client: CachingClient) -> Callable[[str], FetchResult]:
@@ -125,13 +123,16 @@ def _write_atomic(path: Path, data: bytes) -> None:
         raise
 
 
-def _remember(session: Session, url: str, result: FetchResult) -> None:
-    """Store the validators of a 200 response."""
+def _remember(session: Session, url: str, result: FetchResult, path: Path) -> None:
+    """Store a 200 response. The body is only useful with a validator."""
+    if result.etag or result.last_modified:
+        _write_atomic(path, result.body)
     store_cache_row(
         session,
         url,
         {
             "etag": result.etag,
+            "last_modified": result.last_modified,
             "body_sha256": hashlib.sha256(result.body).hexdigest(),
             "fetched_at": datetime.now(UTC),
             "status_code": result.status_code,

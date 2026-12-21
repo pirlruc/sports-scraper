@@ -3,22 +3,28 @@
 from dataclasses import replace
 from datetime import datetime, timedelta
 
+from rapidfuzz import fuzz
+
 from sports_api.adapters import EventDraft
 from sports_api.adapters_types import PAGE_CAP
 from sports_api.crawl_context import Crawl, url_is_denied
 from sports_api.httpcache import due_first
 from sports_api.httpclient import FetchResult
 from sports_api.llm import LlmBudgetError, LlmError, enrich_event_from_document
+from sports_api.modalities import DEFAULT_TYPE, classify_event
 from sports_api.models import Event
 from sports_api.pipeline import add_run_error, upsert_event
 from sports_api.pipeline_changes import tracked
 from sports_api.places import find_municipality
 from sports_api.settings import Settings
+from sports_api.textutil import normalize_name
 
 # A race this close is read again daily, any other race weekly.
 _NEAR_DAYS = 30
 _NEAR_AGE = timedelta(hours=20)
 _FAR_AGE = timedelta(days=7)
+# A page title says something about a race only when it carries its name.
+_TITLE = 90
 
 
 def read_details(crawl: Crawl, listed: list[EventDraft]) -> None:
@@ -82,7 +88,8 @@ def merge_detail(listed: EventDraft, richer: EventDraft) -> EventDraft:
     """Combine a calendar entry with its event page.
 
     The calendar entry identifies the event. The page adds what the entry lacks.
-    The page text is long, so it never decides the name, date, type, or youth flag.
+    The page text is long, so it never decides the name, date, or youth flag. The
+    title of the page can give a type to a race whose entry says nothing about it.
 
     Args:
         listed: Draft from the calendar.
@@ -91,6 +98,7 @@ def merge_detail(listed: EventDraft, richer: EventDraft) -> EventDraft:
     Returns:
         One draft under the calendar's identity.
     """
+    event_type, sub_discipline = _better_type(listed, richer.name)
     return replace(
         richer,
         external_id=listed.external_id,
@@ -98,8 +106,8 @@ def merge_detail(listed: EventDraft, richer: EventDraft) -> EventDraft:
         name=listed.name,
         start_date=listed.start_date,
         end_date=richer.end_date or listed.end_date,
-        event_type=listed.event_type,
-        sub_discipline=listed.sub_discipline,
+        event_type=event_type,
+        sub_discipline=sub_discipline,
         is_youth=listed.is_youth,
         region=listed.region if listed.municipality else richer.region,
         municipality=_better_place(listed.municipality, richer.municipality),
@@ -107,6 +115,15 @@ def merge_detail(listed: EventDraft, richer: EventDraft) -> EventDraft:
         district=listed.district or richer.district,
         certifications=sorted({*listed.certifications, *richer.certifications}),
     )
+
+
+def _better_type(listed: EventDraft, title: str) -> tuple[str, str]:
+    """Return the type of the entry, or the one in the page title when it has only the default."""
+    same_race = fuzz.token_set_ratio(normalize_name(listed.name), normalize_name(title)) >= _TITLE
+    if listed.event_type != DEFAULT_TYPE or not same_race:
+        return listed.event_type, listed.sub_discipline
+    event_type, sub_discipline, _ = classify_event(title)
+    return event_type, sub_discipline
 
 
 def _better_place(listed: str, richer: str) -> str:

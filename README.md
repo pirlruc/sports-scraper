@@ -13,6 +13,40 @@ Municipality centroids for all 308 Portuguese municipalities (Mainland Portugal,
 
 Source eligibility, `robots.txt` / ToS reviews, opt-in Tier 1B gating (`SCRAPER_PRIVATE_NONCOMMERCIAL=true`), and permanently denied hosts are documented in [docs/sources.md](docs/sources.md).
 
+## Test deployment on a virtual machine
+
+`docker-compose.prod.yml` runs the published images on one machine, such as a Google Cloud VM. There is no login yet ([RACE-037](docs/issues.yml)), so the file publishes only the web app, and only on `127.0.0.1` of the machine. Do not add a firewall rule for it, and do not change that address: everyone who reaches the port can read the catalog.
+
+1. Create a VM with at least 2 GB of memory, a persistent disk, and [Docker Engine with Compose](https://docs.docker.com/engine/install/) started at boot. The containers may use up to 1.7 GB together.
+2. Copy `docker-compose.prod.yml` and `.env.example` to one folder on the VM. Rename the second to `.env`, set `SPORTS_VERSION`, and replace `POSTGRES_PASSWORD` and `API_KEY` with long random values. The password goes into an address, so use letters and digits only (`openssl rand -hex 24`).
+3. The images are private. Sign in once with a GitHub token that only has `read:packages`: `docker login ghcr.io -u <github user>`.
+4. Start it, and wait until every container is healthy:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml up -d --wait
+   ```
+
+5. On your own computer, open a tunnel, then open `http://localhost:8080`:
+
+   ```bash
+   gcloud compute ssh <vm> -- -N -L 8080:127.0.0.1:8080
+   ```
+
+To upgrade, make a backup, change `SPORTS_VERSION`, and run step 4 again. The `migrate` container updates the database first.
+
+### Backup and restore
+
+The volume `sports_pg` holds the catalog. `sports_cache` holds downloaded pages and can be lost. Make a backup once a day and copy it off the VM, so at most one day is lost. A restore takes a few minutes.
+
+```bash
+docker compose -f docker-compose.prod.yml exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > sports.dump
+
+# Restore: stop the writers, replace the content, and start again.
+docker compose -f docker-compose.prod.yml stop web worker api
+docker compose -f docker-compose.prod.yml exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --exit-on-error' < sports.dump
+docker compose -f docker-compose.prod.yml up -d --wait
+```
+
 ## License
 
 Copyright (C) 2026 pirlruc

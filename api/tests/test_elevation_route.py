@@ -30,7 +30,7 @@ class _Refreshing:
         """Cache path."""
         return self.path
 
-    def fetch(self, url: str, etag: str = "") -> FetchResult:
+    def fetch(self, url: str, etag: str = "", last_modified: str = "") -> FetchResult:
         """Fetch."""
         self.n += 1
         self.seen = etag
@@ -77,7 +77,7 @@ def test_missing_gpx_is_not_fetched(session: Session, settings: Settings) -> Non
     assert unknown.status_code == 404
 
 
-def _fetch(client: SafeClient, url: str, etag: str = "") -> FetchResult:
+def _fetch(client: SafeClient, url: str, etag: str = "", last_modified: str = "") -> FetchResult:
     """Fetch."""
     marker = etag or "v1"
     if client is None:

@@ -11,7 +11,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Wave 4 (`RACE-014`–`RACE-020`) | Done. Zero-PII catalog v1.0.0, change feed, batch sync, moderated submissions, 308 CAOP centroids, Tier 1A/1B adapters, server-side LLM enrichment, Tailwind UI overhaul + `/ops` + `/submit`, ops workflow repins, and `v1.0.0` release |
 | Wave 5 (`RACE-021`–`RACE-028`) | Done. Working parsers for every Tier 1A source (270 events on the first live run), new sources, catalog fields, series, parishes, search discovery, same-origin web proxy, dark mode, UI review, and `v1.1.0` |
 | Wave 6 (`RACE-029`–`RACE-030`) | Done. Editions kept apart, one change tracker, visible refresh errors, and `v1.2.0` |
-| Wave 7 (`RACE-031`–`RACE-037`) | In progress. `RACE-031` (matching and merging) and `RACE-032` (extraction) are done. All of `RACE-031`–`RACE-036` ship as `v1.3.0`. `RACE-037` (login) waits for a domain name with HTTPS |
+| Wave 7 (`RACE-031`–`RACE-037`) | In progress. `RACE-031` (matching and merging), `RACE-032` (extraction), and `RACE-033` (worker and VM file) are done. All of `RACE-031`–`RACE-036` ship as `v1.3.0`. `RACE-037` (login) waits for a domain name with HTTPS |
 
 ## Commands / CI
 
@@ -41,7 +41,10 @@ Pinned reusable workflows:
 - A test must not depend on the current day. Pass the day in, or build dates from it.
 - Operator API key on `/ops` is strictly in-memory (`web/src/session.ts`); never reintroduce `sessionStorage` or `localStorage` persistence for secrets.
 - `scripts/openapi-diff.sh` honors `APP-HTTP-004` major-version bump exemptions when `info.version` major increments.
-- `api/Dockerfile` runs as UID 10001 with `CACHE_DIR=/tmp/sports-cache` so GPX elevation caching works under a read-only rootfs.
+- The API and the worker mount one volume at `/opt/sports/.cache`. The root filesystem is read-only in `docker-compose.prod.yml`, so a new writable path needs a volume or `tmpfs`.
+- The two worker lanes share one advisory lock on purpose. The delay per site lives in process memory, and `expire_orphans` relies on nothing else running while the lock is held.
+- The gate mounts the checkout into containers. Docker Desktop refuses folders under `/tmp`, so keep a second worktree under the ignored `.cache/`.
+- `ops` needs the secret `GUARDRAILS_READ_TOKEN`, because guardrails is private. When `ignore-horizon`, `scaffold-verify`, and `threshold-drift` fail together with "could not read Username", the token has expired.
 - Live multi-discipline event pages (e.g. road + walk sharing `10 km` / `21.1 km`) are disambiguated in `pipeline_children.py` and DB upserts in `pipeline.py`/`worker.py` run inside `session.begin_nested()` savepoints so one bad row cannot poison the worker session.
 - `trilhoperdido.com` and `recordepessoal.pt` can exceed Docker Desktop's 5s DNS resolver timeout (`[Errno -3] Try again`).
 
@@ -74,4 +77,4 @@ Pinned reusable workflows:
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-21 — Wave 7, matching and merging.*
+*Last updated: 2026-12-21 — Wave 7, worker and VM file.*

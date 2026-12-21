@@ -40,7 +40,7 @@ class _Tracks:
         """Cache path."""
         return self.path
 
-    def fetch(self, url: str, etag: str = "") -> FetchResult:
+    def fetch(self, url: str, etag: str = "", last_modified: str = "") -> FetchResult:
         """Fetch."""
         self.seen = etag
         if etag == self.etag:

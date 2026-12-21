@@ -14,20 +14,21 @@ _URL = "https://example.test/list"
 
 @dataclass
 class _Client:
-    """A server that honours If-None-Match."""
+    """A server that honours both validators."""
 
     root: Path
     etag: str = "v1"
     body: bytes = b"one"
     status: int = 200
+    changed: str = ""
     sent: list[str] = field(default_factory=list)
 
-    def fetch(self, url: str, etag: str = "") -> FetchResult:
+    def fetch(self, url: str, etag: str = "", last_modified: str = "") -> FetchResult:
         """Return 304 when the validator still matches."""
-        self.sent.append(etag)
-        if etag and etag == self.etag:
+        self.sent.append(etag or last_modified)
+        if (etag and etag == self.etag) or (last_modified and last_modified == self.changed):
             return FetchResult(url, 304, b"", etag, True)
-        return FetchResult(url, self.status, self.body, self.etag, False)
+        return FetchResult(url, self.status, self.body, self.etag, False, self.changed)
 
     def cache_path(self, url: str) -> Path:
         """Return one file per URL length."""
@@ -59,8 +60,10 @@ def test_lost_body_is_fetched_again_without_a_validator(session: Session, tmp_pa
     assert client.sent == ["", ""]
 
 
-def test_errors_are_not_cached_and_no_etag_keeps_no_file(session: Session, tmp_path: Path) -> None:
-    """An error leaves no row, and no ETag leaves no file."""
+def test_errors_are_not_cached_and_no_validator_keeps_no_file(
+    session: Session, tmp_path: Path
+) -> None:
+    """An error leaves no row, and no validator leaves no file."""
     client = _Client(tmp_path, status=503)
     fetch = cached_fetcher(session, client)
     assert fetch(_URL).status_code == 503

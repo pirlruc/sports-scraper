@@ -10,7 +10,7 @@ from sports_api.db import make_engine, make_session_factory
 from sports_api.models import SyncJob
 from sports_api.schema_health import JobsPageOut
 from sports_api.settings import Settings
-from sports_api.worker import expire_stuck
+from sports_api.worker import expire_orphans
 from tests.callapi import call
 from tests.readjson import read_model
 
@@ -33,18 +33,17 @@ def test_jobs_require_the_operator_key(session: Session, settings: Settings) -> 
     assert page.items[0].status == "queued"
 
 
-def test_a_job_running_over_two_hours_expires(session: Session) -> None:
-    """A run older than two hours becomes an error. A fresh run stays running."""
+def test_a_job_left_running_is_closed_at_once(session: Session) -> None:
+    """The caller holds the lock of the worker, so a running job has no worker."""
     now = datetime(2026, 6, 1, tzinfo=UTC)
-    stale = SyncJob(kind="events", status="running", started_at=now - timedelta(hours=3))
-    fresh = SyncJob(kind="refresh", status="running", started_at=now - timedelta(hours=1))
-    session.add(stale)
-    session.add(fresh)
+    orphan = SyncJob(kind="events", status="running", started_at=now - timedelta(minutes=1))
+    waiting = SyncJob(kind="refresh", status="queued")
+    session.add_all([orphan, waiting])
     session.commit()
-    assert expire_stuck(session, now) == 1
-    assert stale.status == "error"
-    assert stale.error == "stuck running"
-    assert fresh.status == "running"
+    assert expire_orphans(session, now) == 1
+    assert (orphan.status, orphan.finished_at) == ("error", now)
+    assert orphan.error.startswith("interrupted")
+    assert waiting.status == "queued"
 
 
 def _client(settings: Settings) -> TestClient:
