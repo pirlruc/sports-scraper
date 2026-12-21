@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     refresh_interval_hours: int = Field(default=24, ge=1)
     local_publish: bool = False
     bind_host: str = "127.0.0.1"
+    llm_provider: Literal["openai", "anthropic"] = "openai"
     llm_base_url: str = ""
     llm_model: str = ""
     llm_api_key: str = ""
@@ -40,6 +41,24 @@ class Settings(BaseSettings):
     search_max_urls_per_run: int = Field(default=40, ge=0, le=200)
     search_min_confidence: int = Field(default=6, ge=1, le=10)
     seed_demo: bool = False
+
+    def llm_endpoint(self) -> str:
+        """Return the address of the language model.
+
+        Returns:
+            The configured address without a final slash, or the public one of Anthropic.
+        """
+        public = "https://api.anthropic.com" if self.llm_provider == "anthropic" else ""
+        return (self.llm_base_url or public).rstrip("/")
+
+    def llm_in_use(self) -> str:
+        """Return the model that answers.
+
+        Returns:
+            Its name, or an empty string when the address, the name, or the key is missing.
+        """
+        ready = self.llm_endpoint() and self.llm_model and self.llm_api_key
+        return self.llm_model if ready else ""
 
     def origin_list(self) -> list[str]:
         """Return configured browser origins.

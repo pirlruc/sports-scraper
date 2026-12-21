@@ -44,7 +44,7 @@ def fetch_cached(session: Session, client: CachingClient, url: str) -> FetchResu
     etag = _validator(session, url) if path.is_file() else ""
     result = client.fetch(url, etag)
     if etag and result.status_code == 304:
-        _store(session, url, {"fetched_at": datetime.now(UTC)})
+        store_cache_row(session, url, {"fetched_at": datetime.now(UTC)})
         return FetchResult(result.url, 200, path.read_bytes(), etag, True)
     if result.status_code == 200 and result.body:
         if result.etag:
@@ -77,41 +77,19 @@ def cached_fetcher(session: Session, client: CachingClient) -> Callable[[str], F
     return fetch
 
 
-def extraction_mark(session: Session, url: str) -> str:
-    """Return what was last recorded for the document at a URL.
-
-    Args:
-        session: Open database session.
-        url: Document URL.
-
-    Returns:
-        A content digest, ``RETRY``, or an empty string.
-    """
-    stored = session.get(HttpCache, url, populate_existing=True)
-    return stored.extraction_sha256 if stored is not None else ""
-
-
-def set_extraction_mark(session: Session, url: str, mark: str) -> None:
-    """Record the digest of a finished extraction, or ``RETRY`` after a failed one.
-
-    Args:
-        session: Open database session.
-        url: Document URL.
-        mark: Digest or ``RETRY``.
-    """
-    _store(session, url, {"extraction_sha256": mark})
-
-
-def due_first(session: Session, urls: list[str], fresh_since: dict[str, datetime]) -> list[str]:
+def due_first(
+    session: Session, urls: list[str], fresh_since: dict[str, datetime], now: datetime
+) -> list[str]:
     """Order URLs so the ones never read or read longest ago come first.
 
     Args:
         session: Open database session.
         urls: Candidate document URLs.
         fresh_since: For each URL, the instant after which a past fetch still counts.
+        now: Current time.
 
     Returns:
-        URLs that need a fetch. A URL whose extraction failed always needs one.
+        URLs that need a fetch. A URL whose extraction failed needs one after its wait.
     """
     rows = session.scalars(
         select(HttpCache).where(HttpCache.url.in_(urls)).execution_options(populate_existing=True)
@@ -121,10 +99,17 @@ def due_first(session: Session, urls: list[str], fresh_since: dict[str, datetime
     again = [
         row
         for url, row in seen.items()
-        if row.extraction_sha256 == RETRY or row.fetched_at < fresh_since[url]
+        if row.fetched_at < fresh_since[url] or _retry_is_due(row, now)
     ]
     again.sort(key=lambda row: row.fetched_at)
     return never + [row.url for row in again]
+
+
+def _retry_is_due(row: HttpCache, now: datetime) -> bool:
+    """Return whether the model failed on a document and its wait is over."""
+    if not row.extraction_sha256.startswith(RETRY):
+        return False
+    return row.extraction_retry_at is None or row.extraction_retry_at <= now
 
 
 def _write_atomic(path: Path, data: bytes) -> None:
@@ -142,7 +127,7 @@ def _write_atomic(path: Path, data: bytes) -> None:
 
 def _remember(session: Session, url: str, result: FetchResult) -> None:
     """Store the validators of a 200 response."""
-    _store(
+    store_cache_row(
         session,
         url,
         {
@@ -154,7 +139,15 @@ def _remember(session: Session, url: str, result: FetchResult) -> None:
     )
 
 
-def _store(session: Session, url: str, fields: dict[str, str | int | datetime]) -> None:
-    """Insert or update one cache row."""
+def store_cache_row(
+    session: Session, url: str, fields: dict[str, str | int | datetime | None]
+) -> None:
+    """Insert or update one cache row.
+
+    Args:
+        session: Open database session. The caller commits.
+        url: Document URL.
+        fields: Columns to set.
+    """
     stmt = pg_insert(HttpCache).values(url=url, **fields)
     session.execute(stmt.on_conflict_do_update(index_elements=[HttpCache.url], set_=fields))

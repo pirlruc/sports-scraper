@@ -6,6 +6,7 @@ from sports_api.adapters import EventDraft
 from sports_api.attributes import competitions_in_name, timing_of_source
 from sports_api.editions import edition_and_key
 from sports_api.gazetteer import fill_missing
+from sports_api.modalities import DEFAULT_TYPE
 from sports_api.models import Event
 from sports_api.pipeline_status import source_says_cancelled
 from sports_api.textutil import normalize_name
@@ -126,14 +127,17 @@ def _merge_text(event: Event, draft: EventDraft) -> None:
 
 def _adopt_identity(event: Event, draft: EventDraft) -> None:
     """Follow the only source when it corrects a name, type, or place."""
-    if draft.name and draft.name != event.name:
+    renamed = bool(draft.name) and draft.name != event.name
+    if renamed:
         event.name = draft.name
         event.normalized_name = normalize_name(draft.name)
         edition, event.series_key = edition_and_key(draft.name)
         event.edition_number = edition or event.edition_number
         event.search_text = ""
-    event.event_type = draft.event_type
-    event.sub_discipline = draft.sub_discipline
+    if renamed or draft.event_type != DEFAULT_TYPE:
+        # An unchanged name that says nothing about the type cannot undo what a document said.
+        event.event_type = draft.event_type
+        event.sub_discipline = draft.sub_discipline
     if draft.municipality:
         event.municipality = draft.municipality
         event.district = draft.district or event.district

@@ -11,7 +11,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Wave 4 (`RACE-014`–`RACE-020`) | Done. Zero-PII catalog v1.0.0, change feed, batch sync, moderated submissions, 308 CAOP centroids, Tier 1A/1B adapters, server-side LLM enrichment, Tailwind UI overhaul + `/ops` + `/submit`, ops workflow repins, and `v1.0.0` release |
 | Wave 5 (`RACE-021`–`RACE-028`) | Done. Working parsers for every Tier 1A source (270 events on the first live run), new sources, catalog fields, series, parishes, search discovery, same-origin web proxy, dark mode, UI review, and `v1.1.0` |
 | Wave 6 (`RACE-029`–`RACE-030`) | Done. Editions kept apart, one change tracker, visible refresh errors, and `v1.2.0` |
-| Wave 7 (`RACE-031`–`RACE-037`) | In progress. `RACE-031` (matching and merging) is done. All of `RACE-031`–`RACE-036` ship as `v1.3.0`. `RACE-037` (login) waits for a domain name with HTTPS |
+| Wave 7 (`RACE-031`–`RACE-037`) | In progress. `RACE-031` (matching and merging) and `RACE-032` (extraction) are done. All of `RACE-031`–`RACE-036` ship as `v1.3.0`. `RACE-037` (login) waits for a domain name with HTTPS |
 
 ## Commands / CI
 
@@ -53,6 +53,7 @@ Pinned reusable workflows:
 - `matching.py` decides whether two events are one race. Its labelled pairs are in `test_matching.py`. Add a pair there before changing a rule. A plain score is not enough: "Mogadouro" and "Mourão" score 90.
 - A merge takes the lock of the worker and answers 409 `catalog_busy` during a crawl. A merge cannot be undone.
 - A new table that points at an event needs a line in `merging.py`, or its rows are deleted with the duplicate.
+- `llm_wire.py` builds the schema for the model from `llm_schema.py`. Raise `_EXTRACTION_VERSION` in `llm.py` when either changes, so stored documents are read again. Neither provider has been called live, because no key was available.
 - `guard.py` is the only place that checks who calls an operator route.
 
 ## Suggested next work

@@ -63,6 +63,22 @@ def sync_windows(
         _drop_open(session, stored.values())
 
 
+def add_first_windows(
+    session: Session, event: Event, distance: RaceDistance, item: DistanceDraft
+) -> None:
+    """Add the phases of a document to a distance that has none.
+
+    Args:
+        session: Open database session.
+        event: Parent event.
+        distance: Stored race distance.
+        item: What the document says about it.
+    """
+    stmt = select(EnrollmentWindow.id).where(EnrollmentWindow.race_distance_id == distance.id)
+    if session.scalars(stmt).first() is None:
+        sync_windows(session, event, distance, item)
+
+
 def _new_window(event: Event, distance: RaceDistance, tier: WindowDraft) -> EnrollmentWindow:
     """Build the row of a phase not seen before."""
     return EnrollmentWindow(

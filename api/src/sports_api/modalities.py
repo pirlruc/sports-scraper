@@ -4,6 +4,9 @@ import re
 
 from sports_api.textutil import normalize_name
 
+# Given to a race when nothing says otherwise.
+DEFAULT_TYPE = "road"
+
 _YOUTH_TERMS = (
     "kids",
     "infantil",
@@ -137,7 +140,7 @@ def classify_event(
             if sub == "trail" and distance_km is not None and distance_km >= 42.0:
                 return "trail", "ultra_trail", is_youth
             return event_type, sub, is_youth
-    return "road", "road", is_youth
+    return DEFAULT_TYPE, DEFAULT_TYPE, is_youth
 
 
 def _matches(folded: str, keywords: tuple[str, ...], sub: str) -> bool:

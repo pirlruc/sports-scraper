@@ -31,7 +31,7 @@ def read_details(crawl: Crawl, listed: list[EventDraft]) -> None:
     by_url = _detail_targets(crawl, listed)
     fresh_since = {url: _fresh_since(draft, crawl.now) for url, draft in by_url.items()}
     cap = crawl.settings.detail_page_cap if crawl.settings is not None else PAGE_CAP
-    for url in due_first(crawl.session, list(by_url), fresh_since)[:cap]:
+    for url in due_first(crawl.session, list(by_url), fresh_since, crawl.now)[:cap]:
         page = crawl.fetch(url)
         if page is not None:
             _store_detail(crawl, page, by_url[url])
@@ -140,7 +140,9 @@ def _enrich_one(crawl: Crawl, event: Event, url: str, body: bytes) -> None:
     try:
         with crawl.session.begin_nested(), tracked(crawl.session, event):
             try:
-                enrich_event_from_document(crawl.session, event, url, body, crawl.settings)
+                enrich_event_from_document(
+                    crawl.session, event, url, body, crawl.settings, now=crawl.now
+                )
             except LlmError as exc:
                 failure = exc
     except Exception as exc:

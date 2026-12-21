@@ -81,22 +81,6 @@ class FakeModel:
         )
 
 
-def model_id_for(base_url: str, model: str, api_key: str) -> str:
-    """Return the pinned model id when a live client is configured.
-
-    Args:
-        base_url: OpenAI-compatible base URL.
-        model: Model id.
-        api_key: Secret. It is not included in the returned label.
-
-    Returns:
-        The model id, or an empty string when the client is off.
-    """
-    if base_url and model and api_key:
-        return model
-    return ""
-
-
 def _fold(text: str) -> str:
     """Fold."""
     return normalize_name(text)
