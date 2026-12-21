@@ -68,7 +68,7 @@ Pinned reusable workflows:
 
 ## Suggested next work
 
-- Merge the pull requests of Wave 7 in order: #186 to #189, corrections, release. They are stacked. `main` takes merge commits only, from a branch that is up to date: after each merge, point the next pull request at `main` and update its branch. Then tag `v1.3.0` and publish it as described in the pitfalls.
+- Deploy `v1.3.0` to the test VM with the guide in the README.
 - Login, `RACE-037`. Until then, do not publish a port of the test VM.
 - `skadi-api` keeps the id of a merged race. Its team data can move to the new id when it reads `merged` in the change feed. That work belongs to its repository.
 
@@ -79,7 +79,7 @@ Pinned reusable workflows:
 
 ## Recent history
 
-- Wave 7 is six stacked pull requests, starting at #186. All of them ship as `v1.3.0`.
+- Wave 7 PRs #186–#191 merged to `main` and shipped as `v1.3.0`. `main` takes merge commits only, from a branch that is up to date.
 - Wave 5 PRs #155–#168 merged to `main`. The 12 events of v1.0.x came from broken selectors, not from missing pages.
 - Discovery runs have their own list, `/api/v1/admin/discovery-runs`, so the contract of `/api/v1/admin/runs` did not change.
 - Wave 4 PRs #122–#127 merged to `main`: zero-PII v1.0.0 catalog schema & API, backend/HTTP/Compose hardening, Tier 1A/1B sources + server-side LLM enrichment, Tailwind explorer overhaul, and detail/calendar/map/agenda/ops/submit views with 20 Playwright + axe-core checks.
