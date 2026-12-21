@@ -47,7 +47,7 @@ def test_closed_windows_wait_for_an_explicit_request(session: Session) -> None:
     trails, _next, trail_total = list_enrollments(
         session, EventFilters(event_type=("trail",)), now, include_closed=False
     )
-    assert [row.name for row in trails] == ["Trilho"]
+    assert [(row.name, row.event_type) for row in trails] == [("Trilho", "trail")]
     assert trail_total == 1
     everything, _tail, full = list_enrollments(session, EventFilters(), now, include_closed=True)
     assert [row.phase_name for row in everything] == ["Shut", "Open", "Later"]

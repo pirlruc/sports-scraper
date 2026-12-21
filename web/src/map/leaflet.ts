@@ -2,8 +2,9 @@
 import L from "leaflet";
 
 import { formatDate } from "../format.ts";
-import { t } from "../i18n/catalog.ts";
+import { eventTypeLabel, t } from "../i18n/catalog.ts";
 import type { ConcelhoGroup } from "./groups.ts";
+import { buildRing, ringSize } from "./ring.ts";
 
 type Bounds = [[number, number], [number, number]];
 
@@ -38,7 +39,9 @@ function buildPopup(group: ConcelhoGroup, onOpen: (path: string) => void): HTMLE
       }
     });
     const item = document.createElement("li");
-    item.append(link, ` · ${formatDate(event.start_date)}`);
+    const dot = document.createElement("span");
+    dot.className = `race-dot type-${event.event_type}`;
+    item.append(dot, link, ` · ${eventTypeLabel(event.event_type)} · ${formatDate(event.start_date)}`);
     list.append(item);
   }
   wrap.append(heading, list);
@@ -57,16 +60,17 @@ export function createRaceMap(element: HTMLElement, onOpen: (path: string) => vo
     maxZoom: 19,
   }).addTo(map);
   const layer = L.layerGroup().addTo(map);
-  const markers = new Map<string, L.CircleMarker>();
+  const markers = new Map<string, L.Marker>();
   return {
     show(groups) {
       layer.clearLayers();
       markers.clear();
       for (const group of groups) {
-        const marker = L.circleMarker([group.latitude, group.longitude], {
-          radius: Math.min(20, 8 + group.events.length * 2),
-          className: "race-marker",
-          fillOpacity: 0.85,
+        const size = ringSize(group.events.length);
+        const marker = L.marker([group.latitude, group.longitude], {
+          icon: L.divIcon({ html: buildRing(group), className: "", iconSize: [size, size] }),
+          // The buttons below the map open the same places with the keyboard.
+          keyboard: false,
         });
         marker.bindPopup(() => buildPopup(group, onOpen));
         marker.addTo(layer);

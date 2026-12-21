@@ -3,6 +3,7 @@
 from pydantic import BaseModel
 
 from sports_api.schema_bits import WindowOut
+from sports_api.vocab import EventTypeCode
 
 
 class EnrollmentRowOut(WindowOut):
@@ -10,6 +11,7 @@ class EnrollmentRowOut(WindowOut):
 
     event_id: str
     name: str
+    event_type: EventTypeCode
     slug: str = ""
     start_date: str = ""
     municipality: str = ""

@@ -11,7 +11,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Wave 4 (`RACE-014`–`RACE-020`) | Done. Zero-PII catalog v1.0.0, change feed, batch sync, moderated submissions, 308 CAOP centroids, Tier 1A/1B adapters, server-side LLM enrichment, Tailwind UI overhaul + `/ops` + `/submit`, ops workflow repins, and `v1.0.0` release |
 | Wave 5 (`RACE-021`–`RACE-028`) | Done. Working parsers for every Tier 1A source (270 events on the first live run), new sources, catalog fields, series, parishes, search discovery, same-origin web proxy, dark mode, UI review, and `v1.1.0` |
 | Wave 6 (`RACE-029`–`RACE-030`) | Done. Editions kept apart, one change tracker, visible refresh errors, and `v1.2.0` |
-| Wave 7 (`RACE-031`–`RACE-037`) | In progress. `RACE-031` (matching and merging), `RACE-032` (extraction), and `RACE-033` (worker and VM file) are done. All of `RACE-031`–`RACE-036` ship as `v1.3.0`. `RACE-037` (login) waits for a domain name with HTTPS |
+| Wave 7 (`RACE-031`–`RACE-037`) | In progress. `RACE-031` (matching and merging), `RACE-032` (extraction), `RACE-033` (worker and VM file), and `RACE-034` (type colours and screens) are done. All of `RACE-031`–`RACE-036` ship as `v1.3.0`. `RACE-037` (login) waits for a domain name with HTTPS |
 
 ## Commands / CI
 
@@ -77,4 +77,4 @@ Pinned reusable workflows:
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-21 — Wave 7, worker and VM file.*
+*Last updated: 2026-12-21 — Wave 7, type colours and screens.*

@@ -1,8 +1,25 @@
 /** Monday-first month used by the calendar view. */
 
+import type { EventTypeCode } from "../filters.ts";
+
+interface MonthRace {
+  start_date: string;
+  event_type: EventTypeCode;
+}
+
 interface DayCell {
   date: string;
   count: number;
+  /** The types of the races of the day, the most frequent first. */
+  types: EventTypeCode[];
+}
+
+function typesOf(races: readonly MonthRace[]): EventTypeCode[] {
+  const counts = new Map<EventTypeCode, number>();
+  for (const race of races) {
+    counts.set(race.event_type, (counts.get(race.event_type) ?? 0) + 1);
+  }
+  return [...counts].sort((left, right) => right[1] - left[1]).map(([code]) => code);
 }
 
 export function gridAnchor(dateFrom: string, dates: readonly string[], today = new Date().toISOString().slice(0, 10)): string {
@@ -13,15 +30,15 @@ export function gridAnchor(dateFrom: string, dates: readonly string[], today = n
   return sorted[0] ?? today;
 }
 
-export function monthGrid(anchor: string, dates: readonly string[]): DayCell[] {
+export function monthGrid(anchor: string, races: readonly MonthRace[]): DayCell[] {
   const [yearText, monthText] = anchor.split("-");
   const year = Number(yearText);
   const month = Number(monthText);
   const prefix = `${yearText}-${monthText}`;
-  const counts = new Map<string, number>();
-  for (const date of dates) {
-    if (date.startsWith(prefix)) {
-      counts.set(date, (counts.get(date) ?? 0) + 1);
+  const days = new Map<string, MonthRace[]>();
+  for (const race of races) {
+    if (race.start_date.startsWith(prefix)) {
+      days.set(race.start_date, [...(days.get(race.start_date) ?? []), race]);
     }
   }
   const first = new Date(Date.UTC(year, month - 1, 1));
@@ -29,14 +46,15 @@ export function monthGrid(anchor: string, dates: readonly string[]): DayCell[] {
   const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const cells: DayCell[] = [];
   for (let index = 0; index < pad; index += 1) {
-    cells.push({ date: "", count: 0 });
+    cells.push({ date: "", count: 0, types: [] });
   }
   for (let day = 1; day <= last; day += 1) {
     const date = `${prefix}-${String(day).padStart(2, "0")}`;
-    cells.push({ date, count: counts.get(date) ?? 0 });
+    const found = days.get(date) ?? [];
+    cells.push({ date, count: found.length, types: typesOf(found) });
   }
   while (cells.length % 7 !== 0) {
-    cells.push({ date: "", count: 0 });
+    cells.push({ date: "", count: 0, types: [] });
   }
   return cells;
 }

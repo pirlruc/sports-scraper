@@ -833,6 +833,11 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Event Type
+             * @enum {string}
+             */
+            event_type: "road" | "trail" | "walk" | "cross_country" | "track" | "ocr";
+            /**
              * Slug
              * @default
              */

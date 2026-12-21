@@ -5,9 +5,9 @@ import { useSearchParams } from "react-router";
 import { activeFilters } from "../../activeFilters.ts";
 import type { Api } from "../../api/client.ts";
 import { fromSearchParams, icsHref, isWide, pageLimit, startsToday, toEventQuery, toSearchParams, type Filters } from "../../filters.ts";
-import { foundLabel, showingLabel, t, viewLabel } from "../../i18n/catalog.ts";
+import { foundLabel, raceCount, showingLabel, t, viewLabel } from "../../i18n/catalog.ts";
 import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
-import { choiceClass, PANEL, QUIET_BUTTON } from "../styles.ts";
+import { choiceClass, MAIN_BUTTON, PANEL, QUIET_BUTTON } from "../styles.ts";
 import { EventList } from "./EventCard.tsx";
 import { ActiveFilters } from "./ActiveFilters.tsx";
 import { CalendarView } from "./CalendarView.tsx";
@@ -24,6 +24,7 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
   const [params, setParams] = useSearchParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const filters = fromSearchParams(params);
+  const results = useRef<HTMLElement | null>(null);
   const latest = useRef(filters);
   useEffect(() => {
     latest.current = fromSearchParams(params);
@@ -33,6 +34,12 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
   function change(patch: Partial<Filters>) {
     latest.current = { ...latest.current, ...patch };
     setParams(toSearchParams(latest.current));
+  }
+
+  function closeDrawer() {
+    setDrawerOpen(false);
+    results.current?.focus({ preventScroll: true });
+    results.current?.scrollIntoView();
   }
 
   const eventQuery = { ...toEventQuery(filters), ...pageLimit(params) };
@@ -83,10 +90,15 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
           </button>
           <div id="filters" className={`${drawerOpen ? "block" : "hidden"} ${PANEL} p-4 lg:block`}>
             <FilterChips api={api} filters={filters} facets={facets.data} onChange={change} />
+            <div className="sticky bottom-0 -mx-4 -mb-4 rounded-b-xl border-t border-line bg-surface p-3 lg:hidden">
+              <button type="button" data-testid="see-races" onClick={closeDrawer} className={`${MAIN_BUTTON} w-full`}>
+                {loaded ? `${t("seeRaces")} ${raceCount(total)}` : t("loading")}
+              </button>
+            </div>
           </div>
         </aside>
 
-        <section className="min-w-0 space-y-4">
+        <section ref={results} tabIndex={-1} className="min-w-0 scroll-mt-32 space-y-4 outline-none">
           <div className={`${PANEL} p-4`}>
             <QueryControls filters={filters} facets={facets.data} onChange={change} />
           </div>

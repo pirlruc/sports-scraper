@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import type { EventSummary } from "../../api/client.ts";
-import { regionLabel, t } from "../../i18n/catalog.ts";
+import { eventTypeLabel, regionLabel, t } from "../../i18n/catalog.ts";
 import { regionBounds } from "../../map/bounds.ts";
 import { groupByMunicipality, type ConcelhoGroup } from "../../map/groups.ts";
 import { createRaceMap, type RaceMap } from "../../map/leaflet.ts";
+import { TypeIcon } from "../Badges.tsx";
 import { choiceClass, PANEL, QUIET_BUTTON } from "../styles.ts";
 
 function groupLabel(group: ConcelhoGroup): string {
@@ -91,7 +92,9 @@ function RaceLinks({ testId, races, className }: { testId: string; races: Concel
   return (
     <ul data-testid={testId} className={`max-h-64 space-y-1 overflow-y-auto ${className}`}>
       {races.map((race) => (
-        <li key={race.id}>
+        <li key={race.id} className="flex items-start gap-1.5">
+          <TypeIcon code={race.event_type} />
+          <span className="sr-only">{eventTypeLabel(race.event_type)}</span>
           <Link to={`/events/${race.slug}`} className="font-medium text-link hover:underline">
             {race.name}
           </Link>

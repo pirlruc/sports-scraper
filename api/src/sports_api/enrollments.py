@@ -117,6 +117,7 @@ def _row(event: Event, window: EnrollmentWindow, names: dict[uuid.UUID, str]) ->
     return EnrollmentRowOut(
         event_id=str(event.id),
         name=event.name,
+        event_type=event.event_type,
         slug=event.slug,
         start_date=event.start_date.isoformat(),
         municipality=event.municipality,

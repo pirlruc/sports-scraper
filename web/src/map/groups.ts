@@ -1,9 +1,11 @@
 /** Placed races grouped by municipality for the map panel. */
+import { EVENT_TYPES, type EventTypeCode } from "../filters.ts";
 
 export interface PlacedRace {
   id: string;
   slug: string;
   name: string;
+  event_type: EventTypeCode;
   region: string;
   municipality: string;
   start_date: string;
@@ -46,4 +48,9 @@ export function groupByMunicipality(events: readonly PlacedRace[]): {
     group.shared = groups.some((other) => other !== group && other.name === group.name);
   }
   return { groups, missing };
+}
+
+/** How many races of each type a place has, always in the same order. */
+export function typeCounts(events: readonly PlacedRace[]): [EventTypeCode, number][] {
+  return EVENT_TYPES.map((code): [EventTypeCode, number] => [code, events.filter((event) => event.event_type === code).length]).filter(([, count]) => count > 0);
 }

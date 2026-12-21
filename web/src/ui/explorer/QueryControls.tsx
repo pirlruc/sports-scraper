@@ -1,22 +1,13 @@
 import { useEffect, useState } from "react";
 import type { FacetsOut } from "../../api/client.ts";
-import { withEventTypes } from "../../filterRules.ts";
-import { EVENT_TYPES, SORTS, isEventType, parseSort, toggleCode, type EventTypeCode, type Filters } from "../../filters.ts";
-import { eventTypeLabel, sortLabel, t } from "../../i18n/catalog.ts";
-import { choiceClass, FIELD, QUIET_BUTTON } from "../styles.ts";
+import { SORTS, parseSort, type Filters } from "../../filters.ts";
+import { sortLabel, t } from "../../i18n/catalog.ts";
+import { isQuickDate, QUICK_DATES, toggleQuickDate } from "../../quickDates.ts";
+import { choiceClass, FIELD, QUIET_BUTTON, SCROLL_ROW } from "../styles.ts";
 import { useDebounced } from "../useDebounced.ts";
-
-const TYPE_TEST_ID: Record<EventTypeCode, string> = {
-  road: "tab-road",
-  trail: "tab-trail",
-  walk: "type-walk",
-  cross_country: "type-cross",
-  track: "type-track",
-  ocr: "type-ocr",
-};
+import { TypeFilter } from "./TypeFilter.tsx";
 
 const TOGGLES = [
-  ["weekend", "weekend", "weekend"],
   ["youth", "youth", "youth"],
   ["hasResultsLink", "has-results", "hasResults"],
   ["past", "include-past", "withPast"],
@@ -25,11 +16,6 @@ const TOGGLES = [
 /** A negative price means nothing, so it sets no limit. */
 function cleanPrice(text: string): string {
   return Number(text) >= 0 ? text : "";
-}
-
-function facetCount(items: { key: string; count: number }[] | undefined, key: string): string {
-  const found = items?.find((item) => item.key === key);
-  return found === undefined ? "" : ` (${found.count})`;
 }
 
 export function QueryControls({
@@ -105,35 +91,22 @@ export function QueryControls({
         </label>
       </div>
 
-      <div role="group" aria-label={t("modality")} data-testid="tabs" className="flex gap-1.5 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 sm:flex-wrap">
-        <button
-          type="button"
-          className={choiceClass(filters.eventTypes.length === 0, "tab")}
-          data-testid="tab-all"
-          aria-pressed={filters.eventTypes.length === 0}
-          onClick={() => onChange({ eventTypes: [] })}
-        >
-          {t("tabAll")}
-        </button>
-        {EVENT_TYPES.map((code) => {
-          const active = filters.eventTypes.includes(code);
-          return (
-            <button
-              key={code}
-              type="button"
-              className={choiceClass(active, "tab")}
-              data-testid={TYPE_TEST_ID[code]}
-              aria-pressed={active}
-              onClick={() => onChange(withEventTypes(filters, toggleCode(filters.eventTypes, code).filter(isEventType)))}
-            >
-              {eventTypeLabel(code)}
-              {facetCount(facets?.event_type, code)}
-            </button>
-          );
-        })}
-      </div>
+      <TypeFilter filters={filters} facets={facets} onChange={onChange} />
 
-      <div className="flex flex-wrap gap-1.5">
+      <div className={SCROLL_ROW}>
+        {QUICK_DATES.map((code) => (
+          <button
+            key={code}
+            type="button"
+            className={choiceClass(isQuickDate(code, filters))}
+            data-testid={code}
+            aria-pressed={isQuickDate(code, filters)}
+            onClick={() => onChange(toggleQuickDate(code, filters))}
+          >
+            {t(code)}
+          </button>
+        ))}
+        <span aria-hidden="true" className="mx-1 w-px self-stretch bg-line max-sm:hidden" />
         {TOGGLES.map(([key, testId, label]) => (
           <button
             key={key}

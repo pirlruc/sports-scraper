@@ -4675,6 +4675,18 @@
             "type": "string",
             "title": "Name"
           },
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "road",
+              "trail",
+              "walk",
+              "cross_country",
+              "track",
+              "ocr"
+            ],
+            "title": "Event Type"
+          },
           "slug": {
             "type": "string",
             "title": "Slug",
@@ -4704,7 +4716,8 @@
           "closes_at",
           "price_eur",
           "event_id",
-          "name"
+          "name",
+          "event_type"
         ],
         "title": "EnrollmentRowOut",
         "description": "An enrollment window with what a list needs to show and link its event."

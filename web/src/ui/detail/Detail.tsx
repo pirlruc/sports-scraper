@@ -6,12 +6,13 @@ import { Link, useParams } from "react-router";
 import { NotFoundError, type Api, type EventDetail } from "../../api/client.ts";
 import { formatEur, formatInstant, formatInstantDay, formatKm, formatMetres, formatRaceDay } from "../../format.ts";
 import { elevationStats, previewPath } from "../../gpx.ts";
-import { certificationLabel, competitionLabel, enrollmentLabel, eventTypeLabel, sourceLabel, surfaceLabel, t } from "../../i18n/catalog.ts";
+import { certificationLabel, competitionLabel, sourceLabel, surfaceLabel, t } from "../../i18n/catalog.ts";
 import { distanceName, placeText } from "../../place.ts";
 import { safeHref } from "../../urls.ts";
 import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
 import { choiceClass, PANEL, QUIET_BUTTON } from "../styles.ts";
-import { modalityTone, statusTone } from "../tones.ts";
+import { typeClass } from "../tones.ts";
+import { StatusBadge, TypeBadge } from "../Badges.tsx";
 import { ActionBar } from "./ActionBar.tsx";
 
 export function Detail({ api, baseUrl }: { api: Api; baseUrl: string }) {
@@ -51,10 +52,10 @@ function Race({ api, baseUrl, event }: { api: Api; baseUrl: string; event: Event
   return (
     <main data-testid="detail" className="mx-auto max-w-4xl space-y-6 px-4 py-6">
       <PageTitle name={event.name} />
-      <header className={`${PANEL} space-y-3 p-5`}>
+      <header className={`${typeClass(event.event_type)} ${PANEL} space-y-3 border-l-4 border-l-(--type) p-5`}>
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-          <span data-testid="modality" className={`rounded-md px-2.5 py-1 ${modalityTone(event.event_type)}`}>{eventTypeLabel(event.event_type)}</span>
-          <span data-testid="enrollment-badge" className={`rounded-md px-2.5 py-1 ${statusTone(event.enrollment_status)}`}>{enrollmentLabel(event.enrollment_status)}</span>
+          <TypeBadge testId="modality" code={event.event_type} />
+          <StatusBadge testId="enrollment-badge" code={event.enrollment_status} />
         </div>
         <h1 className="text-2xl font-bold break-words text-ink">{event.name}</h1>
         <p data-testid="detail-when" className="flex items-center gap-1.5 text-sm font-medium text-ink tabular-nums">
