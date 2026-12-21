@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-21
+
 ### Added
 
 - The operator can correct a race at `/events/<id>/editar`: its facts, place, links, logistics, distances, and prices. A corrected field is locked, so later syncs do not change it until the operator releases it. The endpoints are `GET` and `PATCH /api/v1/admin/events/{id}`.

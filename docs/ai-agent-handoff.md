@@ -11,7 +11,8 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Wave 4 (`RACE-014`–`RACE-020`) | Done. Zero-PII catalog v1.0.0, change feed, batch sync, moderated submissions, 308 CAOP centroids, Tier 1A/1B adapters, server-side LLM enrichment, Tailwind UI overhaul + `/ops` + `/submit`, ops workflow repins, and `v1.0.0` release |
 | Wave 5 (`RACE-021`–`RACE-028`) | Done. Working parsers for every Tier 1A source (270 events on the first live run), new sources, catalog fields, series, parishes, search discovery, same-origin web proxy, dark mode, UI review, and `v1.1.0` |
 | Wave 6 (`RACE-029`–`RACE-030`) | Done. Editions kept apart, one change tracker, visible refresh errors, and `v1.2.0` |
-| Wave 7 (`RACE-031`–`RACE-037`) | In progress. `RACE-031` (matching and merging), `RACE-032` (extraction), `RACE-033` (worker and VM file), `RACE-034` (type colours and screens), and `RACE-035` (corrections and regulations) are done. All of `RACE-031`–`RACE-036` ship as `v1.3.0`. `RACE-037` (login) waits for a domain name with HTTPS |
+| Wave 7 (`RACE-031`–`RACE-036`) | Done. Matching and merging, extraction, worker and VM file, type colours and screens, corrections and regulations, and `v1.3.0` |
+| Login (`RACE-037`) | Open. It waits for a domain name with HTTPS |
 
 ## Commands / CI
 
@@ -64,7 +65,9 @@ Pinned reusable workflows:
 
 ## Suggested next work
 
-- Continue Wave 7 in the order of `docs/issues.yml`.
+- Merge the pull requests of Wave 7 in order: #186 to #189, corrections, release. They are stacked: after each squash merge, merge `origin/main` into the next branch and point its pull request at `main`. Then tag `v1.3.0` and publish it as described in the pitfalls.
+- Try the analysis of regulations with a real provider. It was only tested with a stand-in.
+- Login, `RACE-037`. Until then, do not publish a port of the test VM.
 - `skadi-api` keeps the id of a merged race. Its team data can move to the new id when it reads `merged` in the change feed. That work belongs to its repository.
 
 - Run Tavily, and Brave if a key exists, on the same 20 queries. Keep the one that finds more new official pages.
@@ -74,10 +77,11 @@ Pinned reusable workflows:
 
 ## Recent history
 
+- Wave 7 is six stacked pull requests, starting at #186. All of them ship as `v1.3.0`.
 - Wave 5 PRs #155–#168 merged to `main`. The 12 events of v1.0.x came from broken selectors, not from missing pages.
 - Discovery runs have their own list, `/api/v1/admin/discovery-runs`, so the contract of `/api/v1/admin/runs` did not change.
 - Wave 4 PRs #122–#127 merged to `main`: zero-PII v1.0.0 catalog schema & API, backend/HTTP/Compose hardening, Tier 1A/1B sources + server-side LLM enrichment, Tailwind explorer overhaul, and detail/calendar/map/agenda/ops/submit views with 20 Playwright + axe-core checks.
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-21 — Wave 7, corrections and regulations.*
+*Last updated: 2026-12-21 — Wave 7, release v1.3.0.*
