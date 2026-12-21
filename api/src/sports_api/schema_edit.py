@@ -100,6 +100,7 @@ class EventFactsEdit(BaseModel):
     has_pacers: bool | None = None
     is_youth: bool = False
     bib_pickup_info: _Prose = ""
+    start_place: Annotated[str, Field(max_length=200)] = ""
     mandatory_gear_summary: _Prose = ""
     refund_transfer_policy: _Prose = ""
     has_bag_drop: bool = False

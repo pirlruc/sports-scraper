@@ -6,13 +6,14 @@ import { type Api, type EventSummary, NotFoundError } from "../../api/client.ts"
 import { addFavorite, clearFavorites, readFavorites, removeFavorite } from "../../favorites.ts";
 import { formatRaceDay } from "../../format.ts";
 import { t } from "../../i18n/catalog.ts";
+import { browserStorage } from "../../storage.ts";
 import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
 import { MAIN_BUTTON, PANEL, QUIET_BUTTON } from "../styles.ts";
 
 export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
   const [revision, setRevision] = useState(0);
   const [confirming, setConfirming] = useState(false);
-  const ids = readFavorites(window.localStorage);
+  const ids = readFavorites(browserStorage());
   const query = useQuery({
     queryKey: ["agenda", ids.join(","), revision],
     queryFn: () => loadBatch(api, ids),
@@ -62,7 +63,7 @@ export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
                   type="button"
                   data-testid={`remove-${event.id}`}
                   onClick={() => {
-                    removeFavorite(window.localStorage, event.id);
+                    removeFavorite(browserStorage(), event.id);
                     setRevision((current) => current + 1);
                   }}
                   aria-label={`${t("remove")}: ${event.name}`}
@@ -97,7 +98,7 @@ export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
               type="button"
               data-testid="confirm-remove"
               onClick={() => {
-                clearFavorites(window.localStorage);
+                clearFavorites(browserStorage());
                 setRevision((current) => current + 1);
                 setConfirming(false);
               }}
@@ -135,12 +136,12 @@ async function followFavorite(api: Api, id: string): Promise<void> {
   try {
     const kept = await api.event(id);
     if (kept.id !== id) {
-      addFavorite(window.localStorage, kept.id);
-      removeFavorite(window.localStorage, id);
+      addFavorite(browserStorage(), kept.id);
+      removeFavorite(browserStorage(), id);
     }
   } catch (error) {
     if (error instanceof NotFoundError) {
-      removeFavorite(window.localStorage, id);
+      removeFavorite(browserStorage(), id);
     }
   }
 }

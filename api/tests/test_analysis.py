@@ -41,7 +41,16 @@ def test_a_proposal_has_only_what_is_new(session: Session, tmp_path: Path) -> No
         "event_type": "trail",
         "edition_number": 7,
         "bib_pickup_info": "Na véspera.",
+        "start_place": "Largo da Feira",
     }
+    # Chip timing, the ultra, and the phase without words in the document were made up.
+    assert out.evidence == {
+        "event_type": "Regulamento do Trail",
+        "edition_number": "A 7.ª edição",
+        "bib_pickup_info": "dorsais na véspera",
+        "start_place": "Partida no Largo da Feira",
+    }
+    assert out.distance_evidence[1] == "Caminhada de 5 km … 5 euros"
     _check_distances(out)
     session.refresh(event)
     assert (event.event_type, event.edition_number, len(event.distances)) == ("road", None, 1)

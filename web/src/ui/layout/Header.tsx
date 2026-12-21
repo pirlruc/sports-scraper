@@ -4,11 +4,12 @@ import { NavLink, useLocation } from "react-router";
 
 import { readFavorites } from "../../favorites.ts";
 import { t } from "../../i18n/catalog.ts";
+import { browserStorage } from "../../storage.ts";
 import { ShareButton } from "../ShareButton.tsx";
 import { ThemeToggle } from "./ThemeToggle.tsx";
 
 function storedCount(): number {
-  return readFavorites(window.localStorage).length;
+  return readFavorites(browserStorage()).length;
 }
 
 function NavItem({ to, testId, icon: Icon, label, count }: { to: string; testId: string; icon: LucideIcon; label: string; count?: number }) {

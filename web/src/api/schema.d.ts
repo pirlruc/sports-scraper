@@ -680,6 +680,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Races To Review
+         * @description List upcoming races that lack distances or prices, or that a model filled.
+         *
+         *     Args:
+         *         session: Database session.
+         *         request: Incoming HTTP request.
+         *         limit: Most rows to return.
+         *         api_key: Operator key.
+         *
+         *     Returns:
+         *         The soonest races first.
+         */
+        get: operations["races_to_review_api_v1_admin_review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/events/{event_id}": {
         parameters: {
             query?: never;
@@ -772,6 +801,18 @@ export interface components {
             /** Truncated */
             truncated: boolean;
             proposal: components["schemas"]["EventEdit"];
+            /**
+             * Evidence
+             * @default {}
+             */
+            evidence: {
+                [key: string]: string;
+            };
+            /**
+             * Distance Evidence
+             * @default []
+             */
+            distance_evidence: string[];
         };
         /**
          * CapabilitiesOut
@@ -1227,7 +1268,7 @@ export interface components {
         EventEdit: {
             facts?: components["schemas"]["EventFactsEdit"];
             /** Unlock */
-            unlock?: ("bib_pickup_info" | "dates" | "edition_number" | "event_type" | "guia_do_atleta_url" | "has_bag_drop" | "has_chip_timing" | "has_pacers" | "has_showers" | "has_shuttle" | "includes_medal" | "includes_post_race_meal" | "includes_tshirt" | "is_youth" | "mandatory_gear_summary" | "name" | "news_url" | "official_url" | "organizer_name" | "place" | "refund_transfer_policy" | "registration_url" | "regulamento_url" | "results_url" | "start_time" | "status" | "timing_provider")[];
+            unlock?: ("bib_pickup_info" | "dates" | "edition_number" | "event_type" | "guia_do_atleta_url" | "has_bag_drop" | "has_chip_timing" | "has_pacers" | "has_showers" | "has_shuttle" | "includes_medal" | "includes_post_race_meal" | "includes_tshirt" | "is_youth" | "mandatory_gear_summary" | "name" | "news_url" | "official_url" | "organizer_name" | "place" | "refund_transfer_policy" | "registration_url" | "regulamento_url" | "results_url" | "start_place" | "start_time" | "status" | "timing_provider")[];
             /** Distances */
             distances?: components["schemas"]["DistanceEdit"][];
         };
@@ -1309,6 +1350,8 @@ export interface components {
             is_youth: boolean;
             /** Bib Pickup Info */
             bib_pickup_info: string;
+            /** Start Place */
+            start_place: string;
             /** Mandatory Gear Summary */
             mandatory_gear_summary: string;
             /** Refund Transfer Policy */
@@ -1395,6 +1438,8 @@ export interface components {
             is_youth?: boolean;
             /** Bib Pickup Info */
             bib_pickup_info?: string;
+            /** Start Place */
+            start_place?: string;
             /** Mandatory Gear Summary */
             mandatory_gear_summary?: string;
             /** Refund Transfer Policy */
@@ -1625,6 +1670,11 @@ export interface components {
             bib_pickup_info: string;
             /** Mandatory Gear Summary */
             mandatory_gear_summary: string;
+            /**
+             * Start Place
+             * @default
+             */
+            start_place: string;
             /** Has Bag Drop */
             has_bag_drop: boolean;
             /** Has Showers */
@@ -1786,6 +1836,45 @@ export interface components {
             reason: "bad_url" | "denied" | "tier_1b_off" | "personal_path" | "own_adapter" | "not_organizer" | "known" | "examined" | "refused" | "fetch_failed" | "not_html" | "listing" | "not_race" | "no_date" | "ambiguous_date" | "past" | "no_municipality" | "foreign" | "low_confidence" | "duplicate" | "error";
             /** Pages */
             pages: number;
+        };
+        /**
+         * ReviewItemOut
+         * @description An upcoming race to look at.
+         *
+         *     ``missing`` names what it lacks: distances, prices, start_place, or regulation. ``model``
+         *     names the model that filled some of its facts.
+         */
+        ReviewItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Municipality */
+            municipality: string;
+            /** Missing */
+            missing: string[];
+            /** Model */
+            model: string;
+        };
+        /**
+         * ReviewPageOut
+         * @description The soonest races to look at, and how many there are.
+         */
+        ReviewPageOut: {
+            /** Items */
+            items: components["schemas"]["ReviewItemOut"][];
+            /** Total */
+            total: number;
         };
         /**
          * RunsPageOut
@@ -3840,6 +3929,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CapabilitiesOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    races_to_review_api_v1_admin_review_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: {
+                "X-API-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPageOut"];
                 };
             };
             /** @description Bad Request */

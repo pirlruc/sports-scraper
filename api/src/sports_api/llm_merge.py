@@ -48,6 +48,13 @@ def _fill_event_prose(event: Event, extracted: LlmExtractionOut) -> None:
     """Fill empty logistics prose fields on an event."""
     if not event.mandatory_gear_summary and extracted.mandatory_gear_summary:
         event.mandatory_gear_summary = extracted.mandatory_gear_summary
+    if not event.start_place and extracted.start_place:
+        event.start_place = extracted.start_place
+    _fill_event_rules(event, extracted)
+
+
+def _fill_event_rules(event: Event, extracted: LlmExtractionOut) -> None:
+    """Fill the empty pickup and refund rules of an event."""
     if not event.bib_pickup_info and extracted.bib_pickup_info:
         event.bib_pickup_info = extracted.bib_pickup_info
     if not event.refund_transfer_policy and extracted.refund_transfer_policy:

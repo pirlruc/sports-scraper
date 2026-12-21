@@ -34,7 +34,7 @@ function Facts({ event }: { event: EventSummary }) {
       </span>
       {event.distance_from_km != null ? (
         <span data-testid={`away-${event.slug}`}>
-          {t("away")} {formatKm(event.distance_from_km)}
+          {`${t("away")} ${formatKm(event.distance_from_km)}`}
         </span>
       ) : null}
     </p>

@@ -16,6 +16,8 @@ type SubmissionStatusCode = Schemas["SubmissionOut"]["status"];
 
 export const catalog = {
   title: "Calendário de corridas",
+  crashed:
+    "Esta página falhou. Recarrega-a. Se voltar a falhar, permite os dados deste site no navegador ou desativa as extensões que alteram páginas.",
   search: "Pesquisar",
   minKm: "Distância mínima",
   maxKm: "Distância máxima",
@@ -173,6 +175,17 @@ export const catalog = {
   duplicatesHelp: "Escolhe a prova que fica. A outra passa a apontar para ela, e não é possível desfazer.",
   duplicatesNone: "Nenhum par por decidir.",
   duplicatesError: "Não foi possível carregar os pares.",
+  review: "Rever",
+  reviewHelp: "Próximas provas sem distâncias ou preços, ou com dados lidos por um modelo. Abre a prova para ver, ou corrige-a.",
+  reviewNone: "Nada por rever.",
+  reviewError: "Não foi possível carregar a lista.",
+  reviewOpen: "Abrir",
+  reviewFix: "Corrigir",
+  reviewModel: "Lido por",
+  lacksDistances: "Sem distâncias",
+  lacksPrices: "Sem preços",
+  lacksStartPlace: "Sem local de encontro",
+  lacksRegulation: "Sem regulamento",
   duplicateStrong: "Quase certo",
   duplicateDoubt: "Por confirmar",
   keepThis: "Ficar com esta",
@@ -243,6 +256,10 @@ export const catalog = {
   noneOpen: "Sem outras inscrições abertas.",
   opensOn: "Abre a",
   closesOn: "Fecha a",
+  length: "Extensão",
+  meetingPlace: "Local de encontro",
+  openMap: "Abrir no Google Maps",
+  placeFromRules: "O local exato de partida ou de encontro pode mudar com a distância. Confirma-o no regulamento.",
   errorDeadlines: "Não foi possível carregar os prazos.",
   errorRace: "Não foi possível carregar a prova.",
   errorHealth: "Não foi possível ler o estado do serviço.",
@@ -332,7 +349,7 @@ export const catalog = {
   subSky: "Skyrunning",
 } as const;
 
-type MessageKey = keyof typeof catalog;
+export type MessageKey = keyof typeof catalog;
 
 export function t(key: MessageKey): string {
   return catalog[key];

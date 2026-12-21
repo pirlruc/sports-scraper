@@ -84,6 +84,7 @@ class Event(Base):
     source_count: Mapped[int] = mapped_column(Integer, default=0)
     circuits_and_certifications: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
     bib_pickup_info: Mapped[str] = mapped_column(Text, default="")
+    start_place: Mapped[str] = mapped_column(Text, default="")
     mandatory_gear_summary: Mapped[str] = mapped_column(Text, default="")
     has_bag_drop: Mapped[bool] = mapped_column(Boolean, default=False)
     has_showers: Mapped[bool] = mapped_column(Boolean, default=False)

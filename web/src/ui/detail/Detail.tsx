@@ -11,10 +11,12 @@ import { distanceName, placeText } from "../../place.ts";
 import { getOperatorKey } from "../../session.ts";
 import { safeHref } from "../../urls.ts";
 import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
-import { choiceClass, PANEL, QUIET_BUTTON } from "../styles.ts";
+import { PANEL, QUIET_BUTTON } from "../styles.ts";
 import { typeClass } from "../tones.ts";
 import { StatusBadge, TypeBadge } from "../Badges.tsx";
 import { ActionBar } from "./ActionBar.tsx";
+import { DistanceTable } from "./Distances.tsx";
+import { MeetingPlace } from "./MeetingPlace.tsx";
 
 export function Detail({ api, baseUrl }: { api: Api; baseUrl: string }) {
   const { id = "" } = useParams();
@@ -69,21 +71,15 @@ function Race({ api, baseUrl, event }: { api: Api; baseUrl: string; event: Event
           <MapPin aria-hidden="true" className="size-4 shrink-0" />
           {placeText(event)}
         </p>
+        <MeetingPlace event={event} />
         <ActionBar event={event} baseUrl={baseUrl} />
       </header>
 
       {distance ? (
         <section className={`${PANEL} space-y-4 p-5`}>
           <h2 className="text-base font-semibold text-ink">{event.distances.length > 1 ? t("distances") : distanceName(distance.name)}</h2>
-          {event.distances.length > 1 ? (
-            <div role="group" aria-label={t("distances")} data-testid="distance-choice" className="flex flex-wrap gap-1.5">
-              {event.distances.map((row) => (
-                <button key={row.id} type="button" data-testid={`distance-${row.id}`} aria-pressed={row.id === distance.id} onClick={() => setPicked(row.id)} className={`${choiceClass(row.id === distance.id, "tab")} max-w-full shrink text-left`}>
-                  {distanceName(row.name)}
-                </button>
-              ))}
-            </div>
-          ) : null}
+          {event.distances.length > 1 ? <DistanceTable event={event} picked={distance.id} onPick={setPicked} /> : null}
+          {event.distances.length > 1 ? <h3 data-testid="picked-distance" className="text-sm font-semibold text-ink">{distanceName(distance.name)}</h3> : null}
           <DistanceFacts api={api} distance={distance} />
         </section>
       ) : null}

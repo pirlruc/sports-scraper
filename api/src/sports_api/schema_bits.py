@@ -71,6 +71,7 @@ class LogisticsOut(BaseModel):
 
     bib_pickup_info: str
     mandatory_gear_summary: str
+    start_place: str = ""
     has_bag_drop: bool
     has_showers: bool
     has_shuttle: bool

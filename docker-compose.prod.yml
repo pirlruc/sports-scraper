@@ -102,6 +102,7 @@ services:
     image: ghcr.io/pirlruc/sports-scraper-api:${SPORTS_VERSION:?}
     environment:
       <<: *llm
+      LLM_WORKER: "${LLM_WORKER:-false}"
       DATABASE_URL: *database_url
       API_KEY: ${API_KEY:?}
       HTTP_DELAY_SECONDS: "${HTTP_DELAY_SECONDS:-3}"

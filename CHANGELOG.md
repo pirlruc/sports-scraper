@@ -7,7 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A model must quote the document for each fact it proposes. The server looks for the quote in the text, and drops the facts, distances, and prices it cannot find. The analysis shows each quote next to its proposal, in `evidence` and `distance_evidence`.
+- The meeting place of a race, `logistics.start_place`, read from the regulations by a model or entered by the operator. The detail page opens it in Google Maps. Without it, the map shows the town, and a note says to confirm the place in the regulations.
+- `/ops` lists the upcoming races without distances or prices, or with facts read by a model, with links to open or correct each one. The endpoint is `GET /api/v1/admin/review`.
+- The detail page compares the distances in a table: length, climb, current price, and closing day. A row shows the details of its distance.
+- `LLM_WORKER=true` lets the worker ask the model when it reads a page. It is off by default, so the model only reads what the operator sends.
+
+### Changed
+
+- With the operator's location, the list shows how far each race is and keeps every race. A radius is applied only when one is chosen.
+
 ### Fixed
+
+- The distance to a race no longer shows extra spaces, as in "a     183,7 km".
+- A page that fails, or a browser that blocks site storage, shows a message and a reload button instead of a blank page.
 
 - Opening a race right after a filter was moved no longer jumps back to the list.
 - In the local `docker-compose.yml`, the API gets `SCRAPER_PRIVATE_NONCOMMERCIAL`. Without it, the analysis could not read regulations from the sites that need this setting.

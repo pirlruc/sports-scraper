@@ -8,6 +8,7 @@ import { PageTitle } from "../States.tsx";
 import { FIELD, MAIN_BUTTON, PANEL, QUIET_BUTTON } from "../styles.ts";
 import { getOperatorKey } from "../../session.ts";
 import { DuplicatesPanel } from "./DuplicatesPanel.tsx";
+import { ReviewPanel } from "./ReviewPanel.tsx";
 import { HealthPanel } from "./HealthPanel.tsx";
 import { DiscoveryRunList, JobList, RunList } from "./RunList.tsx";
 
@@ -91,6 +92,8 @@ export function OpsPage({ api }: { api: Api }) {
                 <DiscoveryRunList runs={discoveries.data} />
               </div>
             ) : null}
+
+            <ReviewPanel api={api} apiKey={activeKey} />
 
             <DuplicatesPanel api={api} apiKey={activeKey} />
 

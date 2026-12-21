@@ -18,6 +18,7 @@ from pydantic import (
 from sports_api.adapters_build import LISBON
 from sports_api.attributes import TIMING_COMPANIES
 from sports_api.httpclient_guard import host_is_denied, is_gdpr_path
+from sports_api.llm_evidence import QUOTED_FACTS
 from sports_api.textutil import EVENT_TYPES, normalize_name
 from sports_api.urls import safe_http_url
 
@@ -105,6 +106,11 @@ def _closing(value: datetime) -> datetime:
     return value if value.tzinfo is not None else value.replace(tzinfo=LISBON)
 
 
+def _place(value: str) -> str:
+    """Keep a short place without contacts."""
+    return scrub_pii(" ".join(value.split()), 200)
+
+
 def _one_line(value: str) -> str:
     """Cut a name to the length of its column."""
     return " ".join(value.split())[:NAME_LENGTH].strip()
@@ -118,11 +124,29 @@ def _codes(known: frozenset[str]) -> _Codes:
     return {"type": "string", "enum": ["", *sorted(known)]}
 
 
+_Quote = Annotated[str, Field(max_length=400)]
+
+
+class LlmEvidenceOut(BaseModel):
+    """The words of the document that state one fact of the event."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    field: Annotated[str, WithJsonSchema(_codes(QUOTED_FACTS))]
+    quote: _Quote
+
+
+def _empty_evidence() -> list[LlmEvidenceOut]:
+    """Return an empty typed evidence list."""
+    return []
+
+
 class LlmWindowOut(BaseModel):
     """Enrollment phase that a model read."""
 
     model_config = ConfigDict(extra="ignore")
 
+    evidence: _Quote = ""
     phase_name: Annotated[str, Field(min_length=1, max_length=80)]
     opens_at: Annotated[datetime | None, AfterValidator(_in_lisbon)] = None
     closes_at: Annotated[datetime, AfterValidator(_closing)]
@@ -153,6 +177,7 @@ class LlmDistanceOut(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
+    evidence: _Quote = ""
     name: Annotated[str, AfterValidator(_one_line), Field(min_length=1)]
     distance_km: Annotated[float, Field(gt=0.0, le=500.0)]
     sub_discipline: Annotated[
@@ -198,9 +223,19 @@ class LlmExtractionOut(BaseModel):
     has_pacers: bool | None = None
     regulamento_url: Annotated[str, AfterValidator(_clean_url)] = ""
     guia_do_atleta_url: Annotated[str, AfterValidator(_clean_url)] = ""
+    start_place: Annotated[str, AfterValidator(_place)] = ""
     mandatory_gear_summary: Annotated[str, AfterValidator(scrub_pii)] = ""
     bib_pickup_info: Annotated[str, AfterValidator(scrub_pii)] = ""
     refund_transfer_policy: Annotated[str, AfterValidator(scrub_pii)] = ""
     distances: Annotated[list[OnErrorOmit[LlmDistanceOut]], AfterValidator(_twenty)] = Field(
         default_factory=_empty_distances
     )
+    evidence: list[OnErrorOmit[LlmEvidenceOut]] = Field(default_factory=_empty_evidence)
+
+    def quotes(self) -> dict[str, str]:
+        """Return the quote of each fact.
+
+        Returns:
+            Quotes by fact.
+        """
+        return {item.field: item.quote for item in self.evidence}

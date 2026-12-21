@@ -16,19 +16,34 @@ from tests.editkit import crawled
 from tests.llmkit import FakeService
 
 LINK = "https://clube.example/regulamento"
-PAGE = b"<html><body><h1>Regulamento</h1><p>10 km, 25 EUR</p></body></html>"
+PAGE = (
+    "<html><body><h1>Regulamento do Trail</h1><p>A 7.ª edição tem a Prova rainha de 10 km "
+    "com 300 m de desnível, 10 euros até 1 de maio. Caminhada de 5 km, 5 euros. "
+    "Levantamento dos dorsais na véspera. Partida no Largo da Feira.</p></body></html>"
+).encode()
 ANSWER: Mapping[str, Json] = {
+    "evidence": [
+        {"field": "event_type", "quote": "Regulamento do Trail"},
+        {"field": "edition_number", "quote": "A 7.ª edição"},
+        {"field": "bib_pickup_info", "quote": "dorsais na véspera"},
+        {"field": "start_place", "quote": "Partida no Largo da Feira"},
+        {"field": "has_chip_timing", "quote": "cronometragem por chip"},
+    ],
+    "has_chip_timing": True,
+    "start_place": "Largo da Feira",
     "event_type": "trail",
     "is_youth": False,
     "edition_number": 7,
     "bib_pickup_info": "Na véspera.",
     "distances": [
         {
+            "evidence": "Prova rainha de 10 km com 300 m de desnível",
             "name": "Prova rainha",
             "distance_km": 10.0,
             "elevation_gain_m": 300,
             "windows": [
                 {
+                    "evidence": "10 euros até 1 de maio",
                     "phase_name": "Fase 1",
                     "closes_at": "2027-05-01T23:00:00+01:00",
                     "price_cents": 1000,
@@ -36,13 +51,21 @@ ANSWER: Mapping[str, Json] = {
             ],
         },
         {
+            "evidence": "Caminhada de 5 km",
             "name": "Caminhada",
             "distance_km": 5.0,
             "sub_discipline": "walk",
             "windows": [
                 {"phase_name": "Única", "closes_at": "2027-05-01", "price_cents": 500},
+                {
+                    "evidence": "5 euros",
+                    "phase_name": "Sócios",
+                    "closes_at": "2027-05-01",
+                    "price_cents": 400,
+                },
             ],
         },
+        {"name": "Ultra", "distance_km": 50.0, "evidence": "Ultra de 50 km"},
     ],
 }
 

@@ -12,6 +12,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Wave 5 (`RACE-021`–`RACE-028`) | Done. Working parsers for every Tier 1A source (270 events on the first live run), new sources, catalog fields, series, parishes, search discovery, same-origin web proxy, dark mode, UI review, and `v1.1.0` |
 | Wave 6 (`RACE-029`–`RACE-030`) | Done. Editions kept apart, one change tracker, visible refresh errors, and `v1.2.0` |
 | Wave 7 (`RACE-031`–`RACE-036`) | Done. Matching and merging, extraction, worker and VM file, type colours and screens, corrections and regulations, and `v1.3.0` |
+| Quotes and review (`RACE-038`–`RACE-039`) | `RACE-038` done: quotes per fact, `LLM_WORKER`, meeting place, review list, distance table, error page. `RACE-039` (release `v1.4.0`) open |
 | Login (`RACE-037`) | Open. It waits for a domain name with HTTPS |
 
 ## Commands / CI
@@ -60,6 +61,10 @@ Pinned reusable workflows:
 - `llm_wire.py` builds the schema for the model from `llm_schema.py`. Raise `_EXTRACTION_VERSION` in `llm.py` when either changes, so stored documents are read again. Gemini has been called live through the `openai` provider. Anthropic has not.
 - `events.locked_fields` and `race_distances.is_locked` hold what the operator corrected. `tracked()` puts locked values back after every writer, so a writer needs no check of its own. `locks.py` lists the locks. A new editable field needs a line there, in `schema_edit.py`, and in `web/src/ui/edit/fields.ts`.
 - `tracked()` locks the row of the event until the transaction ends. A correction waits 3 seconds for it and then answers 409 `event_busy`.
+- `llm_evidence.keep_quoted` drops every fact in `QUOTED_FACTS`, distance, and phase whose quote is not in the text the model read. A new event fact that a model fills needs a line in `QUOTED_FACTS`, or it passes unchecked. Quotes are compared after `fold()`: NFKC, plain quotes and dashes, case, and spaces.
+- The worker calls the model only with `LLM_WORKER=true` (`Settings.llm_for_worker`). The analysis of the operator ignores the switch.
+- `review.py` backs `GET /api/v1/admin/review`. `missing` is a list of strings, not an enum, so a new code does not break the contract.
+- `web/src/storage.ts` wraps `localStorage`. Use `browserStorage()`, never `window.localStorage`, because blocked site data throws and leaves a blank page. `CrashPanel` catches any other page failure.
 - `analysis.py` ends its transaction before it calls the model, and it writes nothing to the event. Keep it so.
 - `guard.py` is the only place that checks who calls an operator route.
 
@@ -68,7 +73,9 @@ Pinned reusable workflows:
 
 ## Suggested next work
 
-- Deploy `v1.3.0` to the test VM with the guide in the README.
+- Deploy `v1.4.0` to the test VM with the guide in the README.
+- Compare `gemini-3.5-flash-lite` with `gemini-helium` on the same regulations: count the facts that keep a quote. Switching is only `LLM_MODEL`.
+- Sort by distance from the operator's location. `distance_km` sorts by race length; a "nearest first" sort needs a new code and a cursor on the haversine distance.
 - Login, `RACE-037`. Until then, do not publish a port of the test VM.
 - `skadi-api` keeps the id of a merged race. Its team data can move to the new id when it reads `merged` in the change feed. That work belongs to its repository.
 
@@ -79,6 +86,7 @@ Pinned reusable workflows:
 
 ## Recent history
 
+- Quotes, review list, and detail changes on `feature-evidence-and-review`, for `v1.4.0` (asked as v1.3.1; new fields make it a minor release).
 - Wave 7 PRs #186–#191 merged to `main` and shipped as `v1.3.0`. `main` takes merge commits only, from a branch that is up to date.
 - Wave 5 PRs #155–#168 merged to `main`. The 12 events of v1.0.x came from broken selectors, not from missing pages.
 - Discovery runs have their own list, `/api/v1/admin/discovery-runs`, so the contract of `/api/v1/admin/runs` did not change.
@@ -86,4 +94,4 @@ Pinned reusable workflows:
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-21 — Wave 7, first analysis with a real model.*
+*Last updated: 2026-12-21 — quotes per fact, review list, and meeting place for v1.4.0.*
