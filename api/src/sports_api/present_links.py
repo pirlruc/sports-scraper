@@ -7,6 +7,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from sports_api.aliases import current_ids
 from sports_api.models import Event
 from sports_api.models_children import EventSource
 from sports_api.queries import EventFilters, list_events
@@ -79,7 +80,7 @@ def events_for_ids(session: Session, raw: str) -> list[Event]:
     Raises:
         ValueError: The list is empty, longer than 200, or not all UUIDs.
     """
-    idents = _parse_ids(raw)
+    idents = current_ids(session, _parse_ids(raw))
     found = {
         row.id: row for row in session.scalars(select(Event).where(Event.id.in_(idents))).all()
     }

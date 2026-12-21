@@ -4,9 +4,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
 
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
-
 from sports_api.adapters_types import Adapter, CalendarAdapter, EventDraft
 from sports_api.crawl_context import Crawl, fetch_page
 from sports_api.crawl_detail import enrich_event
@@ -21,9 +18,9 @@ from sports_api.httpclient import (
     UnsafeAddressError,
 )
 from sports_api.llm import document_text
-from sports_api.models import Event
-from sports_api.pipeline import find_existing, upsert_event_with_flag
-from sports_api.textutil import normalize_name
+from sports_api.matching import find_matches, limits_from, race_of_draft
+from sports_api.pipeline import find_existing, settle_draft, upsert_event_with_flag
+from sports_api.settings import Settings
 
 _REFUSED = (DeniedHostError, RobotsDeniedError, UnsafeAddressError)
 # A failed page is tried on the next run. Any other page rests for four weeks.
@@ -151,10 +148,13 @@ def _verdict(search: Search, candidate: Candidate, page: FetchResult) -> Verdict
 def _store(search: Search, draft: EventDraft, page: FetchResult) -> str:
     """Insert or refresh a race, unless a calendar already has it."""
     session = search.crawl.session
+    settle_draft(draft)
     stored = find_existing(session, draft)
     if stored is not None and listed_elsewhere(session, stored):
         return "duplicate"
-    if stored is None and _looks_listed(session, draft):
+    # A doubtful match is enough to turn down a page that nobody asked for.
+    limits = limits_from(search.crawl.settings or Settings())
+    if stored is None and find_matches(session, race_of_draft(draft), limits):
         return "duplicate"
     with session.begin_nested():
         event, is_new = upsert_event_with_flag(session, draft)
@@ -162,14 +162,3 @@ def _store(search: Search, draft: EventDraft, page: FetchResult) -> str:
     search.crawl.run.events_new += int(is_new)
     enrich_event(search.crawl, event, page)
     return ""
-
-
-def _looks_listed(session: Session, draft: EventDraft) -> bool:
-    """Return whether the town already has a race with a similar name that day."""
-    closeness = func.similarity(Event.normalized_name, normalize_name(draft.name))
-    stmt = select(Event.id).where(
-        closeness >= 0.3,
-        Event.start_date == draft.start_date,
-        Event.municipality == draft.municipality,
-    )
-    return session.scalars(stmt).first() is not None

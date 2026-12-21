@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { act } from "react";
 
-import { NotFoundError, type Api, type EnrollmentRow } from "../api/client.ts";
+import { CatalogBusyError, NotFoundError, type Api, type EnrollmentRow, type MergeSide } from "../api/client.ts";
 import type { EventQuery } from "../filters.ts";
-import { addFavorite, clearFavorites } from "../favorites.ts";
+import { addFavorite, clearFavorites, readFavorites } from "../favorites.ts";
 import { clearOperatorKey } from "../session.ts";
 import { detail, event, fakeApi, fillControl, page, render } from "../test/app.ts";
 
@@ -236,5 +236,76 @@ test("a decision that fails is reported", async () => {
   await click(view, "approve-s1");
   assert.equal(has(view, "ops-moderated"), false);
   clearOperatorKey();
+  view.unmount();
+});
+
+function side(id: string, more: Partial<MergeSide> = {}): MergeSide {
+  return { id, slug: id, name: `Prova ${id}`, start_date: "2027-03-14", municipality: "", event_type: "road", organizer_name: "", sources: ["atrp"], ...more };
+}
+
+test("a pair is merged after a second click, or told apart", async () => {
+  clearOperatorKey();
+  let items = [
+    { keep: side("a", { municipality: "Sintra", organizer_name: "Clube" }), duplicate: side("b"), score: 100, strong: true },
+    { keep: side("c"), duplicate: side("d"), score: 84, strong: false },
+  ];
+  const done: string[] = [];
+  let failure: Error | null = new CatalogBusyError("busy");
+  const view = await render("/ops", {
+    ...fakeApi(),
+    mergeSuggestions: async () => items,
+    mergeEvents: async (_k, keep, gone) => {
+      if (failure) {
+        throw failure;
+      }
+      done.push(`${keep}<${gone}`);
+      items = items.slice(1);
+    },
+    dismissSuggestion: async (_k, first, second) => {
+      done.push(`${first}|${second}`);
+      items = [];
+    },
+  });
+  await act(async () => fillControl(view.host, "[data-testid=ops-key-input]", "good", "input"));
+  await click(view, "ops-unlock");
+  assert.match(text(view, "ops-duplicates"), /Possíveis duplicados \(2\).*Quase certo · 100%.*Clube.*Por confirmar · 84%/);
+  await click(view, "keep-b-a");
+  assert.equal(text(view, "keep-b-a"), "Confirmar junção");
+  await click(view, "keep-b-a");
+  assert.match(text(view, "ops-merge-problem"), /sincronização/);
+  failure = new Error("down");
+  await click(view, "keep-b-a");
+  await click(view, "keep-b-a");
+  assert.match(text(view, "ops-merge-problem"), /Não foi possível guardar/);
+  failure = null;
+  await click(view, "keep-b-a");
+  await click(view, "keep-b-a");
+  assert.equal(has(view, "ops-merge-problem"), false);
+  await click(view, "dismiss-c-d");
+  assert.deepEqual(done, ["b<a", "c|d"]);
+  assert.match(text(view, "ops-duplicates"), /Nenhum par por decidir/);
+  view.unmount();
+  const failing = await render("/ops", { ...fakeApi(), mergeSuggestions: () => Promise.reject(new Error("down")) });
+  assert.match(text(failing, "ops-duplicates"), /Não foi possível carregar os pares/);
+  clearOperatorKey();
+  failing.unmount();
+});
+
+test("a favourite follows a merged race, and stays when the service fails", async () => {
+  clearFavorites(window.localStorage);
+  for (const id of ["1", "merged", "down", "gone"]) {
+    addFavorite(window.localStorage, id);
+  }
+  const view = await render("/agenda", {
+    ...fakeApi(),
+    event: async (id) => {
+      if (id === "merged") {
+        return detail;
+      }
+      throw id === "gone" ? new NotFoundError("event") : new Error("down");
+    },
+  });
+  assert.deepEqual(readFavorites(window.localStorage), ["1", "down"]);
+  clearFavorites(window.localStorage);
   view.unmount();
 });

@@ -30,6 +30,16 @@ _LINKS = {
     "news_url": "news_posted",
 }
 
+
+def now_utc() -> datetime:
+    """Return the time of a change.
+
+    Returns:
+        The current time in UTC.
+    """
+    return datetime.now(UTC)
+
+
 type _Row = dict[str, object]
 
 
@@ -98,7 +108,7 @@ def record_event_changes(session: Session, event: Event, before: EventSnapshot) 
     after = snapshot_event(session, event)
     if after == before:
         return
-    event.updated_at = datetime.now(UTC)
+    event.updated_at = now_utc()
     for kind, old, new in _changes(before, after):
         session.add(EventChange(event_id=event.id, change_type=kind, old_value=old, new_value=new))
 

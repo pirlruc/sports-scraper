@@ -4,14 +4,14 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from sports_api.changes import list_event_changes
 from sports_api.elevation import elevation_response
 from sports_api.enrollments import enrollment_pairs, list_enrollments
 from sports_api.gazetteer import search
+from sports_api.guard import ApiKey, SessionDep, guard, limit_rate
 from sports_api.health import health_report
 from sports_api.icsfeed import enrollment_ics, events_ics
 from sports_api.models import SyncJob
@@ -22,15 +22,13 @@ from sports_api.present import (
     _event_or_404,
     _event_summary,
     _filters,
-    _require_key,
 )
 from sports_api.present_links import calendar_events, events_for_ids
 from sports_api.queries import EventFilters, count_events, km_between, list_events, origin
 from sports_api.queries_facets import event_facets
 from sports_api.queries_series import list_series
-from sports_api.ratelimit import allow_request
 from sports_api.runs import list_discovery_runs, list_runs
-from sports_api.runtime import current_settings, open_session
+from sports_api.runtime import current_settings
 from sports_api.schema_health import DiscoveryRunsPageOut
 from sports_api.schema_series import SeriesPageOut
 from sports_api.schemas import (
@@ -69,25 +67,10 @@ router = APIRouter(
     },
 )
 
-SessionDep = Annotated[Session, Depends(open_session)]
 NameQuery = Annotated[str, Query(max_length=80)]
 FiltersDep = Annotated[EventFilters, Depends(_filters)]
-ApiKey = Annotated[str, Header(alias="X-API-Key")]
 PageSize = Annotated[int, Query(ge=1, le=200)]
 LimitQuery = Annotated[int, Query(le=200)]
-
-
-def _guard(request: Request, api_key: ApiKey = "") -> None:
-    """Guard."""
-    _rate_limit(request, "admin", 60)
-    _require_key(api_key)
-
-
-def _rate_limit(request: Request, bucket: str, limit: int) -> None:
-    """Enforce per-client sliding-window rate limit."""
-    host = request.client.host if request.client is not None else "unknown"
-    if not allow_request(bucket, host, limit):
-        raise ApiError(429, "rate_limited", "too many requests")
 
 
 @router.get("/api/v1/geo/municipalities", response_model=list[MunicipalityOut])
@@ -252,7 +235,7 @@ def distance_elevation(distance_id: str, session: SessionDep, request: Request) 
     Returns:
         At most 200 kilometres-and-elevation samples.
     """
-    _rate_limit(request, "elevation", 60)
+    limit_rate(request, "elevation", 60)
     return elevation_response(session, distance_id, current_settings())
 
 
@@ -372,7 +355,7 @@ def admin_jobs(session: SessionDep, request: Request, api_key: ApiKey = "") -> J
     Returns:
         Up to 200 jobs, newest first.
     """
-    _guard(request, api_key)
+    guard(request, api_key)
     rows = session.scalars(select(SyncJob).order_by(SyncJob.created_at.desc()).limit(200)).all()
     return JobsPageOut(items=[_job_state(row) for row in rows])
 
@@ -413,7 +396,7 @@ def admin_sync(
     Returns:
         The queued job id. A kind or source that does not exist answers 400.
     """
-    _guard(request, api_key)
+    guard(request, api_key)
     job = queue_job(session, body.kind, body.source_id, body.event_id)
     return JobOut(job_id=str(job.id))
 
@@ -430,7 +413,7 @@ def submit_event(body: SubmissionIn, session: SessionDep, request: Request) -> S
     Returns:
         The created pending submission.
     """
-    _rate_limit(request, "submissions", 10)
+    limit_rate(request, "submissions", 10)
     return create_submission(session, body)
 
 
@@ -452,7 +435,7 @@ def admin_submissions(
     Returns:
         Submissions newest-first.
     """
-    _guard(request, api_key)
+    guard(request, api_key)
     return SubmissionPageOut(items=list_submissions(session, status=status))
 
 
@@ -476,7 +459,7 @@ def admin_approve_submission(
     Returns:
         Updated submission.
     """
-    _guard(request, api_key)
+    guard(request, api_key)
     return approve_submission(session, submission_id, body.review_note if body else "")
 
 
@@ -500,7 +483,7 @@ def admin_reject_submission(
     Returns:
         Updated submission.
     """
-    _guard(request, api_key)
+    guard(request, api_key)
     return reject_submission(session, submission_id, body.review_note if body else "")
 
 
@@ -516,7 +499,7 @@ def admin_runs(session: SessionDep, request: Request, api_key: ApiKey = "") -> R
     Returns:
         Up to 100 scrape runs, newest first.
     """
-    _guard(request, api_key)
+    guard(request, api_key)
     return RunsPageOut(items=list_runs(session))
 
 
@@ -534,5 +517,5 @@ def admin_discovery_runs(
     Returns:
         Up to 100 search discovery runs, newest first.
     """
-    _guard(request, api_key)
+    guard(request, api_key)
     return DiscoveryRunsPageOut(items=list_discovery_runs(session))

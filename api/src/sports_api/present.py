@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from sports_api.aliases import kept_id
 from sports_api.changes import parse_uuid_list
 from sports_api.models import (
     EnrollmentWindow,
@@ -177,7 +178,10 @@ def _by_slug_or_id(session: Session, event_id: str) -> Event | None:
         found = session.scalars(select(Event).options(*opts).where(Event.id == ident)).first()
         if found is not None:
             return found
-    return session.scalars(select(Event).options(*opts).where(Event.slug == event_id)).first()
+    stmt = select(Event).options(*opts)
+    found = session.scalars(stmt.where(Event.slug == event_id)).first()
+    kept = None if found is not None else kept_id(session, ident, event_id)
+    return found if kept is None else session.scalars(stmt.where(Event.id == kept)).first()
 
 
 def _event_summary(session: Session, event: Event) -> EventSummaryOut:

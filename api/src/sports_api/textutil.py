@@ -21,6 +21,7 @@ _SMALL_WORDS = frozenset(
 _ROMAN = re.compile(r"[ivxl]+")
 _YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
 _ORDINAL = re.compile(r"\b\d+[aªº]\b")
+_PENDING = re.compile(r"^\s*homologa\S+\s+por\s+concluir\b\s*[-:–]?\s*", re.IGNORECASE)
 _ABBREVIATION = re.compile(r"\bsta\.(?=\s|$)|\bs\.(?=\s|$)")
 STORED_TERMINAL = frozenset({"cancelled", "completed"})
 OPENING_SOON = timedelta(days=14)
@@ -39,6 +40,18 @@ def normalize_name(value: str) -> str:
     decomposed = unicodedata.normalize("NFD", value)
     stripped = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
     return " ".join(stripped.casefold().split())
+
+
+def without_pending(name: str) -> str:
+    """Drop the note of the federation that a course is not certified yet.
+
+    Args:
+        name: Event name as published.
+
+    Returns:
+        The name without ``Homologação por concluir`` in front.
+    """
+    return _PENDING.sub("", name)
 
 
 def tidy_name(name: str) -> str:

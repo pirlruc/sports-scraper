@@ -7,6 +7,7 @@ from datetime import datetime
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
+from sports_api.aliases import current_ids
 from sports_api.models import EventChange
 from sports_api.schemas import EventChangeOut
 
@@ -73,7 +74,7 @@ def list_event_changes(
         stmt = stmt.where(EventChange.detected_at >= since)
     event_ids = parse_uuid_list(event_ids_raw)
     if event_ids:
-        stmt = stmt.where(EventChange.event_id.in_(event_ids))
+        stmt = stmt.where(EventChange.event_id.in_(current_ids(session, event_ids)))
     if cursor:
         after_ts, after_id = _decode_change_cursor(cursor)
         stmt = stmt.where(

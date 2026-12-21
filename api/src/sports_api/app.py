@@ -10,6 +10,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from sports_api.db import make_engine, make_session_factory
 from sports_api.present import ApiError, _api_error
 from sports_api.routes import router
+from sports_api.routes_admin import admin_router
 from sports_api.runtime import bind, reset
 from sports_api.settings import Settings
 
@@ -75,4 +76,5 @@ def create_app(settings: Settings, factory: Callable[[], Session] | None = None)
     app.add_middleware(_BindRequest, settings=settings, sessions=sessions)
     app.add_exception_handler(ApiError, _api_error)
     app.include_router(router)
+    app.include_router(admin_router)
     return app

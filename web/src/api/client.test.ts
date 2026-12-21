@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { NotFoundError, createApi } from "./client.ts";
+import { CatalogBusyError, NotFoundError, createApi } from "./client.ts";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -119,4 +119,26 @@ test("client reads catalog, ops, and submission endpoints and rejects errors", a
   await assert.rejects(() => failing.approveSubmission("k", "s1"));
   await assert.rejects(() => failing.rejectSubmission("k", "s1"));
   await assert.rejects(() => failing.createSubmission(subPayload));
+});
+
+test("a merge tells a running crawl from any other refusal", async () => {
+  const sent: string[] = [];
+  const good = createApi("http://127.0.0.1:8000", async (input) => {
+    const request = input instanceof Request ? input : new Request(input);
+    sent.push(`${request.method} ${new URL(request.url).pathname} ${await request.text()}`);
+    return request.method === "GET" ? jsonResponse({ items: [] }) : request.url.endsWith("dismiss") ? new Response(null, { status: 204 }) : jsonResponse({ event_id: "a" });
+  });
+  assert.deepEqual(await good.mergeSuggestions("k"), []);
+  await good.mergeEvents("k", "a", "b");
+  await good.dismissSuggestion("k", "a", "b");
+  assert.deepEqual(sent, [
+    "GET /api/v1/admin/merge-suggestions ",
+    'POST /api/v1/admin/events/merge {"keep_id":"a","duplicate_id":"b"}',
+    'POST /api/v1/admin/merge-suggestions/dismiss {"first_id":"a","second_id":"b"}',
+  ]);
+  const refusing = (code: string) => createApi("http://127.0.0.1:8000", async () => jsonResponse({ code }, 409));
+  await assert.rejects(() => refusing("catalog_busy").mergeEvents("k", "a", "b"), CatalogBusyError);
+  await assert.rejects(() => refusing("duplicate_event").mergeEvents("k", "a", "b"), (error) => !(error instanceof CatalogBusyError));
+  await assert.rejects(() => refusing("no").mergeSuggestions("k"));
+  await assert.rejects(() => refusing("no").dismissSuggestion("k", "a", "b"));
 });

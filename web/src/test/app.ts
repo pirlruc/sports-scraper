@@ -157,6 +157,9 @@ export function fakeApi(events: EventSummary[] = [event]): Api {
       review_note: "",
       created_at: "2026-06-01T00:00:00Z",
     }),
+    mergeSuggestions: async () => [],
+    mergeEvents: async () => undefined,
+    dismissSuggestion: async () => undefined,
     createSubmission: async (body) => ({
       ...body,
       id: "s-new",
