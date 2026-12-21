@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The distance table of the detail page fits a phone screen, so the price and closing day show without scrolling sideways.
+
 ## [1.4.0] - 2026-12-21
 
 ### Added

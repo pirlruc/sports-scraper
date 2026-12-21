@@ -17,15 +17,15 @@ export function currentPhase(windows: readonly Window[], distanceId: string, now
 export function DistanceTable({ event, picked, onPick }: { event: EventDetail; picked: string; onPick: (id: string) => void }) {
   return (
     <div className="-mx-2 overflow-x-auto">
-      <table data-testid="distance-table" className="w-full min-w-[28rem] text-left text-sm tabular-nums">
+      <table data-testid="distance-table" className="w-full text-left text-xs tabular-nums sm:text-sm">
         <caption className="sr-only">{t("distances")}</caption>
         <thead className="text-xs text-soft">
           <tr>
-            <th scope="col" className="px-2 py-1 font-medium">{t("raceDistance")}</th>
-            <th scope="col" className="px-2 py-1 text-right font-medium">{t("length")}</th>
-            <th scope="col" className="px-2 py-1 text-right font-medium">D+</th>
-            <th scope="col" className="px-2 py-1 text-right font-medium">{t("price")}</th>
-            <th scope="col" className="px-2 py-1 font-medium">{t("closesOn")}</th>
+            <th scope="col" className="px-1.5 py-1 sm:px-2 font-medium">{t("raceDistance")}</th>
+            <th scope="col" className="px-1.5 py-1 sm:px-2 text-right font-medium">{t("length")}</th>
+            <th scope="col" className="px-1.5 py-1 sm:px-2 text-right font-medium">D+</th>
+            <th scope="col" className="px-1.5 py-1 sm:px-2 text-right font-medium">{t("price")}</th>
+            <th scope="col" className="px-1.5 py-1 sm:px-2 font-medium">{t("closesOn")}</th>
           </tr>
         </thead>
         <tbody>
@@ -34,15 +34,15 @@ export function DistanceTable({ event, picked, onPick }: { event: EventDetail; p
             const chosen = row.id === picked;
             return (
               <tr key={row.id} className={chosen ? "bg-accent-soft" : "border-t border-line"}>
-                <th scope="row" className="px-2 py-1.5 font-medium">
+                <th scope="row" className="px-1.5 py-1.5 sm:px-2 font-medium">
                   <button type="button" data-testid={`distance-${row.id}`} aria-pressed={chosen} onClick={() => onPick(row.id)} className="text-left text-link hover:underline">
                     {distanceName(row.name)}
                   </button>
                 </th>
-                <td className="px-2 py-1.5 text-right text-ink">{formatKm(row.distance_km)}</td>
-                <td className="px-2 py-1.5 text-right text-ink">{row.elevation_gain_m == null ? "–" : formatMetres(row.elevation_gain_m)}</td>
-                <td className="px-2 py-1.5 text-right font-semibold text-ink">{phase ? formatEur(phase.price_eur) : "–"}</td>
-                <td className="px-2 py-1.5 text-soft">{phase ? formatInstantDay(phase.closes_at) : "–"}</td>
+                <td className="px-1.5 py-1.5 sm:px-2 text-right whitespace-nowrap text-ink">{formatKm(row.distance_km)}</td>
+                <td className="px-1.5 py-1.5 sm:px-2 text-right text-ink">{row.elevation_gain_m == null ? "–" : formatMetres(row.elevation_gain_m)}</td>
+                <td className="px-1.5 py-1.5 sm:px-2 text-right font-semibold whitespace-nowrap text-ink">{phase ? formatEur(phase.price_eur) : "–"}</td>
+                <td className="px-1.5 py-1.5 whitespace-nowrap text-soft sm:px-2">{phase ? formatInstantDay(phase.closes_at) : "–"}</td>
               </tr>
             );
           })}
