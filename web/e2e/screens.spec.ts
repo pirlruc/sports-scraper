@@ -41,13 +41,13 @@ test("the month is right of the list on wide screens and above it on others", as
 
 test("the deadlines can be filtered by type", async ({ page }) => {
   await page.goto("/prazos");
-  await expect(page.getByTestId("closing-week")).toContainText("Trail da Serra Ficticia");
-  await page.getByTestId("type-ocr").click();
-  await expect(page).toHaveURL(/event_type=ocr/);
-  await expect(page.getByText("Trail da Serra Ficticia")).toHaveCount(0);
+  const closing = page.getByTestId("closing-week");
+  await expect(closing).toContainText("Trail da Madeira Ficticia");
+  await expect(closing).toContainText("Estrada do Funchal Ficticia");
   await page.getByTestId("tab-trail").click();
-  await page.getByTestId("type-ocr").click();
-  await expect(page.getByTestId("closing-week")).toContainText("Trail da Serra Ficticia");
+  await expect(page).toHaveURL(/event_type=trail/);
+  await expect(closing).not.toContainText("Estrada do Funchal Ficticia");
+  await expect(closing).toContainText("Trail da Madeira Ficticia");
 });
 
 test("on a phone the filter panel closes on the results", async ({ page }) => {
