@@ -65,7 +65,7 @@ Pinned reusable workflows:
 
 ## Suggested next work
 
-- Merge the pull requests of Wave 7 in order: #186 to #189, corrections, release. They are stacked: after each squash merge, merge `origin/main` into the next branch and point its pull request at `main`. Then tag `v1.3.0` and publish it as described in the pitfalls.
+- Merge the pull requests of Wave 7 in order: #186 to #189, corrections, release. They are stacked. `main` takes merge commits only, from a branch that is up to date: after each merge, point the next pull request at `main` and update its branch. Then tag `v1.3.0` and publish it as described in the pitfalls.
 - Try the analysis of regulations with a real provider. It was only tested with a stand-in.
 - Login, `RACE-037`. Until then, do not publish a port of the test VM.
 - `skadi-api` keeps the id of a merged race. Its team data can move to the new id when it reads `merged` in the change feed. That work belongs to its repository.
