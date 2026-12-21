@@ -1626,7 +1626,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-033
-        status: open
+        status: done
         title: Keep the worker running, and prepare the containers for a VM
         overview:
           problem: >-
@@ -1651,7 +1651,7 @@ milestones:
           - DOCKER-COMPOSE-008
         tasks:
           - id: RACE-033-T1
-            status: open
+            status: done
             title: Worker errors, orphan jobs, and conditional requests
             instructions:
               files:
@@ -1660,7 +1660,7 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
           - id: RACE-033-T2
-            status: open
+            status: done
             title: Compose file and guide for a virtual machine
             instructions:
               files:

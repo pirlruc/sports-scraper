@@ -1,15 +1,18 @@
-"""Scheduled ingestion. Each job name takes its own advisory lock."""
+"""Scheduled ingestion under one advisory lock.
+
+The two lanes share the lock on purpose. The delay between two requests to one
+site is kept in memory, so only one crawl may run at a time.
+"""
 
 import logging
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
 
 from sqlalchemy import select, text, update
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import Adapter, DiscoveryAdapter, build_registry, is_adapter_disabled
@@ -17,6 +20,7 @@ from sports_api.crawl import Fetcher, refresh_event, run_source
 from sports_api.db import make_engine, make_session_factory
 from sports_api.discovery import run_discovery
 from sports_api.discovery_store import cede_to_calendars
+from sports_api.heartbeat import beat, beating
 from sports_api.httpcache import cached_fetcher
 from sports_api.httpclient import SafeClient
 from sports_api.models import JobTick, ScrapeRun, SyncJob
@@ -31,14 +35,14 @@ _LOG = logging.getLogger(__name__)
 
 @contextmanager
 def job_lock(session: Session, kind: str) -> Iterator[bool]:
-    """Hold the advisory lock of one job on a connection of its own.
+    """Hold the advisory lock of the worker on a connection of its own.
 
     The work session commits after each source, which can hand its connection
     back to the pool. A lock taken there would be lost, so it lives elsewhere.
 
     Args:
         session: Work session. Only its engine is used.
-        kind: ``events`` or ``refresh``.
+        kind: ``events`` or ``refresh``. Both name the same lock.
 
     Yields:
         True when the lock was acquired.
@@ -55,16 +59,22 @@ def job_lock(session: Session, kind: str) -> Iterator[bool]:
                 held.commit()
 
 
-def enqueue_if_due(session: Session, now: datetime, cadence: Cadence | None = None) -> None:
+def enqueue_if_due(
+    session: Session,
+    now: datetime,
+    cadence: Cadence | None = None,
+    kinds: Iterable[str] = ("events", "refresh"),
+) -> None:
     """Queue each scheduled job whose interval has elapsed.
 
     Args:
         session: Open database session.
         now: Current clock.
         cadence: Job intervals.
+        kinds: Jobs to look at: ``events``, ``refresh``, or ``discovery``.
     """
-    _enqueue_due(session, "events", now, cadence)
-    _enqueue_due(session, "refresh", now, cadence)
+    for kind in kinds:
+        _enqueue_due(session, kind, now, cadence)
 
 
 def _enqueue_due(
@@ -84,35 +94,30 @@ def _enqueue_due(
     tick.last_started_at = now
 
 
-_STUCK_AFTER = timedelta(hours=2)
+_INTERRUPTED = "interrupted: the worker stopped during the job"
 
 
-def expire_stuck(session: Session, now: datetime) -> int:
-    """Mark jobs and runs left running for more than two hours as errors.
+def expire_orphans(session: Session, now: datetime) -> int:
+    """Close the jobs and runs that a stopped worker left running.
+
+    The caller holds the lock of the worker, so nothing else can be running.
 
     Args:
         session: Open database session.
         now: Clock.
 
     Returns:
-        How many jobs were expired.
+        How many jobs were closed.
     """
-    cutoff = now - _STUCK_AFTER
-    rows = session.scalars(
-        select(SyncJob).where(
-            SyncJob.status == "running",
-            SyncJob.started_at.is_not(None),
-            SyncJob.started_at < cutoff,
-        )
-    ).all()
+    rows = session.scalars(select(SyncJob).where(SyncJob.status == "running")).all()
     for job in rows:
         job.status = "error"
-        job.error = "stuck running"
+        job.error = _INTERRUPTED
         job.finished_at = now
     session.execute(
         update(ScrapeRun)
-        .where(ScrapeRun.status == "running", ScrapeRun.started_at < cutoff)
-        .values(status="failed", error_summary="stuck running", finished_at=now)
+        .where(ScrapeRun.status == "running")
+        .values(status="failed", error_summary=_INTERRUPTED, finished_at=now)
     )
     return len(rows)
 
@@ -123,8 +128,9 @@ def process_queue(
     fetcher: Fetcher,
     now: datetime,
     settings: Settings | None = None,
+    lane: str = "",
 ) -> int:
-    """Run queued jobs.
+    """Run queued jobs, oldest first. The caller holds the lock of the worker.
 
     Args:
         session: Open database session.
@@ -132,12 +138,17 @@ def process_queue(
         fetcher: URL downloader.
         now: Clock.
         settings: Optional settings for LLM document enrichment.
+        lane: ``events`` or ``refresh``. Empty runs every queued job.
 
     Returns:
         The number of jobs finished.
     """
-    expire_stuck(session, now)
-    jobs = session.scalars(select(SyncJob).where(SyncJob.status == "queued")).all()
+    expire_orphans(session, now)
+    queued = select(SyncJob).where(SyncJob.status == "queued")
+    if lane:
+        queued = queued.where(SyncJob.kind.in_(LANES[lane]))
+    # Jobs of one tick share a time. The calendars go before discovery.
+    jobs = session.scalars(queued.order_by(SyncJob.created_at, SyncJob.kind)).all()
     for job in jobs:
         _execute_job(session, job, registry, fetcher, now, settings)
     return len(jobs)
@@ -266,15 +277,20 @@ def _run_kind(
             return 0
         cadence = _cadence(settings)
         if settings is None or settings.schedule_enabled:
-            _enqueue_due(session, kind, now, cadence)
-            if kind == "events" and not is_adapter_disabled(registry["search_discovery"]):
-                _enqueue_due(session, "discovery", now, cadence)
-        finished = _process_kind(session, registry, fetcher, now, kind, settings)
+            enqueue_if_due(session, now, cadence, _scheduled(kind, registry))
+        finished = process_queue(session, registry, fetcher, now, settings, kind)
         if kind == "events":
             cede_to_calendars(session)
             mark_calendar(session, now, 2 * cadence.events + timedelta(days=1))
         session.commit()
         return finished
+
+
+def _scheduled(lane: str, registry: dict[str, Adapter]) -> list[str]:
+    """Return the scheduled jobs of a lane. Discovery needs its source turned on."""
+    if lane == "events" and not is_adapter_disabled(registry["search_discovery"]):
+        return ["events", "discovery"]
+    return [lane]
 
 
 def _cadence(settings: Settings | None) -> Cadence:
@@ -287,40 +303,31 @@ def _cadence(settings: Settings | None) -> Cadence:
     )
 
 
-def _process_kind(
-    session: Session,
-    registry: dict[str, Adapter],
-    fetcher: Fetcher,
-    now: datetime,
-    kind: str,
-    settings: Settings | None = None,
-) -> int:
-    """Process kind."""
-    expire_stuck(session, now)
-    jobs = session.scalars(
-        select(SyncJob)
-        .where(SyncJob.status == "queued", SyncJob.kind.in_(LANES[kind]))
-        # Jobs of one tick share a time. The calendars go before discovery.
-        .order_by(SyncJob.created_at, SyncJob.kind)
-    ).all()
-    for job in jobs:
-        _execute_job(session, job, registry, fetcher, now, settings)
-    return len(jobs)
+_TICK_SECONDS = 60.0
+_LONGEST_WAIT = 15 * 60.0
 
 
 def run_forever(
     tick: Callable[[], None], sleep: Callable[[float], None], stop: Callable[[], bool]
 ) -> None:
-    """Call the tick until stop is true.
+    """Call the tick until stop is true. A tick that fails is logged and tried again.
 
     Args:
         tick: One worker iteration.
-        sleep: Wait between ticks.
+        sleep: Wait between ticks. It doubles after each failure in a row, up to 15 minutes.
         stop: Returns true when the loop should end.
     """
+    wait = _TICK_SECONDS
     while not stop():
-        tick()
-        sleep(60)
+        try:
+            tick()
+        except Exception:
+            _LOG.exception("worker tick failed, next one in %.0f s", wait)
+            sleep(wait)
+            wait = min(wait * 2, _LONGEST_WAIT)
+            continue
+        wait = _TICK_SECONDS
+        sleep(wait)
 
 
 def _islands_path() -> Path:
@@ -346,15 +353,12 @@ def serve(
 
     def tick() -> None:
         """Tick."""
-        session = factory()
-        try:
-            run_once(session, settings, cached_fetcher(session, client), plain=client.fetch)
-        except SQLAlchemyError:
-            session.rollback()
-            _LOG.exception("worker tick failed")
-        finally:
-            session.close()
+        with factory() as session:
+            cached = beating(cached_fetcher(session, client), settings)
+            run_once(session, settings, cached, plain=beating(client.fetch, settings))
+        beat(settings)
 
+    beat(settings)
     try:
         run_forever(tick, sleep, stop)
     finally:

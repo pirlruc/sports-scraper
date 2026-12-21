@@ -39,7 +39,7 @@ COPY --from=runtime --chown=10001:10001 --chmod=1777 /empty-tmp /tmp
 ENV PATH=/opt/sports/.venv/bin:/usr/local/bin:/usr/bin:/bin \
     PYTHONPATH=/opt/sports/src \
     PYTHONDONTWRITEBYTECODE=1 \
-    CACHE_DIR=/tmp/sports-cache
+    CACHE_DIR=/opt/sports/.cache
 WORKDIR /opt/sports
 USER 10001:10001
 EXPOSE 8000

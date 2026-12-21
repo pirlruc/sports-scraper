@@ -99,6 +99,7 @@ class FetchResult:
     body: bytes
     etag: str
     from_cache: bool
+    last_modified: str = ""
 
 
 @dataclass
@@ -137,12 +138,13 @@ class SafeClient:
         """Close the underlying connection pool."""
         self._client.close()
 
-    def fetch(self, url: str, etag: str = "") -> FetchResult:
+    def fetch(self, url: str, etag: str = "", last_modified: str = "") -> FetchResult:
         """Fetch a URL after the address, GDPR, TDM, and robots checks.
 
         Args:
             url: Absolute http or https URL.
             etag: Prior validator. A 304 returns no new body.
+            last_modified: Prior date of the body, as the server sent it.
 
         Returns:
             The response, or an empty body when the validator matched.
@@ -154,7 +156,8 @@ class SafeClient:
         """
         pinned_ip = self._guard(url)
         self._delay(url)
-        headers = {"If-None-Match": etag} if etag else {}
+        validators = {"If-None-Match": etag, "If-Modified-Since": last_modified}
+        headers = {name: value for name, value in validators.items() if value}
         response = self._send(url, headers, pinned_ip)
         return self._follow(url, response, 0)
 
@@ -294,4 +297,5 @@ def _result(url: str, response: _RawResponse, from_cache: bool) -> FetchResult:
         body=body,
         etag=header_value(response.headers, "etag"),
         from_cache=from_cache,
+        last_modified=header_value(response.headers, "last-modified"),
     )

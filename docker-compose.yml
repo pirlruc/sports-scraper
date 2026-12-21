@@ -40,6 +40,7 @@ services:
       SEED_DEMO: "${SEED_DEMO:-0}"
       # The web container is the only proxy, and it sets the client address itself.
       FORWARDED_ALLOW_IPS: "${FORWARDED_ALLOW_IPS:-*}"
+      CACHE_DIR: /opt/sports/.cache
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     depends_on:
@@ -53,6 +54,8 @@ services:
       timeout: 5s
       retries: 20
     command: ["python", "-m", "uvicorn", "sports_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    volumes:
+      - sports_cache:/opt/sports/.cache
     mem_limit: 512m
     restart: "no"
 
@@ -83,6 +86,13 @@ services:
     depends_on:
       api:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-m", "sports_api.heartbeat"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
     command: ["python", "-m", "sports_api.worker"]
     volumes:
       - sports_cache:/opt/sports/.cache
@@ -94,7 +104,16 @@ services:
     ports:
       - "127.0.0.1:${WEB_PORT:-5173}:8080"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    healthcheck:
+      # The image has no shell and no HTTP client. The command fails without a running nginx.
+      test: ["CMD", "/usr/sbin/nginx", "-e", "/dev/null", "-s", "reopen"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
     mem_limit: 128m
     restart: "no"
 

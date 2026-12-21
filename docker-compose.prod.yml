@@ -1,0 +1,163 @@
+# One machine, published images, no login yet. Only the web port is published, and only on the
+# loopback address, so the app is reached through an SSH tunnel. See the README.
+# Do not publish it further before RACE-037 (login) is done: every read is public.
+name: sports
+
+x-hardened: &hardened
+  restart: unless-stopped
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 128
+  logging: &logging
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+x-database-url: &database_url postgresql+psycopg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+
+x-llm: &llm
+  LLM_PROVIDER: ${LLM_PROVIDER:-openai}
+  LLM_BASE_URL: ${LLM_BASE_URL:-}
+  LLM_MODEL: ${LLM_MODEL:-}
+  LLM_API_KEY: ${LLM_API_KEY:-}
+  LLM_DAILY_BUDGET: "${LLM_DAILY_BUDGET:-100}"
+
+services:
+  postgres:
+    <<: *hardened
+    image: postgres:18.6-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
+    # Starting as this user needs no capability. The volume takes the owner from the image.
+    user: "70:70"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+      start_interval: 2s
+    volumes:
+      - sports_pg:/var/lib/postgresql
+    tmpfs: [/tmp, "/var/run/postgresql:uid=70,gid=70,mode=0775"]
+    shm_size: 128m
+    mem_limit: 512m
+    stop_grace_period: 60s
+
+  migrate:
+    <<: *hardened
+    image: ghcr.io/pirlruc/sports-scraper-api:${SPORTS_VERSION:?}
+    restart: "no"
+    environment:
+      DATABASE_URL: *database_url
+    networks: [database]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    tmpfs: [/tmp]
+    mem_limit: 512m
+
+  api:
+    <<: *hardened
+    image: ghcr.io/pirlruc/sports-scraper-api:${SPORTS_VERSION:?}
+    environment:
+      <<: *llm
+      DATABASE_URL: *database_url
+      API_KEY: ${API_KEY:?}
+      BIND_HOST: 0.0.0.0
+      LOCAL_PUBLISH: "1"
+      # The browser reaches the API through the web container, so no other origin is needed.
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      # The web container is the only proxy, and it sets the client address itself.
+      FORWARDED_ALLOW_IPS: "*"
+      SCRAPER_PRIVATE_NONCOMMERCIAL: "${SCRAPER_PRIVATE_NONCOMMERCIAL:-false}"
+    # The outside network lets it download GPX tracks.
+    networks: [database, outside]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+    volumes:
+      - sports_cache:/opt/sports/.cache
+    tmpfs: [/tmp]
+    mem_limit: 512m
+
+  worker:
+    <<: *hardened
+    image: ghcr.io/pirlruc/sports-scraper-api:${SPORTS_VERSION:?}
+    environment:
+      <<: *llm
+      DATABASE_URL: *database_url
+      API_KEY: ${API_KEY:?}
+      HTTP_DELAY_SECONDS: "${HTTP_DELAY_SECONDS:-3}"
+      SCHEDULE_ENABLED: "${SCHEDULE_ENABLED:-true}"
+      SYNC_INTERVAL_HOURS: "${SYNC_INTERVAL_HOURS:-48}"
+      REFRESH_INTERVAL_HOURS: "${REFRESH_INTERVAL_HOURS:-24}"
+      PAGE_CAP: "${PAGE_CAP:-20}"
+      DETAIL_PAGE_CAP: "${DETAIL_PAGE_CAP:-60}"
+      SCRAPER_PRIVATE_NONCOMMERCIAL: "${SCRAPER_PRIVATE_NONCOMMERCIAL:-false}"
+      SEARCH_PROVIDER: "${SEARCH_PROVIDER:-tavily}"
+      SEARCH_API_KEY: ${SEARCH_API_KEY:-}
+      SEARCH_MAX_QUERIES_PER_DAY: "${SEARCH_MAX_QUERIES_PER_DAY:-20}"
+      SEARCH_MAX_URLS_PER_RUN: "${SEARCH_MAX_URLS_PER_RUN:-40}"
+      SEARCH_MIN_CONFIDENCE: "${SEARCH_MIN_CONFIDENCE:-6}"
+    networks: [database, outside]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-m", "sports_api.heartbeat"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+    command: ["python", "-m", "sports_api.worker"]
+    volumes:
+      - sports_cache:/opt/sports/.cache
+    tmpfs: [/tmp]
+    mem_limit: 512m
+
+  web:
+    <<: *hardened
+    image: ghcr.io/pirlruc/sports-scraper-web:${SPORTS_VERSION:?}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    networks: [outside]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      # The image has no shell and no HTTP client. The command fails without a running nginx.
+      test: ["CMD", "/usr/sbin/nginx", "-e", "/dev/null", "-s", "reopen"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    tmpfs: ["/tmp:uid=10001,gid=10001,mode=1777"]
+    mem_limit: 128m
+
+networks:
+  database:
+    internal: true
+  outside:
+
+volumes:
+  sports_pg:
+  sports_cache:

@@ -5,6 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 LISBON = ZoneInfo("Europe/Lisbon")
+# One key: two crawls at once would break the delay between requests to a site.
 LOCK_KEYS = {"events": 814001, "refresh": 814001}
 DISCOVER_EVERY = timedelta(days=7)
 SYNC_EVERY = timedelta(hours=48)
@@ -15,7 +16,7 @@ def lock_key(kind: str) -> int:
     """Return the advisory-lock key for one job name.
 
     Args:
-        kind: ``events``.
+        kind: ``events`` or ``refresh``.
 
     Returns:
         A stable integer key.

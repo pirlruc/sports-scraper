@@ -49,6 +49,7 @@ class HttpCache(Base):
 
     url: Mapped[str] = mapped_column(Text, primary_key=True)
     etag: Mapped[str] = mapped_column(Text, default="")
+    last_modified: Mapped[str] = mapped_column(Text, default="", server_default="")
     body_sha256: Mapped[str] = mapped_column(String(64), default="")
     extraction_sha256: Mapped[str] = mapped_column(String(64), default="")
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
