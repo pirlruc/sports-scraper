@@ -31,6 +31,15 @@ GAP = (
     " partida em Faro junto ao rio.</p><p>Corrida - 10 km</p></body></html>"
 ).encode()
 
+TOWNLESS = (
+    "<html><body><h1>Grande Corrida de Ano Novo</h1><p>Data: 1 de mar\u00e7o de 2027</p>"
+    "<p>Corrida - 10 km</p></body></html>"
+).encode()
+YEARLESS = (
+    "<html><body><h1>Grande Corrida de Ano Novo</h1><p>No dia 1 de mar\u00e7o.</p>"
+    "<p>Corrida - 10 km</p></body></html>"
+).encode()
+
 
 def _model(**answer: object) -> httpx.MockTransport:
     """Return a model that always answers with the same JSON."""
@@ -91,6 +100,24 @@ def test_the_model_fills_a_gap_that_the_page_confirms(session: Session, tmp_path
     assert caught.value.code == "no_race"
     with pytest.raises(ApiError):
         _read(session, tmp_path, GAP, Settings(api_key="test-api-key-0123456789"))
+
+
+def test_a_page_without_a_town_still_fills_the_rest(session: Session, tmp_path: Path) -> None:
+    """The person picks the town, so the name and day are worth giving without one.
+
+    The model must still name a town, as it must for discovery.
+    """
+    out = _read(session, tmp_path, TOWNLESS, Settings(api_key="test-api-key-0123456789"))
+    assert (out.name, out.start_date, out.read_by) == (
+        "Grande Corrida de Ano Novo",
+        date(2027, 3, 1),
+        "rules",
+    )
+    assert (out.municipality, out.district, out.region) == ("", "", "")
+    said = _model(name="Grande Corrida de Ano Novo", start_date="2027-03-01")
+    with pytest.raises(ApiError) as caught:
+        _read(session, tmp_path, YEARLESS, transport=said)
+    assert caught.value.code == "no_race"
 
 
 def test_a_page_without_a_race_or_out_of_reach_is_refused(session: Session, tmp_path: Path) -> None:

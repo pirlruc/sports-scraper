@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A "Mais perto" sort lists the nearest races first, from the operator's location or the chosen town. Races without coordinates come last. The API accepts `sort=near` and falls back to date order without a location or town.
-- The submit form can read a race page: paste its address and the form fills in what the page states. The endpoint is `POST /api/v1/submissions/prefill`. It stores nothing, allows 5 requests a minute per client, and asks the model only when the page rules miss the day or the town.
+- The submit form can read a race page: paste its address and the form fills in what the page states. The endpoint is `POST /api/v1/submissions/prefill`. It stores nothing, allows 5 requests a minute per client, and asks the model only when the page rules miss the day or the town. A page that does not name the town still fills the rest.
 
 ### Changed
 

@@ -71,3 +71,10 @@ export function withYearOf(years: readonly string[], value: string): readonly st
   const year = value.slice(0, 4);
   return year === "" || years.includes(year) ? years : [...years, year].sort();
 }
+
+/** A year or a month as the filter shows it: year first, as in the controls. */
+export function periodLabel(value: string): string {
+  const { year, month } = splitDate(value);
+  const name = MONTHS.find(([code]) => code === month)?.[1];
+  return name === undefined ? year : `${year} · ${name}`;
+}

@@ -43,6 +43,9 @@ class Verdict:
     reason: str = ""
 
 
+_NOWHERE = Place(name="", district="", latitude=0.0, longitude=0.0)
+
+
 @dataclass(frozen=True)
 class _Facts:
     """The least a race needs, and where each part was found."""
@@ -62,6 +65,7 @@ def verify(
     known: EventDraft | None = None,
     *,
     by_model: bool = False,
+    townless: bool = False,
 ) -> Verdict:
     """Read one race from a page, or say why it is not one.
 
@@ -71,6 +75,7 @@ def verify(
         minimum: Lowest confidence accepted, from 0 to 10.
         known: What the adapter of the site or the language model read.
         by_model: ``known`` comes from the model, so it counts for less.
+        townless: Accept a race whose town the page does not name, for a person to fill in.
 
     Returns:
         A draft under the identity of the page, or a reason code.
@@ -85,14 +90,22 @@ def verify(
     facts = _facts(page, parser, lines, today, known)
     if isinstance(facts, str):
         return Verdict(reason=facts)
-    if facts.place is None:
+    place = _where(facts.place, townless)
+    if place is None:
         return Verdict(reason="no_municipality")
-    draft = _draft(page, parser, lines, facts, facts.place, known)
+    draft = _draft(page, parser, lines, facts, place, known)
     if by_model:
         facts = replace(facts, date_points=MODEL_DATE, place_points=MODEL_PLACE)
     if confidence(_signals(page, text, facts, draft)) < minimum:
         return Verdict(reason="low_confidence")
     return Verdict(draft)
+
+
+def _where(place: Place | None, townless: bool) -> Place | None:
+    """Return the town of the race, a blank one when none is needed, or None."""
+    if place is not None:
+        return place
+    return _NOWHERE if townless else None
 
 
 def _is_foreign(text: str, url: str) -> bool:

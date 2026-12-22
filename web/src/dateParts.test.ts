@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { daysIn, joinDate, MONTHS, periodBounds, periodOf, splitDate, withYearOf, yearsAround } from "./dateParts.ts";
+import { daysIn, joinDate, MONTHS, periodBounds, periodLabel, periodOf, splitDate, withYearOf, yearsAround } from "./dateParts.ts";
 
 test("a date is built year first, and a day stays inside its month", () => {
   assert.equal(joinDate({ year: "", month: "03", day: "14" }), "");
@@ -34,4 +34,9 @@ test("a chosen year outside the offered ones is still offered", () => {
   assert.deepEqual(withYearOf(["2026", "2027"], "2031-05-02"), ["2026", "2027", "2031"]);
   assert.deepEqual(withYearOf(["2026", "2027"], "2027-05"), ["2026", "2027"]);
   assert.deepEqual(withYearOf(["2026"], ""), ["2026"]);
+});
+
+test("a period reads year first", () => {
+  assert.equal(periodLabel("2027-03"), "2027 · Março");
+  assert.equal(periodLabel("2027"), "2027");
 });

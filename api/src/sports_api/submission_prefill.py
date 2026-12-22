@@ -47,13 +47,28 @@ def prefill_submission(
     if not address:
         raise ApiError(400, "bad_url", "url must be a valid http/https URL")
     page = _fetched(session, address, settings, client)
+    verdict, found = _read(session, page, settings, today, transport)
+    if verdict.reason == "no_municipality":
+        # The person picks the town in the form, so a race without one still helps.
+        verdict = verify(page, today, 0, found, by_model=found is not None, townless=True)
+    return _answer(_draft_of(verdict), "rules" if found is None else "model")
+
+
+def _read(
+    session: Session,
+    page: FetchResult,
+    settings: Settings,
+    today: date,
+    transport: httpx.BaseTransport | None,
+) -> tuple[Verdict, EventDraft | None]:
+    """Read by rules, and ask the model only when they miss the day or the town."""
     verdict = verify(page, today, 0)
-    read_by = "rules"
-    if verdict.draft is None and verdict.reason in GAPS and settings.llm_in_use():
-        found = read_with_model(session, document_text(page.body), settings, transport)
-        if found is not None and found.start_date >= today:
-            verdict, read_by = verify(page, today, 0, found, by_model=True), "model"
-    return _answer(_draft_of(verdict), read_by)
+    if verdict.draft is not None or verdict.reason not in GAPS or not settings.llm_in_use():
+        return verdict, None
+    found = read_with_model(session, document_text(page.body), settings, transport)
+    if found is None or found.start_date < today:
+        return verdict, None
+    return verify(page, today, 0, found, by_model=True), found
 
 
 def _fetched(
@@ -79,4 +94,5 @@ def _draft_of(verdict: Verdict) -> EventDraft:
 def _answer(draft: EventDraft, read_by: str) -> SubmissionPrefillOut:
     """Keep the fields of the form. The page is the official one."""
     found = SubmissionPrefillOut.model_validate(draft, from_attributes=True)
-    return found.model_copy(update={"read_by": read_by})
+    region = found.region if found.municipality else ""
+    return found.model_copy(update={"read_by": read_by, "region": region})
