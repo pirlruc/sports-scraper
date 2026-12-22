@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, MapPin } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 
@@ -7,7 +7,7 @@ import { NotFoundError, type Api, type EventDetail } from "../../api/client.ts";
 import { formatEur, formatInstant, formatInstantDay, formatKm, formatMetres, formatRaceDay } from "../../format.ts";
 import { elevationStats, previewPath } from "../../gpx.ts";
 import { certificationLabel, competitionLabel, sourceLabel, surfaceLabel, t } from "../../i18n/catalog.ts";
-import { distanceName, placeText } from "../../place.ts";
+import { distanceName } from "../../place.ts";
 import { getOperatorKey } from "../../session.ts";
 import { safeHref } from "../../urls.ts";
 import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
@@ -66,10 +66,6 @@ function Race({ api, baseUrl, event }: { api: Api; baseUrl: string; event: Event
           <CalendarDays aria-hidden="true" className="size-4 text-soft" />
           {formatRaceDay(event.start_date)}
           {event.start_time ? <span data-testid="detail-time"> {event.start_time}</span> : null}
-        </p>
-        <p data-testid="detail-where" className="flex items-center gap-1.5 text-sm text-soft">
-          <MapPin aria-hidden="true" className="size-4 shrink-0" />
-          {placeText(event)}
         </p>
         <MeetingPlace event={event} />
         <ActionBar event={event} baseUrl={baseUrl} />

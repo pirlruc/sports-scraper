@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The submit form marks its required fields with *, offers the district as a list and the town as a search that also sets the district and region, and picks the date as year, month, then day.
 - The calendar's month filter picks a year, then an optional month, in the same look as the submit form. A year alone covers the whole year.
+- The detail page shows the place once: the meeting place, when known, then the town, in one link to Google Maps. A race without a known town or district says "Local por confirmar" and has no map link.
 
 ### Fixed
 
