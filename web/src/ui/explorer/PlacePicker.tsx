@@ -10,7 +10,13 @@ import { useDebounced } from "../useDebounced.ts";
 const MIN_LETTERS = 2;
 
 /** A text field with a floating list. Only a place from the list, or an empty field, changes the filter. */
-export function PlacePicker({ api, value, onPick }: { api: Api; value: string; onPick: (name: string) => void }) {
+export function PlacePicker({ api, value, onPick, testId = "municipality", label = t("municipality") }: {
+  api: Api;
+  value: string;
+  onPick: (name: string, district?: string) => void;
+  testId?: string;
+  label?: string;
+}) {
   const listId = useId();
   const [text, setText] = useState(value);
   const [term, setTerm] = useState("");
@@ -34,9 +40,9 @@ export function PlacePicker({ api, value, onPick }: { api: Api; value: string; o
     setActive(0);
   }
 
-  function pick(name: string) {
+  function pick(name: string, district?: string) {
     close(name);
-    onPick(name);
+    onPick(name, district);
   }
 
   function onType(next: string) {
@@ -55,7 +61,7 @@ export function PlacePicker({ api, value, onPick }: { api: Api; value: string; o
       setActive((active + step + found.length) % found.length);
     } else if (event.key === "Enter" && found[active] !== undefined) {
       event.preventDefault();
-      pick(found[active].name);
+      pick(found[active].name, found[active].district);
     } else if (event.key === "Escape") {
       close(value);
     }
@@ -65,9 +71,9 @@ export function PlacePicker({ api, value, onPick }: { api: Api; value: string; o
     <div className="relative">
       <input
         id={`${listId}-field`}
-        data-testid="municipality"
+        data-testid={testId}
         role="combobox"
-        aria-label={t("municipality")}
+        aria-label={label}
         aria-autocomplete="list"
         aria-expanded={open}
         aria-controls={listId}
@@ -83,7 +89,7 @@ export function PlacePicker({ api, value, onPick }: { api: Api; value: string; o
       {value === "" ? null : (
         <button
           type="button"
-          data-testid="municipality-clear"
+          data-testid={`${testId}-clear`}
           aria-label={`${t("removeFilter")}: ${value}`}
           onClick={() => pick("")}
           className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center text-soft hover:text-ink"
@@ -94,8 +100,8 @@ export function PlacePicker({ api, value, onPick }: { api: Api; value: string; o
       <ul
         id={listId}
         role="listbox"
-        aria-label={t("municipality")}
-        data-testid="municipality-list"
+        aria-label={label}
+        data-testid={`${testId}-list`}
         hidden={found.length === 0}
         className="absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-lg border border-edge bg-surface p-1 shadow-lg"
       >
@@ -108,7 +114,7 @@ export function PlacePicker({ api, value, onPick }: { api: Api; value: string; o
             data-testid={`place-${place.name}`}
             // The field keeps the focus, so its blur does not close the list before the click.
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => pick(place.name)}
+            onClick={() => pick(place.name, place.district)}
             className="flex min-h-9 cursor-pointer items-center justify-between gap-2 rounded-md px-2 text-sm text-ink hover:bg-muted aria-selected:bg-accent-soft"
           >
             <span>{place.name}</span>
@@ -117,7 +123,7 @@ export function PlacePicker({ api, value, onPick }: { api: Api; value: string; o
         ))}
       </ul>
       {open && found.length === 0 ? (
-        <p role="status" data-testid="municipality-none" className="mt-1 text-xs text-soft">
+        <p role="status" data-testid={`${testId}-none`} className="mt-1 text-xs text-soft">
           {t("noPlace")}
         </p>
       ) : null}

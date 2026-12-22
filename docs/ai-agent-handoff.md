@@ -13,6 +13,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Wave 6 (`RACE-029`–`RACE-030`) | Done. Editions kept apart, one change tracker, visible refresh errors, and `v1.2.0` |
 | Wave 7 (`RACE-031`–`RACE-036`) | Done. Matching and merging, extraction, worker and VM file, type colours and screens, corrections and regulations, and `v1.3.0` |
 | Quotes and review (`RACE-038`–`RACE-039`) | `RACE-038` done: quotes per fact, `LLM_WORKER`, meeting place, review list, distance table, error page. `RACE-039` done: `v1.4.0` |
+| Near sort and submit (`RACE-040`) | Done on `feature-near-and-submit`: `sort=near`, `POST /api/v1/submissions/prefill`, the submit form and the year and month filter |
 | Login (`RACE-037`) | Open. It waits for a domain name with HTTPS |
 
 ## Commands / CI
@@ -73,12 +74,13 @@ Pinned reusable workflows:
 
 - The regulation links of lap2go lead to a page that only holds a link to the document, so the analysis finds nothing there. Upload the PDF instead.
 - Gemini (`gemini-3.5-flash-lite`) answered three real regulations in 3 to 5 seconds. Prices and dates were right, but it once stated chip timing that the document does not mention.
+- `gemini-helium` on the same regulations took 28 to 34 seconds against 3.5 to 5.5, found 4 to 5 quoted facts against 2 to 5, and gave the same 12 Lisboa phases on every run where Flash-Lite once gave 6. It costs about five times more per token. The model is the operator's choice, `LLM_MODEL`.
+- Island districts in the gazetteer are named after the island ("Ilha da Madeira"). `place.ts` `districtRegion` maps them to the "Madeira" and "Açores" entries of the district list.
+- `POST /api/v1/submissions/prefill` is public and may spend the model budget. It is limited to 5 a minute per client; keep the app unpublished until `RACE-037`.
 
 ## Suggested next work
 
 - Deploy `v1.4.0` to the test VM with the guide in the README.
-- Compare `gemini-3.5-flash-lite` with `gemini-helium` on the same regulations: count the facts that keep a quote. Switching is only `LLM_MODEL`.
-- Sort by distance from the operator's location. `distance_km` sorts by race length; a "nearest first" sort needs a new code and a cursor on the haversine distance.
 - Login, `RACE-037`. Until then, do not publish a port of the test VM.
 - `skadi-api` keeps the id of a merged race. Its team data can move to the new id when it reads `merged` in the change feed. That work belongs to its repository.
 
@@ -89,6 +91,7 @@ Pinned reusable workflows:
 
 ## Recent history
 
+- `feature-near-and-submit` (`RACE-040`): nearest-first sort, submit pre-fill from a page address, required marks, and dates picked year, month, then day in the submit form and calendar filter.
 - PR #214 (quotes, review list, meeting place) shipped as `v1.4.0`. It was asked as v1.3.1; new fields make it a minor release.
 - Wave 7 PRs #186–#191 merged to `main` and shipped as `v1.3.0`. `main` takes merge commits only, from a branch that is up to date.
 - Wave 5 PRs #155–#168 merged to `main`. The 12 events of v1.0.x came from broken selectors, not from missing pages.
@@ -97,4 +100,4 @@ Pinned reusable workflows:
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-21 — v1.4.0 released.*
+*Last updated: 2026-12-22 — near sort and submit form (`RACE-040`).*

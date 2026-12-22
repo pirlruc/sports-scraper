@@ -1,11 +1,11 @@
 /** Explorer query shared by the list, the map, and the iCalendar link. */
 
 import type { paths } from "./api/schema.d.ts";
-import { cleanRanges } from "./filterRules.ts";
+import { cleanRanges, keepSort } from "./filterRules.ts";
 import { lisbonToday } from "./format.ts";
 
 export const EVENT_TYPES = ["road", "trail", "walk", "cross_country", "track", "ocr"] as const;
-export const SORTS = ["date", "-date", "distance_km", "price", "name"] as const;
+export const SORTS = ["date", "-date", "distance_km", "price", "name", "near"] as const;
 
 export type EventTypeCode = (typeof EVENT_TYPES)[number];
 export type SortCode = (typeof SORTS)[number];
@@ -156,7 +156,7 @@ export function fromSearchParams(params: URLSearchParams): Filters {
   next.priceMaxEur = params.get("price_max_eur") ?? "";
   next.sort = parseSort(params.get("sort"));
   next.view = parseView(params.get("view"));
-  return cleanRanges(next);
+  return keepSort(cleanRanges(next));
 }
 
 /** Without dates, the list starts today. Results belong to races of the past, so they lift that. */
@@ -189,21 +189,6 @@ export function toEventQuery(filters: Filters, today = lisbonToday()): EventQuer
     query.date_from = today;
   }
   return query;
-}
-
-export function monthBounds(value: string): { dateFrom: string; dateTo: string } {
-  if (!value) {
-    return { dateFrom: "", dateTo: "" };
-  }
-  const [yearText, monthText] = value.split("-");
-  const year = Number(yearText);
-  const month = Number(monthText);
-  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const monthPad = String(month).padStart(2, "0");
-  return {
-    dateFrom: `${year}-${monthPad}-01`,
-    dateTo: `${year}-${monthPad}-${String(last).padStart(2, "0")}`,
-  };
 }
 
 export function icsHref(baseUrl: string, filters: Filters, feed: "events" | "enrollments" = "events"): string {

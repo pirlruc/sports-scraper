@@ -86,11 +86,26 @@ test("a typed limit that crosses the other one settles when the field is left", 
 test("the month clears with the filters, and a modality drops a distance group it lacks", async () => {
   const { api, seen } = recording();
   const view = await render("/?date_from=2026-06-01&date_to=2026-06-30&distance_bucket=ultra_trail", api);
-  assert.equal(control(view.host, "month").value, "2026-06");
+  assert.equal(control(view.host, "period-year").value, "2026");
+  assert.equal(control(view.host, "period-month").value, "06");
   await act(async () => view.host.querySelector<HTMLButtonElement>("[data-testid=tab-road]")?.click());
   assert.equal(seen.at(-1)?.distance_bucket, undefined);
   await act(async () => view.host.querySelector<HTMLButtonElement>("[data-testid=clear-filters]")?.click());
-  assert.equal(control(view.host, "month").value, "");
+  assert.equal(control(view.host, "period-year").value, "");
+  assert.ok(control(view.host, "period-month").disabled);
+  view.unmount();
+});
+
+test("a year alone covers the whole year, and a month narrows it", async () => {
+  const { api, seen } = recording();
+  const view = await render("/", api);
+  await act(async () => fillControl(view.host, "[data-testid=period-year]", "2027", "change"));
+  assert.deepEqual([seen.at(-1)?.date_from, seen.at(-1)?.date_to], ["2027-01-01", "2027-12-31"]);
+  assert.match(view.host.querySelector("[data-testid=active-filters]")?.textContent ?? "", /2027/);
+  await act(async () => fillControl(view.host, "[data-testid=period-month]", "02", "change"));
+  assert.deepEqual([seen.at(-1)?.date_from, seen.at(-1)?.date_to], ["2027-02-01", "2027-02-28"]);
+  await act(async () => fillControl(view.host, "[data-testid=period-year]", "", "change"));
+  assert.equal(seen.at(-1)?.date_to, undefined);
   view.unmount();
 });
 

@@ -48,7 +48,7 @@ test("places and radius share one label", () => {
 });
 
 test("dates read as a month, a day, or a range", () => {
-  assert.deepEqual(labels({ dateFrom: "2026-06-01", dateTo: "2026-06-30" }), ["junho de 2026"]);
+  assert.deepEqual(labels({ dateFrom: "2026-06-01", dateTo: "2026-06-30" }), ["2026 · Junho"]);
   assert.deepEqual(labels({ dateFrom: "2026-06-14", dateTo: "2026-06-14" }), ["14/06/2026"]);
   assert.deepEqual(labels({ dateFrom: "2026-06-14", dateTo: "2026-07-02" }), ["desde 14/06/2026 até 02/07/2026"]);
   assert.deepEqual(labels({ dateTo: "2026-07-02" }), ["até 02/07/2026"]);

@@ -1,7 +1,8 @@
 import type { Api, FacetsOut } from "../../api/client.ts";
 import { facetText, isEmptyOption } from "../../facets.ts";
-import { bucketsFor, clampDistance, monthValue, RANGES } from "../../filterRules.ts";
-import { monthBounds, type Filters } from "../../filters.ts";
+import { periodBounds, periodOf, withYearOf, yearsAround } from "../../dateParts.ts";
+import { bucketsFor, clampDistance, RANGES } from "../../filterRules.ts";
+import type { Filters } from "../../filters.ts";
 import {
   CERTIFICATION_CODES,
   certificationLabel,
@@ -12,15 +13,14 @@ import {
   t,
 } from "../../i18n/catalog.ts";
 import { choiceClass, FIELD, FIELD_LABEL } from "../styles.ts";
+import { DISTRICTS } from "../../place.ts";
+import { DatePartsField } from "../DatePartsField.tsx";
 import { FilterGroup } from "./FilterGroup.tsx";
 import { NearMe } from "./NearMe.tsx";
 import { RangeFilter } from "./RangeFilter.tsx";
 
-const DISTRICTS = [
-  "Aveiro", "Beja", "Braga", "Bragança", "Castelo Branco", "Coimbra", "Évora", "Faro",
-  "Guarda", "Leiria", "Lisboa", "Portalegre", "Porto", "Santarém", "Setúbal",
-  "Viana do Castelo", "Vila Real", "Viseu", "Madeira", "Açores",
-] as const;
+// Last year for results, and the next years for races that open early.
+const YEARS = yearsAround(-1, 4);
 
 export function FilterChips({
   api,
@@ -35,7 +35,7 @@ export function FilterChips({
 }) {
   const buckets = bucketsFor(filters.eventTypes);
 
-  const more = monthValue(filters) !== "" || filters.enrollmentStatus !== "" || filters.certification !== "";
+  const more = periodOf(filters.dateFrom, filters.dateTo) !== "" || filters.enrollmentStatus !== "" || filters.certification !== "";
 
   return (
     <div data-testid="chips">
@@ -129,16 +129,13 @@ export function FilterChips({
       </FilterGroup>
 
       <FilterGroup testId="group-more" title={t("groupMore")} open={more}>
-        <label className={FIELD_LABEL}>
-          {t("month")}
-          <input
-            data-testid="month"
-            type="month"
-            value={monthValue(filters)}
-            className={FIELD}
-            onChange={(event) => onChange(monthBounds(event.target.value))}
-          />
-        </label>
+        <DatePartsField
+          testId="period"
+          label={t("period")}
+          value={periodOf(filters.dateFrom, filters.dateTo)}
+          years={withYearOf(YEARS, filters.dateFrom)}
+          onChange={(value) => onChange(periodBounds(value))}
+        />
 
         <label className={FIELD_LABEL}>
           {t("enrollment")}

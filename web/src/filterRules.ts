@@ -72,8 +72,12 @@ export function withEventTypes(filters: Filters, eventTypes: readonly EventTypeC
   return { eventTypes, distanceBucket: "" };
 }
 
-/** Return the month the dates stay within, or nothing. */
-export function monthValue(filters: Filters): string {
-  const month = filters.dateFrom.slice(0, 7);
-  return month !== "" && filters.dateTo.slice(0, 7) === month ? month : "";
+/** There is a place to measure distances from: the user's location or a town. */
+export function hasOrigin(filters: Filters): boolean {
+  return filters.nearLat !== "" || filters.municipality !== "";
+}
+
+/** Nearest first needs a place. Without one the list goes back to date order. */
+export function keepSort(filters: Filters): Filters {
+  return filters.sort === "near" && !hasOrigin(filters) ? { ...filters, sort: "date" } : filters;
 }

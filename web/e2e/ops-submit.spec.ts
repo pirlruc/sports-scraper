@@ -16,9 +16,12 @@ test("submit form creates a moderated race submission and has no serious a11y vi
   const blocking = results.violations.filter((item) => item.impact === "serious" || item.impact === "critical");
   expect(blocking).toEqual([]);
   await page.getByTestId("sub-name").fill("Trail E2E Teste");
-  await page.getByTestId("sub-date").fill("2026-11-15");
-  await page.getByTestId("sub-district").fill("Porto");
+  await page.getByTestId("sub-date-year").selectOption(String(new Date().getFullYear() + 1));
+  await page.getByTestId("sub-date-month").selectOption("11");
+  await page.getByTestId("sub-date-day").selectOption("15");
   await page.getByTestId("sub-municipality").fill("Valongo");
+  await page.getByTestId("place-Valongo").click();
+  await expect(page.getByTestId("sub-district")).toHaveValue("Porto");
   await page.getByTestId("sub-submit").click();
   await expect(page.getByTestId("sub-ok")).toBeVisible();
 });

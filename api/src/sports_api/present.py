@@ -99,7 +99,7 @@ def _filters(
     """Filters."""
     if radius_km is not None and radius_km not in {25, 50, 100}:
         raise ApiError(400, "bad_radius", "radius must be 25, 50, or 100")
-    if sort not in {"date", "-date", "distance_km", "price", "name"}:
+    if sort not in {"date", "-date", "distance_km", "price", "name", "near"}:
         raise ApiError(400, "bad_sort", "sort is not supported")
     try:
         parsed_ids = parse_uuid_list(ids)

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import fc from "fast-check";
 
-import { bucketsFor, clampDistance, cleanRange, monthValue, RANGES, withEventTypes } from "./filterRules.ts";
-import { emptyFilters, fromSearchParams, monthBounds, pageLimit } from "./filters.ts";
+import { bucketsFor, clampDistance, cleanRange, hasOrigin, keepSort, RANGES, withEventTypes } from "./filterRules.ts";
+import { emptyFilters, fromSearchParams, pageLimit } from "./filters.ts";
 
 test("the open end of a scale, and anything that is not a number, sets no limit", () => {
   assert.equal(cleanRange("0", RANGES.minDistanceKm), "");
@@ -43,10 +43,12 @@ test("a distance group goes away with the modality that has it", () => {
   assert.deepEqual(bucketsFor(["walk"]), []);
 });
 
-test("the month field follows the dates", () => {
-  assert.equal(monthValue({ ...emptyFilters, ...monthBounds("2026-06") }), "2026-06");
-  assert.equal(monthValue({ ...emptyFilters, dateFrom: "2026-06-10", dateTo: "2026-07-02" }), "");
-  assert.equal(monthValue(emptyFilters), "");
+test("nearest first needs a place to measure from", () => {
+  assert.equal(keepSort({ ...emptyFilters, sort: "near" }).sort, "date");
+  assert.equal(keepSort({ ...emptyFilters, sort: "near", nearLat: "38.7" }).sort, "near");
+  assert.equal(keepSort({ ...emptyFilters, sort: "near", municipality: "Sintra" }).sort, "near");
+  assert.equal(fromSearchParams(new URLSearchParams("sort=near")).sort, "date");
+  assert.equal(hasOrigin(emptyFilters), false);
 });
 
 test("the map and the month ask for the largest page", () => {

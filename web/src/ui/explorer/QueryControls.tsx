@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FacetsOut } from "../../api/client.ts";
+import { hasOrigin } from "../../filterRules.ts";
 import { SORTS, parseSort, type Filters } from "../../filters.ts";
 import { sortLabel, t } from "../../i18n/catalog.ts";
 import { isQuickDate, QUICK_DATES, toggleQuickDate } from "../../quickDates.ts";
@@ -82,7 +83,7 @@ export function QueryControls({
             value={filters.sort}
             onChange={(event) => onChange({ sort: parseSort(event.target.value) })}
           >
-            {SORTS.map((code) => (
+            {SORTS.filter((code) => code !== "near" || hasOrigin(filters)).map((code) => (
               <option key={code} value={code}>
                 {sortLabel(code)}
               </option>

@@ -191,3 +191,16 @@ test("edits and analyses send what the operator chose, and name a refusal", asyn
   const odd = createApi("http://127.0.0.1:8000", async () => jsonResponse({ detail: [] }, 422));
   await assert.rejects(() => odd.editEvent("k", "a", {}), (error) => error instanceof ApiProblem && error.code === "");
 });
+
+test("a pre-fill sends the address and passes the refusal code on", async () => {
+  const sent: string[] = [];
+  const good = createApi("http://127.0.0.1:8000", async (input) => {
+    const request = input instanceof Request ? input : new Request(input);
+    sent.push(`${request.method} ${new URL(request.url).pathname} ${await request.text()}`);
+    return jsonResponse({ name: "Trail", start_date: "2027-03-14", read_by: "rules" });
+  });
+  assert.equal((await good.prefillSubmission("https://example.invalid/prova")).name, "Trail");
+  assert.deepEqual(sent, ['POST /api/v1/submissions/prefill {"url":"https://example.invalid/prova"}']);
+  const refused = createApi("http://127.0.0.1:8000", async () => jsonResponse({ code: "no_race" }, 422));
+  await assert.rejects(() => refused.prefillSubmission("https://example.invalid"), (error: unknown) => error instanceof ApiProblem && error.code === "no_race");
+});

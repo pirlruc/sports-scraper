@@ -2,8 +2,9 @@
 
 import type { Filters } from "./filters.ts";
 import { emptyFilters } from "./filters.ts";
-import { monthValue, withEventTypes } from "./filterRules.ts";
-import { formatDate, formatEur, formatKm, formatMetres, monthLabel } from "./format.ts";
+import { periodLabel, periodOf } from "./dateParts.ts";
+import { withEventTypes } from "./filterRules.ts";
+import { formatDate, formatEur, formatKm, formatMetres } from "./format.ts";
 import { certificationLabel, distanceLabel, enrollmentLabel, eventTypeLabel, regionLabel, t } from "./i18n/catalog.ts";
 
 export interface ActiveFilter {
@@ -37,8 +38,9 @@ const FLAGS = [
 ] as const;
 
 function dateLabel(filters: Filters): string {
-  if (monthValue(filters) !== "" && filters.dateFrom !== filters.dateTo) {
-    return monthLabel(filters.dateFrom);
+  const period = periodOf(filters.dateFrom, filters.dateTo);
+  if (period !== "") {
+    return periodLabel(period);
   }
   if (filters.dateFrom === filters.dateTo) {
     return formatDate(filters.dateFrom);

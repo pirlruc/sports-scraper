@@ -71,7 +71,7 @@ def list_events(
     Returns:
         The page and the next cursor, if another page exists.
     """
-    return turn_page(session, _filtered(filters, now), filters)
+    return turn_page(session, _filtered(filters, now), filters, origin(filters))
 
 
 Stmt = Select[Event]
