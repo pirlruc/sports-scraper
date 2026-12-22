@@ -4,7 +4,7 @@ A zero-PII catalog of road running, trail running, walking, cross-country, track
 
 Two packages live in this repository and deploy separately:
 
-- `api/` is the ingestion worker, PostgreSQL schema, and HTTP API (`/api/v1`, OpenAPI 1.4.0).
+- `api/` is the ingestion worker, PostgreSQL schema, and HTTP API (`/api/v1`, OpenAPI 1.5.0).
 - `web/` is the Tailwind React web application (explorer, calendar, map, detail, `/prazos`, `/agenda`, `/submit`, `/ops`, and the correction page `/events/<id>/editar`). It talks to `api/` only over HTTP.
 
 ## Data

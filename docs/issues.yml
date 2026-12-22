@@ -1969,3 +1969,32 @@ milestones:
                 - web/src/ui/explorer/FilterChips.tsx
             verification:
               - sh scripts/check-ci-local.sh
+      - id: RACE-041
+        status: done
+        title: Release v1.5.0
+        overview:
+          problem: >-
+            The nearest-first sort, the submit pre-fill, and the single place
+            line need one tagged release.
+          goal: >-
+            v1.5.0 is tagged and its images are published.
+        decision: >-
+          In the context of consumers that pin a version, facing a new endpoint
+          and a new sort value, we decided on a minor release, to achieve an
+          upgrade that breaks no client, accepting a new minor number for
+          changes that only add.
+        acceptance_criteria:
+          - v1.5.0 images pass attestation verification
+          - The changelog, handoff, and backlog match the release
+        guardrail_refs:
+          - CI-034
+        tasks:
+          - id: RACE-041-T1
+            status: done
+            title: Tag and publish v1.5.0
+            instructions:
+              files:
+                - CHANGELOG.md
+                - docs/ai-agent-handoff.md
+            verification:
+              - sh scripts/check-ci-local.sh

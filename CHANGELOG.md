@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-22
+
 ### Added
 
 - A "Mais perto" sort lists the nearest races first, from the operator's location or the chosen town. Races without coordinates come last. The API accepts `sort=near` and falls back to date order without a location or town.
