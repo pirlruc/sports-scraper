@@ -31,6 +31,7 @@ from sports_api.runs import list_discovery_runs, list_runs
 from sports_api.runtime import current_settings
 from sports_api.schema_health import DiscoveryRunsPageOut
 from sports_api.schema_series import SeriesPageOut
+from sports_api.schema_submissions import SubmissionPrefillIn, SubmissionPrefillOut
 from sports_api.schemas import (
     ElevationOut,
     EnrollmentPageOut,
@@ -50,6 +51,7 @@ from sports_api.schemas import (
     SubmissionPageOut,
     SubmissionReviewBody,
 )
+from sports_api.submission_prefill import prefill_submission
 from sports_api.submissions import (
     approve_submission,
     create_submission,
@@ -415,6 +417,28 @@ def submit_event(body: SubmissionIn, session: SessionDep, request: Request) -> S
     """
     limit_rate(request, "submissions", 10)
     return create_submission(session, body)
+
+
+@router.post(
+    "/api/v1/submissions/prefill",
+    response_model=SubmissionPrefillOut,
+    responses={422: {"model": ErrorOut}, 502: {"model": ErrorOut}},
+)
+def prefill(
+    body: SubmissionPrefillIn, session: SessionDep, request: Request
+) -> SubmissionPrefillOut:
+    """Read the race of a page to fill the submission form. Nothing is stored.
+
+    Args:
+        body: The page of the race.
+        session: Database session.
+        request: Incoming HTTP request.
+
+    Returns:
+        The facts that the page states.
+    """
+    limit_rate(request, "prefill", 5)
+    return prefill_submission(session, body.url, current_settings(), datetime.now(UTC).date())
 
 
 @router.get("/api/v1/admin/submissions", response_model=SubmissionPageOut)

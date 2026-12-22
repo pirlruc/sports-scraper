@@ -1920,3 +1920,52 @@ milestones:
                 - docs/ai-agent-handoff.md
             verification:
               - sh scripts/check-ci-local.sh
+      - id: RACE-040
+        status: done
+        title: Nearest races first, and a submit form that reads a race page
+        overview:
+          problem: >-
+            With a location the list still sorted by date, the submit form did
+            not say which fields were required, asked for the district and town
+            as free text, and its date looked unlike the calendar's month
+            filter.
+          goal: >-
+            "Mais perto" sorts by distance from the location or town. The submit
+            form marks required fields, fills itself from a race page, offers
+            the district as a list and the town as a search, and picks dates as
+            year, month, and day like the calendar filter.
+        decision: >-
+          In the context of people submitting races they found on a web page,
+          facing forms typed by hand, we decided to read the page with the same
+          rules the crawler uses, and the model only when they miss the day or
+          the town, to achieve a form filled in seconds, accepting that a
+          pre-fill may spend the model budget and is limited to 5 a minute per
+          client.
+        acceptance_criteria:
+          - The near sort orders by distance, then date, and puts races without coordinates last
+          - The near sort falls back to date without a location or town
+          - POST /api/v1/submissions/prefill stores nothing and answers 400, 422, or 502 with a code
+          - The submit form and the calendar filter pick dates as year, month, then day
+        guardrail_refs:
+          - APP-HTTP-004
+          - NODE-TEST-004
+        tasks:
+          - id: RACE-040-T1
+            status: done
+            title: Near sort and the pre-fill endpoint
+            instructions:
+              files:
+                - api/src/sports_api/queries_page.py
+                - api/src/sports_api/submission_prefill.py
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-040-T2
+            status: done
+            title: Submit form and the year and month filter
+            instructions:
+              files:
+                - web/src/ui/submit/SubmitPage.tsx
+                - web/src/ui/DatePartsField.tsx
+                - web/src/ui/explorer/FilterChips.tsx
+            verification:
+              - sh scripts/check-ci-local.sh

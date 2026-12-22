@@ -1,11 +1,19 @@
 import { useState } from "react";
+
 import type { Api, SubmissionIn } from "../../api/client.ts";
+import { withYearOf, yearsAround } from "../../dateParts.ts";
 import { EVENT_TYPES } from "../../filters.ts";
-import { eventTypeLabel, regionLabel, t } from "../../i18n/catalog.ts";
+import { eventTypeLabel, regionLabel, t, type MessageKey } from "../../i18n/catalog.ts";
+import { DISTRICTS, districtRegion } from "../../place.ts";
+import { DatePartsField } from "../DatePartsField.tsx";
+import { PlacePicker } from "../explorer/PlacePicker.tsx";
 import { PageTitle } from "../States.tsx";
-import { MAIN_BUTTON } from "../styles.ts";
+import { FIELD, FIELD_LABEL, MAIN_BUTTON } from "../styles.ts";
+import { PrefillBox } from "./PrefillBox.tsx";
+import { withPrefill } from "./prefill.ts";
 
 const REGIONS = ["mainland", "madeira", "azores"] as const;
+const YEARS = yearsAround(0, 3);
 
 const INITIAL: SubmissionIn = {
   name: "",
@@ -23,9 +31,22 @@ const INITIAL: SubmissionIn = {
   notes: "",
 };
 
+type TextKey = "name" | "official_url" | "registration_url" | "regulamento_url" | "organizer_name";
+
+const LINKS: readonly (readonly [TextKey, string, MessageKey])[] = [
+  ["official_url", "sub-official", "officialUrl"],
+  ["registration_url", "sub-registration", "registrationUrl"],
+  ["regulamento_url", "sub-regulamento", "regulamentoUrl"],
+];
+
+function Label({ text, required = false }: { text: string; required?: boolean }) {
+  return <span>{text}{required ? <span aria-hidden="true" className="text-danger-ink"> *</span> : null}</span>;
+}
+
 export function SubmitPage({ api }: { api: Api }) {
   const [form, setForm] = useState<SubmissionIn>(INITIAL);
   const [status, setStatus] = useState<"idle" | "sending" | "ok" | "error">("idle");
+  const update = (change: Partial<SubmissionIn>) => setForm((current) => ({ ...current, ...change }));
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -39,6 +60,15 @@ export function SubmitPage({ api }: { api: Api }) {
     }
   }
 
+  function text(key: TextKey, testId: string, label: MessageKey, kind: "text" | "url" = "text") {
+    return (
+      <label key={key} className={FIELD_LABEL}>
+        <Label text={t(label)} required={key === "name"} />
+        <input type={kind} required={key === "name"} data-testid={testId} value={form[key]} onChange={(e) => update({ [key]: e.target.value })} className={FIELD} />
+      </label>
+    );
+  }
+
   return (
     <main data-testid="submit-page" className="mx-auto max-w-2xl space-y-5 px-4 py-6">
       <PageTitle name={t("submit")} />
@@ -46,6 +76,7 @@ export function SubmitPage({ api }: { api: Api }) {
         <h1 className="text-2xl font-bold text-ink">{t("submitTitle")}</h1>
         <p className="text-sm text-soft">{t("submitIntro")}</p>
       </div>
+      <PrefillBox api={api} onFound={(found) => setForm((current) => withPrefill(current, found))} />
       <form
         onSubmit={(event) => {
           void onSubmit(event);
@@ -53,53 +84,39 @@ export function SubmitPage({ api }: { api: Api }) {
         className="space-y-4 rounded-xl border border-line bg-surface p-5"
       >
         <p className="text-xs text-soft">{t("requiredHelp")}</p>
-        <label className="flex flex-col gap-1 text-xs font-medium text-ink">
-          {t("raceName")}
-          <input required data-testid="sub-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="min-h-11 rounded-lg border border-edge px-3 text-sm text-ink" />
-        </label>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="flex flex-col gap-1 text-xs font-medium text-ink">
-            {t("startDate")}
-            <input required type="date" data-testid="sub-date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} className="min-h-11 rounded-lg border border-edge px-3 text-sm text-ink" />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-ink">
-            {t("eventType")}
-            <select data-testid="sub-type" value={form.event_type} onChange={(e) => setForm({ ...form, event_type: e.target.value })} className="min-h-11 rounded-lg border border-edge bg-surface px-3 text-sm text-ink">
+        {text("name", "sub-name", "raceName")}
+        <DatePartsField testId="sub-date" label={t("startDate")} value={form.start_date} years={withYearOf(YEARS, form.start_date)} withDay required onChange={(value) => update({ start_date: value })} />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className={FIELD_LABEL}>
+            <Label text={t("eventType")} required />
+            <select required data-testid="sub-type" value={form.event_type} onChange={(e) => update({ event_type: e.target.value })} className={FIELD}>
               {EVENT_TYPES.map((code) => <option key={code} value={code}>{eventTypeLabel(code)}</option>)}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-ink">
-            {t("regionLabel")}
-            <select data-testid="sub-region" value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} className="min-h-11 rounded-lg border border-edge bg-surface px-3 text-sm text-ink">
+          <label className={FIELD_LABEL}>
+            <Label text={t("regionLabel")} required />
+            <select required data-testid="sub-region" value={form.region} onChange={(e) => update({ region: e.target.value })} className={FIELD}>
               {REGIONS.map((code) => <option key={code} value={code}>{regionLabel(code)}</option>)}
             </select>
           </label>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+          <label className={FIELD_LABEL}>
             {t("district")}
-            <input data-testid="sub-district" value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} className="min-h-11 rounded-lg border border-edge px-3 text-sm text-ink" />
+            <select data-testid="sub-district" value={form.district} onChange={(e) => update(e.target.value === "" ? { district: "" } : districtRegion(e.target.value))} className={FIELD}>
+              <option value="">{t("choose")}</option>
+              {DISTRICTS.map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+          <div className={FIELD_LABEL}>
             {t("municipality")}
-            <input data-testid="sub-municipality" value={form.municipality} onChange={(e) => setForm({ ...form, municipality: e.target.value })} className="min-h-11 rounded-lg border border-edge px-3 text-sm text-ink" />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-ink">
-            {t("officialUrl")}
-            <input type="url" data-testid="sub-official" value={form.official_url} onChange={(e) => setForm({ ...form, official_url: e.target.value })} className="min-h-11 rounded-lg border border-edge px-3 text-sm text-ink" />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-ink">
-            {t("registrationUrl")}
-            <input type="url" data-testid="sub-registration" value={form.registration_url} onChange={(e) => setForm({ ...form, registration_url: e.target.value })} className="min-h-11 rounded-lg border border-edge px-3 text-sm text-ink" />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-ink">
-            {t("regulamentoUrl")}
-            <input type="url" data-testid="sub-regulamento" value={form.regulamento_url} onChange={(e) => setForm({ ...form, regulamento_url: e.target.value })} className="min-h-11 rounded-lg border border-edge px-3 text-sm text-ink" />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-ink">
-            {t("organizer")}
-            <input data-testid="sub-organizer" value={form.organizer_name} onChange={(e) => setForm({ ...form, organizer_name: e.target.value })} className="min-h-11 rounded-lg border border-edge px-3 text-sm text-ink" />
-          </label>
+            <PlacePicker
+              api={api}
+              testId="sub-municipality"
+              value={form.municipality}
+              onPick={(name, district) => update({ municipality: name, ...(district === undefined ? {} : districtRegion(district)) })}
+            />
+          </div>
+          {LINKS.map(([key, testId, label]) => text(key, testId, label, "url"))}
+          {text("organizer_name", "sub-organizer", "organizer")}
         </div>
         <button type="submit" data-testid="sub-submit" disabled={status === "sending"} className={`${MAIN_BUTTON} max-sm:w-full disabled:opacity-60`}>
           {t("submitButton")}

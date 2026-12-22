@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A "Mais perto" sort lists the nearest races first, from the operator's location or the chosen town. Races without coordinates come last. The API accepts `sort=near` and falls back to date order without a location or town.
+- The submit form can read a race page: paste its address and the form fills in what the page states. The endpoint is `POST /api/v1/submissions/prefill`. It stores nothing, allows 5 requests a minute per client, and asks the model only when the page rules miss the day or the town.
+
+### Changed
+
+- The submit form marks its required fields with *, offers the district as a list and the town as a search that also sets the district and region, and picks the date as year, month, then day.
+- The calendar's month filter picks a year, then an optional month, in the same look as the submit form. A year alone covers the whole year.
+
 ### Fixed
 
 - The distance table of the detail page fits a phone screen, so the price and closing day show without scrolling sideways.

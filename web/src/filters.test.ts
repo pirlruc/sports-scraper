@@ -6,7 +6,6 @@ import {
   emptyFilters,
   fromSearchParams,
   icsHref,
-  monthBounds,
   pageLimit,
   parseSort,
   subscribeHref,
@@ -65,9 +64,6 @@ test("ics link keeps the filters and drops the default view", () => {
   assert.match(selected, /event_type=trail/);
   assert.match(selected, /weekend=true/);
   assert.doesNotMatch(selected, /view=/);
-  assert.deepEqual(monthBounds(""), { dateFrom: "", dateTo: "" });
-  assert.equal(monthBounds("2026-06").dateFrom, "2026-06-01");
-  assert.equal(monthBounds("2026-06").dateTo, "2026-06-30");
 });
 
 test("event query repeats modalities and omits defaults", () => {

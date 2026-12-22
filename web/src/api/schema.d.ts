@@ -423,6 +423,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/submissions/prefill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prefill
+         * @description Read the race of a page to fill the submission form. Nothing is stored.
+         *
+         *     Args:
+         *         body: The page of the race.
+         *         session: Database session.
+         *         request: Incoming HTTP request.
+         *
+         *     Returns:
+         *         The facts that the page states.
+         */
+        post: operations["prefill_api_v1_submissions_prefill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/submissions": {
         parameters: {
             query?: never;
@@ -2116,6 +2144,55 @@ export interface components {
             items: components["schemas"]["SubmissionOut"][];
         };
         /**
+         * SubmissionPrefillIn
+         * @description The page of a race whose facts should fill the submission form.
+         */
+        SubmissionPrefillIn: {
+            /** Url */
+            url: string;
+        };
+        /**
+         * SubmissionPrefillOut
+         * @description What the page says about its race. Nothing is stored.
+         *
+         *     ``read_by`` is ``rules`` when the page itself was enough, or ``model`` when a language
+         *     model found the day or the town, which the page then had to state.
+         */
+        SubmissionPrefillOut: {
+            /** Name */
+            name: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date?: string | null;
+            /** Event Type */
+            event_type: string;
+            /** Sub Discipline */
+            sub_discipline: string;
+            /** Region */
+            region: string;
+            /** District */
+            district: string;
+            /** Municipality */
+            municipality: string;
+            /** Official Url */
+            official_url: string;
+            /** Registration Url */
+            registration_url: string;
+            /** Regulamento Url */
+            regulamento_url: string;
+            /** Guia Do Atleta Url */
+            guia_do_atleta_url: string;
+            /**
+             * Read By
+             * @default rules
+             */
+            read_by: string;
+        };
+        /**
          * SubmissionReviewBody
          * @description Optional operator note when approving or rejecting a submission.
          */
@@ -3328,6 +3405,84 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    prefill_api_v1_submissions_prefill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmissionPrefillIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionPrefillOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

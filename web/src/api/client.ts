@@ -11,6 +11,7 @@ export type JobStateOut = components["schemas"]["JobStateOut"];
 export type ScrapeRunOut = components["schemas"]["ScrapeRunOut"];
 export type DiscoveryRunOut = components["schemas"]["DiscoveryRunOut"];
 export type SubmissionIn = components["schemas"]["SubmissionIn"];
+export type SubmissionPrefill = components["schemas"]["SubmissionPrefillOut"];
 type SubmissionOut = components["schemas"]["SubmissionOut"];
 type MergeSuggestion = components["schemas"]["MergeSuggestionOut"];
 type ReviewPage = components["schemas"]["ReviewPageOut"];
@@ -252,6 +253,13 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
         params: { path: { event_id: id } },
         ...upload,
       });
+      if (!data) {
+        throw problem(error);
+      }
+      return data;
+    },
+    async prefillSubmission(url: string): Promise<SubmissionPrefill> {
+      const { data, error } = await client.POST("/api/v1/submissions/prefill", { body: { url } });
       if (!data) {
         throw problem(error);
       }

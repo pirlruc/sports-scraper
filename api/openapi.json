@@ -3459,6 +3459,95 @@
         }
       }
     },
+    "/api/v1/submissions/prefill": {
+      "post": {
+        "summary": "Prefill",
+        "description": "Read the race of a page to fill the submission form. Nothing is stored.\n\nArgs:\n    body: The page of the race.\n    session: Database session.\n    request: Incoming HTTP request.\n\nReturns:\n    The facts that the page states.",
+        "operationId": "prefill_api_v1_submissions_prefill_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionPrefillIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionPrefillOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/submissions": {
       "get": {
         "summary": "Admin Submissions",
@@ -8266,6 +8355,103 @@
         ],
         "title": "SubmissionPageOut",
         "description": "Recent submissions for operator review."
+      },
+      "SubmissionPrefillIn": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "SubmissionPrefillIn",
+        "description": "The page of a race whose facts should fill the submission form."
+      },
+      "SubmissionPrefillOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "sub_discipline": {
+            "type": "string",
+            "title": "Sub Discipline"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "municipality": {
+            "type": "string",
+            "title": "Municipality"
+          },
+          "official_url": {
+            "type": "string",
+            "title": "Official Url"
+          },
+          "registration_url": {
+            "type": "string",
+            "title": "Registration Url"
+          },
+          "regulamento_url": {
+            "type": "string",
+            "title": "Regulamento Url"
+          },
+          "guia_do_atleta_url": {
+            "type": "string",
+            "title": "Guia Do Atleta Url"
+          },
+          "read_by": {
+            "type": "string",
+            "title": "Read By",
+            "default": "rules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "start_date",
+          "event_type",
+          "sub_discipline",
+          "region",
+          "district",
+          "municipality",
+          "official_url",
+          "registration_url",
+          "regulamento_url",
+          "guia_do_atleta_url"
+        ],
+        "title": "SubmissionPrefillOut",
+        "description": "What the page says about its race. Nothing is stored.\n\n``read_by`` is ``rules`` when the page itself was enough, or ``model`` when a language\nmodel found the day or the town, which the page then had to state."
       },
       "SubmissionReviewBody": {
         "properties": {

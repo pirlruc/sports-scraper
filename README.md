@@ -23,6 +23,10 @@ The model must quote the document for every fact it proposes, and the server dro
 
 `/ops` lists under "Rever" the upcoming races without distances or prices, or with facts read by a model, with links to open or correct each one.
 
+## Submitting a race
+
+`/submit` sends a race for the operator to approve in `/ops`. Paste the address of the race page and the form fills in what the page states; check it before sending. The page is read with the crawler's rules. When those miss the day or the town and a model is configured, the model reads the page too, and that counts towards `LLM_DAILY_BUDGET`. Anyone who can open the app can do this, at most 5 times a minute per client, so keep the app unpublished until a login is required (RACE-037).
+
 ## Test deployment on a virtual machine
 
 `docker-compose.prod.yml` runs the published images on one machine, such as a Google Cloud VM. There is no login yet ([RACE-037](docs/issues.yml)), so the file publishes only the web app, and only on `127.0.0.1` of the machine. Do not add a firewall rule for it, and do not change that address: everyone who reaches the port can read the catalog.
