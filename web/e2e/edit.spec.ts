@@ -18,7 +18,8 @@ test("the operator corrects a race, and the field is locked", async ({ page }) =
   await expect(page.getByTestId("edit-form")).toBeVisible();
   await expect(page.getByTestId("analysis"), "no model is configured").toHaveCount(0);
   await expect(page.getByTestId("edit-save")).toBeDisabled();
-  await page.getByTestId("edit-bib_pickup_info").fill(`No pavilhão, à hora ${Date.now()}`);
+  // Unique, without a run of digits that the personal-data guard reads as a phone number.
+  await page.getByTestId("edit-bib_pickup_info").fill(`No pavilhão, versão ${Date.now().toString(36)}`);
   await page.getByTestId("edit-save").click();
   await expect(page.getByTestId("edit-note")).toHaveText("Alterações guardadas.");
   await expect(page.getByTestId("lock-bib_pickup_info")).toBeVisible();
