@@ -1,7 +1,7 @@
 """The public pre-fill leaves no cache, spends its own budget, and answers in time."""
 
 import json
-import time
+import threading
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -45,7 +45,7 @@ class Slow(Site):
 
     def fetch(self, url: str, etag: str = "", last_modified: str = "") -> FetchResult:
         """Wait, then return the document."""
-        time.sleep(0.4)
+        threading.Event().wait(0.4)
         return FetchResult(url, 200, self.body, "", False)
 
 
