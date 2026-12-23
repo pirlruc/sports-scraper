@@ -229,6 +229,11 @@ def _new_distance(session: Session, event: Event, item: DistanceEdit) -> RaceDis
     return row
 
 
+def _stored_opening(phase: EnrollmentWindow | None, now: datetime) -> datetime:
+    """Return the opening time of a stored phase, or now for a new one."""
+    return now if phase is None else phase.opens_at
+
+
 def _fill_phase(phase: EnrollmentWindow, item: PhaseEdit, opens_at: datetime) -> None:
     """Copy the values of an edited phase. A phase never opens after it closes."""
     phase.phase_name = item.phase_name
@@ -252,7 +257,7 @@ def _replace_phases(
         raise ApiError(400, "bad_phases", "two phases of a distance have one name")
     for item in phases:
         phase = stored.pop(item.phase_name, None)
-        opens_at = item.opens_at or (phase.opens_at if phase is not None else now)
+        opens_at = item.opens_at or _stored_opening(phase, now)
         if phase is None:
             phase = EnrollmentWindow(event_id=row.event_id, race_distance_id=row.id)
             session.add(phase)
