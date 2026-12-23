@@ -1,5 +1,6 @@
 """Merge a duplicate event into the one that is kept."""
 
+import json
 import uuid
 
 from sqlalchemy import delete, func, or_, select, update
@@ -90,9 +91,10 @@ def _check(session: Session, keep: Event, gone: Event) -> None:
 def _merge(session: Session, keep: Event, gone: Event) -> None:
     """Move the rows, delete the duplicate, and fill what the kept event lacks."""
     with tracked(session, keep):
+        pairs = merge_distances(session, keep.id, gone.id)
         for model in (EventSource, EventChange):
             session.execute(update(model).where(model.event_id == gone.id).values(event_id=keep.id))
-        for kept, dropped in merge_distances(session, keep.id, gone.id):
+        for kept, dropped in pairs:
             merge_windows(session, keep.id, kept, EnrollmentWindow.race_distance_id == dropped)
         merge_windows(
             session,
@@ -114,9 +116,22 @@ def _merge(session: Session, keep: Event, gone: Event) -> None:
     keep.updated_at = now_utc()
     session.add(
         EventChange(
-            event_id=keep.id, change_type="merged", old_value=str(gone.id), new_value=str(keep.id)
+            event_id=keep.id,
+            change_type="merged",
+            old_value=str(gone.id),
+            new_value=merged_value(keep.id, pairs),
         )
     )
+
+
+def merged_value(keep: uuid.UUID, pairs: list[tuple[uuid.UUID, uuid.UUID]]) -> str:
+    """Describe the kept event and which kept distance stands for each distance that went.
+
+    The text is a JSON object, `{"event_id": ..., "distances": {gone: kept}}`. A reader that
+    wants only the kept event reads `event_id`.
+    """
+    moved = {str(gone): str(kept) for kept, gone in pairs}
+    return json.dumps({"event_id": str(keep), "distances": moved}, sort_keys=True)
 
 
 def _repoint(session: Session, keep: uuid.UUID, gone: uuid.UUID) -> None:
