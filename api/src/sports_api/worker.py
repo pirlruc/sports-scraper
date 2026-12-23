@@ -16,6 +16,7 @@ from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import Adapter, DiscoveryAdapter, build_registry, is_adapter_disabled
+from sports_api.cache_prune import prune_cache, prune_due
 from sports_api.config import Settings, load_settings, validate_settings
 from sports_api.crawl import Fetcher, refresh_event, run_source
 from sports_api.db import make_engine, make_session_factory
@@ -351,11 +352,17 @@ def serve(
     engine = make_engine(settings)
     factory = make_session_factory(engine)
 
+    pruned: list[datetime] = []
+
     def tick() -> None:
         """Tick."""
         with factory() as session:
             cached = beating(cached_fetcher(session, client), settings)
             run_once(session, settings, cached, plain=beating(client.fetch, settings))
+            now = datetime.now(UTC)
+            if prune_due(pruned[-1] if pruned else None, now):
+                prune_cache(session, settings.cache_dir, now)
+                pruned[:] = [now]
         beat(settings)
 
     beat(settings)

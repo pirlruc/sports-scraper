@@ -10,6 +10,7 @@ from defusedxml.common import DefusedXmlException
 from defusedxml.ElementTree import fromstring
 from sqlalchemy.orm import Session
 
+from sports_api.boundedmap import BoundedMap
 from sports_api.config import Settings
 from sports_api.httpcache import CachingClient, fetch_cached
 from sports_api.httpclient import (
@@ -45,7 +46,15 @@ class _Node(Protocol):
         """Children."""
 
 
-_CLIENTS: dict[tuple[Path, float, int], SafeClient] = {}
+def _close(client: SafeClient) -> None:
+    """Close a client that left the map."""
+    client.close()
+
+
+# One client per set of settings, so a handful. The cap keeps a test run from piling them up.
+_CLIENTS: BoundedMap[tuple[Path, float, int], SafeClient] = BoundedMap(
+    8, 24 * 3600.0, on_drop=_close
+)
 
 
 def shared_client(settings: Settings) -> SafeClient:
@@ -58,11 +67,7 @@ def shared_client(settings: Settings) -> SafeClient:
         The shared client.
     """
     key = (settings.cache_dir, settings.http_delay_seconds, settings.body_limit_bytes)
-    client = _CLIENTS.get(key)
-    if client is None:
-        client = SafeClient(settings)
-        _CLIENTS[key] = client
-    return client
+    return _CLIENTS.get_or_create(key, lambda: SafeClient(settings))
 
 
 def elevation_response(session: Session, distance_id: str, settings: Settings) -> ElevationOut:

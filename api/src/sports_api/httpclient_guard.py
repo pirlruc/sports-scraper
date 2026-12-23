@@ -2,7 +2,7 @@
 
 import ipaddress
 import re
-from urllib.parse import urlparse
+from urllib.parse import ParseResult, urlparse
 
 import httpx
 from pydantic import TypeAdapter, ValidationError
@@ -35,6 +35,9 @@ OPT_IN_HOSTS = frozenset(
         "portugalrunning.com",
     }
 )
+
+# A race site has no reason to listen elsewhere, and other ports reach internal services.
+_PORTS = frozenset({80, 443})
 
 _GDPR_SEGMENTS = frozenset(
     {
@@ -120,7 +123,8 @@ def validate_target_url(url: str) -> tuple[str, str, str]:
         Tuple of ``(scheme, host, origin)``.
 
     Raises:
-        UnsafeAddressError: Scheme is not http/https or host is missing.
+        UnsafeAddressError: Scheme is not http/https, the host is missing, or the port is not
+            80 or 443.
         DeniedHostError: Host or a parent domain is on ``DENY_HOSTS``.
         RobotsDeniedError: Path matches the GDPR participant/results denylist.
     """
@@ -131,11 +135,24 @@ def validate_target_url(url: str) -> tuple[str, str, str]:
     host = (parsed.hostname or "").lower().rstrip(".")
     if not host:
         raise UnsafeAddressError(f"unsafe address: {url}")
+    if _port(parsed) not in _PORTS:
+        raise UnsafeAddressError(f"unsafe port: {url}")
     if host_is_denied(host):
         raise DeniedHostError(host)
     if is_gdpr_path(parsed.path):
         raise RobotsDeniedError(f"personal data path, not read: {url}")
     return scheme, host, f"{scheme}://{parsed.netloc}"
+
+
+def _port(parsed: ParseResult) -> int:
+    """Return the port of a URL, or the one of its scheme. A port that is no number is 0."""
+    try:
+        port = parsed.port
+    except ValueError:
+        return 0
+    if port is None:
+        return 443 if parsed.scheme.lower() == "https" else 80
+    return port
 
 
 def address_is_global(ip: str) -> bool:

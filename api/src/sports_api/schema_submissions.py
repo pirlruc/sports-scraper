@@ -28,23 +28,29 @@ class EventChangePageOut(BaseModel):
     resume_cursor: str | None = None
 
 
+# The limits are the sizes of the columns of ``event_submissions``. Text columns get a limit of
+# a page address, or of a short note.
+_URL = 2000
+_NOTE = 2000
+
+
 class SubmissionIn(BaseModel):
     """Public race submission payload."""
 
-    name: str
+    name: Annotated[str, Field(max_length=300)]
     start_date: date
     end_date: date | None = None
-    event_type: str
-    sub_discipline: str = ""
-    region: str
-    district: str = ""
-    municipality: str = ""
-    official_url: str = ""
-    registration_url: str = ""
-    regulamento_url: str = ""
-    guia_do_atleta_url: str = ""
-    organizer_name: str = ""
-    notes: str = ""
+    event_type: Annotated[str, Field(max_length=40)]
+    sub_discipline: Annotated[str, Field(max_length=40)] = ""
+    region: Annotated[str, Field(max_length=20)]
+    district: Annotated[str, Field(max_length=80)] = ""
+    municipality: Annotated[str, Field(max_length=120)] = ""
+    official_url: Annotated[str, Field(max_length=_URL)] = ""
+    registration_url: Annotated[str, Field(max_length=_URL)] = ""
+    regulamento_url: Annotated[str, Field(max_length=_URL)] = ""
+    guia_do_atleta_url: Annotated[str, Field(max_length=_URL)] = ""
+    organizer_name: Annotated[str, Field(max_length=200)] = ""
+    notes: Annotated[str, Field(max_length=_NOTE)] = ""
 
 
 class SubmissionOut(BaseModel):
@@ -81,7 +87,7 @@ class SubmissionPageOut(BaseModel):
 class SubmissionReviewBody(BaseModel):
     """Optional operator note when approving or rejecting a submission."""
 
-    review_note: str = ""
+    review_note: Annotated[str, Field(max_length=_NOTE)] = ""
 
 
 class SubmissionPrefillIn(BaseModel):

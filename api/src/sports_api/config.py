@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_api_key: str = ""
     llm_daily_budget: int = 100
+    # The public pre-fill has its own, small budget. A visitor cannot spend the operator's.
+    llm_prefill_daily_budget: int = Field(default=10, ge=0)
     llm_max_chars: int = 16_000
     llm_analysis_max_chars: int = 60_000
     # The worker fills empty facts with the model only when this is on.

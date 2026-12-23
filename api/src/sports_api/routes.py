@@ -423,7 +423,7 @@ def submit_event(body: SubmissionIn, session: SessionDep, request: Request) -> S
 @router.post(
     "/api/v1/submissions/prefill",
     response_model=SubmissionPrefillOut,
-    responses={422: {"model": ErrorOut}, 502: {"model": ErrorOut}},
+    responses={422: {"model": ErrorOut}, 502: {"model": ErrorOut}, 504: {"model": ErrorOut}},
 )
 def prefill(
     body: SubmissionPrefillIn, session: SessionDep, request: Request

@@ -12,6 +12,7 @@ from urllib.parse import urlparse, urlunparse
 
 import httpx
 
+from sports_api.boundedmap import BoundedMap
 from sports_api.config import Settings
 from sports_api.httpclient_guard import (
     DENY_HOSTS,
@@ -47,6 +48,12 @@ __all__ = [
 
 Resolver = Callable[[str], list[str]]
 
+# The delay per site is remembered for the hosts of the last hour, at most this many.
+_HOSTS_KEPT = 2048
+_HOST_MEMORY_SECONDS = 3600.0
+# A redirect chain is followed this far, and each hop is checked like a first request.
+_MAX_HOPS = 5
+_REDIRECTS = frozenset({301, 302, 303, 307, 308})
 # httpx limits the wait for each read. This limits the whole body.
 _BODY_SECONDS = 60.0
 _body_clock = time.monotonic
@@ -130,8 +137,11 @@ class SafeClient:
         self._settings = settings
         self._resolver = resolver or resolve_global
         self._custom_transport = transport is not None
-        self._client = httpx.Client(transport=transport, follow_redirects=False, timeout=20)
-        self._last_fetch: dict[str, float] = {}
+        # trust_env=False: a proxy named in the environment would see every request.
+        self._client = httpx.Client(
+            transport=transport, follow_redirects=False, timeout=20, trust_env=False
+        )
+        self._last_fetch: BoundedMap[str, float] = BoundedMap(_HOSTS_KEPT, _HOST_MEMORY_SECONDS)
         self._policy = SitePolicy(self._send_policy)
 
     def close(self) -> None:
@@ -159,7 +169,7 @@ class SafeClient:
         validators = {"If-None-Match": etag, "If-Modified-Since": last_modified}
         headers = {name: value for name, value in validators.items() if value}
         response = self._send(url, headers, pinned_ip)
-        return self._follow(url, response, 0)
+        return self._follow(url, response)
 
     def _guard(self, url: str) -> str:
         """Check the host, its address, and the crawl policy. Return the pinned address."""
@@ -198,11 +208,11 @@ class SafeClient:
         host = parsed.netloc
         asked = self._policy.crawl_delay(f"{parsed.scheme}://{host}")
         wait = max(base_wait, asked) + secrets.SystemRandom().uniform(0.0, 2.0)
-        previous = self._last_fetch.get(host, 0.0)
+        previous = self._last_fetch.get(host) or 0.0
         remaining = wait - (time.monotonic() - previous)
         if remaining > 0:
             time.sleep(remaining)
-        self._last_fetch[host] = time.monotonic()
+        self._last_fetch.put(host, time.monotonic())
 
     def _send(
         self,
@@ -247,17 +257,22 @@ class SafeClient:
         )
         return pinned_url, pinned_headers, extensions
 
-    def _follow(self, url: str, response: _RawResponse, hops: int) -> FetchResult:
-        """Follow."""
-        if response.status_code in {301, 302, 303, 307, 308} and hops < 3:
+    def _follow(self, url: str, response: _RawResponse) -> FetchResult:
+        """Follow a redirect chain. Each hop is a new request, whatever its host.
+
+        A hop goes through the same checks as the first request: the deny list, the address,
+        robots.txt, and the delay of its site. After ``_MAX_HOPS`` the last answer is returned.
+        """
+        hops = 0
+        while response.status_code in _REDIRECTS and hops < _MAX_HOPS:
             target = header_value(response.headers, "location")
             if not target:
-                return _result(url, response, False)
-            nxt = str(httpx.URL(url).join(target))
-            pinned_ip = self._guard(nxt)
-            if httpx.URL(nxt).host != httpx.URL(url).host:
-                return _result(nxt, self._send(nxt, {}, pinned_ip), False)
-            return self._follow(nxt, self._send(nxt, {}, pinned_ip), hops + 1)
+                break
+            url = str(httpx.URL(url).join(target))
+            pinned_ip = self._guard(url)
+            self._delay(url)
+            response = self._send(url, {}, pinned_ip)
+            hops += 1
         return _result(url, response, response.status_code == 304)
 
     def cache_path(self, url: str) -> Path:

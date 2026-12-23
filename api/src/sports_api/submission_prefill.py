@@ -1,5 +1,7 @@
 """Read the race of a web page to fill the submission form. Nothing is stored."""
 
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as DeadlineError
 from datetime import date
 
 import httpx
@@ -10,12 +12,17 @@ from sports_api.config import Settings
 from sports_api.discovery_model import GAPS, read_with_model
 from sports_api.discovery_page import Verdict, verify
 from sports_api.elevation import FETCH_ERRORS, shared_client
-from sports_api.httpcache import CachingClient, fetch_cached
+from sports_api.httpcache import CachingClient
 from sports_api.httpclient import FetchResult
 from sports_api.llm import document_text
 from sports_api.present import ApiError
 from sports_api.schema_submissions import SubmissionPrefillOut
 from sports_api.urls import require_http_url
+
+# The proxy in front gives up after 30 seconds. The answer must come, or fail, before that.
+DEADLINE_SECONDS = 25.0
+# The reading runs in these threads, so a slow site holds one of them, not the request.
+_READERS = ThreadPoolExecutor(max_workers=8, thread_name_prefix="prefill")
 
 
 def prefill_submission(
@@ -30,7 +37,7 @@ def prefill_submission(
     """Read one coming race from a page, by rules first and then by the model.
 
     Args:
-        session: Database session, for the page cache and the model budget.
+        session: Database session, for the budget of the model.
         url: Page of the race.
         settings: Fetch and model settings.
         today: Earliest race day accepted.
@@ -41,12 +48,30 @@ def prefill_submission(
         The facts that the page states.
 
     Raises:
-        ApiError: The address is wrong, the page cannot be fetched, or it holds no race.
+        ApiError: The address is wrong, the page cannot be fetched, it holds no race, or the
+            reading took longer than ``DEADLINE_SECONDS``.
     """
     address = require_http_url(url, "url", ApiError)
     if not address:
         raise ApiError(400, "bad_url", "url must be a valid http/https URL")
-    page = _fetched(session, address, settings, client)
+    reading = _READERS.submit(_read_page, session, address, settings, today, client, transport)
+    try:
+        return reading.result(timeout=DEADLINE_SECONDS)
+    except DeadlineError as exc:
+        reading.cancel()
+        raise ApiError(504, "prefill_timeout", "the page took too long to read") from exc
+
+
+def _read_page(
+    session: Session,
+    address: str,
+    settings: Settings,
+    today: date,
+    client: CachingClient | None,
+    transport: httpx.BaseTransport | None,
+) -> SubmissionPrefillOut:
+    """Fetch the page and read its race."""
+    page = _fetched(address, settings, client)
     verdict, found = _read(session, page, settings, today, transport)
     if verdict.reason == "no_municipality":
         # The person picks the town in the form, so a race without one still helps.
@@ -65,18 +90,21 @@ def _read(
     verdict = verify(page, today, 0)
     if verdict.draft is not None or verdict.reason not in GAPS or not settings.llm_in_use():
         return verdict, None
-    found = read_with_model(session, document_text(page.body), settings, transport)
+    # The model can take a minute. No transaction stays open meanwhile.
+    session.commit()
+    found = read_with_model(session, document_text(page.body), settings, transport, public=True)
     if found is None or found.start_date < today:
         return verdict, None
     return verify(page, today, 0, found, by_model=True), found
 
 
-def _fetched(
-    session: Session, url: str, settings: Settings, client: CachingClient | None
-) -> FetchResult:
-    """Fetch the page through the safe client, which checks the address and robots.txt."""
+def _fetched(url: str, settings: Settings, client: CachingClient | None) -> FetchResult:
+    """Fetch the page through the safe client, which checks the address and robots.txt.
+
+    The page of a visitor is not cached: it would put a file on the volume for any address.
+    """
     try:
-        page = fetch_cached(session, client or shared_client(settings), url)
+        page = (client or shared_client(settings)).fetch(url)
     except FETCH_ERRORS as exc:
         raise ApiError(502, "page_unavailable", "the page could not be fetched") from exc
     if page.status_code != 200:
