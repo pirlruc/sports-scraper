@@ -183,12 +183,14 @@ jobs:
       project_name: sports-smoke
       scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9
       blocking: true
-      # The headers of the page, of an unknown file in /assets/ (its own nginx block), and of the
-      # API through the web proxy. The API sets none of its own; the proxy adds them (WEB-SEC-002).
+      # The headers of the page, of an unknown file in /assets/ (its own nginx block), of the API
+      # through the web proxy, and of the prefill path (its own block, GET gives 405). Both API
+      # paths carry the strict set of web/api-headers.conf (WEB-SEC-002).
       http_checks: |
         http://127.0.0.1:5173/ | 200 | Content-Security-Policy: frame-ancestors 'none' | X-Content-Type-Options: nosniff | Referrer-Policy: strict-origin-when-cross-origin | Cross-Origin-Opener-Policy: same-origin | Cross-Origin-Resource-Policy: same-origin | Permissions-Policy: geolocation=(self) | Cache-Control: no-cache
         http://127.0.0.1:5173/assets/missing.js | 404 | Content-Security-Policy: frame-ancestors 'none' | X-Content-Type-Options: nosniff | Referrer-Policy: strict-origin-when-cross-origin
-        http://127.0.0.1:5173/api/v1/health | 200 | Content-Security-Policy: frame-ancestors 'none' | X-Content-Type-Options: nosniff | Cross-Origin-Resource-Policy: same-origin
+        http://127.0.0.1:5173/api/v1/health | 200 | Content-Security-Policy: default-src 'none'; frame-ancestors 'none' | X-Content-Type-Options: nosniff | Referrer-Policy: strict-origin-when-cross-origin | Permissions-Policy: geolocation=() | Cross-Origin-Opener-Policy: same-origin | Cross-Origin-Resource-Policy: same-origin
+        http://127.0.0.1:5173/api/v1/submissions/prefill | 405 | Content-Security-Policy: default-src 'none'; frame-ancestors 'none' | X-Content-Type-Options: nosniff | Referrer-Policy: strict-origin-when-cross-origin | Permissions-Policy: geolocation=() | Cross-Origin-Opener-Policy: same-origin | Cross-Origin-Resource-Policy: same-origin
 
   required:
     if: always()

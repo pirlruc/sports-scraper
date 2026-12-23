@@ -351,8 +351,6 @@ export interface paths {
          *
          *     Args:
          *         session: Database session.
-         *         request: Incoming HTTP request.
-         *         api_key: Operator key.
          *
          *     Returns:
          *         Up to 200 jobs, newest first.
@@ -382,8 +380,6 @@ export interface paths {
          *     Args:
          *         body: Job kind and optional source or event.
          *         session: Database session.
-         *         request: Incoming HTTP request.
-         *         api_key: Operator key.
          *
          *     Returns:
          *         The queued job id. A kind or source that does not exist answers 400.
@@ -464,9 +460,7 @@ export interface paths {
          *
          *     Args:
          *         session: Database session.
-         *         request: Incoming HTTP request.
          *         status: Optional status filter.
-         *         api_key: Operator key.
          *
          *     Returns:
          *         Submissions newest-first.
@@ -496,9 +490,7 @@ export interface paths {
          *     Args:
          *         submission_id: Submission UUID.
          *         session: Database session.
-         *         request: Incoming HTTP request.
          *         body: Optional review note.
-         *         api_key: Operator key.
          *
          *     Returns:
          *         Updated submission.
@@ -526,9 +518,7 @@ export interface paths {
          *     Args:
          *         submission_id: Submission UUID.
          *         session: Database session.
-         *         request: Incoming HTTP request.
          *         body: Optional rejection reason.
-         *         api_key: Operator key.
          *
          *     Returns:
          *         Updated submission.
@@ -553,8 +543,6 @@ export interface paths {
          *
          *     Args:
          *         session: Database session.
-         *         request: Incoming HTTP request.
-         *         api_key: Operator key.
          *
          *     Returns:
          *         Up to 100 scrape runs, newest first.
@@ -581,8 +569,6 @@ export interface paths {
          *
          *     Args:
          *         session: Database session.
-         *         request: Incoming HTTP request.
-         *         api_key: Operator key.
          *
          *     Returns:
          *         Up to 100 search discovery runs, newest first.
@@ -609,8 +595,6 @@ export interface paths {
          *
          *     Args:
          *         session: Database session.
-         *         request: Incoming HTTP request.
-         *         api_key: Operator key.
          *
          *     Returns:
          *         At most 200 pairs, the surest first.
@@ -640,8 +624,6 @@ export interface paths {
          *     Args:
          *         body: The two events.
          *         session: Database session.
-         *         request: Incoming HTTP request.
-         *         api_key: Operator key.
          */
         post: operations["dismiss_suggestion_api_v1_admin_merge_suggestions_dismiss_post"];
         delete?: never;
@@ -668,8 +650,6 @@ export interface paths {
          *     Args:
          *         body: Which event stays and which one goes.
          *         session: Database session.
-         *         request: Incoming HTTP request.
-         *         api_key: Operator key.
          *
          *     Returns:
          *         The kept event.
@@ -691,10 +671,6 @@ export interface paths {
         /**
          * Capabilities
          * @description Say what this server can do. The analysis needs a language model.
-         *
-         *     Args:
-         *         request: Incoming HTTP request.
-         *         api_key: Operator key.
          *
          *     Returns:
          *         The capabilities.
@@ -721,9 +697,7 @@ export interface paths {
          *
          *     Args:
          *         session: Database session.
-         *         request: Incoming HTTP request.
          *         limit: Most rows to return.
-         *         api_key: Operator key.
          *
          *     Returns:
          *         The soonest races first.
@@ -751,8 +725,6 @@ export interface paths {
          *     Args:
          *         event_id: Id or slug.
          *         session: Database session.
-         *         request: Incoming HTTP request.
-         *         api_key: Operator key.
          *
          *     Returns:
          *         The stored values.
@@ -771,8 +743,6 @@ export interface paths {
          *         event_id: Id or slug.
          *         body: Only the values to change.
          *         session: Database session.
-         *         request: Incoming HTTP request.
-         *         api_key: Operator key.
          *
          *     Returns:
          *         The event after the edit.
@@ -798,9 +768,7 @@ export interface paths {
          *     Args:
          *         event_id: Id or slug.
          *         session: Database session.
-         *         request: Incoming HTTP request.
          *         document: A PDF of at most 10 MB.
-         *         api_key: Operator key.
          *
          *     Returns:
          *         What differs from the stored event, in the shape of an edit.
@@ -1190,6 +1158,8 @@ export interface components {
             items: components["schemas"]["EventChangeOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
+            /** Resume Cursor */
+            resume_cursor?: string | null;
         };
         /**
          * EventDetailOut
@@ -3483,6 +3453,15 @@ export interface operations {
             };
             /** @description Bad Gateway */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
                 headers: {
                     [name: string]: unknown;
                 };

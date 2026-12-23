@@ -31,8 +31,25 @@ export function OpsPage({ api }: { api: Api }) {
 
       <section className={`${PANEL} space-y-3 p-5`}>
         <OperatorAccess operator={operator} refused={isRefused(jobs.error)} testId="ops-denied" />
-        {failed ? <ErrorPanel testId="ops-error" text={t("errorOps")} onRetry={() => { void jobs.refetch(); }} /> : null}
-        {jobs.data ? <OpsConsole api={api} operator={operator} jobs={jobs.data} onSynced={() => { void jobs.refetch(); }} /> : null}
+        {failed ? (
+          <ErrorPanel
+            testId="ops-error"
+            text={t("errorOps")}
+            onRetry={() => {
+              void jobs.refetch();
+            }}
+          />
+        ) : null}
+        {jobs.data ? (
+          <OpsConsole
+            api={api}
+            operator={operator}
+            jobs={jobs.data}
+            onSynced={() => {
+              void jobs.refetch();
+            }}
+          />
+        ) : null}
       </section>
     </main>
   );
@@ -48,15 +65,30 @@ interface ConsoleProps {
 /** What an accepted key opens. */
 function OpsConsole({ api, operator, jobs, onSynced }: ConsoleProps) {
   const enabled = operator.key !== "";
-  const runs = useQuery({ queryKey: operatorKey(operator.session, "runs"), queryFn: () => api.adminRuns(operator.key), enabled });
-  const discoveries = useQuery({ queryKey: operatorKey(operator.session, "discovery-runs"), queryFn: () => api.discoveryRuns(operator.key), enabled });
+  const runs = useQuery({
+    queryKey: operatorKey(operator.session, "runs"),
+    queryFn: () => api.adminRuns(operator.key),
+    enabled,
+  });
+  const discoveries = useQuery({
+    queryKey: operatorKey(operator.session, "discovery-runs"),
+    queryFn: () => api.discoveryRuns(operator.key),
+    enabled,
+  });
   const health = useQuery({ queryKey: ["health"], queryFn: () => api.health() });
   const runList = runs.data ?? [];
   const found = discoveries.data ?? [];
 
   return (
     <div className="space-y-5 pt-3">
-      <SyncControls api={api} apiKey={operator.key} runs={runList} jobs={jobs} health={health.data} onSynced={onSynced} />
+      <SyncControls
+        api={api}
+        apiKey={operator.key}
+        runs={runList}
+        jobs={jobs}
+        health={health.data}
+        onSynced={onSynced}
+      />
 
       <div>
         <h2 className="mb-1 text-base font-semibold text-ink">{t("jobs")}</h2>

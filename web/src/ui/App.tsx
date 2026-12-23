@@ -21,7 +21,10 @@ export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
     [],
   );
   // A new key, a sign-out, or a refused key leaves no answer of the last session in the cache.
-  useEffect(() => subscribeOperator(() => client.removeQueries({ queryKey: [OPERATOR_QUERY] })), [client]);
+  useEffect(
+    () => subscribeOperator(() => client.removeQueries({ queryKey: [OPERATOR_QUERY] })),
+    [client],
+  );
   // A new page starts without the failure of the last one.
   const { pathname } = useLocation();
   return (
@@ -30,17 +33,17 @@ export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
       <Header />
       <Content>
         <CrashPanel key={pathname}>
-        <Routes>
-          <Route path="/" element={<Explorer api={api} baseUrl={baseUrl} />} />
-          <Route path="/events/:id" element={<Detail api={api} baseUrl={baseUrl} />} />
-          <Route path="/events/:id/editar" element={<EditPage api={api} />} />
-          <Route path="/agenda" element={<Agenda api={api} baseUrl={baseUrl} />} />
-          <Route path="/calendar" element={<DeadlinesPage api={api} baseUrl={baseUrl} />} />
-          <Route path="/prazos" element={<DeadlinesPage api={api} baseUrl={baseUrl} />} />
-          <Route path="/ops" element={<OpsPage api={api} />} />
-          <Route path="/submit" element={<SubmitPage api={api} />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+          <Routes>
+            <Route path="/" element={<Explorer api={api} baseUrl={baseUrl} />} />
+            <Route path="/events/:id" element={<Detail api={api} baseUrl={baseUrl} />} />
+            <Route path="/events/:id/editar" element={<EditPage api={api} />} />
+            <Route path="/agenda" element={<Agenda api={api} baseUrl={baseUrl} />} />
+            <Route path="/calendar" element={<DeadlinesPage api={api} baseUrl={baseUrl} />} />
+            <Route path="/prazos" element={<DeadlinesPage api={api} baseUrl={baseUrl} />} />
+            <Route path="/ops" element={<OpsPage api={api} />} />
+            <Route path="/submit" element={<SubmitPage api={api} />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
         </CrashPanel>
       </Content>
     </QueryClientProvider>

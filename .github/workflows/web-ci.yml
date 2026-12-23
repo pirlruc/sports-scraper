@@ -27,6 +27,8 @@ jobs:
       node_version: "24"
       # knip runs through run_knip, so the lint command is ESLint alone.
       lint_command: npx --no-install eslint .
+      # NODE-RUN-002: Prettier, pinned in web/package.json and the lock file.
+      format_command: npm run format:check
       typecheck_command: npm run typecheck
       strict_tsconfigs: tsconfig.json
       run_knip: true

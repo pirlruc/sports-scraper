@@ -5,7 +5,10 @@ interface ShareTarget {
   clipboard?: { writeText?: (text: string) => Promise<void> };
 }
 
-export async function shareUrl(url: string, target: ShareTarget): Promise<"shared" | "copied" | "unsupported"> {
+export async function shareUrl(
+  url: string,
+  target: ShareTarget,
+): Promise<"shared" | "copied" | "unsupported"> {
   if (target.share) {
     await target.share({ url });
     return "shared";

@@ -51,10 +51,20 @@ export function formatRaceDay(iso: string): string {
 const shortMonth = new Intl.DateTimeFormat("pt-PT", { month: "short", timeZone: "UTC" });
 
 /** The pieces of a race day, for a block that shows them one above the other. */
-export function raceDayParts(iso: string): { weekday: string; day: string; month: string; year: string } {
+export function raceDayParts(iso: string): {
+  weekday: string;
+  day: string;
+  month: string;
+  year: string;
+} {
   const [year, month, day] = iso.slice(0, 10).split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
-  return { weekday: WEEKDAYS[date.getUTCDay()], day: String(day), month: shortMonth.format(date).replace(".", ""), year: String(year) };
+  return {
+    weekday: WEEKDAYS[date.getUTCDay()],
+    day: String(day),
+    month: shortMonth.format(date).replace(".", ""),
+    year: String(year),
+  };
 }
 
 /** The current day in Lisbon, as the API writes dates. */

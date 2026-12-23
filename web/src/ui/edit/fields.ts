@@ -1,7 +1,14 @@
 /** Which facts can be corrected, and how each one is typed. */
 import type { DistanceFacts, Facts } from "../../edit.ts";
 import { EVENT_TYPES } from "../../filters.ts";
-import { eventTypeLabel, regionLabel, sourceLabel, statusLabel, subDisciplineLabel, t } from "../../i18n/catalog.ts";
+import {
+  eventTypeLabel,
+  regionLabel,
+  sourceLabel,
+  statusLabel,
+  subDisciplineLabel,
+  t,
+} from "../../i18n/catalog.ts";
 import type { FieldSpec } from "./Field.tsx";
 
 const SUBS = [...EVENT_TYPES, "ultra_trail", "skyrunning", "vertical_km"];
@@ -18,8 +25,18 @@ export const EVENT_GROUPS: { title: string; fields: Spec<Facts>[] }[] = [
     title: t("detail"),
     fields: [
       { key: "name", label: t("raceName"), kind: "text", required: true },
-      { key: "event_type", label: t("eventType"), kind: "choice", options: options(EVENT_TYPES, eventTypeLabel) },
-      { key: "status", label: t("raceStatus"), kind: "choice", options: options(["upcoming", "unconfirmed", "cancelled", "completed"], statusLabel) },
+      {
+        key: "event_type",
+        label: t("eventType"),
+        kind: "choice",
+        options: options(EVENT_TYPES, eventTypeLabel),
+      },
+      {
+        key: "status",
+        label: t("raceStatus"),
+        kind: "choice",
+        options: options(["upcoming", "unconfirmed", "cancelled", "completed"], statusLabel),
+      },
       { key: "start_date", label: t("startDate"), kind: "date", required: true },
       { key: "end_date", label: t("lastDay"), kind: "date" },
       { key: "start_time", label: t("start"), kind: "time" },
@@ -33,7 +50,12 @@ export const EVENT_GROUPS: { title: string; fields: Spec<Facts>[] }[] = [
     fields: [
       { key: "municipality", label: t("municipality"), kind: "text" },
       { key: "district", label: t("district"), kind: "text" },
-      { key: "region", label: t("regionLabel"), kind: "choice", options: options(["mainland", "madeira", "azores"], regionLabel) },
+      {
+        key: "region",
+        label: t("regionLabel"),
+        kind: "choice",
+        options: options(["mainland", "madeira", "azores"], regionLabel),
+      },
     ],
   },
   {
@@ -54,7 +76,12 @@ export const EVENT_GROUPS: { title: string; fields: Spec<Facts>[] }[] = [
       { key: "bib_pickup_info", label: t("bibPickup"), kind: "area" },
       { key: "mandatory_gear_summary", label: t("gear"), kind: "area" },
       { key: "refund_transfer_policy", label: t("refund"), kind: "area" },
-      { key: "timing_provider", label: t("timing"), kind: "choice", options: [["", t("unknown")], ...options(TIMING, sourceLabel)] },
+      {
+        key: "timing_provider",
+        label: t("timing"),
+        kind: "choice",
+        options: [["", t("unknown")], ...options(TIMING, sourceLabel)],
+      },
       { key: "has_chip_timing", label: t("chipTiming"), kind: "maybe" },
       { key: "has_pacers", label: t("pacers"), kind: "maybe" },
       { key: "has_bag_drop", label: t("bagDrop"), kind: "flag" },
@@ -69,8 +96,20 @@ export const EVENT_GROUPS: { title: string; fields: Spec<Facts>[] }[] = [
 
 export const DISTANCE_FIELDS: Spec<DistanceFacts>[] = [
   { key: "name", label: t("distanceTitle"), kind: "text", required: true },
-  { key: "distance_km", label: `${t("raceDistance")} (km)`, kind: "decimal", required: true, min: 0.01, max: 500 },
-  { key: "sub_discipline", label: t("eventType"), kind: "choice", options: options(SUBS, subDisciplineLabel) },
+  {
+    key: "distance_km",
+    label: `${t("raceDistance")} (km)`,
+    kind: "decimal",
+    required: true,
+    min: 0.01,
+    max: 500,
+  },
+  {
+    key: "sub_discipline",
+    label: t("eventType"),
+    kind: "choice",
+    options: options(SUBS, subDisciplineLabel),
+  },
   { key: "elevation_gain_m", label: `${t("climb")} (m)`, kind: "number", min: 0, max: 25_000 },
   { key: "elevation_loss_m", label: `${t("descent")} (m)`, kind: "number", min: 0, max: 25_000 },
   { key: "cutoff_minutes", label: `${t("cutoff")} (min)`, kind: "number", min: 1, max: 10_000 },
@@ -83,7 +122,16 @@ export const DISTANCE_FIELDS: Spec<DistanceFacts>[] = [
   { key: "is_active", label: t("shownToReaders"), kind: "flag" },
 ];
 
-const EVERY: readonly FieldSpec[] = [...EVENT_GROUPS.flatMap((group) => group.fields), ...DISTANCE_FIELDS, { key: "sub_discipline", label: t("eventType"), kind: "choice", options: options(SUBS, subDisciplineLabel) }];
+const EVERY: readonly FieldSpec[] = [
+  ...EVENT_GROUPS.flatMap((group) => group.fields),
+  ...DISTANCE_FIELDS,
+  {
+    key: "sub_discipline",
+    label: t("eventType"),
+    kind: "choice",
+    options: options(SUBS, subDisciplineLabel),
+  },
+];
 
 function optionText(key: string, value: unknown): string | undefined {
   return EVERY.find((spec) => spec.key === key)?.options?.find(([code]) => code === value)?.[1];

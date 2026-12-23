@@ -100,6 +100,7 @@ def ask_about[AnswerT: BaseModel](
     *,
     transport: httpx.BaseTransport | None = None,
     check: Callable[[Json], Json] | None = None,
+    public: bool = False,
 ) -> AnswerT | None:
     """Ask the configured model one question about a text.
 
@@ -111,6 +112,7 @@ def ask_about[AnswerT: BaseModel](
         settings: Server-side LLM configuration and limits.
         transport: Optional httpx transport for offline tests.
         check: Optional step that drops what the answer cannot show.
+        public: The call is for a visitor. It spends ``llm_prefill_daily_budget``.
 
     Returns:
         The checked answer. None when no model is configured or the text is empty.
@@ -121,7 +123,8 @@ def ask_about[AnswerT: BaseModel](
     """
     if not settings.llm_in_use() or not text.strip():
         return None
-    if not consume_llm_slot(session, settings.llm_daily_budget):
+    limit = settings.llm_prefill_daily_budget if public else settings.llm_daily_budget
+    if not consume_llm_slot(session, limit, public=public):
         raise LlmBudgetError("LLM daily budget is spent")
     cut = text.strip()[: settings.llm_max_chars]
     raw = ask(Question(prompt, cut, wire_schema(answer)), settings, transport)

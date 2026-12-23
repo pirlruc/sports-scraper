@@ -4,9 +4,22 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { NotFoundError, type Api, type EventDetail } from "../../api/client.ts";
-import { formatEur, formatInstant, formatInstantDay, formatKm, formatMetres, formatRaceDay } from "../../format.ts";
+import {
+  formatEur,
+  formatInstant,
+  formatInstantDay,
+  formatKm,
+  formatMetres,
+  formatRaceDay,
+} from "../../format.ts";
 import { elevationStats, previewPath } from "../../gpx.ts";
-import { certificationLabel, competitionLabel, sourceLabel, surfaceLabel, t } from "../../i18n/catalog.ts";
+import {
+  certificationLabel,
+  competitionLabel,
+  sourceLabel,
+  surfaceLabel,
+  t,
+} from "../../i18n/catalog.ts";
 import { distanceName } from "../../place.ts";
 import { eventPath, safeHref } from "../../urls.ts";
 import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
@@ -33,7 +46,9 @@ export function Detail({ api, baseUrl }: { api: Api; baseUrl: string }) {
         <EmptyPanel testId="detail-missing">
           <h1 className="text-lg font-semibold text-ink">{t("raceMissing")}</h1>
           <p>{t("raceMissingHelp")}</p>
-          <Link to="/" className={QUIET_BUTTON}>{t("backToRaces")}</Link>
+          <Link to="/" className={QUIET_BUTTON}>
+            {t("backToRaces")}
+          </Link>
         </EmptyPanel>
       ) : null}
       {query.isError && !(query.error instanceof NotFoundError) ? (
@@ -56,26 +71,35 @@ function Race({ api, baseUrl, event }: { api: Api; baseUrl: string; event: Event
     <main data-testid="detail" className="mx-auto max-w-4xl space-y-6 px-4 py-6">
       <PageTitle name={event.name} />
       <RaceHeader baseUrl={baseUrl} event={event} />
-      {distance ? <DistancePanel api={api} event={event} distance={distance} onPick={setPicked} /> : null}
+      {distance ? (
+        <DistancePanel api={api} event={event} distance={distance} onPick={setPicked} />
+      ) : null}
       <RaceFacts event={event} />
       <Timeline event={event} />
       <LogisticsPanel logistics={event.logistics} />
       <Editions labels={event.series ?? []} />
-      <p data-testid="disclaimer" className="text-xs text-soft">{t("disclaimer")}</p>
+      <p data-testid="disclaimer" className="text-xs text-soft">
+        {t("disclaimer")}
+      </p>
     </main>
   );
 }
 
 function RaceHeader({ baseUrl, event }: { baseUrl: string; event: EventDetail }) {
   return (
-    <header className={`${typeClass(event.event_type)} ${PANEL} space-y-3 border-l-4 border-l-(--type) p-5`}>
+    <header
+      className={`${typeClass(event.event_type)} ${PANEL} space-y-3 border-l-4 border-l-(--type) p-5`}
+    >
       <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
         <TypeBadge testId="modality" code={event.event_type} />
         <StatusBadge testId="enrollment-badge" code={event.enrollment_status} />
         <EditLink slug={event.slug} />
       </div>
       <h1 className="text-2xl font-bold break-words text-ink">{event.name}</h1>
-      <p data-testid="detail-when" className="flex items-center gap-1.5 text-sm font-medium text-ink tabular-nums">
+      <p
+        data-testid="detail-when"
+        className="flex items-center gap-1.5 text-sm font-medium text-ink tabular-nums"
+      >
         <CalendarDays aria-hidden="true" className="size-4 text-soft" />
         {formatRaceDay(event.start_date)}
         {event.start_time ? <span data-testid="detail-time"> {event.start_time}</span> : null}
@@ -92,16 +116,40 @@ function EditLink({ slug }: { slug: string }) {
   if (!operator.key) {
     return null;
   }
-  return <Link to={eventPath(slug, "editar")} data-testid="edit-race" className="ml-auto text-link hover:underline">{t("editRace")}</Link>;
+  return (
+    <Link
+      to={eventPath(slug, "editar")}
+      data-testid="edit-race"
+      className="ml-auto text-link hover:underline"
+    >
+      {t("editRace")}
+    </Link>
+  );
 }
 
-function DistancePanel({ api, event, distance, onPick }: { api: Api; event: EventDetail; distance: Distance; onPick: (id: string) => void }) {
+function DistancePanel({
+  api,
+  event,
+  distance,
+  onPick,
+}: {
+  api: Api;
+  event: EventDetail;
+  distance: Distance;
+  onPick: (id: string) => void;
+}) {
   const several = event.distances.length > 1;
   return (
     <section className={`${PANEL} space-y-4 p-5`}>
-      <h2 className="text-base font-semibold text-ink">{several ? t("distances") : distanceName(distance.name)}</h2>
+      <h2 className="text-base font-semibold text-ink">
+        {several ? t("distances") : distanceName(distance.name)}
+      </h2>
       {several ? <DistanceTable event={event} picked={distance.id} onPick={onPick} /> : null}
-      {several ? <h3 data-testid="picked-distance" className="text-sm font-semibold text-ink">{distanceName(distance.name)}</h3> : null}
+      {several ? (
+        <h3 data-testid="picked-distance" className="text-sm font-semibold text-ink">
+          {distanceName(distance.name)}
+        </h3>
+      ) : null}
       <DistanceFacts api={api} distance={distance} />
     </section>
   );
@@ -109,7 +157,11 @@ function DistancePanel({ api, event, distance, onPick }: { api: Api; event: Even
 
 function Timeline({ event }: { event: EventDetail }) {
   const windows = event.enrollment_windows;
-  const names = new Map(event.distances.length > 1 ? event.distances.map((row) => [row.id, distanceName(row.name)]) : []);
+  const names = new Map(
+    event.distances.length > 1
+      ? event.distances.map((row) => [row.id, distanceName(row.name)])
+      : [],
+  );
   if (windows.length === 0) {
     return null;
   }
@@ -118,13 +170,28 @@ function Timeline({ event }: { event: EventDetail }) {
       <h2 className="mb-3 text-base font-semibold text-ink">{t("timeline")}</h2>
       <ul data-testid="timeline" className="space-y-2 text-sm text-soft">
         {windows.map((row) => (
-          <li key={row.id} className="flex flex-wrap gap-x-3 gap-y-1 rounded-lg bg-muted px-3 py-2 tabular-nums">
-            {names.has(row.race_distance_id ?? "") ? <span className="font-medium text-link">{names.get(row.race_distance_id ?? "")}</span> : null}
+          <li
+            key={row.id}
+            className="flex flex-wrap gap-x-3 gap-y-1 rounded-lg bg-muted px-3 py-2 tabular-nums"
+          >
+            {names.has(row.race_distance_id ?? "") ? (
+              <span className="font-medium text-link">{names.get(row.race_distance_id ?? "")}</span>
+            ) : null}
             <span className="font-medium text-ink">{row.phase_name}</span>
             <span className="font-semibold text-ink">{formatEur(row.price_eur)}</span>
-            {row.federated_price_cents != null ? <span>{t("federated")}: {formatEur((row.federated_price_cents / 100).toFixed(2))}</span> : null}
-            {row.insurance_cents != null ? <span>{t("insurance")}: {formatEur((row.insurance_cents / 100).toFixed(2))}</span> : null}
-            <span>{formatInstantDay(row.opens_at)} {t("until")} {formatInstantDay(row.closes_at)}</span>
+            {row.federated_price_cents != null ? (
+              <span>
+                {t("federated")}: {formatEur((row.federated_price_cents / 100).toFixed(2))}
+              </span>
+            ) : null}
+            {row.insurance_cents != null ? (
+              <span>
+                {t("insurance")}: {formatEur((row.insurance_cents / 100).toFixed(2))}
+              </span>
+            ) : null}
+            <span>
+              {formatInstantDay(row.opens_at)} {t("until")} {formatInstantDay(row.closes_at)}
+            </span>
           </li>
         ))}
       </ul>
@@ -166,7 +233,11 @@ function raceFacts(event: EventDetail): Fact[] {
   return stated([
     ["edition", t("edition"), known(event.edition_number, (number) => `${number}.ª`)],
     ["competitions", t("countsFor"), (event.competitions ?? []).map(competitionLabel).join(", ")],
-    ["certifications", t("certification"), (event.certifications ?? []).map(certificationLabel).join(", ")],
+    [
+      "certifications",
+      t("certification"),
+      (event.certifications ?? []).map(certificationLabel).join(", "),
+    ],
     ["timing", t("timing"), known(event.timing_provider, sourceLabel)],
     ["chip", t("chipTiming"), yesNo(event.has_chip_timing)],
     ["pacers", t("pacers"), yesNo(event.has_pacers)],
@@ -215,8 +286,28 @@ function DistanceFacts({ api, distance }: { api: Api; distance: Distance }) {
     <div className="space-y-2 text-sm text-soft">
       <FactList facts={distanceFacts(distance)} />
       <div className="flex flex-wrap gap-3 pt-1 empty:hidden">
-        {mapHref ? <a data-testid="course-map-link" href={mapHref} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">{t("courseMap")}</a> : null}
-        {gpxHref ? <a data-testid="gpx-link" href={gpxHref} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">{t("gpx")}</a> : null}
+        {mapHref ? (
+          <a
+            data-testid="course-map-link"
+            href={mapHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-link hover:underline"
+          >
+            {t("courseMap")}
+          </a>
+        ) : null}
+        {gpxHref ? (
+          <a
+            data-testid="gpx-link"
+            href={gpxHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-link hover:underline"
+          >
+            {t("gpx")}
+          </a>
+        ) : null}
       </div>
       {gpxHref ? <ElevationChart api={api} distanceId={distance.id} /> : null}
     </div>
@@ -236,12 +327,32 @@ function ElevationChart({ api, distanceId }: { api: Api; distanceId: string }) {
   }
   return (
     <figure className="space-y-2 rounded-lg border border-line bg-muted p-3">
-      <svg data-testid="elevation-preview" viewBox="0 0 100 40" preserveAspectRatio="none" className="h-24 w-full text-link" role="img" aria-label={t("elevation")}>
-        <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      <svg
+        data-testid="elevation-preview"
+        viewBox="0 0 100 40"
+        preserveAspectRatio="none"
+        className="h-24 w-full text-link"
+        role="img"
+        aria-label={t("elevation")}
+      >
+        <polyline
+          points={points}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          vectorEffect="non-scaling-stroke"
+        />
       </svg>
-      <figcaption data-testid="elevation-stats" className="flex flex-wrap justify-between gap-2 text-xs text-soft">
-        <span>0 {t("km")} – {stats.maxKm} {t("km")}</span>
-        <span>Min {stats.minM} m · Máx {stats.maxM} m · D+ {stats.gainM} m</span>
+      <figcaption
+        data-testid="elevation-stats"
+        className="flex flex-wrap justify-between gap-2 text-xs text-soft"
+      >
+        <span>
+          0 {t("km")} – {stats.maxKm} {t("km")}
+        </span>
+        <span>
+          Min {stats.minM} m · Máx {stats.maxM} m · D+ {stats.gainM} m
+        </span>
       </figcaption>
     </figure>
   );
@@ -258,7 +369,12 @@ function Editions({ labels }: { labels: string[] }) {
         {labels.map((label) => {
           const [year, slug] = label.split("|");
           return (
-            <Link key={label} to={eventPath(slug || label)} data-testid={`edition-${slug || label}`} className="rounded-full bg-strong px-3 py-1 text-xs font-medium text-link hover:bg-accent-soft">
+            <Link
+              key={label}
+              to={eventPath(slug || label)}
+              data-testid={`edition-${slug || label}`}
+              className="rounded-full bg-strong px-3 py-1 text-xs font-medium text-link hover:bg-accent-soft"
+            >
               {year || label}
             </Link>
           );
@@ -294,7 +410,11 @@ function LogisticsPanel({ logistics }: { logistics: EventDetail["logistics"] }) 
       <h2 className="text-base font-semibold text-ink">{t("logistics")}</h2>
       {perks.length > 0 ? (
         <ul className="flex flex-wrap gap-2 text-xs">
-          {perks.map(([field, label]) => <li key={field} className="rounded-md bg-strong px-2.5 py-1">{t(label)}</li>)}
+          {perks.map(([field, label]) => (
+            <li key={field} className="rounded-md bg-strong px-2.5 py-1">
+              {t(label)}
+            </li>
+          ))}
         </ul>
       ) : null}
       {notes.length > 0 ? (
@@ -302,7 +422,9 @@ function LogisticsPanel({ logistics }: { logistics: EventDetail["logistics"] }) 
           {notes.map(([field, testId, label]) => (
             <div key={field}>
               <dt className="text-xs font-semibold text-ink">{t(label)}</dt>
-              <dd data-testid={testId} className="break-words">{logistics[field]}</dd>
+              <dd data-testid={testId} className="break-words">
+                {logistics[field]}
+              </dd>
             </div>
           ))}
         </dl>

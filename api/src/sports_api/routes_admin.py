@@ -1,15 +1,13 @@
 """Routes that let an operator correct the catalog."""
 
-from datetime import UTC, datetime
+from fastapi import APIRouter
 
-from fastapi import APIRouter, Request
-
-from sports_api.guard import ApiKey, SessionDep, guard
+from sports_api.guard import GUARDED, SessionDep
 from sports_api.matching import limits_from
 from sports_api.merging import merge_events
 from sports_api.models import Event
 from sports_api.routes_edit import edit_router
-from sports_api.runtime import current_settings
+from sports_api.runtime import current_settings, current_time
 from sports_api.schema_merge import (
     DismissBody,
     MergeBody,
@@ -23,6 +21,7 @@ from sports_api.suggestions import dismiss_pair, suggest_merges
 from sports_api.urls import safe_http_url
 
 admin_router = APIRouter(
+    dependencies=GUARDED,
     responses={
         400: {"model": ErrorOut},
         401: {"model": ErrorOut},
@@ -34,21 +33,16 @@ admin_router = APIRouter(
 
 
 @admin_router.get("/api/v1/admin/merge-suggestions", response_model=MergeSuggestionsOut)
-def merge_suggestions(
-    session: SessionDep, request: Request, api_key: ApiKey = ""
-) -> MergeSuggestionsOut:
+def merge_suggestions(session: SessionDep) -> MergeSuggestionsOut:
     """List pairs of events that may be one race.
 
     Args:
         session: Database session.
-        request: Incoming HTTP request.
-        api_key: Operator key.
 
     Returns:
         At most 200 pairs, the surest first.
     """
-    guard(request, api_key)
-    found = suggest_merges(session, datetime.now(UTC).date(), limits_from(current_settings()))
+    found = suggest_merges(session, current_time().date(), limits_from(current_settings()))
     return MergeSuggestionsOut(
         items=[
             MergeSuggestionOut(
@@ -78,25 +72,18 @@ def _side(event: Event, sources: tuple[str, ...]) -> MergeSideOut:
 
 
 @admin_router.post("/api/v1/admin/merge-suggestions/dismiss", status_code=204)
-def dismiss_suggestion(
-    body: DismissBody, session: SessionDep, request: Request, api_key: ApiKey = ""
-) -> None:
+def dismiss_suggestion(body: DismissBody, session: SessionDep) -> None:
     """Say that two events are different races, so they are not suggested again.
 
     Args:
         body: The two events.
         session: Database session.
-        request: Incoming HTTP request.
-        api_key: Operator key.
     """
-    guard(request, api_key)
     dismiss_pair(session, body.first_id, body.second_id)
 
 
 @admin_router.post("/api/v1/admin/events/merge", response_model=MergeOut)
-def merge_duplicate(
-    body: MergeBody, session: SessionDep, request: Request, api_key: ApiKey = ""
-) -> MergeOut:
+def merge_duplicate(body: MergeBody, session: SessionDep) -> MergeOut:
     """Merge a duplicate event into the one that is kept.
 
     The id and slug of the duplicate keep working. While a crawl runs the answer is 409.
@@ -104,13 +91,10 @@ def merge_duplicate(
     Args:
         body: Which event stays and which one goes.
         session: Database session.
-        request: Incoming HTTP request.
-        api_key: Operator key.
 
     Returns:
         The kept event.
     """
-    guard(request, api_key)
     kept = merge_events(session, body.keep_id, body.duplicate_id)
     return MergeOut(event_id=str(kept.id), slug=kept.slug, source_count=kept.source_count)
 

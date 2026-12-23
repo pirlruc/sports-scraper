@@ -7,6 +7,7 @@ from json import dumps
 import httpx
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from sports_api.boundedmap import BoundedMap
 from sports_api.config import Settings
 from sports_api.llm_wire import Json
 
@@ -16,7 +17,8 @@ _ANTHROPIC_VERSION = "2026-10-21"
 # Room for the thinking and for a long list of distances.
 _MAX_TOKENS = 16_000
 # Endpoints that refused a schema and accepted plain JSON since the process started.
-_WITHOUT_SCHEMA: set[tuple[str, str]] = set()
+# It is forgotten after a day, so a server that learns schemas is asked again.
+_WITHOUT_SCHEMA: BoundedMap[tuple[str, str], bool] = BoundedMap(64, 24 * 3600.0)
 
 
 class LlmError(Exception):
@@ -108,12 +110,12 @@ def _ask_openai(client: httpx.Client, question: Question, settings: Settings) ->
     of the budget. The next questions then start that way.
     """
     endpoint = (settings.llm_endpoint(), settings.llm_model)
-    if endpoint not in _WITHOUT_SCHEMA:
+    if not _WITHOUT_SCHEMA.get(endpoint):
         response = _post_chat(client, question, settings, with_schema=True)
         if response.status_code not in {400, 404, 422}:
             return _chat_text(response)
     text = _chat_text(_post_chat(client, question, settings, with_schema=False))
-    _WITHOUT_SCHEMA.add(endpoint)
+    _WITHOUT_SCHEMA.put(endpoint, True)
     return text
 
 

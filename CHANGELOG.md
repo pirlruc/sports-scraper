@@ -12,8 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/ops` and the edit page have a "Sair" button. It forgets the operator key and every operator answer that the page had kept.
 - The map of a shared `?view=map` link waits for "Mostrar mapa" before it asks openstreetmap.org for tiles. The choice lasts until the page reloads and is kept in memory only.
 
+- `scripts/backup.sh` and `scripts/restore.sh` back up and restore the catalog, and `scripts/check-backup.sh` compares their stores with the Compose volumes and runs a round trip in the local gate and in the `ops` workflow. A restore refuses a database that holds rows unless `--force` is given, and it never disables triggers.
+- The release attaches `release.env` with the digests of both images, and `docker-compose.prod.yml` pins every image by digest.
+- `web/` is formatted with Prettier, and `format:check` runs in the node-quality job.
+
 ### Changed
 
+- `docker-compose.yml` has the hardening of `docker-compose.prod.yml`: read-only root filesystem, no capabilities, no new privileges, a process limit, and bounded logs.
+- The web server gives `POST /api/v1/submissions/prefill` its own 150 second read timeout.
 - Guardrails and scaffold are at 1.23.0. CI calls pydevops 4.0.3 (vulture, deptry, a derandomized Hypothesis profile), nodedevops 1.10.0 (strict tsconfig, knip, browser tests with axe on every pull request), commondevops v6.31.0 (shared policy, migration round trip with one row per table, version check before a release, digests in the release notes), and containerdevops 6.26.0 (image guard, security header checks in the Compose smoke).
 - A release builds and signs both images in the run of the tag push, so nobody publishes the release again by hand.
 - The weekly mutation jobs start Postgres, read the floor from the pinned guardrails, and take mutmut and StrykerJS from the lock files.

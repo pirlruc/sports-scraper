@@ -10,6 +10,7 @@ from defusedxml.common import DefusedXmlException
 from defusedxml.ElementTree import fromstring
 from sqlalchemy.orm import Session
 
+from sports_api.boundedmap import BoundedMap
 from sports_api.config import Settings
 from sports_api.httpcache import CachingClient, fetch_cached
 from sports_api.httpclient import (
@@ -24,6 +25,11 @@ from sports_api.queries import km_between
 from sports_api.schema_bits import ElevationOut
 
 _LIMIT = 200
+# The demo race of the seed keeps a link on a name that never resolves. Its track is a file of
+# the package, so the profile works with no network. Only these exact addresses are read from
+# disk, and the names of the files are fixed here.
+DEMO_GPX_URL = "https://example.invalid/serra.gpx"
+_DEMO_TRACKS = {DEMO_GPX_URL: "serra.gpx"}
 # Why a document of a race cannot be had.
 FETCH_ERRORS = (
     DeniedHostError,
@@ -45,7 +51,15 @@ class _Node(Protocol):
         """Children."""
 
 
-_CLIENTS: dict[tuple[Path, float, int], SafeClient] = {}
+def _close(client: SafeClient) -> None:
+    """Close a client that left the map."""
+    client.close()
+
+
+# One client per set of settings, so a handful. The cap keeps a test run from piling them up.
+_CLIENTS: BoundedMap[tuple[Path, float, int], SafeClient] = BoundedMap(
+    8, 24 * 3600.0, on_drop=_close
+)
 
 
 def shared_client(settings: Settings) -> SafeClient:
@@ -58,11 +72,7 @@ def shared_client(settings: Settings) -> SafeClient:
         The shared client.
     """
     key = (settings.cache_dir, settings.http_delay_seconds, settings.body_limit_bytes)
-    client = _CLIENTS.get(key)
-    if client is None:
-        client = SafeClient(settings)
-        _CLIENTS[key] = client
-    return client
+    return _CLIENTS.get_or_create(key, lambda: SafeClient(settings))
 
 
 def elevation_response(session: Session, distance_id: str, settings: Settings) -> ElevationOut:
@@ -95,7 +105,7 @@ def profile(session: Session, tracks: CachingClient, url: str) -> ElevationOut:
         ApiError: The track cannot be fetched or contains no points.
     """
     try:
-        body = _body(session, tracks, url)
+        body = _demo_track(url) or _body(session, tracks, url)
         points = parse_points(body)
     except FETCH_ERRORS as exc:
         raise ApiError(502, "gpx_unavailable", "gpx could not be fetched") from exc
@@ -154,6 +164,12 @@ def _distance(session: Session, distance_id: str) -> RaceDistance:
     if row is None or not row.gpx_url:
         raise ApiError(404, "not_found", "distance has no gpx")
     return row
+
+
+def _demo_track(url: str) -> bytes:
+    """Return the bundled track of a demo address, or nothing for any other address."""
+    name = _DEMO_TRACKS.get(url)
+    return Path(__file__).with_name("data").joinpath(name).read_bytes() if name else b""
 
 
 def _body(session: Session, tracks: CachingClient, url: str) -> bytes:

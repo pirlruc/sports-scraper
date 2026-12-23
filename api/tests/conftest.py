@@ -38,7 +38,7 @@ def _database_url() -> str:
     return "postgresql+psycopg://sports:sports@127.0.0.1:54330/sports"
 
 
-os.environ.setdefault("API_KEY", "test-api-key-0123456789")
+os.environ.setdefault("API_KEY", "test-api-key-0123456789ab")
 os.environ.setdefault("DATABASE_URL", _database_url())
 
 

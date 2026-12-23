@@ -13,7 +13,10 @@ function get(host: ParentNode, testId: string): HTMLElement {
 test("options without races look empty until one of their group is chosen", async () => {
   const view = await render("/");
   const isEmpty = (testId: string) => get(view.host, testId).className.includes("border-dashed");
-  assert.deepEqual(["tab-trail", "tab-road", "region-mainland", "region-azores", "bucket-10k"].map(isEmpty), [false, true, false, true, true]);
+  assert.deepEqual(
+    ["tab-trail", "tab-road", "region-mainland", "region-azores", "bucket-10k"].map(isEmpty),
+    [false, true, false, true, true],
+  );
   assert.match(get(view.host, "district").textContent ?? "", /Lisboa \(1\)/);
   await act(async () => get(view.host, "tab-trail").click());
   assert.equal(isEmpty("tab-road"), false);
@@ -37,6 +40,9 @@ test("a race shows its type by colour, icon, and label", async () => {
   const card = get(view.host, "list").querySelector("li");
   assert.match(card?.className ?? "", /type-trail/);
   assert.ok(card?.querySelector("svg.type-trail"));
-  assert.match(card?.textContent ?? "", /dom, 14\/06\/2026dom14jun2026Trail da Serra Ficticia.*Trail.*A fechar/);
+  assert.match(
+    card?.textContent ?? "",
+    /dom, 14\/06\/2026dom14jun2026Trail da Serra Ficticia.*Trail.*A fechar/,
+  );
   view.unmount();
 });

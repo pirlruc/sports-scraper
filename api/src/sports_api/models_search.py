@@ -30,6 +30,8 @@ class LlmUsage(Base):
 
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     calls: Mapped[int] = mapped_column(Integer)
+    # The public pre-fill spends this one, so it cannot use up the budget of the operator.
+    prefill_calls: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
 class SearchQuery(Base):

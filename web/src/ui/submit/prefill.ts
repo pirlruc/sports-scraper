@@ -27,8 +27,13 @@ const TAKEN = [
   "guia_do_atleta_url",
 ] as const satisfies readonly (keyof SubmissionIn & keyof SubmissionPrefill)[];
 
-function placeOf(form: SubmissionIn, found: SubmissionPrefill): Pick<SubmissionIn, "district" | "region"> {
-  return found.district ? districtRegion(found.district) : { district: form.district, region: found.region || form.region };
+function placeOf(
+  form: SubmissionIn,
+  found: SubmissionPrefill,
+): Pick<SubmissionIn, "district" | "region"> {
+  return found.district
+    ? districtRegion(found.district)
+    : { district: form.district, region: found.region || form.region };
 }
 
 /** The form after a pre-fill: what the page gave replaces the field, and blanks keep what was typed. */

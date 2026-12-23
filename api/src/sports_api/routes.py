@@ -1,7 +1,7 @@
 """HTTP routes for the versioned API."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -11,7 +11,7 @@ from sports_api.changes import list_event_changes
 from sports_api.elevation import elevation_response
 from sports_api.enrollments import enrollment_pairs, list_enrollments
 from sports_api.gazetteer import search
-from sports_api.guard import ApiKey, SessionDep, guard, limit_rate
+from sports_api.guard import GUARDED, SessionDep, limit_rate
 from sports_api.health import health_report
 from sports_api.icsfeed import enrollment_ics, events_ics
 from sports_api.models import SyncJob
@@ -28,7 +28,7 @@ from sports_api.queries import EventFilters, count_events, km_between, list_even
 from sports_api.queries_facets import event_facets
 from sports_api.queries_series import list_series
 from sports_api.runs import list_discovery_runs, list_runs
-from sports_api.runtime import current_settings
+from sports_api.runtime import current_settings, current_time
 from sports_api.schema_health import DiscoveryRunsPageOut
 from sports_api.schema_series import SeriesPageOut
 from sports_api.schema_submissions import SubmissionPrefillIn, SubmissionPrefillOut
@@ -145,7 +145,7 @@ def events(session: SessionDep, filters: FiltersDep) -> EventPageOut:
         A page of events.
     """
     try:
-        clock = datetime.now(UTC)
+        clock = current_time()
         rows, cursor = list_events(session, filters, clock)
         total = count_events(session, filters, clock)
     except ValueError as exc:
@@ -173,7 +173,7 @@ def event_facet_counts(session: SessionDep, filters: FiltersDep) -> FacetsOut:
     Returns:
         Counts per modality, district, distance, month, and region.
     """
-    return event_facets(session, filters, datetime.now(UTC))
+    return event_facets(session, filters, current_time())
 
 
 @router.get(
@@ -201,12 +201,14 @@ def event_changes(
         A page of event changes.
     """
     try:
-        items, next_cursor = list_event_changes(
+        page = list_event_changes(
             session, since=since, event_ids_raw=event_ids, limit=limit, cursor=cursor
         )
     except ValueError as exc:
         raise ApiError(400, "bad_query", "event_ids or cursor is invalid") from exc
-    return EventChangePageOut(items=items, next_cursor=next_cursor)
+    return EventChangePageOut(
+        items=page.items, next_cursor=page.next_cursor, resume_cursor=page.resume_cursor
+    )
 
 
 @router.get("/api/v1/events/{event_id}.ics")
@@ -282,7 +284,7 @@ def enrollments(
         items, cursor, total = list_enrollments(
             session,
             filters,
-            datetime.now(UTC),
+            current_time(),
             include_closed=include_closed,
         )
     except ValueError as exc:
@@ -309,7 +311,7 @@ def enrollments_ics(
     pairs = enrollment_pairs(
         session,
         filters,
-        datetime.now(UTC),
+        current_time(),
         include_closed=include_closed,
     )
     return Response(content=enrollment_ics(pairs), media_type="text/calendar")
@@ -338,25 +340,22 @@ def events_feed(
             raise ApiError(400, "bad_ids", "ids must be at most 200 uuids") from exc
         return Response(content=events_ics(chosen), media_type="text/calendar")
     try:
-        rows = calendar_events(session, filters, datetime.now(UTC))
+        rows = calendar_events(session, filters, current_time())
     except ValueError as exc:
         raise ApiError(400, "bad_cursor", "cursor is invalid") from exc
     return Response(content=events_ics(rows), media_type="text/calendar")
 
 
-@router.get("/api/v1/admin/jobs", response_model=JobsPageOut)
-def admin_jobs(session: SessionDep, request: Request, api_key: ApiKey = "") -> JobsPageOut:
+@router.get("/api/v1/admin/jobs", dependencies=GUARDED, response_model=JobsPageOut)
+def admin_jobs(session: SessionDep) -> JobsPageOut:
     """List recent sync jobs.
 
     Args:
         session: Database session.
-        request: Incoming HTTP request.
-        api_key: Operator key.
 
     Returns:
         Up to 200 jobs, newest first.
     """
-    guard(request, api_key)
     rows = session.scalars(select(SyncJob).order_by(SyncJob.created_at.desc()).limit(200)).all()
     return JobsPageOut(items=[_job_state(row) for row in rows])
 
@@ -382,22 +381,17 @@ def _when(moment: datetime | None) -> str:
     return moment.isoformat()
 
 
-@router.post("/api/v1/admin/sync", status_code=202, response_model=JobOut)
-def admin_sync(
-    body: SyncBody, session: SessionDep, request: Request, api_key: ApiKey = ""
-) -> JobOut:
+@router.post("/api/v1/admin/sync", dependencies=GUARDED, status_code=202, response_model=JobOut)
+def admin_sync(body: SyncBody, session: SessionDep) -> JobOut:
     """Queue a sync job.
 
     Args:
         body: Job kind and optional source or event.
         session: Database session.
-        request: Incoming HTTP request.
-        api_key: Operator key.
 
     Returns:
         The queued job id. A kind or source that does not exist answers 400.
     """
-    guard(request, api_key)
     job = queue_job(session, body.kind, body.source_id, body.event_id)
     return JobOut(job_id=str(job.id))
 
@@ -421,7 +415,7 @@ def submit_event(body: SubmissionIn, session: SessionDep, request: Request) -> S
 @router.post(
     "/api/v1/submissions/prefill",
     response_model=SubmissionPrefillOut,
-    responses={422: {"model": ErrorOut}, 502: {"model": ErrorOut}},
+    responses={422: {"model": ErrorOut}, 502: {"model": ErrorOut}, 504: {"model": ErrorOut}},
 )
 def prefill(
     body: SubmissionPrefillIn, session: SessionDep, request: Request
@@ -437,108 +431,95 @@ def prefill(
         The facts that the page states.
     """
     limit_rate(request, "prefill", 5)
-    return prefill_submission(session, body.url, current_settings(), datetime.now(UTC).date())
+    return prefill_submission(session, body.url, current_settings(), current_time().date())
 
 
-@router.get("/api/v1/admin/submissions", response_model=SubmissionPageOut)
+@router.get("/api/v1/admin/submissions", dependencies=GUARDED, response_model=SubmissionPageOut)
 def admin_submissions(
     session: SessionDep,
-    request: Request,
     status: str = "",
-    api_key: ApiKey = "",
 ) -> SubmissionPageOut:
     """List community race submissions for moderation.
 
     Args:
         session: Database session.
-        request: Incoming HTTP request.
         status: Optional status filter.
-        api_key: Operator key.
 
     Returns:
         Submissions newest-first.
     """
-    guard(request, api_key)
     return SubmissionPageOut(items=list_submissions(session, status=status))
 
 
-@router.post("/api/v1/admin/submissions/{submission_id}/approve", response_model=SubmissionOut)
+@router.post(
+    "/api/v1/admin/submissions/{submission_id}/approve",
+    dependencies=GUARDED,
+    response_model=SubmissionOut,
+)
 def admin_approve_submission(
     submission_id: uuid.UUID,
     session: SessionDep,
-    request: Request,
     body: SubmissionReviewBody | None = None,
-    api_key: ApiKey = "",
 ) -> SubmissionOut:
     """Approve a pending submission and create a catalog event.
 
     Args:
         submission_id: Submission UUID.
         session: Database session.
-        request: Incoming HTTP request.
         body: Optional review note.
-        api_key: Operator key.
 
     Returns:
         Updated submission.
     """
-    guard(request, api_key)
     return approve_submission(session, submission_id, body.review_note if body else "")
 
 
-@router.post("/api/v1/admin/submissions/{submission_id}/reject", response_model=SubmissionOut)
+@router.post(
+    "/api/v1/admin/submissions/{submission_id}/reject",
+    dependencies=GUARDED,
+    response_model=SubmissionOut,
+)
 def admin_reject_submission(
     submission_id: uuid.UUID,
     session: SessionDep,
-    request: Request,
     body: SubmissionReviewBody | None = None,
-    api_key: ApiKey = "",
 ) -> SubmissionOut:
     """Reject a pending submission.
 
     Args:
         submission_id: Submission UUID.
         session: Database session.
-        request: Incoming HTTP request.
         body: Optional rejection reason.
-        api_key: Operator key.
 
     Returns:
         Updated submission.
     """
-    guard(request, api_key)
     return reject_submission(session, submission_id, body.review_note if body else "")
 
 
-@router.get("/api/v1/admin/runs", response_model=RunsPageOut)
-def admin_runs(session: SessionDep, request: Request, api_key: ApiKey = "") -> RunsPageOut:
+@router.get("/api/v1/admin/runs", dependencies=GUARDED, response_model=RunsPageOut)
+def admin_runs(session: SessionDep) -> RunsPageOut:
     """List recent scrape runs and their recorded errors.
 
     Args:
         session: Database session.
-        request: Incoming HTTP request.
-        api_key: Operator key.
 
     Returns:
         Up to 100 scrape runs, newest first.
     """
-    guard(request, api_key)
     return RunsPageOut(items=list_runs(session))
 
 
-@router.get("/api/v1/admin/discovery-runs", response_model=DiscoveryRunsPageOut)
-def admin_discovery_runs(
-    session: SessionDep, request: Request, api_key: ApiKey = ""
-) -> DiscoveryRunsPageOut:
+@router.get(
+    "/api/v1/admin/discovery-runs", dependencies=GUARDED, response_model=DiscoveryRunsPageOut
+)
+def admin_discovery_runs(session: SessionDep) -> DiscoveryRunsPageOut:
     """List recent search discovery runs, with the reasons pages were turned down.
 
     Args:
         session: Database session.
-        request: Incoming HTTP request.
-        api_key: Operator key.
 
     Returns:
         Up to 100 search discovery runs, newest first.
     """
-    guard(request, api_key)
     return DiscoveryRunsPageOut(items=list_discovery_runs(session))

@@ -10,12 +10,12 @@ from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.selectable import Select
 
-from sports_api.models import Event, RaceDistance
+from sports_api.models import UNPRICED_CENTS, Event, RaceDistance
 from sports_api.queries_cursor import decode_cursor, encode_cursor
 from sports_api.queries_geo import haversine_expr
 
 _SORTS = frozenset({"date", "-date", "distance_km", "price", "name", "near"})
-_UNPRICED = 2_000_000_000
+_UNPRICED = UNPRICED_CENTS
 _UNDISTANCED = 1_000_000.0
 # Farther than any place on Earth, so races without coordinates come last.
 _NOWHERE = 100_000.0
@@ -145,8 +145,8 @@ def _distance_key(session: Session, event: Event) -> str:
             RaceDistance.event_id == event.id, RaceDistance.is_active.is_(True)
         )
     )
-    km = _UNDISTANCED if least is None else float(least)
-    return f"{km:.4f}"
+    # repr keeps every digit of the float, so the next page starts right after this race.
+    return repr(_UNDISTANCED if least is None else float(least))
 
 
 def _away(point: Point | None) -> ColumnElement[float]:

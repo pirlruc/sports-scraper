@@ -19,7 +19,15 @@ interface Props {
 }
 
 /** The filters. On a phone they open over the results and close on them. */
-export function FilterDrawer({ api, filters, facets, activeCount, total, onChange, onDone }: Props) {
+export function FilterDrawer({
+  api,
+  filters,
+  facets,
+  activeCount,
+  total,
+  onChange,
+  onDone,
+}: Props) {
   const [open, setOpen] = useState(false);
   return (
     <aside className="grid gap-3 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">

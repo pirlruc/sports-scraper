@@ -4,8 +4,8 @@
 services:
   api:
     environment:
-      API_KEY: test-api-key-0123456789
+      API_KEY: test-api-key-0123456789ab
   worker:
     environment:
-      API_KEY: test-api-key-0123456789
+      API_KEY: test-api-key-0123456789ab
       SCHEDULE_ENABLED: "false"

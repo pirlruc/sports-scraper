@@ -64,7 +64,7 @@ jobs:
         working-directory: api
         env:
           DATABASE_URL: postgresql+psycopg://sports:sports@127.0.0.1:54330/sports
-          API_KEY: test-api-key-0123456789
+          API_KEY: test-api-key-0123456789ab
         run: |
           set -euo pipefail
           uv run --no-sync mutmut run --max-children 1

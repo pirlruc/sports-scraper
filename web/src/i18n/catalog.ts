@@ -144,11 +144,13 @@ export const catalog = {
   moderateFailed: "Não foi possível guardar a decisão.",
   requiredHelp: "Os campos com * são obrigatórios.",
   prefillLabel: "Endereço da página da prova",
-  prefillHelp: "Cola o endereço da página oficial ou de inscrição. Lemos a página e preenchemos o que encontrarmos.",
+  prefillHelp:
+    "Cola o endereço da página oficial ou de inscrição. Lemos a página e preenchemos o que encontrarmos.",
   prefillButton: "Preencher",
   prefillReading: "A ler a página…",
   prefillOk: "Preenchido a partir da página. Confirma os dados antes de enviar.",
-  prefillByModel: "Alguns dados foram lidos por um modelo de linguagem. Confirma-os antes de enviar.",
+  prefillByModel:
+    "Alguns dados foram lidos por um modelo de linguagem. Confirma-os antes de enviar.",
   prefillNoRace: "Não encontrámos uma prova futura nesta página. Preenche os dados à mão.",
   prefillUnavailable: "Não foi possível abrir esta página.",
   prefillBadUrl: "Escreve um endereço que comece por http:// ou https://.",
@@ -189,11 +191,13 @@ export const catalog = {
   candidates: "Candidatas",
   submissions: "Submissões pendentes",
   duplicates: "Possíveis duplicados",
-  duplicatesHelp: "Escolhe a prova que fica. A outra passa a apontar para ela, e não é possível desfazer.",
+  duplicatesHelp:
+    "Escolhe a prova que fica. A outra passa a apontar para ela, e não é possível desfazer.",
   duplicatesNone: "Nenhum par por decidir.",
   duplicatesError: "Não foi possível carregar os pares.",
   review: "Rever",
-  reviewHelp: "Próximas provas sem distâncias ou preços, ou com dados lidos por um modelo. Abre a prova para ver, ou corrige-a.",
+  reviewHelp:
+    "Próximas provas sem distâncias ou preços, ou com dados lidos por um modelo. Abre a prova para ver, ou corrige-a.",
   reviewNone: "Nada por rever.",
   reviewError: "Não foi possível carregar a lista.",
   reviewOpen: "Abrir",
@@ -276,7 +280,8 @@ export const catalog = {
   length: "Extensão",
   meetingPlace: "Local de encontro",
   openMap: "Abrir no Google Maps",
-  placeFromRules: "O local exato de partida ou de encontro pode mudar com a distância. Confirma-o no regulamento.",
+  placeFromRules:
+    "O local exato de partida ou de encontro pode mudar com a distância. Confirma-o no regulamento.",
   errorDeadlines: "Não foi possível carregar os prazos.",
   errorRace: "Não foi possível carregar a prova.",
   errorHealth: "Não foi possível ler o estado do serviço.",
@@ -293,7 +298,8 @@ export const catalog = {
   noSourceYet: "Ainda nenhuma fonte foi lida.",
   pages: "Páginas",
   cards: "Lidas",
-  countersHelp: "Lidas: entradas encontradas nas páginas. Vistas: provas válidas. Novas: provas que ainda não existiam.",
+  countersHelp:
+    "Lidas: entradas encontradas nas páginas. Vistas: provas válidas. Novas: provas que ainda não existiam.",
   allSources: "Todas as fontes",
   syncFailed: "Não foi possível pedir a sincronização.",
   keyRefused: "A chave não foi aceite.",
@@ -323,8 +329,10 @@ export const catalog = {
   no: "Não",
   unknown: "Não se sabe",
   editRace: "Corrigir prova",
-  editHelp: "O que corrigires fica fixado: as fontes deixam de o alterar. Podes soltar cada campo para voltar a seguir a fonte.",
-  editDistancesHelp: "Ao corrigir uma distância, ficam fixados todos os seus dados e fases de inscrição.",
+  editHelp:
+    "O que corrigires fica fixado: as fontes deixam de o alterar. Podes soltar cada campo para voltar a seguir a fonte.",
+  editDistancesHelp:
+    "Ao corrigir uma distância, ficam fixados todos os seus dados e fases de inscrição.",
   raceStatus: "Estado da prova",
   lastDay: "Último dia",
   youthRace: "Para jovens",
@@ -344,7 +352,8 @@ export const catalog = {
   unsaved: "Há alterações por guardar.",
   backToRace: "Ver prova",
   analysisTitle: "Ler o regulamento",
-  analysisHelp: "Um modelo de linguagem lê o regulamento e propõe dados. Escolhe o que aceitas e confirma com o documento. Nada é guardado antes de guardares as alterações.",
+  analysisHelp:
+    "Um modelo de linguagem lê o regulamento e propõe dados. Escolhe o que aceitas e confirma com o documento. Nada é guardado antes de guardares as alterações.",
   analysisReading: "A ler o regulamento. Pode demorar um minuto…",
   analysisNothing: "O regulamento não acrescenta nada ao que já está guardado.",
   analysisTruncated: "O documento é longo e só o início foi lido.",
@@ -577,7 +586,12 @@ export function statusLabel(code: string): string {
   return text(statuses, code);
 }
 
-const subDisciplines: Record<string, MessageKey> = { ...eventTypes, ultra_trail: "subUltra", skyrunning: "subSky", vertical_km: "distanceVertical" };
+const subDisciplines: Record<string, MessageKey> = {
+  ...eventTypes,
+  ultra_trail: "subUltra",
+  skyrunning: "subSky",
+  vertical_km: "distanceVertical",
+};
 
 export function subDisciplineLabel(code: string): string {
   return text(subDisciplines, code);

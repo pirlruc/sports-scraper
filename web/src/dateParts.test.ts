@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { daysIn, joinDate, MONTHS, periodBounds, periodLabel, periodOf, splitDate, withYearOf, yearsAround } from "./dateParts.ts";
+import {
+  daysIn,
+  joinDate,
+  MONTHS,
+  periodBounds,
+  periodLabel,
+  periodOf,
+  splitDate,
+  withYearOf,
+  yearsAround,
+} from "./dateParts.ts";
 
 test("a date is built year first, and a day stays inside its month", () => {
   assert.equal(joinDate({ year: "", month: "03", day: "14" }), "");

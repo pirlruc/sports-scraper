@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 from sports_api.config import Settings
 from sports_api.db import session_scope
 from sports_api.editions import edition_and_key
-from sports_api.models import EnrollmentWindow, Event, RaceDistance
+from sports_api.elevation import DEMO_GPX_URL
+from sports_api.models import EnrollmentWindow, Event, EventChange, RaceDistance
 from sports_api.textutil import distance_bucket, normalize_name, slug_for
 
 
@@ -30,7 +31,7 @@ class _Row(NamedTuple):
     gpx: str
 
 
-_GPX = "https://example.invalid/serra.gpx"
+_GPX = DEMO_GPX_URL
 _LINES = (
     "Trail da Serra Ficticia|2026|6|14|Sintra|Lisboa|mainland|trail|18|38.8|-9.4|gpx",
     "Estrada do Tejo Ficticia|2026|3|8|Lisboa|Lisboa|mainland|road|10|38.7|-9.1|",
@@ -114,6 +115,13 @@ def _ensure(session: Session, row: _Row, now: datetime) -> None:
     session.add(distance)
     session.flush()
     session.add(_window(event, distance, now))
+    if row.gpx:
+        # One change of the feed, so the commit triggers of the feed run on the demo data too.
+        session.add(
+            EventChange(
+                event_id=event.id, change_type="gpx_added", old_value="", new_value=DEMO_GPX_URL
+            )
+        )
 
 
 def _event(row: _Row) -> Event:

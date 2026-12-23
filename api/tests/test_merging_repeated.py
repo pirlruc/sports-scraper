@@ -54,7 +54,7 @@ def test_a_merge_waits_for_the_worker(
     session: Session, settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """While a crawl holds the lock, the merge is refused and nothing moves."""
-    monkeypatch.setattr("sports_api.merging._WAIT", "50ms")
+    monkeypatch.setattr("sports_api.worker_lock.WAIT", "50ms")
     keep, gone = make_pair(session)
     session.commit()
     keep_id, gone_id = keep.id, gone.id

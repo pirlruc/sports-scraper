@@ -5,10 +5,17 @@ import { t, type MessageKey } from "../../i18n/catalog.ts";
 import { FIELD, FIELD_LABEL, MAIN_BUTTON } from "../styles.ts";
 import { prefillMessage } from "./prefill.ts";
 
-type Outcome = { state: "idle" | "reading" } | { state: "done"; message: MessageKey; failed: boolean };
+type Outcome =
+  { state: "idle" | "reading" } | { state: "done"; message: MessageKey; failed: boolean };
 
 /** An address to read the race from. What it finds fills the form below, which stays editable. */
-export function PrefillBox({ api, onFound }: { api: Api; onFound: (found: SubmissionPrefill) => void }) {
+export function PrefillBox({
+  api,
+  onFound,
+}: {
+  api: Api;
+  onFound: (found: SubmissionPrefill) => void;
+}) {
   const [url, setUrl] = useState("");
   const [outcome, setOutcome] = useState<Outcome>({ state: "idle" });
 
@@ -17,7 +24,11 @@ export function PrefillBox({ api, onFound }: { api: Api; onFound: (found: Submis
     try {
       const found = await api.prefillSubmission(url.trim());
       onFound(found);
-      setOutcome({ state: "done", message: found.read_by === "model" ? "prefillByModel" : "prefillOk", failed: false });
+      setOutcome({
+        state: "done",
+        message: found.read_by === "model" ? "prefillByModel" : "prefillOk",
+        failed: false,
+      });
     } catch (error) {
       const code = error instanceof ApiProblem ? error.code : "";
       setOutcome({ state: "done", message: prefillMessage(code), failed: true });
@@ -29,7 +40,14 @@ export function PrefillBox({ api, onFound }: { api: Api; onFound: (found: Submis
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <label className={`${FIELD_LABEL} flex-1`}>
           {t("prefillLabel")}
-          <input type="url" data-testid="prefill-url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://" className={FIELD} />
+          <input
+            type="url"
+            data-testid="prefill-url"
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+            placeholder="https://"
+            className={FIELD}
+          />
         </label>
         <button
           type="button"
@@ -45,7 +63,11 @@ export function PrefillBox({ api, onFound }: { api: Api; onFound: (found: Submis
       </div>
       <p className="text-xs text-soft">{t("prefillHelp")}</p>
       {outcome.state === "done" ? (
-        <p data-testid="prefill-outcome" role={outcome.failed ? "alert" : "status"} className={`text-sm font-medium ${outcome.failed ? "text-danger-ink" : "text-link"}`}>
+        <p
+          data-testid="prefill-outcome"
+          role={outcome.failed ? "alert" : "status"}
+          className={`text-sm font-medium ${outcome.failed ? "text-danger-ink" : "text-link"}`}
+        >
           {t(outcome.message)}
         </p>
       ) : null}

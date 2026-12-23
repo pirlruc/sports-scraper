@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Iterator
 from contextvars import ContextVar, Token
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
@@ -10,6 +11,41 @@ from sports_api.db import open_factory_session
 
 _settings: ContextVar[Settings | None] = ContextVar("sports_settings", default=None)
 _sessions: ContextVar[Callable[[], Session] | None] = ContextVar("sports_sessions", default=None)
+
+
+Clock = Callable[[], datetime]
+_clock: ContextVar[Clock | None] = ContextVar("sports_clock", default=None)
+
+
+def bind_clock(clock: Clock | None) -> Token[Clock | None]:
+    """Remember the clock that routes read, so a test can fix the day (APP-TEST-001).
+
+    Args:
+        clock: Returns the current time. None means the system clock.
+
+    Returns:
+        A token for ``reset_clock``.
+    """
+    return _clock.set(clock)
+
+
+def reset_clock(token: Token[Clock | None]) -> None:
+    """Restore the clock that ``bind_clock`` replaced.
+
+    Args:
+        token: Token from ``bind_clock``.
+    """
+    _clock.reset(token)
+
+
+def current_time() -> datetime:
+    """Return the time of this request, from the bound clock or the system.
+
+    Returns:
+        An aware datetime in UTC.
+    """
+    clock = _clock.get()
+    return clock() if clock is not None else datetime.now(UTC)
 
 
 def bind(

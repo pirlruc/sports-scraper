@@ -9,7 +9,12 @@ import { CalendarView } from "./CalendarView.tsx";
 import { EventList } from "./EventCard.tsx";
 import { MapView } from "./MapView.tsx";
 
-const VIEWS = [["list", List], ["card", LayoutGrid], ["calendar", CalendarDays], ["map", MapPinned]] as const;
+const VIEWS = [
+  ["list", List],
+  ["card", LayoutGrid],
+  ["calendar", CalendarDays],
+  ["map", MapPinned],
+] as const;
 
 type Change = (patch: Partial<Filters>) => void;
 
@@ -28,14 +33,23 @@ interface HeaderProps {
 }
 
 /** How many races there are, how many are shown, and how to see them. */
-export function ResultsHeader({ filters, total, shown, isError, isFetching, onChange }: HeaderProps) {
+export function ResultsHeader({
+  filters,
+  total,
+  shown,
+  isError,
+  isFetching,
+  onChange,
+}: HeaderProps) {
   return (
     <div className="relative flex flex-wrap items-center justify-between gap-3 pb-2">
       <div className="flex flex-wrap items-baseline gap-x-3 text-sm text-soft tabular-nums">
         <p data-testid="result-count" aria-live="polite" className="font-semibold text-ink">
           {total === null ? t(isError ? "noAnswer" : "loading") : foundLabel(total)}
         </p>
-        {total !== null && shown < total ? <p data-testid="result-window">{showingLabel(shown, total)}</p> : null}
+        {total !== null && shown < total ? (
+          <p data-testid="result-window">{showingLabel(shown, total)}</p>
+        ) : null}
       </div>
       <div role="group" aria-label={t("viewAs")} className="flex flex-wrap gap-1.5">
         {VIEWS.map(([view, Icon]) => (
@@ -53,7 +67,12 @@ export function ResultsHeader({ filters, total, shown, isError, isFetching, onCh
         ))}
       </div>
       {total !== null && isFetching ? (
-        <div data-testid="refreshing" role="status" aria-label={t("refreshing")} className="absolute inset-x-0 bottom-0 h-0.5 animate-pulse rounded-full bg-accent" />
+        <div
+          data-testid="refreshing"
+          role="status"
+          aria-label={t("refreshing")}
+          className="absolute inset-x-0 bottom-0 h-0.5 animate-pulse rounded-full bg-accent"
+        />
       ) : null}
     </div>
   );
@@ -70,10 +89,19 @@ interface StateProps {
 }
 
 /** Loading, failed, or nothing found. */
-export function ResultsState({ filters, isLoading, isError, empty, onRetry, onChange }: StateProps) {
+export function ResultsState({
+  filters,
+  isLoading,
+  isError,
+  empty,
+  onRetry,
+  onChange,
+}: StateProps) {
   return (
     <>
-      {isLoading && isListView(filters.view) ? <LoadingPanel testId="loading-skeletons" rows={4} /> : null}
+      {isLoading && isListView(filters.view) ? (
+        <LoadingPanel testId="loading-skeletons" rows={4} />
+      ) : null}
       {isError ? <ErrorPanel testId="error-state" text={t("errorLoad")} onRetry={onRetry} /> : null}
       {empty && !isError ? <EmptyResults filters={filters} onChange={onChange} /> : null}
     </>
@@ -85,7 +113,12 @@ function EmptyResults({ filters, onChange }: { filters: Filters; onChange: Chang
     <EmptyPanel testId="empty">
       <p>{t("empty")}</p>
       {startsToday(filters) ? (
-        <button type="button" data-testid="show-past" onClick={() => onChange({ past: true })} className={QUIET_BUTTON}>
+        <button
+          type="button"
+          data-testid="show-past"
+          onClick={() => onChange({ past: true })}
+          className={QUIET_BUTTON}
+        >
           {t("showPast")}
         </button>
       ) : null}
@@ -107,7 +140,12 @@ export function ResultsView({ filters, events, isLoading, isError, onChange }: V
     <>
       {filters.view === "map" ? <MapView events={events} region={filters.region} /> : null}
       {filters.view === "calendar" && !isError ? (
-        <CalendarView loading={isLoading} events={events} dateFrom={filters.dateFrom} onMonth={(dateFrom, dateTo) => onChange({ dateFrom, dateTo })} />
+        <CalendarView
+          loading={isLoading}
+          events={events}
+          dateFrom={filters.dateFrom}
+          onMonth={(dateFrom, dateTo) => onChange({ dateFrom, dateTo })}
+        />
       ) : null}
       {isListView(filters.view) ? <EventList events={events} view={filters.view} /> : null}
     </>

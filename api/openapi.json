@@ -3211,7 +3211,7 @@
     "/api/v1/admin/jobs": {
       "get": {
         "summary": "Admin Jobs",
-        "description": "List recent sync jobs.\n\nArgs:\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    Up to 200 jobs, newest first.",
+        "description": "List recent sync jobs.\n\nArgs:\n    session: Database session.\n\nReturns:\n    Up to 200 jobs, newest first.",
         "operationId": "admin_jobs_api_v1_admin_jobs_get",
         "parameters": [
           {
@@ -3292,7 +3292,7 @@
     "/api/v1/admin/sync": {
       "post": {
         "summary": "Admin Sync",
-        "description": "Queue a sync job.\n\nArgs:\n    body: Job kind and optional source or event.\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    The queued job id. A kind or source that does not exist answers 400.",
+        "description": "Queue a sync job.\n\nArgs:\n    body: Job kind and optional source or event.\n    session: Database session.\n\nReturns:\n    The queued job id. A kind or source that does not exist answers 400.",
         "operationId": "admin_sync_api_v1_admin_sync_post",
         "parameters": [
           {
@@ -3544,6 +3544,16 @@
                 }
               }
             }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
           }
         }
       }
@@ -3551,7 +3561,7 @@
     "/api/v1/admin/submissions": {
       "get": {
         "summary": "Admin Submissions",
-        "description": "List community race submissions for moderation.\n\nArgs:\n    session: Database session.\n    request: Incoming HTTP request.\n    status: Optional status filter.\n    api_key: Operator key.\n\nReturns:\n    Submissions newest-first.",
+        "description": "List community race submissions for moderation.\n\nArgs:\n    session: Database session.\n    status: Optional status filter.\n\nReturns:\n    Submissions newest-first.",
         "operationId": "admin_submissions_api_v1_admin_submissions_get",
         "parameters": [
           {
@@ -3642,7 +3652,7 @@
     "/api/v1/admin/submissions/{submission_id}/approve": {
       "post": {
         "summary": "Admin Approve Submission",
-        "description": "Approve a pending submission and create a catalog event.\n\nArgs:\n    submission_id: Submission UUID.\n    session: Database session.\n    request: Incoming HTTP request.\n    body: Optional review note.\n    api_key: Operator key.\n\nReturns:\n    Updated submission.",
+        "description": "Approve a pending submission and create a catalog event.\n\nArgs:\n    submission_id: Submission UUID.\n    session: Database session.\n    body: Optional review note.\n\nReturns:\n    Updated submission.",
         "operationId": "admin_approve_submission_api_v1_admin_submissions__submission_id__approve_post",
         "parameters": [
           {
@@ -3750,7 +3760,7 @@
     "/api/v1/admin/submissions/{submission_id}/reject": {
       "post": {
         "summary": "Admin Reject Submission",
-        "description": "Reject a pending submission.\n\nArgs:\n    submission_id: Submission UUID.\n    session: Database session.\n    request: Incoming HTTP request.\n    body: Optional rejection reason.\n    api_key: Operator key.\n\nReturns:\n    Updated submission.",
+        "description": "Reject a pending submission.\n\nArgs:\n    submission_id: Submission UUID.\n    session: Database session.\n    body: Optional rejection reason.\n\nReturns:\n    Updated submission.",
         "operationId": "admin_reject_submission_api_v1_admin_submissions__submission_id__reject_post",
         "parameters": [
           {
@@ -3858,7 +3868,7 @@
     "/api/v1/admin/runs": {
       "get": {
         "summary": "Admin Runs",
-        "description": "List recent scrape runs and their recorded errors.\n\nArgs:\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    Up to 100 scrape runs, newest first.",
+        "description": "List recent scrape runs and their recorded errors.\n\nArgs:\n    session: Database session.\n\nReturns:\n    Up to 100 scrape runs, newest first.",
         "operationId": "admin_runs_api_v1_admin_runs_get",
         "parameters": [
           {
@@ -3939,7 +3949,7 @@
     "/api/v1/admin/discovery-runs": {
       "get": {
         "summary": "Admin Discovery Runs",
-        "description": "List recent search discovery runs, with the reasons pages were turned down.\n\nArgs:\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    Up to 100 search discovery runs, newest first.",
+        "description": "List recent search discovery runs, with the reasons pages were turned down.\n\nArgs:\n    session: Database session.\n\nReturns:\n    Up to 100 search discovery runs, newest first.",
         "operationId": "admin_discovery_runs_api_v1_admin_discovery_runs_get",
         "parameters": [
           {
@@ -4020,7 +4030,7 @@
     "/api/v1/admin/merge-suggestions": {
       "get": {
         "summary": "Merge Suggestions",
-        "description": "List pairs of events that may be one race.\n\nArgs:\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    At most 200 pairs, the surest first.",
+        "description": "List pairs of events that may be one race.\n\nArgs:\n    session: Database session.\n\nReturns:\n    At most 200 pairs, the surest first.",
         "operationId": "merge_suggestions_api_v1_admin_merge_suggestions_get",
         "parameters": [
           {
@@ -4111,7 +4121,7 @@
     "/api/v1/admin/merge-suggestions/dismiss": {
       "post": {
         "summary": "Dismiss Suggestion",
-        "description": "Say that two events are different races, so they are not suggested again.\n\nArgs:\n    body: The two events.\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.",
+        "description": "Say that two events are different races, so they are not suggested again.\n\nArgs:\n    body: The two events.\n    session: Database session.",
         "operationId": "dismiss_suggestion_api_v1_admin_merge_suggestions_dismiss_post",
         "parameters": [
           {
@@ -4205,7 +4215,7 @@
     "/api/v1/admin/events/merge": {
       "post": {
         "summary": "Merge Duplicate",
-        "description": "Merge a duplicate event into the one that is kept.\n\nThe id and slug of the duplicate keep working. While a crawl runs the answer is 409.\n\nArgs:\n    body: Which event stays and which one goes.\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    The kept event.",
+        "description": "Merge a duplicate event into the one that is kept.\n\nThe id and slug of the duplicate keep working. While a crawl runs the answer is 409.\n\nArgs:\n    body: Which event stays and which one goes.\n    session: Database session.\n\nReturns:\n    The kept event.",
         "operationId": "merge_duplicate_api_v1_admin_events_merge_post",
         "parameters": [
           {
@@ -4306,7 +4316,7 @@
     "/api/v1/admin/capabilities": {
       "get": {
         "summary": "Capabilities",
-        "description": "Say what this server can do. The analysis needs a language model.\n\nArgs:\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    The capabilities.",
+        "description": "Say what this server can do. The analysis needs a language model.\n\nReturns:\n    The capabilities.",
         "operationId": "capabilities_api_v1_admin_capabilities_get",
         "parameters": [
           {
@@ -4397,7 +4407,7 @@
     "/api/v1/admin/review": {
       "get": {
         "summary": "Races To Review",
-        "description": "List upcoming races that lack distances or prices, or that a model filled.\n\nArgs:\n    session: Database session.\n    request: Incoming HTTP request.\n    limit: Most rows to return.\n    api_key: Operator key.\n\nReturns:\n    The soonest races first.",
+        "description": "List upcoming races that lack distances or prices, or that a model filled.\n\nArgs:\n    session: Database session.\n    limit: Most rows to return.\n\nReturns:\n    The soonest races first.",
         "operationId": "races_to_review_api_v1_admin_review_get",
         "parameters": [
           {
@@ -4500,7 +4510,7 @@
     "/api/v1/admin/events/{event_id}": {
       "get": {
         "summary": "Editable Event",
-        "description": "Return an event as it can be corrected, with its locks.\n\nArgs:\n    event_id: Id or slug.\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    The stored values.",
+        "description": "Return an event as it can be corrected, with its locks.\n\nArgs:\n    event_id: Id or slug.\n    session: Database session.\n\nReturns:\n    The stored values.",
         "operationId": "editable_event_api_v1_admin_events__event_id__get",
         "parameters": [
           {
@@ -4598,7 +4608,7 @@
       },
       "patch": {
         "summary": "Correct Event",
-        "description": "Correct an event. A crawl no longer changes what was corrected.\n\nArgs:\n    event_id: Id or slug.\n    body: Only the values to change.\n    session: Database session.\n    request: Incoming HTTP request.\n    api_key: Operator key.\n\nReturns:\n    The event after the edit.",
+        "description": "Correct an event. A crawl no longer changes what was corrected.\n\nArgs:\n    event_id: Id or slug.\n    body: Only the values to change.\n    session: Database session.\n\nReturns:\n    The event after the edit.",
         "operationId": "correct_event_api_v1_admin_events__event_id__patch",
         "parameters": [
           {
@@ -4708,7 +4718,7 @@
     "/api/v1/admin/events/{event_id}/analysis": {
       "post": {
         "summary": "Analyse Regulations",
-        "description": "Read the regulations with the language model, and propose corrections.\n\nNothing is stored, also not the document. Without a body, the stored link is read.\n\nArgs:\n    event_id: Id or slug.\n    session: Database session.\n    request: Incoming HTTP request.\n    document: A PDF of at most 10 MB.\n    api_key: Operator key.\n\nReturns:\n    What differs from the stored event, in the shape of an edit.",
+        "description": "Read the regulations with the language model, and propose corrections.\n\nNothing is stored, also not the document. Without a body, the stored link is read.\n\nArgs:\n    event_id: Id or slug.\n    session: Database session.\n    document: A PDF of at most 10 MB.\n\nReturns:\n    What differs from the stored event, in the shape of an edit.",
         "operationId": "analyse_regulations_api_v1_admin_events__event_id__analysis_post",
         "parameters": [
           {
@@ -5826,6 +5836,17 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "resume_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Cursor"
           }
         },
         "type": "object",

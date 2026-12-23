@@ -3,6 +3,7 @@
 from datetime import UTC, date, datetime, timedelta
 
 from crawlkit import NOW, FixedAdapter, serve
+from rows import backdate
 from sqlalchemy.orm import Session
 from test_pipeline import _draft
 
@@ -27,8 +28,7 @@ def _kinds(session: Session) -> list[str]:
 def settled(session: Session, draft: EventDraft) -> Event:
     """Store an event whose last change was long ago."""
     event = upsert_event(session, draft)
-    event.updated_at = LONG_AGO
-    session.commit()
+    backdate(session, event.id, LONG_AGO)
     return event
 
 

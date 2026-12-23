@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 from callapi import call
 from readjson import read_model
+from rows import backdate
 from sqlalchemy.orm import Session
 from test_api import _client, _event
 
@@ -32,13 +33,12 @@ def test_updated_since_and_fields(session: Session, settings: Settings) -> None:
     first = _event(session, name="Corrida Um")
     second = _event(session, name="Corrida Dois")
     now = datetime.now(UTC)
-    first.updated_at = now - timedelta(days=5)
     first.guia_do_atleta_url = "https://example.invalid/guia.pdf"
     first.news_url = "https://example.invalid/news"
     first.results_published_at = now
     first.coords_precision = "municipality"
     first.series_key = "corrida-um"
-    session.commit()
+    backdate(session, first.id, now - timedelta(days=5))
     client = _client(settings)
     recent = call(
         client,
@@ -100,7 +100,12 @@ def test_event_changes_feed_and_pagination(session: Session, settings: Settings)
             client,
             "GET",
             "/api/v1/events/changes",
-            params={"event_ids": str(first.id), "limit": 1, "cursor": page1.next_cursor},
+            params={
+                "since": base_ts.isoformat(),
+                "event_ids": str(first.id),
+                "limit": 1,
+                "cursor": page1.next_cursor,
+            },
         ),
         EventChangePageOut,
     )

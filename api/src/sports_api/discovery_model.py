@@ -37,7 +37,12 @@ class _Answer(BaseModel):
 
 
 def read_with_model(
-    session: Session, text: str, settings: Settings, transport: httpx.BaseTransport | None = None
+    session: Session,
+    text: str,
+    settings: Settings,
+    transport: httpx.BaseTransport | None = None,
+    *,
+    public: bool = False,
 ) -> EventDraft | None:
     """Return the race of a page, when the page itself confirms its day and town.
 
@@ -46,12 +51,15 @@ def read_with_model(
         text: Visible text of the page.
         settings: Model and daily budget.
         transport: Optional transport for offline tests.
+        public: The page came from a visitor, so the call spends the budget of the pre-fill.
 
     Returns:
         A draft with a name, days, and a municipality, or None.
     """
     try:
-        answer = ask_about(session, text, _PROMPT, _Answer, settings, transport=transport)
+        answer = ask_about(
+            session, text, _PROMPT, _Answer, settings, transport=transport, public=public
+        )
     except LlmError:
         return None
     if answer is None or not answer.name or answer.start_date is None or not answer.municipality:

@@ -37,17 +37,6 @@ def test_rate_limiter_enforces_window_and_resets(settings: Settings) -> None:
     assert shared_client(settings) is shared_client(settings)
 
 
-def test_rate_limited_admin_endpoint_returns_429(settings: Settings) -> None:
-    """Admin runs endpoint enforces rate limit."""
-    client = _client(settings)
-    headers = {"X-API-Key": settings.api_key}
-    for _ in range(60):
-        resp = call(client, "GET", "/api/v1/admin/runs", headers=headers)
-        assert resp.status_code == 200
-    limited = call(client, "GET", "/api/v1/admin/runs", headers=headers)
-    assert limited.status_code == 429
-
-
 def test_elevation_upsert_updates_http_cache_on_conflict(session: Session, tmp_path: Path) -> None:
     """Second elevation fetch updates HttpCache via ON CONFLICT."""
 

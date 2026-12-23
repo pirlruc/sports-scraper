@@ -3,8 +3,10 @@
 import re
 import uuid
 from datetime import UTC, datetime
+from urllib.parse import unquote
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from sports_api.attributes import competitions_in_name
@@ -18,10 +20,17 @@ from sports_api.present import ApiError
 from sports_api.schemas import SubmissionIn, SubmissionOut
 from sports_api.textutil import normalize_name, slug_for
 from sports_api.urls import require_http_url
+from sports_api.worker_lock import wait_for_the_worker
 
 _EVENT_TYPES = frozenset({"road", "trail", "walk", "cross_country", "track", "ocr"})
 _REGIONS = frozenset({"mainland", "madeira", "azores"})
 _PHONE_RE = re.compile(r"(?:\+351[\s-]?)?[29]\d{2}[\s-]?\d{3}[\s-]?\d{3}\b")
+
+
+# A free text has words. An address has a query with ``name=value`` pairs.
+_WORDS = re.compile(r"[\s&=?/;]+")
+_FREE_TEXT = ("name", "sub_discipline", "district", "municipality", "organizer_name", "notes")
+_URLS = ("official_url", "registration_url", "regulamento_url", "guia_do_atleta_url")
 
 
 def _looks_like_email(token: str) -> bool:
@@ -34,7 +43,7 @@ def _looks_like_email(token: str) -> bool:
 
 def _reject_pii(value: str, field_name: str) -> None:
     """Reject obvious personal emails or phone numbers in public submissions."""
-    has_email = any(_looks_like_email(word) for word in value.split())
+    has_email = any(_looks_like_email(word) for word in _WORDS.split(unquote(value)))
     if has_email or _PHONE_RE.search(value):
         raise ApiError(400, "pii_rejected", f"{field_name} must not contain email or phone PII")
 
@@ -57,8 +66,8 @@ def create_submission(session: Session, body: SubmissionIn) -> SubmissionOut:
         raise ApiError(400, "bad_region", "region is not supported")
     if body.end_date is not None and body.end_date < body.start_date:
         raise ApiError(400, "bad_dates", "end_date cannot precede start_date")
-    _reject_pii(body.organizer_name, "organizer_name")
-    _reject_pii(body.notes, "notes")
+    for field in (*_FREE_TEXT, *_URLS):
+        _reject_pii(getattr(body, field), field)
     row = EventSubmission(
         name=body.name.strip(),
         start_date=body.start_date,
@@ -111,7 +120,12 @@ def approve_submission(
 
     Returns:
         The approved submission with ``approved_event_id``.
+
+    Raises:
+        ApiError: The submission is missing or was reviewed, a matching event exists, or a
+            crawl holds the catalog (409 ``catalog_busy``).
     """
+    wait_for_the_worker(session)
     row = _get_pending(session, submission_id)
     race = Race(row.name, row.start_date, row.municipality, row.region)
     if linked_event(session, race, limits_from(load_settings())) is not None:
@@ -146,7 +160,12 @@ def approve_submission(
         status="upcoming",
     )
     session.add(event)
-    session.flush()
+    try:
+        session.flush()
+    except IntegrityError as exc:
+        # Another writer stored the same race between the check above and this insert.
+        session.rollback()
+        raise ApiError(409, "duplicate_event", "matching event already exists") from exc
     row.status = "approved"
     row.review_note = review_note.strip()
     row.reviewed_at = datetime.now(UTC)
@@ -178,7 +197,9 @@ def reject_submission(
 
 def _get_pending(session: Session, submission_id: uuid.UUID) -> EventSubmission:
     """Load a pending submission or raise 404/409."""
-    row = session.get(EventSubmission, submission_id)
+    stmt = select(EventSubmission).where(EventSubmission.id == submission_id)
+    # The row stays locked until the commit, so two operators cannot approve it twice.
+    row = session.scalars(stmt.with_for_update().execution_options(populate_existing=True)).first()
     if row is None:
         raise ApiError(404, "not_found", "submission was not found")
     if row.status != "pending":

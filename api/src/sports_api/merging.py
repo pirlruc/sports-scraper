@@ -1,9 +1,9 @@
 """Merge a duplicate event into the one that is kept."""
 
+import json
 import uuid
 
-from sqlalchemy import delete, func, or_, select, text, update
-from sqlalchemy.exc import OperationalError
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from sports_api.merging_children import merge_distances, merge_windows
@@ -20,10 +20,8 @@ from sports_api.models_merge import EventAlias, MergeDismissal
 from sports_api.pipeline import EDITION_GAP
 from sports_api.pipeline_changes import now_utc, tracked
 from sports_api.present import ApiError
-from sports_api.schedule import lock_key
 from sports_api.suggestions import ordered
-
-_WAIT = "3s"
+from sports_api.worker_lock import wait_for_the_worker
 
 
 def merge_events(session: Session, keep_id: uuid.UUID, duplicate_id: uuid.UUID) -> Event:
@@ -46,7 +44,7 @@ def merge_events(session: Session, keep_id: uuid.UUID, duplicate_id: uuid.UUID) 
     """
     if keep_id == duplicate_id:
         raise ApiError(400, "same_event", "an event cannot be merged into itself")
-    _wait_for_the_worker(session)
+    wait_for_the_worker(session)
     rows = session.scalars(
         select(Event)
         .where(Event.id.in_((keep_id, duplicate_id)))
@@ -63,16 +61,6 @@ def merge_events(session: Session, keep_id: uuid.UUID, duplicate_id: uuid.UUID) 
     _merge(session, keep, gone)
     session.commit()
     return keep
-
-
-def _wait_for_the_worker(session: Session) -> None:
-    """Take the lock of the worker. A crawl holds events in memory and would undo a merge."""
-    session.execute(select(func.set_config("lock_timeout", _WAIT, True)))
-    try:
-        session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": lock_key("events")})
-    except OperationalError as exc:
-        session.rollback()
-        raise ApiError(409, "catalog_busy", "a crawl is running, try again later") from exc
 
 
 def _already_merged(session: Session, keep: Event, duplicate_id: uuid.UUID) -> Event:
@@ -103,9 +91,10 @@ def _check(session: Session, keep: Event, gone: Event) -> None:
 def _merge(session: Session, keep: Event, gone: Event) -> None:
     """Move the rows, delete the duplicate, and fill what the kept event lacks."""
     with tracked(session, keep):
+        pairs = merge_distances(session, keep.id, gone.id)
         for model in (EventSource, EventChange):
             session.execute(update(model).where(model.event_id == gone.id).values(event_id=keep.id))
-        for kept, dropped in merge_distances(session, keep.id, gone.id):
+        for kept, dropped in pairs:
             merge_windows(session, keep.id, kept, EnrollmentWindow.race_distance_id == dropped)
         merge_windows(
             session,
@@ -127,9 +116,22 @@ def _merge(session: Session, keep: Event, gone: Event) -> None:
     keep.updated_at = now_utc()
     session.add(
         EventChange(
-            event_id=keep.id, change_type="merged", old_value=str(gone.id), new_value=str(keep.id)
+            event_id=keep.id,
+            change_type="merged",
+            old_value=str(gone.id),
+            new_value=merged_value(keep.id, pairs),
         )
     )
+
+
+def merged_value(keep: uuid.UUID, pairs: list[tuple[uuid.UUID, uuid.UUID]]) -> str:
+    """Describe the kept event and which kept distance stands for each distance that went.
+
+    The text is a JSON object, `{"event_id": ..., "distances": {gone: kept}}`. A reader that
+    wants only the kept event reads `event_id`.
+    """
+    moved = {str(gone): str(kept) for kept, gone in pairs}
+    return json.dumps({"event_id": str(keep), "distances": moved}, sort_keys=True)
 
 
 def _repoint(session: Session, keep: uuid.UUID, gone: uuid.UUID) -> None:

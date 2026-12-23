@@ -1,6 +1,9 @@
 """Stored rows for tests that query, not ingest."""
 
-from datetime import date
+from datetime import date, datetime
+
+from sqlalchemy import text, update
+from sqlalchemy.orm import Session
 
 from sports_api.models import Event, RaceDistance
 from sports_api.textutil import normalize_name, slug_for
@@ -48,3 +51,20 @@ def make_distance(event: Event, distance: int, bucket: str) -> RaceDistance:
         distance_km=distance,
         distance_bucket=bucket,
     )
+
+
+def backdate(session: Session, event_id: object, moment: datetime) -> None:
+    """Set ``updated_at`` of a stored event without waking the stamp trigger.
+
+    The database stamps ``updated_at`` at commit. The replica role skips those triggers for
+    this one transaction, so a test can start from a known old stamp.
+
+    Args:
+        session: Open session. Its pending work is committed.
+        event_id: Event to set.
+        moment: The stamp to store.
+    """
+    session.commit()
+    session.execute(text("SET LOCAL session_replication_role = replica"))
+    session.execute(update(Event).where(Event.id == event_id).values(updated_at=moment))
+    session.commit()

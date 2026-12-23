@@ -44,6 +44,32 @@ def allow_request(
         return True
 
 
+def is_limited(
+    bucket: str,
+    client_key: str,
+    limit: int,
+    window_seconds: float = 60.0,
+    *,
+    now: float | None = None,
+) -> bool:
+    """Return whether a client has used up its requests, without recording one.
+
+    Args:
+        bucket: Logical endpoint group name.
+        client_key: Client IP or identifier.
+        limit: Maximum requests allowed in ``window_seconds``.
+        window_seconds: Sliding window duration in seconds.
+        now: Optional monotonic timestamp override for tests.
+
+    Returns:
+        True when ``limit`` requests were recorded in the window.
+    """
+    cutoff = (time.monotonic() if now is None else now) - window_seconds
+    with _LOCK:
+        stamps = _BUCKETS.get((bucket, client_key or "unknown"), deque())
+        return sum(1 for stamp in stamps if stamp > cutoff) >= limit
+
+
 def _evict_oldest() -> None:
     """Drop the oldest key when the bucket table reaches ``_MAX_KEYS``."""
     oldest = next(iter(_BUCKETS), None)

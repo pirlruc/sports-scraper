@@ -6,7 +6,8 @@ from zoneinfo import ZoneInfo
 
 LISBON = ZoneInfo("Europe/Lisbon")
 # One key: two crawls at once would break the delay between requests to a site.
-LOCK_KEYS = {"events": 814001, "refresh": 814001}
+# `event_feed` is taken by the commit triggers of the change feed (migration a3c7e9f1b254).
+LOCK_KEYS = {"events": 814001, "refresh": 814001, "event_feed": 814002}
 DISCOVER_EVERY = timedelta(days=7)
 SYNC_EVERY = timedelta(hours=48)
 REFRESH_EVERY = timedelta(hours=24)
@@ -16,7 +17,7 @@ def lock_key(kind: str) -> int:
     """Return the advisory-lock key for one job name.
 
     Args:
-        kind: ``events`` or ``refresh``.
+        kind: ``events``, ``refresh``, or ``event_feed``.
 
     Returns:
         A stable integer key.

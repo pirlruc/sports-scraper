@@ -8,6 +8,7 @@ from urllib.robotparser import RobotFileParser
 
 import httpx
 
+from sports_api.boundedmap import BoundedMap
 from sports_api.httpclient_guard import (
     DeniedHostError,
     RobotsDeniedError,
@@ -17,6 +18,8 @@ from sports_api.httpclient_guard import (
 
 _AGENT = "sports-scraper"
 _KEEP_SECONDS = 24 * 3600.0
+# Origins whose policy is kept. A page of the public pre-fill can name any site.
+_ORIGINS_KEPT = 1024
 _RETRY_SECONDS = 1800.0
 _MAX_HOPS = 5
 _REDIRECTS = frozenset({301, 302, 303, 307, 308})
@@ -61,7 +64,7 @@ class SitePolicy:
         """
         self._send = send
         self._clock = clock
-        self._rules: dict[str, _Rules] = {}
+        self._rules: BoundedMap[str, _Rules] = BoundedMap(_ORIGINS_KEPT, _KEEP_SECONDS, clock=clock)
 
     def allows(self, url: str, origin: str) -> bool:
         """Return whether the origin lets this crawler read a URL.
@@ -104,7 +107,7 @@ class SitePolicy:
             tdm_reserved=reachable and self._tdm(origin),
             expires_at=self._clock() + (_KEEP_SECONDS if reachable else _RETRY_SECONDS),
         )
-        self._rules[origin] = fresh
+        self._rules.put(origin, fresh)
         return fresh
 
     def _robots(self, origin: str) -> RobotFileParser | None:

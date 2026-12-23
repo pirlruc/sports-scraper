@@ -12,7 +12,8 @@ from sports_api.db import make_engine, make_session_factory
 from sports_api.present import ApiError, _api_error
 from sports_api.routes import router
 from sports_api.routes_admin import admin_router
-from sports_api.runtime import bind, reset
+from sports_api.runtime import Clock, bind, bind_clock, reset, reset_clock
+from sports_api.security_headers import SecurityHeaders
 
 
 class _BindRequest:
@@ -23,6 +24,7 @@ class _BindRequest:
         app: ASGIApp,
         settings: Settings,
         sessions: Callable[[], Session],
+        clock: Clock | None = None,
     ) -> None:
         """Store the downstream app and the values routes need.
 
@@ -30,10 +32,12 @@ class _BindRequest:
             app: Downstream ASGI app.
             settings: Process settings.
             sessions: Session factory.
+            clock: Optional clock for tests. The system clock when omitted.
         """
         self.app = app
         self._settings = settings
         self._sessions = sessions
+        self._clock = clock
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Bind settings for the duration of one call.
@@ -44,18 +48,23 @@ class _BindRequest:
             send: ASGI send channel.
         """
         settings_token, sessions_token = bind(self._settings, self._sessions)
+        clock_token = bind_clock(self._clock)
         try:
             await self.app(scope, receive, send)
         finally:
+            reset_clock(clock_token)
             reset(settings_token, sessions_token)
 
 
-def create_app(settings: Settings, factory: Callable[[], Session] | None = None) -> FastAPI:
+def create_app(
+    settings: Settings, factory: Callable[[], Session] | None = None, clock: Clock | None = None
+) -> FastAPI:
     """Build the API.
 
     Args:
         settings: Process settings. The key must already be validated.
         factory: Optional session factory for tests.
+        clock: Optional clock for tests. Routes read the time from it.
 
     Returns:
         A FastAPI application.
@@ -73,7 +82,8 @@ def create_app(settings: Settings, factory: Callable[[], Session] | None = None)
         allow_headers=["X-API-Key", "Content-Type"],
     )
     sessions = factory or make_session_factory(make_engine(settings))
-    app.add_middleware(_BindRequest, settings=settings, sessions=sessions)
+    app.add_middleware(_BindRequest, settings=settings, sessions=sessions, clock=clock)
+    app.add_middleware(SecurityHeaders)
     app.add_exception_handler(ApiError, _api_error)
     app.include_router(router)
     app.include_router(admin_router)

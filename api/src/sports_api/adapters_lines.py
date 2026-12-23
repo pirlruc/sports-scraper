@@ -20,8 +20,15 @@ _CLIMB = re.compile(
 _NOT_A_RACE = re.compile(
     r"abastecimento|altitude|estacionamento|a cada|por km|raio|distancia entre|tempo"
     r"|ultimos|primeiros|vencedor|categoria|escalao|escaloes|premio|cerimonia|mapa|percurso"
-    r"|dorsal|reembolso"
+    r"|dorsal|reembolso|t-?shirt|camisola"
 )
+# ``20 km: Água Vitalis + Alimentação`` lists what a refreshment point offers at that
+# kilometre. It is not a race.
+_SUPPLY = re.compile(
+    r"^\d{1,3}(?:[.,]\d+)?\s*km\s*:.*\b(?:agua|powerade|alimentacao|isotonico|gel|fruta)\b"
+)
+# Two blocks of the page that lost their line break: ``1 loopx42,195 km``.
+_GLUED = re.compile(r"km\d|loopx")
 # A name cut out of a sentence starts or ends with a joining word or a section number.
 _FRAGMENT = re.compile(
     r"^(?:n[ao]s?|um|uma|com|para|pel[ao]s?|d[aeo]s?|ou|e|\d+\.\d+\.?)\s"
@@ -124,6 +131,8 @@ def _climb(text: str) -> int | None:
 def _length_match(line: str, folded: str) -> re.Match[str] | None:
     """Match a length, unless the line is long or about something else."""
     if len(line) > MAX_LINE or _NOT_A_RACE.search(folded) or "€" in folded:
+        return None
+    if _SUPPLY.search(folded) or _GLUED.search(folded):
         return None
     return _LENGTH.match(folded)
 

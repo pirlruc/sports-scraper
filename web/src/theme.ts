@@ -25,10 +25,16 @@ export function nextTheme(theme: Theme): Theme {
 }
 
 /** Apply a theme, follow the system while it decides, and return the way to stop. */
-export function applyTheme(theme: Theme, view: Pick<Window, "matchMedia" | "document">): () => void {
+export function applyTheme(
+  theme: Theme,
+  view: Pick<Window, "matchMedia" | "document">,
+): () => void {
   const query = view.matchMedia(DARK);
   const paint = () => {
-    view.document.documentElement.classList.toggle("dark", theme === "dark" || (theme === "system" && query.matches));
+    view.document.documentElement.classList.toggle(
+      "dark",
+      theme === "dark" || (theme === "system" && query.matches),
+    );
   };
   paint();
   query.addEventListener("change", paint);

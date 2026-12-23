@@ -1,13 +1,16 @@
 """Phases and distances that cannot be stored are refused."""
 
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 from editkit import CLOSES, crawled, edited
 from sqlalchemy.orm import Session
 
+from sports_api.edits import edit_event
 from sports_api.models import Event
 from sports_api.present import ApiError
+from sports_api.schema_edit import EventEdit
 
 
 def _phase(name: str, cents: int) -> dict[str, object]:
@@ -54,3 +57,32 @@ def test_a_phase_needs_times_in_order(session: Session, times: dict[str, str]) -
     phase = {"phase_name": "A", "price_cents": 1, **times}
     with pytest.raises(ValueError, match=r"time zone|closes before"):
         edited(session, event, {"distances": [{"phases": [phase]}]})
+
+
+def test_a_phase_without_an_opening_time_keeps_the_stored_one(session: Session) -> None:
+    """Correcting the price must not move when the phase opened."""
+    event = crawled(session)
+    (distance,) = edited(session, event, {}).distances
+    (phase,) = distance.phases
+    before = phase.opens_at
+    patch: dict[str, object] = {
+        "phase_name": phase.phase_name,
+        "closes_at": CLOSES.isoformat(),
+        "price_cents": 1234,
+    }
+    body: dict[str, object] = {"distances": [{"id": str(distance.id), "phases": [patch]}]}
+    after = edited(session, event, body).distances[0].phases[0]
+    assert (after.price_cents, after.opens_at) == (1234, before)
+
+
+def test_a_new_phase_without_an_opening_time_opens_at_the_given_time(session: Session) -> None:
+    """The clock is an argument, so the day of a test is its own."""
+    event = crawled(session)
+    (distance,) = edited(session, event, {}).distances
+    now = datetime(2027, 2, 1, 9, 0, tzinfo=UTC)
+    phases = [*(item.model_dump(mode="json") for item in distance.phases), _phase("Nova", 99)]
+    body = EventEdit.model_validate({"distances": [{"id": str(distance.id), "phases": phases}]})
+    edit_event(session, str(event.id), body, now)
+    later = edited(session, event, {}).distances[0].phases
+    assert {item.phase_name: item.opens_at for item in later}["Nova"] == now
+    assert len(later) == 2

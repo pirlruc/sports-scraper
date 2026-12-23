@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { acceptDistance, copyOf, editBody, fromLisbonField, lockOf, newDistance, toCents, toEuros, toLisbonField } from "./edit.ts";
+import {
+  acceptDistance,
+  copyOf,
+  editBody,
+  fromLisbonField,
+  lockOf,
+  newDistance,
+  toCents,
+  toEuros,
+  toLisbonField,
+} from "./edit.ts";
 import { editable } from "./test/app.ts";
 
 test("nothing is sent when nothing changed", () => {
@@ -25,7 +35,9 @@ test("a release alone is an edit", () => {
   const copy = copyOf(editable);
   assert.deepEqual(editBody(editable, { ...copy, unlock: ["place"] })?.unlock, ["place"]);
   const distances = copy.distances.map((row) => ({ ...row, unlock: true }));
-  assert.deepEqual(editBody(editable, { ...copy, distances })?.distances, [{ id: "d", facts: {}, unlock: true }]);
+  assert.deepEqual(editBody(editable, { ...copy, distances })?.distances, [
+    { id: "d", facts: {}, unlock: true },
+  ]);
 });
 
 test("removed phases are sent as an empty list", () => {
@@ -53,12 +65,17 @@ test("new distances can be told apart and take the type of the race", () => {
   const copy = copyOf(editable);
   assert.notEqual(newDistance(copy.facts, {}).key, newDistance(copy.facts, {}).key);
   const trail = { ...copy, facts: { ...copy.facts, event_type: "trail" as const } };
-  const types = [{}, { sub_discipline: "walk" as const }].map((facts) => acceptDistance(trail, { facts }).distances.at(-1)?.facts.sub_discipline);
+  const types = [{}, { sub_discipline: "walk" as const }].map(
+    (facts) => acceptDistance(trail, { facts }).distances.at(-1)?.facts.sub_discipline,
+  );
   assert.deepEqual(types, ["trail", "walk"]);
 });
 
 test("fields that belong together share a lock", () => {
-  assert.deepEqual([lockOf("district"), lockOf("end_date"), lockOf("name")], ["place", "dates", "name"]);
+  assert.deepEqual(
+    [lockOf("district"), lockOf("end_date"), lockOf("name")],
+    ["place", "dates", "name"],
+  );
 });
 
 test("times are typed and shown in Lisbon time", () => {
@@ -70,6 +87,9 @@ test("times are typed and shown in Lisbon time", () => {
 });
 
 test("prices are typed in euros, with a comma or a point", () => {
-  assert.deepEqual([toCents("12,50"), toCents("12.5"), toCents("12,"), toCents(""), toCents("x")], [1250, 1250, 1200, null, null]);
+  assert.deepEqual(
+    [toCents("12,50"), toCents("12.5"), toCents("12,"), toCents(""), toCents("x")],
+    [1250, 1250, 1200, null, null],
+  );
   assert.deepEqual([toEuros(1250), toEuros(0), toEuros(null)], ["12.5", "0", ""]);
 });

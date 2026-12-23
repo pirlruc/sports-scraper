@@ -2,7 +2,15 @@ import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures.ts";
 
 const SLUG = "trail-da-serra-ficticia-2026-sintra";
-const ROUTES = ["/?past=true", "/?past=true&view=calendar", "/?past=true&view=map", `/events/${SLUG}`, "/prazos", "/submit", "/ops"];
+const ROUTES = [
+  "/?past=true",
+  "/?past=true&view=calendar",
+  "/?past=true&view=map",
+  `/events/${SLUG}`,
+  "/prazos",
+  "/submit",
+  "/ops",
+];
 
 /** Delay the answers of the API, so a page shows what it does while it waits. */
 async function slowApi(page: Page) {

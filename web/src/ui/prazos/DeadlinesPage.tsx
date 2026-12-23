@@ -5,7 +5,14 @@ import { Link, useSearchParams } from "react-router";
 
 import { activeFilters } from "../../activeFilters.ts";
 import type { Api, EnrollmentRow } from "../../api/client.ts";
-import { fromSearchParams, icsHref, subscribeHref, toEventQuery, toSearchParams, type Filters } from "../../filters.ts";
+import {
+  fromSearchParams,
+  icsHref,
+  subscribeHref,
+  toEventQuery,
+  toSearchParams,
+  type Filters,
+} from "../../filters.ts";
 import { formatDate, formatEur, formatInstantDay } from "../../format.ts";
 import { t } from "../../i18n/catalog.ts";
 import { distanceName } from "../../place.ts";
@@ -27,7 +34,10 @@ export function DeadlinesPage({ api, baseUrl }: { api: Api; baseUrl: string }) {
     queryFn: () => api.enrollments(eventQuery),
     placeholderData: keepPreviousData,
   });
-  const groups = useMemo(() => partitionEnrollments(mergeDistances(query.data ?? [])), [query.data]);
+  const groups = useMemo(
+    () => partitionEnrollments(mergeDistances(query.data ?? [])),
+    [query.data],
+  );
   const active = activeFilters(filters);
   const change = (patch: Partial<Filters>) => setParams(toSearchParams({ ...filters, ...patch }));
   const feed = icsHref(baseUrl, filters, "enrollments");
@@ -38,7 +48,9 @@ export function DeadlinesPage({ api, baseUrl }: { api: Api; baseUrl: string }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-ink">{t("deadlinesTitle")}</h1>
-          <p className="text-sm text-soft">{t(active.length > 0 ? "deadlinesFiltered" : "deadlinesIntro")}</p>
+          <p className="text-sm text-soft">
+            {t(active.length > 0 ? "deadlinesFiltered" : "deadlinesIntro")}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <a data-testid="calendar-subscribe" href={subscribeHref(feed)} className={MAIN_BUTTON}>
@@ -65,8 +77,19 @@ export function DeadlinesPage({ api, baseUrl }: { api: Api; baseUrl: string }) {
       ) : null}
       {query.data ? (
         <>
-          <Group testId="closing-week" title={t("closingWeek")} empty={t("noneClosing")} rows={groups.closing} urgent />
-          <Group testId="opening-soon" title={t("openingSoon")} empty={t("noneOpening")} rows={groups.opening} />
+          <Group
+            testId="closing-week"
+            title={t("closingWeek")}
+            empty={t("noneClosing")}
+            rows={groups.closing}
+            urgent
+          />
+          <Group
+            testId="opening-soon"
+            title={t("openingSoon")}
+            empty={t("noneOpening")}
+            rows={groups.opening}
+          />
           <Group testId="open-now" title={t("openNow")} empty={t("noneOpen")} rows={groups.open} />
         </>
       ) : null}
@@ -74,7 +97,19 @@ export function DeadlinesPage({ api, baseUrl }: { api: Api; baseUrl: string }) {
   );
 }
 
-function Group({ testId, title, empty, rows, urgent = false }: { testId: string; title: string; empty: string; rows: EnrollmentRow[]; urgent?: boolean }) {
+function Group({
+  testId,
+  title,
+  empty,
+  rows,
+  urgent = false,
+}: {
+  testId: string;
+  title: string;
+  empty: string;
+  rows: EnrollmentRow[];
+  urgent?: boolean;
+}) {
   return (
     <section className="space-y-3">
       <h2 className="text-lg font-semibold text-ink">
@@ -94,11 +129,23 @@ function Group({ testId, title, empty, rows, urgent = false }: { testId: string;
 }
 
 function Row({ row, urgent, opens }: { row: EnrollmentRow; urgent: boolean; opens: boolean }) {
-  const about = [row.start_date ? formatDate(row.start_date) : "", row.municipality, distanceName(row.distance_name)].filter(Boolean).join(" · ");
+  const about = [
+    row.start_date ? formatDate(row.start_date) : "",
+    row.municipality,
+    distanceName(row.distance_name),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
-    <li className={`${typeClass(row.event_type)} relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-l-4 border-l-(--type) px-4 py-3 hover:bg-muted`}>
+    <li
+      className={`${typeClass(row.event_type)} relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-l-4 border-l-(--type) px-4 py-3 hover:bg-muted`}
+    >
       <div className="min-w-0">
-        <Link to={eventPath(row.slug)} data-testid={`deadline-${row.id}`} className="font-semibold break-words text-ink after:absolute after:inset-0 hover:text-link">
+        <Link
+          to={eventPath(row.slug)}
+          data-testid={`deadline-${row.id}`}
+          className="font-semibold break-words text-ink after:absolute after:inset-0 hover:text-link"
+        >
           {row.name}
         </Link>
         <p className="flex flex-wrap items-center gap-2 text-sm text-soft">
@@ -108,9 +155,17 @@ function Row({ row, urgent, opens }: { row: EnrollmentRow; urgent: boolean; open
       </div>
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-soft tabular-nums">
         <span>{row.phase_name}</span>
-        {row.price_eur ? <span className="font-semibold text-ink">{formatEur(row.price_eur)}</span> : null}
-        <span className={urgent ? "rounded-md bg-amber-soft px-2 py-0.5 font-medium text-amber-ink" : ""}>
-          {opens ? `${t("opensOn")} ${formatInstantDay(row.opens_at)}` : `${t("closesOn")} ${formatInstantDay(row.closes_at)}`}
+        {row.price_eur ? (
+          <span className="font-semibold text-ink">{formatEur(row.price_eur)}</span>
+        ) : null}
+        <span
+          className={
+            urgent ? "rounded-md bg-amber-soft px-2 py-0.5 font-medium text-amber-ink" : ""
+          }
+        >
+          {opens
+            ? `${t("opensOn")} ${formatInstantDay(row.opens_at)}`
+            : `${t("closesOn")} ${formatInstantDay(row.closes_at)}`}
         </span>
       </p>
     </li>

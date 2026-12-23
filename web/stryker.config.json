@@ -14,11 +14,7 @@
     "src/share.ts",
     "src/format.ts"
   ],
-  "reporters": [
-    "json",
-    "clear-text",
-    "progress"
-  ],
+  "reporters": ["json", "clear-text", "progress"],
   "jsonReporter": {
     "fileName": "reports/mutation/mutation.json"
   },
