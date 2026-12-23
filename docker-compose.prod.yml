@@ -25,6 +25,8 @@ x-hardened: &hardened
 
 x-database-url: &database_url postgresql+psycopg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
 
+x-proxy-subnet: &proxy_subnet 10.213.77.0/28
+
 x-llm: &llm
   LLM_PROVIDER: ${LLM_PROVIDER:-openai}
   LLM_BASE_URL: ${LLM_BASE_URL:-}
@@ -82,11 +84,13 @@ services:
       LOCAL_PUBLISH: "1"
       # The browser reaches the API through the web container, so no other origin is needed.
       CORS_ORIGINS: ${CORS_ORIGINS:-}
-      # The web container is the only proxy, and it sets the client address itself.
-      FORWARDED_ALLOW_IPS: "*"
+      # APP-HTTP-007: a forwarded client address counts only from the proxy network, which only the
+      # web container and the API join. The worker and the other services reach the API from
+      # another address, so a forged X-Forwarded-For from them is ignored. uvicorn reads this name.
+      FORWARDED_ALLOW_IPS: *proxy_subnet
       SCRAPER_PRIVATE_NONCOMMERCIAL: "${SCRAPER_PRIVATE_NONCOMMERCIAL:-false}"
-    # The outside network lets it download GPX tracks.
-    networks: [database, outside]
+    # The outside network lets it download GPX tracks. The proxy network is the one of the web proxy.
+    networks: [database, outside, proxy]
     depends_on:
       postgres:
         condition: service_healthy
@@ -146,7 +150,8 @@ services:
     image: ghcr.io/pirlruc/sports-scraper-web:${SPORTS_VERSION:?}@${SPORTS_WEB_DIGEST:?}
     ports:
       - "127.0.0.1:${WEB_PORT:-8080}:8080"
-    networks: [outside]
+    # Only the proxy network, so the web container reaches the API from an address that is trusted.
+    networks: [proxy]
     depends_on:
       api:
         condition: service_healthy
@@ -165,6 +170,12 @@ networks:
   database:
     internal: true
   outside:
+  # Joined by web and api only. The subnet is pinned, so the API can trust it and nothing else.
+  # It is not one of the default pools of Docker (172.17.0.0/16 to 172.31.0.0/16, 192.168.0.0/16).
+  proxy:
+    ipam:
+      config:
+        - subnet: *proxy_subnet
 
 volumes:
   sports_pg:
