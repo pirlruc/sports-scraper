@@ -99,7 +99,7 @@ jobs:
       POSTGRES_USER: sports
       POSTGRES_PASSWORD: sports-backup-only
       POSTGRES_DB: sports
-      API_KEY: test-api-key-0123456789
+      API_KEY: test-api-key-0123456789ab
       SEED_DEMO: "1"
       SCHEDULE_ENABLED: "false"
     steps:

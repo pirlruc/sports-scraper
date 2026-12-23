@@ -30,7 +30,7 @@ test("detail, agenda, and prazos pages pass WCAG 2.2 AA", async ({ page }) => {
 });
 
 // The key of the throwaway stack that the gate starts.
-const KEY = process.env.API_KEY ?? "test-api-key-0123456789";
+const KEY = process.env.API_KEY ?? "test-api-key-0123456789ab";
 
 test.describe("the operator key", () => {
   // The wrong key is answered with 401 on purpose, and the browser logs it.

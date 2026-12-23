@@ -2,7 +2,7 @@ import { expect, expectAccessible, test } from "./fixtures.ts";
 
 const SLUG = "trail-da-serra-ficticia-2026-sintra";
 // The key of the throwaway stack that the gate starts.
-const KEY = process.env.API_KEY ?? "test-api-key-0123456789";
+const KEY = process.env.API_KEY ?? "test-api-key-0123456789ab";
 
 // The wrong key is answered with 401 on purpose, and the browser logs it.
 test.use({ expectedErrors: [/status of 401/] });
