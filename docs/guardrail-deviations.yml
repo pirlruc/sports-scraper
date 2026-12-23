@@ -8,7 +8,31 @@
 #
 # Being stricter than the org default is always allowed and needs no entry here.
 
-deviations: []
+deviations:
+  # Dismissed code-scanning alert 85 (py/full-ssrf) on the submission pre-fill. CI-067 counts a
+  # dismissal as a suppression. The alert comment cites this entry.
+  - id: CI-067
+    why: >-
+      CodeQL alert 85 (py/full-ssrf) on POST /api/v1/submissions/prefill, a false positive. The
+      address comes from the visitor on purpose, and the fetch goes through SafeClient, which
+      resolves the host, refuses an address that is not global and a port other than the web
+      ports, and then connects to that checked address (api/src/sports_api/httpclient.py).
+    epic: RACE-041
+    owner: pirlruc
+    approved_by: Engineering Lead
+    review: 2027-06-30
+
+  # The map loads tiles from OpenStreetMap, a third party that learns the address of the visitor.
+  - id: WEB-DATA-001
+    why: >-
+      Map tiles come from tile.openstreetmap.org. They load only after the visitor presses "Mostrar
+      mapa" (web/src/map/consent.ts), from that exact host with no wildcard in the CSP
+      (web/security-headers.conf), and the host is named in the privacy notes of the README and of
+      the handoff.
+    epic: RACE-043
+    owner: pirlruc
+    approved_by: Engineering Lead
+    review: 2027-06-30
 
 # Parameterized guardrail — the org default is a number and the repo uses a different one.
 # Lowering a gate requires `epic` and `approved_by`.
