@@ -2579,3 +2579,60 @@ milestones:
             verification:
               - The Dependabot run log after the merge has no "Cloning of submodule failed"
               - sh scripts/check-ci-local.sh
+
+      - id: RACE-048
+        status: open
+        title: Give each model use its own model, key, and budget
+        overview:
+          problem: >-
+            One provider, model, and API key serve every model call: the worker's extraction and
+            search discovery, the regulation analyses the operator starts, and the public submission
+            pre-fill. Two daily budgets exist (`LLM_DAILY_BUDGET` shared by the worker and the
+            analyses, and `LLM_PREFILL_DAILY_BUDGET`), but a flood of public pre-fills still uses the
+            same key and the same provider quota, and each use cannot get the model that suits it.
+            The 2026-12-22 model comparison found that the best model differs by task: a fast cheap
+            model for short pages, and a slower, steadier one for long regulations.
+          goal: >-
+            Three profiles, `worker`, `analysis`, and `prefill`, each with its own model, key, and
+            daily budget. A profile setting that is not set falls back to the shared `LLM_*` value, so
+            an existing `.env` keeps working.
+        decision: >-
+          In the context of model calls with different volume, input trust, and quality needs,
+          facing one key and one model for all of them, we decided on three profiles with their own
+          model, key, and stored daily budget, falling back to the shared settings, to achieve a
+          public path that can be limited or revoked on its own and a model per task, accepting
+          more settings and more keys to rotate.
+        acceptance_criteria:
+          - "`LLM_WORKER_*`, `LLM_ANALYSIS_*`, and `LLM_PREFILL_*` accept `MODEL`, `API_KEY`, `DAILY_BUDGET`, `PROVIDER`, and `BASE_URL`; each falls back to the shared `LLM_*` value, and `LLM_PREFILL_DAILY_BUDGET` keeps its meaning"
+          - The worker (extraction and discovery), the analyses, and the pre-fill each call with their own profile, and each spends its own stored daily counter (APP-PIPE-004)
+          - The budget migration keeps today's counts, and passes the upgrade, downgrade, and upgrade-again replay with rows (APP-SQL-001)
+          - The health answer and /ops show each profile's model and remaining budget, never a key (APP-LOG-001)
+          - The README and `.env.example` say that Gemini quotas are per Google Cloud project, so a key that must be limited on its own comes from its own project
+          - The OpenAPI change is additive (APP-HTTP-004)
+        guardrail_refs: [APP-PIPE-004, APP-SQL-001, APP-LOG-001, APP-HTTP-004]
+        tasks:
+          - id: RACE-048-T1
+            status: open
+            title: Profile settings with fallback, and a stored counter per profile
+            instructions:
+              files:
+                - api/src/sports_api/config.py
+                - api/src/sports_api/llm.py
+                - api/src/sports_api/llm_budget.py
+                - api/src/sports_api/models_search.py
+                - api/alembic/versions/
+            verification:
+              - Tests cover the fallback, a profile key used on its own path, and separate budgets
+              - The migration replay passes in the local gate
+          - id: RACE-048-T2
+            status: open
+            title: Show the profiles in health and /ops, and document them
+            instructions:
+              files:
+                - api/src/sports_api/health.py
+                - web/src/ui/ops/
+                - README.md
+                - .env.example
+            verification:
+              - The health answer lists each profile's model and remaining budget without a key
+              - sh scripts/check-ci-local.sh
