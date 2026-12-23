@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && knip",
     "test": "node --import tsx --import ./src/test/setup.ts --test --test-force-exit --test-reporter=spec \"src/**/*.test.ts\" \"src/**/*.test.tsx\"",
-    "test:coverage": "mkdir -p coverage && node --import tsx --import ./src/test/setup.ts --enable-source-maps --test --test-force-exit --experimental-test-coverage --test-coverage-include=\"src/**/*.{ts,tsx}\" --test-coverage-exclude=\"src/**/*.test.*\" --test-coverage-exclude=\"src/api/schema.d.ts\" --test-coverage-exclude=\"src/main.tsx\" --test-coverage-lines=95 --test-coverage-branches=95 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"src/**/*.test.ts\" \"src/**/*.test.tsx\" && node --import tsx scripts/coverage-summary.mjs",
+    "test:coverage": "mkdir -p coverage && node --import tsx --import ./src/test/setup.ts --enable-source-maps --test --test-force-exit --experimental-test-coverage --test-coverage-include=\"src/**/*.{ts,tsx}\" --test-coverage-exclude=\"src/**/*.test.*\" --test-coverage-exclude=\"src/api/schema.d.ts\" --test-coverage-exclude=\"src/main.tsx\" --test-coverage-lines=95 --test-coverage-branches=95 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"src/**/*.test.ts\" \"src/**/*.test.tsx\"",
+    "mutation": "stryker run",
     "generate:api": "openapi-typescript ../api/openapi.json -o src/api/schema.d.ts",
     "test:e2e": "playwright test"
   },
@@ -29,6 +30,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.57.0",
+    "@stryker-mutator/core": "^10.2.0",
     "@tailwindcss/vite": "^4.1.18",
     "@types/leaflet": "^1.9.21",
     "@types/node": "^24.10.1",
