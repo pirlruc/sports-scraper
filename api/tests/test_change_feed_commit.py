@@ -88,30 +88,27 @@ def test_updated_since_sees_a_row_that_commits_after_the_watermark(
     assert {item["name"] for item in items_of(late)} == {"Primeira", "Segunda"}
 
 
-def test_every_row_is_delivered_once_under_random_commits(
-    session: Session, settings: Settings
+def _write(
+    factory: Callable[[], Session],
+    seed: int,
+    event_id: uuid.UUID,
+    inserted: list[uuid.UUID],
+    guard: threading.Lock,
 ) -> None:
-    """Writers that commit in any order, and a reader that polls all the while."""
-    first, second = _two_events(session)
-    factory = _factory(settings)
-    inserted: list[uuid.UUID] = []
-    guard = threading.Lock()
+    """Insert twelve changes, each held for a while before its commit."""
+    for step in range(12):
+        with factory() as writer:
+            row = _change(event_id, "date_changed")
+            writer.add(row)
+            writer.flush()
+            with guard:
+                inserted.append(row.id)
+            threading.Event().wait(((seed + 3) * (step + 5) % 11) / 1000)
+            writer.commit()
 
-    def write(seed: int, event_id: uuid.UUID) -> None:
-        for step in range(12):
-            with factory() as writer:
-                row = _change(event_id, "date_changed")
-                writer.add(row)
-                writer.flush()
-                with guard:
-                    inserted.append(row.id)
-                threading.Event().wait(((seed + 3) * (step + 5) % 11) / 1000)
-                writer.commit()
 
-    threads = [
-        threading.Thread(target=write, args=(index, (first, second)[index % 2]))
-        for index in range(6)
-    ]
+def _drain(factory: Callable[[], Session], threads: list[threading.Thread]) -> list[str]:
+    """Poll the feed with resume cursors until the writers are done and a page is empty."""
     delivered: list[str] = []
     cursor = ""
     for thread in threads:
@@ -126,5 +123,23 @@ def test_every_row_is_delivered_once_under_random_commits(
             break
     for thread in threads:
         thread.join()
+    return delivered
+
+
+def test_every_row_is_delivered_once_under_random_commits(
+    session: Session, settings: Settings
+) -> None:
+    """Writers that commit in any order, and a reader that polls all the while."""
+    first, second = _two_events(session)
+    factory = _factory(settings)
+    inserted: list[uuid.UUID] = []
+    guard = threading.Lock()
+    threads = [
+        threading.Thread(
+            target=_write, args=(factory, index, (first, second)[index % 2], inserted, guard)
+        )
+        for index in range(6)
+    ]
+    delivered = _drain(factory, threads)
     assert len(delivered) == len(set(delivered)) == len(inserted) == 72
     assert set(delivered) == {str(ident) for ident in inserted}

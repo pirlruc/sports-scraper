@@ -24,23 +24,34 @@ _MESSAGE = {
 }
 
 
-def test_the_request_has_the_documented_fields_and_no_others() -> None:
-    """Model, max_tokens, system, messages and output_config. No sampling, no prefill."""
+def _sent() -> httpx.Request:
+    """Ask once and return the request that the provider received."""
     service = FakeService(httpx.Response(200, json=_MESSAGE))
     settings = llm_settings("anthropic", model="claude-opus-5-5")
     assert ask(QUESTION, settings, service.transport) == '{"title": "Faro"}'
     (request,) = service.requests
-    assert request.method == "POST"
-    assert request.url.path == "/v1/messages"
+    return request
+
+
+def test_the_request_has_the_documented_headers() -> None:
+    """A POST to /v1/messages with the key and the version, and no bearer token."""
+    request = _sent()
+    assert (request.method, request.url.path) == ("POST", "/v1/messages")
     assert request.headers["content-type"] == "application/json"
     assert request.headers["x-api-key"] == "secret"
     assert request.headers["anthropic-version"] == "2026-10-21"
     assert "authorization" not in request.headers
-    body = _OBJECT.validate_json(request.content)
+
+
+def test_the_request_has_the_documented_fields_and_no_others() -> None:
+    """Model, max_tokens, system, messages and output_config. No sampling, no prefill."""
+    body = _OBJECT.validate_json(_sent().content)
     assert set(body) == {"model", "max_tokens", "system", "messages", "output_config"}
-    assert body["model"] == "claude-opus-5-5"
-    assert body["max_tokens"] == 16_000
-    assert body["system"] == QUESTION.prompt
+    assert (body["model"], body["max_tokens"], body["system"]) == (
+        "claude-opus-5-5",
+        16_000,
+        QUESTION.prompt,
+    )
     assert body["messages"] == [{"role": "user", "content": QUESTION.text}]
     assert body["output_config"] == {"format": {"type": "json_schema", "schema": QUESTION.schema}}
 

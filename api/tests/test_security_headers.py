@@ -12,11 +12,14 @@ def test_public_and_private_answers_carry_the_headers(session: Session, settings
     _ = session
     client = _client(settings)
     public = call(client, "GET", "/api/v1/health")
-    assert public.headers["x-content-type-options"] == "nosniff"
-    assert public.headers["content-security-policy"] == "default-src 'none'; frame-ancestors 'none'"
-    assert public.headers["cross-origin-resource-policy"] == "same-origin"
-    assert public.headers["cross-origin-opener-policy"] == "same-origin"
-    assert public.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+    expected = {
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+        "cross-origin-resource-policy": "same-origin",
+        "cross-origin-opener-policy": "same-origin",
+        "referrer-policy": "strict-origin-when-cross-origin",
+    }
+    assert {name: public.headers.get(name) for name in expected} == expected
     assert "geolocation=()" in public.headers["permissions-policy"]
     assert "cache-control" not in public.headers
     private = call(client, "GET", "/api/v1/admin/runs", headers={"X-API-Key": settings.api_key})

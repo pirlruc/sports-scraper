@@ -229,6 +229,16 @@ def _new_distance(session: Session, event: Event, item: DistanceEdit) -> RaceDis
     return row
 
 
+def _fill_phase(phase: EnrollmentWindow, item: PhaseEdit, opens_at: datetime) -> None:
+    """Copy the values of an edited phase. A phase never opens after it closes."""
+    phase.phase_name = item.phase_name
+    phase.opens_at = min(opens_at, item.closes_at)
+    phase.closes_at = item.closes_at
+    phase.price_cents = item.price_cents
+    phase.federated_price_cents = item.federated_price_cents
+    phase.insurance_cents = item.insurance_cents
+
+
 def _replace_phases(
     session: Session, row: RaceDistance, phases: list[PhaseEdit], now: datetime
 ) -> None:
@@ -247,11 +257,6 @@ def _replace_phases(
             phase = EnrollmentWindow(event_id=row.event_id, race_distance_id=row.id)
             session.add(phase)
         _reject_pii(item.phase_name, "phase_name")
-        phase.phase_name = item.phase_name
-        phase.opens_at = min(opens_at, item.closes_at)
-        phase.closes_at = item.closes_at
-        phase.price_cents = item.price_cents
-        phase.federated_price_cents = item.federated_price_cents
-        phase.insurance_cents = item.insurance_cents
+        _fill_phase(phase, item, opens_at)
     for gone in stored.values():
         session.delete(gone)
