@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 
 const SLUG = "trail-da-serra-ficticia-2026-sintra";
 

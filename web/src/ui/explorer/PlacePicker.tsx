@@ -86,17 +86,42 @@ export function PlacePicker({ api, value, onPick, testId = "municipality", label
         onKeyDown={onKeyDown}
         onBlur={() => close(text === "" ? "" : value)}
       />
-      {value === "" ? null : (
-        <button
-          type="button"
-          data-testid={`${testId}-clear`}
-          aria-label={`${t("removeFilter")}: ${value}`}
-          onClick={() => pick("")}
-          className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center text-soft hover:text-ink"
-        >
-          <X aria-hidden="true" className="size-4" />
-        </button>
-      )}
+      <ClearButton testId={testId} value={value} onClear={() => pick("")} />
+      <PlaceList listId={listId} testId={testId} label={label} open={open} found={found} active={active} onPick={pick} />
+    </div>
+  );
+}
+
+function ClearButton({ testId, value, onClear }: { testId: string; value: string; onClear: () => void }) {
+  if (value === "") {
+    return null;
+  }
+  return (
+    <button
+      type="button"
+      data-testid={`${testId}-clear`}
+      aria-label={`${t("removeFilter")}: ${value}`}
+      onClick={onClear}
+      className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center text-soft hover:text-ink"
+    >
+      <X aria-hidden="true" className="size-4" />
+    </button>
+  );
+}
+
+interface ListProps {
+  listId: string;
+  testId: string;
+  label: string;
+  open: boolean;
+  found: readonly { name: string; district: string }[];
+  active: number;
+  onPick: (name: string, district?: string) => void;
+}
+
+function PlaceList({ listId, testId, label, open, found, active, onPick }: ListProps) {
+  return (
+    <>
       <ul
         id={listId}
         role="listbox"
@@ -114,7 +139,7 @@ export function PlacePicker({ api, value, onPick, testId = "municipality", label
             data-testid={`place-${place.name}`}
             // The field keeps the focus, so its blur does not close the list before the click.
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => pick(place.name, place.district)}
+            onClick={() => onPick(place.name, place.district)}
             className="flex min-h-9 cursor-pointer items-center justify-between gap-2 rounded-md px-2 text-sm text-ink hover:bg-muted aria-selected:bg-accent-soft"
           >
             <span>{place.name}</span>
@@ -127,6 +152,6 @@ export function PlacePicker({ api, value, onPick, testId = "municipality", label
           {t("noPlace")}
         </p>
       ) : null}
-    </div>
+    </>
   );
 }

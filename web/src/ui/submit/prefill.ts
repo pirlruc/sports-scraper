@@ -14,21 +14,25 @@ export function prefillMessage(code: string): MessageKey {
   return REFUSALS[code] ?? "prefillUnavailable";
 }
 
+// Fields that a pre-fill replaces when the page gave them.
+const TAKEN = [
+  "name",
+  "start_date",
+  "event_type",
+  "sub_discipline",
+  "municipality",
+  "official_url",
+  "registration_url",
+  "regulamento_url",
+  "guia_do_atleta_url",
+] as const satisfies readonly (keyof SubmissionIn & keyof SubmissionPrefill)[];
+
+function placeOf(form: SubmissionIn, found: SubmissionPrefill): Pick<SubmissionIn, "district" | "region"> {
+  return found.district ? districtRegion(found.district) : { district: form.district, region: found.region || form.region };
+}
+
 /** The form after a pre-fill: what the page gave replaces the field, and blanks keep what was typed. */
 export function withPrefill(form: SubmissionIn, found: SubmissionPrefill): SubmissionIn {
-  const place = found.district ? districtRegion(found.district) : { district: form.district, region: found.region || form.region };
-  return {
-    ...form,
-    name: found.name || form.name,
-    start_date: found.start_date || form.start_date,
-    event_type: found.event_type || form.event_type,
-    sub_discipline: found.sub_discipline || form.sub_discipline,
-    region: place.region,
-    district: place.district,
-    municipality: found.municipality || form.municipality,
-    official_url: found.official_url || form.official_url,
-    registration_url: found.registration_url || form.registration_url,
-    regulamento_url: found.regulamento_url || form.regulamento_url,
-    guia_do_atleta_url: found.guia_do_atleta_url || form.guia_do_atleta_url,
-  };
+  const taken = Object.fromEntries(TAKEN.map((key) => [key, found[key] || form[key]]));
+  return { ...form, ...taken, ...placeOf(form, found) };
 }

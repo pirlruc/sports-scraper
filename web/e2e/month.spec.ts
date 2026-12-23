@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 
 test("the month grid lists a race on its day", async ({ page }) => {
   await page.goto("/?view=calendar&date_from=2026-06-01&date_to=2026-06-30");

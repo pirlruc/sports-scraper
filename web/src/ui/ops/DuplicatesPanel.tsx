@@ -5,13 +5,16 @@ import { type Api, CatalogBusyError, type MergeSide } from "../../api/client.ts"
 import { formatDate } from "../../format.ts";
 import { eventTypeLabel, sourceLabel, t } from "../../i18n/catalog.ts";
 import { MAIN_BUTTON, QUIET_BUTTON } from "../styles.ts";
+import { operatorKey, type OperatorSession } from "../../session.ts";
+import { eventPath } from "../../urls.ts";
 
 /** Pairs that may be one race. Only a person decides, and a merge asks twice. */
-export function DuplicatesPanel({ api, apiKey }: { api: Api; apiKey: string }) {
+export function DuplicatesPanel({ api, operator }: { api: Api; operator: OperatorSession }) {
+  const apiKey = operator.key;
   const [chosen, setChosen] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
-  const pairs = useQuery({ queryKey: ["merge-suggestions", apiKey], queryFn: () => api.mergeSuggestions(apiKey) });
+  const pairs = useQuery({ queryKey: operatorKey(operator.session, "merge-suggestions"), queryFn: () => api.mergeSuggestions(apiKey) });
 
   async function decide(action: () => Promise<void>) {
     setBusy(true);
@@ -30,7 +33,7 @@ export function DuplicatesPanel({ api, apiKey }: { api: Api; apiKey: string }) {
     const key = `${race.id}-${other.id}`;
     return (
       <div className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-3">
-        <Link to={`/events/${race.slug}`} className="font-semibold text-link hover:underline">{race.name}</Link>
+        <Link to={eventPath(race.slug)} className="font-semibold text-link hover:underline">{race.name}</Link>
         <span>{formatDate(race.start_date)} · {race.municipality || t("placeUnknown")} · {eventTypeLabel(race.event_type)}</span>
         {race.organizer_name ? <span>{race.organizer_name}</span> : null}
         <span className="text-xs">{t("sources")}: {race.sources.map(sourceLabel).join(", ")}</span>

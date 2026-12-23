@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Route, Routes, useLocation } from "react-router";
 import type { Api } from "../api/client.ts";
+import { OPERATOR_QUERY, subscribeOperator } from "../session.ts";
 import { Agenda } from "./agenda/Agenda.tsx";
 import { CrashPanel } from "./CrashPanel.tsx";
 import { Detail } from "./detail/Detail.tsx";
@@ -19,6 +20,8 @@ export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
     () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
     [],
   );
+  // A new key, a sign-out, or a refused key leaves no answer of the last session in the cache.
+  useEffect(() => subscribeOperator(() => client.removeQueries({ queryKey: [OPERATOR_QUERY] })), [client]);
   // A new page starts without the failure of the last one.
   const { pathname } = useLocation();
   return (

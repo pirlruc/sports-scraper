@@ -6,6 +6,8 @@ import type { EventDetail } from "../../api/client.ts";
 import { detail, fakeApi, render } from "../../test/app.ts";
 import { currentPhase } from "./Distances.tsx";
 import { mapsHref } from "./MeetingPlace.tsx";
+import { attr, find, has, tap, text } from "../../test/dom.ts";
+import { clearOperatorKey, setOperatorKey } from "../../session.ts";
 
 const NOW = Date.parse("2027-03-01T12:00:00Z");
 type Window = EventDetail["enrollment_windows"][number];
@@ -47,41 +49,41 @@ test("the distances sit side by side, and a row picks the one shown", async () =
   const rows = Array.from(view.host.querySelectorAll("[data-testid=distance-table] tbody tr")).map((row) => row.textContent);
   assert.match(rows[0] ?? "", /Curto.*18.*700 m.*9,00/);
   assert.match(rows[1] ?? "", /Longo.*42.*–.*–.*–/);
-  assert.equal(view.host.querySelector("[data-testid=picked-distance]")?.textContent, "Curto");
+  assert.equal(text(view, "picked-distance"), "Curto");
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=distance-b]")?.click();
+    tap(view, "distance-b");
   });
-  assert.equal(view.host.querySelector("[data-testid=picked-distance]")?.textContent, "Longo");
-  assert.equal(view.host.querySelector("[data-testid=distance-b]")?.getAttribute("aria-pressed"), "true");
+  assert.equal(text(view, "picked-distance"), "Longo");
+  assert.equal(attr(view, "distance-b", "aria-pressed"), "true");
   view.unmount();
 });
 
 test("the meeting place of the regulamento opens in Maps", async () => {
   const view = await race({ logistics: { ...detail.logistics, start_place: "Largo da Feira" } });
-  assert.equal(view.host.querySelector("[data-testid=start-place]")?.textContent, "Largo da Feira");
-  assert.match(view.host.querySelector("[data-testid=maps-link]")?.getAttribute("href") ?? "", /query=Largo%20da%20Feira%2C%20Sintra%2C%20Portugal$/);
+  assert.equal(text(view, "start-place"), "Largo da Feira");
+  assert.match(attr(view, "maps-link", "href"), /query=Largo%20da%20Feira%2C%20Sintra%2C%20Portugal$/);
   assert.equal(view.host.querySelector("[data-testid=place-note]"), null);
   assert.equal(view.host.querySelectorAll("[data-testid=meeting-place] a").length, 1, "the place shows once, in the link");
-  assert.match(view.host.querySelector("[data-testid=maps-link]")?.textContent ?? "", /^Largo da Feira · Sintra · Lisboa/);
+  assert.match(text(view, "maps-link"), /^Largo da Feira · Sintra · Lisboa/);
   view.unmount();
   const nowhere = await race({ municipality: "", district: "", logistics: { ...detail.logistics, start_place: "Largo da Feira" } });
-  assert.match(nowhere.host.querySelector("[data-testid=maps-link]")?.getAttribute("href") ?? "", /query=Largo%20da%20Feira%2C%20Portugal$/);
-  assert.match(nowhere.host.querySelector("[data-testid=maps-link]")?.textContent ?? "", /^Largo da Feira\(/);
+  assert.match(attr(nowhere, "maps-link", "href"), /query=Largo%20da%20Feira%2C%20Portugal$/);
+  assert.match(text(nowhere, "maps-link"), /^Largo da Feira\(/);
   nowhere.unmount();
 });
 
 test("an unknown place says so, without a map link", async () => {
   const view = await race({ municipality: "", district: "" });
   assert.equal(view.host.querySelector("[data-testid=maps-link]"), null);
-  assert.equal(view.host.querySelector("[data-testid=detail-where]")?.textContent, "Local por confirmar");
+  assert.equal(text(view, "detail-where"), "Local por confirmar");
   assert.ok(view.host.querySelector("[data-testid=place-note]"));
   view.unmount();
 });
 
 test("without a meeting place the map shows the town and the note sends to the regulamento", async () => {
   const view = await race({});
-  assert.match(view.host.querySelector("[data-testid=maps-link]")?.getAttribute("href") ?? "", /query=Sintra%2C%20Lisboa%2C%20Portugal$/);
-  assert.match(view.host.querySelector("[data-testid=maps-link]")?.textContent ?? "", /^Sintra · Lisboa\(Abrir no Google Maps\)$/);
+  assert.match(attr(view, "maps-link", "href"), /query=Sintra%2C%20Lisboa%2C%20Portugal$/);
+  assert.match(text(view, "maps-link"), /^Sintra · Lisboa\(Abrir no Google Maps\)$/);
   assert.equal(view.host.querySelectorAll("header [data-testid=detail-where]").length, 1);
   const note = view.host.querySelector("[data-testid=place-note]");
   assert.match(note?.textContent ?? "", /regulamento/);
@@ -90,4 +92,38 @@ test("without a meeting place the map shows the town and the note sends to the r
   const bare = await race({ regulamento_url: "" });
   assert.equal(bare.host.querySelector("[data-testid=place-note] a"), null);
   bare.unmount();
+});
+
+const SCRIPT = "javascript:alert(1)";
+
+test("a link from the API that is not http or https never reaches an href", async () => {
+  const view = await race({
+    slug: "a/b",
+    registration_url: SCRIPT,
+    official_url: "data:text/html,hi",
+    regulamento_url: SCRIPT,
+    guia_do_atleta_url: SCRIPT,
+    news_url: SCRIPT,
+    results_url: SCRIPT,
+    ics_url: SCRIPT,
+    distances: [{ ...detail.distances[0], gpx_url: SCRIPT, course_map_url: SCRIPT }],
+    series: [`2025|${SCRIPT}`],
+  });
+  const hrefs = Array.from(view.host.querySelectorAll("a[href]")).map((link) => link.getAttribute("href") ?? "");
+  assert.deepEqual(hrefs.filter((href) => !/^(https?:|\/|#)/.test(href)), []);
+  assert.equal(attr(view, "event-ics", "href"), "http://127.0.0.1:8000/api/v1/events/a%2Fb.ics");
+  assert.equal(attr(view, `edition-${SCRIPT}`, "href"), `/events/${encodeURIComponent(SCRIPT)}`);
+  assert.equal(find(view, "place-note")?.querySelector("a"), null);
+  view.unmount();
+});
+
+test("the edit link follows the operator key without a reload", async () => {
+  clearOperatorKey();
+  const view = await race({});
+  assert.equal(has(view, "edit-race"), false);
+  await act(async () => setOperatorKey("chave"));
+  assert.equal(attr(view, "edit-race", "href"), "/events/serra/editar");
+  await act(async () => clearOperatorKey());
+  assert.equal(has(view, "edit-race"), false);
+  view.unmount();
 });

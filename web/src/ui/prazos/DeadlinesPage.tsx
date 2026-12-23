@@ -16,6 +16,7 @@ import { TypeBadge } from "../Badges.tsx";
 import { typeClass } from "../tones.ts";
 import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
 import { MAIN_BUTTON, PANEL, QUIET_BUTTON } from "../styles.ts";
+import { eventPath } from "../../urls.ts";
 
 export function DeadlinesPage({ api, baseUrl }: { api: Api; baseUrl: string }) {
   const [params, setParams] = useSearchParams();
@@ -97,7 +98,7 @@ function Row({ row, urgent, opens }: { row: EnrollmentRow; urgent: boolean; open
   return (
     <li className={`${typeClass(row.event_type)} relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-l-4 border-l-(--type) px-4 py-3 hover:bg-muted`}>
       <div className="min-w-0">
-        <Link to={`/events/${row.slug}`} data-testid={`deadline-${row.id}`} className="font-semibold break-words text-ink after:absolute after:inset-0 hover:text-link">
+        <Link to={eventPath(row.slug)} data-testid={`deadline-${row.id}`} className="font-semibold break-words text-ink after:absolute after:inset-0 hover:text-link">
           {row.name}
         </Link>
         <p className="flex flex-wrap items-center gap-2 text-sm text-soft">

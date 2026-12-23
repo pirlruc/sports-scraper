@@ -3,14 +3,11 @@ import test from "node:test";
 import { act } from "react";
 
 import { ApiProblem, type Api, type SubmissionIn } from "../../api/client.ts";
-import { fakeApi, fillControl, render } from "../../test/app.ts";
+import { fakeApi, render } from "../../test/app.ts";
 import { prefillMessage, withPrefill } from "./prefill.ts";
+import { click, fill, find, text, value, wait } from "../../test/dom.ts";
 
 type View = Awaited<ReturnType<typeof render>>;
-
-function value(view: View, testId: string): string {
-  return view.host.querySelector<HTMLInputElement>(`[data-testid="${testId}"]`)?.value ?? "";
-}
 
 async function send(view: View) {
   await act(async () => {
@@ -20,81 +17,104 @@ async function send(view: View) {
 }
 
 async function prefill(view: View, url: string) {
-  await act(async () => {
-    fillControl(view.host, "[data-testid=prefill-url]", url, "input");
-  });
-  await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=prefill-read]")?.click();
-    await new Promise((resolve) => setTimeout(resolve, 30));
-  });
+  await fill(view, "prefill-url", url);
+  await click(view, "prefill-read", 30);
 }
 
-test("submit page marks the required fields and posts the date as year, month and day", async () => {
+/** An API that keeps what it was sent, and fails while `state.fail` holds. */
+function recording() {
   const sent: SubmissionIn[] = [];
-  let fail = false;
+  const state = { fail: false };
   const api: Api = {
     ...fakeApi(),
     municipalities: async () => [{ name: "Santa Cruz", district: "Ilha da Madeira", latitude: 32.7, longitude: -16.8 }],
     createSubmission: async (body) => {
-      if (fail) {
+      if (state.fail) {
         throw new Error("bad");
       }
       sent.push(body);
       return fakeApi().createSubmission(body);
     },
   };
-  const view = await render("/submit", api);
+  return { sent, state, api };
+}
+
+/** The first year the form offers. */
+function firstYear(view: View): string {
+  return find<HTMLSelectElement>(view, "sub-date-year")?.options[1]?.value ?? "";
+}
+
+async function pickDate(view: View, year: string) {
+  await fill(view, "sub-date-year", year, "change");
+  await fill(view, "sub-date-month", "02", "change");
+  await fill(view, "sub-date-day", "10", "change");
+}
+
+async function pickTown(view: View) {
+  await fill(view, "sub-district", "", "change");
+  await fill(view, "sub-municipality", "Sa");
+  // The first wait ends the delay. The second one receives the answer.
+  await wait(260);
+  await wait(30);
+  await click(view, "place-Santa Cruz");
+}
+
+test("the submit form marks the required fields and asks for the year first", async () => {
+  const view = await render("/submit", recording().api);
   const marked = Array.from(view.host.querySelectorAll("label, legend")).filter((node) => node.textContent?.includes("*")).length;
   assert.equal(marked, 4);
-  assert.equal(view.host.querySelector<HTMLSelectElement>("[data-testid=sub-date-month]")?.disabled, true);
-  assert.equal(view.host.querySelector("[data-testid=sub-date]")?.querySelectorAll("select")[0]?.getAttribute("data-testid"), "sub-date-year");
-  const year = view.host.querySelector<HTMLSelectElement>("[data-testid=sub-date-year]")?.options[1]?.value ?? "";
-  await act(async () => {
-    fillControl(view.host, "[data-testid=sub-name]", "Trail Novo", "input");
-    fillControl(view.host, "[data-testid=sub-date-year]", year, "change");
-  });
-  await act(async () => {
-    fillControl(view.host, "[data-testid=sub-date-month]", "02", "change");
-  });
-  await act(async () => {
-    fillControl(view.host, "[data-testid=sub-date-day]", "10", "change");
-    fillControl(view.host, "[data-testid=sub-type]", "road", "change");
-    fillControl(view.host, "[data-testid=sub-district]", "Açores", "change");
-  });
-  assert.equal(value(view, "sub-region"), "azores");
-  await act(async () => {
-    fillControl(view.host, "[data-testid=sub-district]", "", "change");
-    fillControl(view.host, "[data-testid=sub-municipality]", "Sa", "input");
-    await new Promise((resolve) => setTimeout(resolve, 260));
-  });
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 30));
-  });
-  await act(async () => {
-    view.host.querySelector<HTMLElement>('[data-testid="place-Santa Cruz"]')?.click();
-  });
-  assert.equal(value(view, "sub-district"), "Madeira");
-  assert.equal(value(view, "sub-region"), "madeira");
-  await act(async () => {
-    fillControl(view.host, "[data-testid=sub-official]", "https://example.invalid", "input");
-    fillControl(view.host, "[data-testid=sub-organizer]", "Clube", "input");
-  });
-  await send(view);
-  assert.ok(view.host.querySelector("[data-testid=sub-ok]"));
-  assert.deepEqual(
-    [sent[0]?.start_date, sent[0]?.district, sent[0]?.municipality, sent[0]?.region, sent[0]?.event_type],
-    [`${year}-02-10`, "Madeira", "Santa Cruz", "madeira", "road"],
-  );
-  fail = true;
-  await send(view);
-  assert.ok(view.host.querySelector("[data-testid=sub-error]"));
+  assert.equal(find<HTMLSelectElement>(view, "sub-date-month")?.disabled, true);
+  assert.equal(find(view, "sub-date")?.querySelectorAll("select")[0]?.getAttribute("data-testid"), "sub-date-year");
   view.unmount();
 });
 
-test("an address fills the form, and a refusal says why", async () => {
-  const codes = ["no_race", "rate_limited", "bad_url", "", "teapot"];
-  let model = false;
-  const api: Api = {
+test("a district sets the region, and a town from the list sets both", async () => {
+  const view = await render("/submit", recording().api);
+  await fill(view, "sub-district", "Açores", "change");
+  assert.equal(value(view, "sub-region"), "azores");
+  await pickTown(view);
+  assert.equal(value(view, "sub-district"), "Madeira");
+  assert.equal(value(view, "sub-region"), "madeira");
+  view.unmount();
+});
+
+test("the form posts the date as year, month and day", async () => {
+  const { sent, api } = recording();
+  const view = await render("/submit", api);
+  const year = firstYear(view);
+  await fill(view, "sub-name", "Trail Novo");
+  await pickDate(view, year);
+  await fill(view, "sub-type", "road", "change");
+  await pickTown(view);
+  await fill(view, "sub-official", "https://example.invalid");
+  await fill(view, "sub-organizer", "Clube");
+  await send(view);
+  assert.ok(find(view, "sub-ok"));
+  const [first] = sent;
+  assert.ok(first);
+  assert.deepEqual(
+    [first.start_date, first.district, first.municipality, first.region, first.event_type],
+    [`${year}-02-10`, "Madeira", "Santa Cruz", "madeira", "road"],
+  );
+  view.unmount();
+});
+
+test("a submission that fails says so", async () => {
+  const { state, api } = recording();
+  state.fail = true;
+  const view = await render("/submit", api);
+  await fill(view, "sub-name", "Trail Novo");
+  await pickDate(view, firstYear(view));
+  await fill(view, "sub-district", "Lisboa", "change");
+  await fill(view, "sub-official", "https://example.invalid");
+  await send(view);
+  assert.ok(find(view, "sub-error"));
+  view.unmount();
+});
+
+/** A pre-fill that refuses an address with "falha" in it with `codes[0]`. */
+function prefillApi(codes: string[], model = false): Api {
+  return {
     ...fakeApi(),
     prefillSubmission: async (url) => {
       if (url.includes("falha")) {
@@ -104,29 +124,45 @@ test("an address fills the form, and a refusal says why", async () => {
       return model ? { ...found, read_by: "model", start_date: "2031-05-02" } : found;
     },
   };
-  const view = await render("/submit", api);
-  assert.equal(view.host.querySelector<HTMLButtonElement>("[data-testid=prefill-read]")?.disabled, true);
+}
+
+test("an address fills the form", async () => {
+  const view = await render("/submit", prefillApi([]));
+  assert.equal(find<HTMLButtonElement>(view, "prefill-read")?.disabled, true);
   await prefill(view, "https://example.invalid/prova");
   assert.equal(value(view, "sub-name"), "Trail da Serra");
   assert.deepEqual(
     ["sub-date-year", "sub-date-month", "sub-date-day", "sub-district", "sub-region", "sub-municipality", "sub-official"].map((id) => value(view, id)),
     ["2027", "03", "14", "Madeira", "madeira", "Funchal", "https://example.invalid/prova"],
   );
-  assert.match(view.host.querySelector("[data-testid=prefill-outcome]")?.textContent ?? "", /Confirma os dados/);
-  model = true;
+  assert.match(text(view, "prefill-outcome"), /Confirma os dados/);
+  view.unmount();
+});
+
+test("a pre-fill the model helped with says so", async () => {
+  const view = await render("/submit", prefillApi([], true));
   await prefill(view, "https://example.invalid/outra");
   assert.equal(value(view, "sub-date-year"), "2031");
-  assert.match(view.host.querySelector("[data-testid=prefill-outcome]")?.textContent ?? "", /modelo/);
-  const shown: string[] = [];
-  for (const code of ["no_race", "rate_limited", "bad_url", "teapot"]) {
+  assert.match(text(view, "prefill-outcome"), /modelo/);
+  view.unmount();
+});
+
+const REFUSALS = [
+  ["no_race", /prova futura/],
+  ["rate_limited", /Demasiados/],
+  ["bad_url", /https/],
+  ["teapot", /abrir/],
+] as const;
+
+test("a refused pre-fill says why and keeps the form", async () => {
+  const codes = [""];
+  const view = await render("/submit", prefillApi(codes));
+  await prefill(view, "https://example.invalid/prova");
+  for (const [code, said] of REFUSALS) {
     codes[0] = code;
     await prefill(view, `https://example.invalid/falha-${code}`);
-    shown.push(view.host.querySelector("[data-testid=prefill-outcome][role=alert]")?.textContent ?? "");
+    assert.match(view.host.querySelector("[data-testid=prefill-outcome][role=alert]")?.textContent ?? "", said);
   }
-  assert.match(shown[0] ?? "", /prova futura/);
-  assert.match(shown[1] ?? "", /Demasiados/);
-  assert.match(shown[2] ?? "", /https/);
-  assert.match(shown[3] ?? "", /abrir/);
   assert.equal(value(view, "sub-name"), "Trail da Serra");
   view.unmount();
 });

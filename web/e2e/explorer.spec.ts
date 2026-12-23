@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 
 test("filter to detail and subscribe", async ({ page }) => {
   await page.goto("/?past=true");
@@ -10,6 +10,7 @@ test("filter to detail and subscribe", async ({ page }) => {
   await page.getByTestId("district").selectOption("Lisboa");
   await page.getByTestId("slider-min-elev").fill("100");
   await page.getByTestId("view-map").click();
+  await page.getByTestId("show-map").click();
   await expect(page.getByTestId("map")).toBeVisible();
   await page.getByTestId("view-list").click();
   await page.getByTestId("event-trail-da-serra-ficticia-2026-sintra").click();

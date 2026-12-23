@@ -5,6 +5,7 @@ import { act } from "react";
 import type { Api } from "../../api/client.ts";
 import type { EventQuery } from "../../filters.ts";
 import { event, fakeApi, fillControl, page, render } from "../../test/app.ts";
+import { text } from "../../test/dom.ts";
 
 function recording(answer?: Api["events"]): { api: Api; seen: EventQuery[] } {
   const seen: EventQuery[] = [];
@@ -101,11 +102,30 @@ test("a year alone covers the whole year, and a month narrows it", async () => {
   const view = await render("/", api);
   await act(async () => fillControl(view.host, "[data-testid=period-year]", "2027", "change"));
   assert.deepEqual([seen.at(-1)?.date_from, seen.at(-1)?.date_to], ["2027-01-01", "2027-12-31"]);
-  assert.match(view.host.querySelector("[data-testid=active-filters]")?.textContent ?? "", /2027/);
+  assert.match(text(view, "active-filters"), /2027/);
   await act(async () => fillControl(view.host, "[data-testid=period-month]", "02", "change"));
   assert.deepEqual([seen.at(-1)?.date_from, seen.at(-1)?.date_to], ["2027-02-01", "2027-02-28"]);
   await act(async () => fillControl(view.host, "[data-testid=period-year]", "", "change"));
   assert.equal(seen.at(-1)?.date_to, undefined);
+  view.unmount();
+});
+
+test("a shared map link loads no tile before the reader asks for the map", async () => {
+  const view = await render("/?view=map");
+  assert.ok(view.host.querySelector("[data-testid=map-gate]"));
+  assert.equal(view.host.querySelector("[data-testid=map]"), null);
+  assert.equal(view.host.querySelector(".leaflet-map-pane"), null);
+  assert.equal(view.host.querySelector("[data-testid=whole-region]"), null);
+  assert.equal(text(view, "concelho-Sintra"), "Sintra 1");
+  await act(async () => view.host.querySelector<HTMLButtonElement>("[data-testid=show-map]")?.click());
+  assert.ok(view.host.querySelector(".leaflet-map-pane"));
+  view.unmount();
+});
+
+test("the map is not asked for again in the same session", async () => {
+  const view = await render("/?view=map");
+  assert.equal(view.host.querySelector("[data-testid=map-gate]"), null);
+  assert.ok(view.host.querySelector(".leaflet-map-pane"));
   view.unmount();
 });
 

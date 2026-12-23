@@ -297,6 +297,11 @@ export const catalog = {
   allSources: "Todas as fontes",
   syncFailed: "Não foi possível pedir a sincronização.",
   keyRefused: "A chave não foi aceite.",
+  signOut: "Sair",
+  signedIn: "Chave carregada nesta página.",
+  errorOps: "Não foi possível ler a consola.",
+  showMap: "Mostrar mapa",
+  mapNotice: "O mapa pede imagens a openstreetmap.org, que fica a saber o teu endereço IP.",
   errors: "Erros",
   shareFailed: "Copia o endereço",
   viewAs: "Ver como",
@@ -543,7 +548,6 @@ const sorts: Record<string, MessageKey> = {
 };
 
 export const ENROLLMENT_CODES = Object.keys(enrollments);
-export const SOURCE_CODES = Object.keys(sources);
 export const CERTIFICATION_CODES = Object.keys(certifications);
 
 export function distanceLabel(code: string): string {

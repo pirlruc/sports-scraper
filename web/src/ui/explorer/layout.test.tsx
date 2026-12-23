@@ -4,6 +4,7 @@ import { act } from "react";
 
 import type { Api, EventSummary } from "../../api/client.ts";
 import { event, fakeApi, fillControl, page, render } from "../../test/app.ts";
+import { attr, text, value } from "../../test/dom.ts";
 
 type View = Awaited<ReturnType<typeof render>>;
 
@@ -65,18 +66,18 @@ test("the place list works with the keyboard and changes the filter once", async
   await press(view, "ArrowDown");
   await type(view, "La");
   assert.deepEqual(places, ["La"]);
-  assert.equal(get(view, "municipality")?.getAttribute("aria-expanded"), "true");
+  assert.equal(attr(view, "municipality", "aria-expanded"), "true");
   await press(view, "ArrowDown");
-  assert.equal(get(view, "place-Lagos")?.getAttribute("aria-selected"), "true");
+  assert.equal(attr(view, "place-Lagos", "aria-selected"), "true");
   await press(view, "ArrowUp");
   await press(view, "ArrowUp");
   await press(view, "Enter");
   await wait(30);
-  assert.equal(get<HTMLInputElement>(view, "municipality")?.value, "Lagos");
-  assert.equal(get(view, "municipality")?.getAttribute("aria-expanded"), "false");
+  assert.equal(value(view, "municipality"), "Lagos");
+  assert.equal(attr(view, "municipality", "aria-expanded"), "false");
   assert.deepEqual(queries.filter(Boolean), ["Lagos"]);
   await click(view, "municipality-clear");
-  assert.equal(get<HTMLInputElement>(view, "municipality")?.value, "");
+  assert.equal(value(view, "municipality"), "");
   assert.equal(get(view, "municipality-clear"), null);
   view.unmount();
 });
@@ -87,12 +88,12 @@ test("text that is not a place never becomes a filter", async () => {
   await type(view, "Xyz");
   assert.ok(get(view, "municipality-none"));
   await press(view, "Escape");
-  assert.equal(get<HTMLInputElement>(view, "municipality")?.value, "Sintra");
+  assert.equal(value(view, "municipality"), "Sintra");
   await type(view, "La");
   await act(async () => {
     get(view, "municipality")?.dispatchEvent(new window.FocusEvent("focusout", { bubbles: true }));
   });
-  assert.equal(get<HTMLInputElement>(view, "municipality")?.value, "Sintra");
+  assert.equal(value(view, "municipality"), "Sintra");
   assert.equal(get(view, "municipality-list")?.hidden, true);
   assert.deepEqual([...new Set(queries)], ["Sintra"]);
   await type(view, "");
@@ -120,7 +121,7 @@ test("a refused location says so, and a radius without a place explains itself",
     value: { getCurrentPosition: (_ok: unknown, refuse: () => void) => refuse() },
   });
   await click(view, "near-me");
-  assert.match(get(view, "near-error")?.textContent ?? "", /localização/);
+  assert.match(text(view, "near-error"), /localização/);
   Object.defineProperty(navigator, "geolocation", {
     configurable: true,
     value: {
@@ -130,7 +131,7 @@ test("a refused location says so, and a radius without a place explains itself",
   await click(view, "near-me");
   assert.equal(get(view, "near-error"), null);
   assert.equal(get(view, "radius-hint"), null);
-  assert.equal(get(view, "active-place")?.textContent, "Perto de mim (50 km)");
+  assert.equal(text(view, "active-place"), "Perto de mim (50 km)");
   Reflect.deleteProperty(navigator, "geolocation");
   view.unmount();
 });
@@ -144,7 +145,7 @@ test("my location adds the distances and keeps every race", async () => {
     },
   });
   await click(view, "near-me");
-  assert.equal(get(view, "active-place")?.textContent, "Perto de mim");
+  assert.equal(text(view, "active-place"), "Perto de mim");
   assert.equal(get(view, `away-${event.slug}`)?.textContent, "a 183,7 km");
   Reflect.deleteProperty(navigator, "geolocation");
   view.unmount();
@@ -152,13 +153,13 @@ test("my location adds the distances and keeps every race", async () => {
 
 test("each chip removes its filter and the button counts them", async () => {
   const view = await render("/?event_type=road&region=madeira&certification=ATRP&view=card");
-  assert.match(get(view, "toggle-filters")?.textContent ?? "", /\(3\)/);
+  assert.match(text(view, "toggle-filters"), /\(3\)/);
   assert.equal(get<HTMLDetailsElement>(view, "group-more")?.open, true);
   await click(view, "active-region");
   assert.equal(get(view, "active-region"), null);
   await click(view, "clear-filters");
   assert.equal(get(view, "active-filters"), null);
-  assert.equal(get(view, "view-card")?.getAttribute("aria-pressed"), "true");
+  assert.equal(attr(view, "view-card", "aria-pressed"), "true");
   assert.equal(get<HTMLDetailsElement>(view, "group-more")?.open, true);
   view.unmount();
 });
@@ -173,13 +174,13 @@ test("a day narrows the calendar list without a new request", async () => {
       return page([event, other]);
     },
   });
-  assert.match(get(view, "calendar-list-heading")?.textContent ?? "", /junho de 2026: 2 provas/);
+  assert.match(text(view, "calendar-list-heading"), /junho de 2026: 2 provas/);
   assert.equal(get<HTMLButtonElement>(view, "day-2026-06-15")?.disabled, true);
   assert.deepEqual(Array.from(get(view, "day-2026-06-20")?.querySelectorAll("[data-type]") ?? []).map((dot) => dot.getAttribute("data-type")), ["trail"]);
   await click(view, "day-2026-06-20");
-  assert.equal(get(view, "calendar-list-heading")?.textContent, "sáb, 20/06/2026: 1 prova");
+  assert.equal(text(view, "calendar-list-heading"), "sáb, 20/06/2026: 1 prova");
   assert.equal(get(view, "event-serra"), null);
-  assert.match(get(view, "list")?.textContent ?? "", /Açores/);
+  assert.match(text(view, "list"), /Açores/);
   await click(view, "day-2026-06-20");
   assert.ok(get(view, "event-serra"));
   await click(view, "day-2026-06-20");

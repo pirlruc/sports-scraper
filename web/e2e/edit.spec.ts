@@ -1,9 +1,11 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, expectAccessible, test } from "./fixtures.ts";
 
 const SLUG = "trail-da-serra-ficticia-2026-sintra";
 // The key of the throwaway stack that the gate starts.
 const KEY = process.env.API_KEY ?? "test-api-key-0123456789";
+
+// The wrong key is answered with 401 on purpose, and the browser logs it.
+test.use({ expectedErrors: [/status of 401/] });
 
 test("the operator corrects a race, and the field is locked", async ({ page }) => {
   const { id } = (await (await page.request.get(`/api/v1/events/${SLUG}`)).json()) as { id: string };
@@ -12,6 +14,7 @@ test("the operator corrects a race, and the field is locked", async ({ page }) =
   await page.getByTestId("ops-key-input").fill("not-the-operator-key");
   await page.getByTestId("ops-unlock").click();
   await expect(page.getByTestId("edit-refused")).toBeVisible();
+  await expect(page.getByTestId("ops-key-input"), "a refused key is forgotten").toHaveValue("");
   await page.getByTestId("ops-key-input").fill(KEY);
   await page.getByTestId("ops-unlock").click();
 
@@ -24,8 +27,7 @@ test("the operator corrects a race, and the field is locked", async ({ page }) =
   await expect(page.getByTestId("edit-note")).toHaveText("Alterações guardadas.");
   await expect(page.getByTestId("lock-bib_pickup_info")).toBeVisible();
 
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations.filter((item) => item.impact === "serious" || item.impact === "critical")).toEqual([]);
+  await expectAccessible(page, "the edit page");
   const spill = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(spill).toBeLessThanOrEqual(0);
 });

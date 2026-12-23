@@ -4,7 +4,7 @@ import { act } from "react";
 
 import { ApiProblem, type Api } from "../../api/client.ts";
 import type { EventEdit } from "../../edit.ts";
-import { clearOperatorKey, setOperatorKey } from "../../session.ts";
+import { clearOperatorKey, refuseOperatorKey, setOperatorKey } from "../../session.ts";
 import { editable, fakeApi, fillControl, render } from "../../test/app.ts";
 
 type View = Awaited<ReturnType<typeof render>>;
@@ -50,6 +50,13 @@ function recorder(more: Partial<Api> = {}) {
   return { sent, api };
 }
 
+/** The first distance of the first edit that was sent. */
+function firstRow(sent: readonly EventEdit[]): NonNullable<EventEdit["distances"]>[number] {
+  const row = sent[0]?.distances?.[0];
+  assert.ok(row, "no distance was sent");
+  return row;
+}
+
 async function submit(view: View) {
   await settle(() => {
     find(view, "edit-form")?.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
@@ -58,7 +65,12 @@ async function submit(view: View) {
 
 test("the page asks for the key, and says when it is refused", async () => {
   clearOperatorKey();
-  const view = await render(PATH, { ...fakeApi(), editableEvent: async () => Promise.reject(new ApiProblem("unauthorized")) });
+  // The client forgets a key that the API answers with 401.
+  const refused = async () => {
+    refuseOperatorKey();
+    return Promise.reject(new ApiProblem("unauthorized", 401));
+  };
+  const view = await render(PATH, { ...fakeApi(), editableEvent: refused });
   assert.equal(find(view, "edit-form"), null);
   await type(view, "ops-key-input", "errada");
   await click(view, "ops-unlock");
@@ -125,9 +137,9 @@ test("a distance is corrected with its phases", async () => {
   await type(view, "distance-d-phase-0-closes_at", "2027-06-02T23:59:59");
   await type(view, "distance-d-phase-0-closes_at", "");
   await submit(view);
-  const [row] = sent[0]?.distances ?? [];
-  assert.deepEqual(row?.facts, { distance_km: 19.5, start_datetime: "2027-06-14T08:00:00.000Z" });
-  assert.deepEqual(row?.phases, [{ phase_name: "Fase 2", opens_at: "2027-05-01T00:00:00Z", closes_at: "2027-06-02T22:59:59.000Z", price_cents: 1750, federated_price_cents: null, insurance_cents: 200 }]);
+  const row = firstRow(sent);
+  assert.deepEqual(row.facts, { distance_km: 19.5, start_datetime: "2027-06-14T08:00:00.000Z" });
+  assert.deepEqual(row.phases, [{ phase_name: "Fase 2", opens_at: "2027-05-01T00:00:00Z", closes_at: "2027-06-02T22:59:59.000Z", price_cents: 1750, federated_price_cents: null, insurance_cents: 200 }]);
   view.unmount();
 });
 
@@ -143,10 +155,9 @@ test("a distance and a phase can be added, and a new one taken away", async () =
   await click(view, `${fresh()}-add-phase`);
   await type(view, `${fresh()}-phase-0-name`, "Única");
   await submit(view);
-  const [row] = sent[0]?.distances ?? [];
-  assert.equal(row?.id, null);
-  assert.equal(row?.facts?.name, "Caminhada");
-  assert.equal(row?.phases?.[0]?.phase_name, "Única");
+  const row = firstRow(sent);
+  assert.equal(row.id, null);
+  assert.deepEqual([row.facts?.name, row.phases?.[0]?.phase_name], ["Caminhada", "Única"]);
   view.unmount();
 });
 

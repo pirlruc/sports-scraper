@@ -1998,3 +1998,96 @@ milestones:
                 - docs/ai-agent-handoff.md
             verification:
               - sh scripts/check-ci-local.sh
+  - name: Wave 8
+    epics:
+      - id: RACE-043
+        status: open
+        title: Meet the web pack and the complexity limit
+        overview:
+          problem: >-
+            The Node pipeline will fail any function above cyclomatic
+            complexity 8, and the explorer, the edit page, and several tests
+            are above it. The web image still names its server version, allows
+            inline styles and every tile subdomain, and sets no isolation
+            headers. Hrefs from API data are not checked. The operator page
+            reads any error as a refused key, offers no sign-out, and keeps the
+            key in query keys. Map tiles load from a shared link before the
+            reader asks for them, the run source list is a closed client list,
+            and the browser tests ignore minor accessibility findings.
+          goal: >-
+            Every web function and test stays at complexity 8 or under, the
+            image sends the headers of the web pack, only http and https links
+            reach an href, the operator session handles 401 in one place and
+            can be ended, tiles wait for a click, the source list comes from
+            the API, and the browser tests check WCAG 2.2 AA with zero
+            violations, a keyboard-only path, a 320 px width, and a clean
+            console.
+        decision: >-
+          In the context of a web client that must pass the Node and web
+          guardrail packs, facing large components and tests above the
+          complexity limit and gaps in headers, sessions, and browser checks,
+          we decided to split components into hooks and smaller components,
+          one scenario per test, and to close each gap with a test first, to
+          achieve a client that passes the gates without suppressions,
+          accepting more, smaller files and a longer browser test run.
+        acceptance_criteria:
+          - ESLint complexity is an error above 8 for source and tests, and no function exceeds it
+          - Line and branch coverage stay at or above 95%
+          - nginx hides its version and sends COOP and CORP same-origin, and the CSP names one tile host
+          - Only http and https URLs from API data reach an href, and router links encode slugs
+          - Only a 401 or 403 shows the refused key, a 401 clears the key, and "Sair" clears the key and the operator cache
+          - Map tiles load only after "Mostrar mapa", also from a shared map link
+          - The run source list comes from the API, with the raw code as the label fallback
+          - axe finds no WCAG 2.2 AA violation of any impact, and the browser tests fail on console errors, page errors, and failed requests
+        guardrail_refs:
+          - NODE-CPLX-001
+          - WEB-SEC-001
+          - WEB-SEC-002
+          - WEB-A11Y-001
+          - WEB-A11Y-002
+          - WEB-DATA-001
+          - WEB-DATA-002
+          - WEB-STATE-002
+          - WEB-TEST-001
+          - WEB-TEST-002
+          - APP-HTTP-006
+        tasks:
+          - id: RACE-043-T1
+            status: open
+            title: Split web functions and tests to complexity 8
+            instructions:
+              files:
+                - web/eslint.config.js
+                - web/src/ui/explorer/Explorer.tsx
+                - web/src/ui/App.test.tsx
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-043-T2
+            status: open
+            title: Security headers and safe links
+            instructions:
+              files:
+                - web/nginx.conf
+                - web/security-headers.conf
+                - web/src/urls.ts
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-043-T3
+            status: open
+            title: Accessibility and browser tests
+            instructions:
+              files:
+                - web/e2e/screens.spec.ts
+                - web/playwright.config.ts
+            verification:
+              - sh scripts/check-ci-local.sh
+          - id: RACE-043-T4
+            status: open
+            title: Operator session and errors
+            instructions:
+              files:
+                - web/src/session.ts
+                - web/src/ui/ops/OpsPage.tsx
+                - web/src/ui/edit/EditPage.tsx
+            verification:
+              - sh scripts/check-ci-local.sh

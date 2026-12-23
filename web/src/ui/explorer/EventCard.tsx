@@ -6,7 +6,7 @@ import type { Filters } from "../../filters.ts";
 import { formatEur, formatKm, formatRaceDay, raceDayParts } from "../../format.ts";
 import { t } from "../../i18n/catalog.ts";
 import { distanceName, placeText } from "../../place.ts";
-import { safeHref } from "../../urls.ts";
+import { eventPath, safeHref } from "../../urls.ts";
 import { StatusBadge, TypeBadge } from "../Badges.tsx";
 import { typeClass } from "../tones.ts";
 
@@ -63,7 +63,7 @@ function EventCard({ event }: { event: EventSummary }) {
       <DayBlock iso={event.start_date} />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <h2 className="text-base font-semibold break-words text-ink">
-          <Link to={`/events/${event.slug}`} data-testid={`event-${event.slug}`} className="hover:text-link hover:underline">
+          <Link to={eventPath(event.slug)} data-testid={`event-${event.slug}`} className="hover:text-link hover:underline">
             {event.name}
           </Link>
         </h2>

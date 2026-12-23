@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
-import { ApiProblem, type Api } from "../../api/client.ts";
+import { isRefused, type Api } from "../../api/client.ts";
 import { copyOf, editBody, lockOf, newDistance, type EditableEvent, type Facts, type LockCode, type WorkingCopy } from "../../edit.ts";
 import { t } from "../../i18n/catalog.ts";
-import { getOperatorKey } from "../../session.ts";
-import { KeyForm } from "../KeyForm.tsx";
+import { operatorKey } from "../../session.ts";
+import { OperatorAccess } from "../OperatorAccess.tsx";
 import { ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
 import { MAIN_BUTTON, PANEL, QUIET_BUTTON } from "../styles.ts";
 import { AnalysisPanel } from "./AnalysisPanel.tsx";
@@ -14,34 +14,37 @@ import { Field } from "./Field.tsx";
 import { EVENT_GROUPS } from "./fields.ts";
 import { LockNote } from "./LockNote.tsx";
 import { problemText } from "./problems.ts";
+import { useOperator } from "../useOperator.ts";
+import { eventPath } from "../../urls.ts";
 
 /** Where an operator corrects a race. */
 export function EditPage({ api }: { api: Api }) {
   const { id = "" } = useParams();
-  const [apiKey, setApiKey] = useState(() => getOperatorKey());
+  const operator = useOperator();
   const [saved, setSaved] = useState(false);
   const queries = useQueryClient();
-  const enabled = Boolean(apiKey);
-  const event = useQuery({ queryKey: ["edit", id, apiKey], queryFn: () => api.editableEvent(apiKey, id), enabled, refetchOnWindowFocus: false });
-  const can = useQuery({ queryKey: ["capabilities", apiKey], queryFn: () => api.capabilities(apiKey), enabled });
-  const refused = event.error instanceof ApiProblem && event.error.code === "unauthorized";
+  const enabled = operator.key !== "";
+  const editKey = operatorKey(operator.session, "edit", id);
+  const event = useQuery({ queryKey: editKey, queryFn: () => api.editableEvent(operator.key, id), enabled, refetchOnWindowFocus: false });
+  const can = useQuery({ queryKey: operatorKey(operator.session, "capabilities"), queryFn: () => api.capabilities(operator.key), enabled });
+  const refused = isRefused(event.error);
+
+  function onSaved(next: EditableEvent) {
+    queries.setQueryData(editKey, next);
+    void queries.invalidateQueries({ predicate: (query) => query.queryKey[2] !== "edit" });
+    setSaved(true);
+  }
+
   return (
     <main data-testid="edit-page" className="mx-auto max-w-4xl space-y-6 px-4 py-6">
       <PageTitle name={t("editRace")} />
       <h1 className="text-2xl font-bold break-words text-ink">{t("editRace")}{event.data ? `: ${event.data.facts.name}` : ""}</h1>
-      {!apiKey || refused ? (
-        <section className={`${PANEL} space-y-3 p-5`}>
-          <KeyForm onKey={setApiKey} />
-          {refused ? <p role="alert" data-testid="edit-refused" className="text-sm text-danger-ink">{t("keyRefused")}</p> : null}
-        </section>
-      ) : null}
+      <section className={`${PANEL} space-y-3 p-5`}>
+        <OperatorAccess operator={operator} refused={refused} testId="edit-refused" />
+      </section>
       {event.isLoading ? <LoadingPanel testId="edit-loading" /> : null}
       {event.isError && !refused ? <ErrorPanel testId="edit-error" text={t("errorRace")} onRetry={() => { void event.refetch(); }} /> : null}
-      {event.data ? <EditForm key={event.dataUpdatedAt} api={api} apiKey={apiKey} event={event.data} analysis={can.data?.analysis === true} saved={saved} onSaved={(next) => {
-            queries.setQueryData(["edit", id, apiKey], next);
-            void queries.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "edit" });
-            setSaved(true);
-          }} /> : null}
+      {event.data ? <EditForm key={event.dataUpdatedAt} api={api} apiKey={operator.key} event={event.data} analysis={can.data?.analysis === true} saved={saved} onSaved={onSaved} /> : null}
     </main>
   );
 }
@@ -128,7 +131,7 @@ function EditForm({ api, apiKey, event, analysis, saved, onSaved }: FormProps) {
         </section>
         <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-line bg-surface p-3">
           <button type="submit" data-testid="edit-save" disabled={!body || sending} className={`${MAIN_BUTTON} disabled:opacity-60`}>{t("saveChanges")}</button>
-          <Link to={`/events/${event.slug}`} data-testid="edit-back" className={QUIET_BUTTON}>{t("backToRace")}</Link>
+          <Link to={eventPath(event.slug)} data-testid="edit-back" className={QUIET_BUTTON}>{t("backToRace")}</Link>
           <p role="status" data-testid="edit-note" className="text-sm text-soft">{body ? t("unsaved") : saved ? t("savedChanges") : ""}</p>
           {problem ? <p role="alert" data-testid="edit-problem" className="text-sm font-medium text-danger-ink">{problem}</p> : null}
         </div>
