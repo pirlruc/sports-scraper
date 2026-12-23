@@ -2541,6 +2541,14 @@ milestones:
             instructions:
               files: [.github/workflows/ops.yml, scripts/check-ci-local.sh]
             verification: [The hosted job passes, and fails when FORWARDED_ALLOW_IPS is set to "*"]
+          - id: RACE-046-T2
+            status: open
+            title: Let the gate stack use its own proxy subnet
+            instructions:
+              files: [docker-compose.yml, docker-compose.prod.yml, scripts/check-ci-local.sh]
+            verification:
+              - The local gate passes while the local stack is running
+              - FORWARDED_ALLOW_IPS still names only the subnet of the stack's own proxy network
 
       - id: RACE-047
         status: open
