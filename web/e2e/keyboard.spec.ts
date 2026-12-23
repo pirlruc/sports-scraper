@@ -12,6 +12,9 @@ test("a reader filters, opens a race, and goes back with the keyboard only", asy
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/event_type=trail/);
   await expect(page.getByTestId("tab-trail")).toHaveAttribute("aria-pressed", "true");
+  // A filter change shows a skeleton until the new page arrives: tab only once the rows exist.
+  await expect(page.getByTestId("result-count")).toHaveText("2 provas encontradas");
+  await expect(page.getByTestId(`event-${SLUG}`)).toBeVisible();
 
   await tabTo(page, `[data-testid=event-${SLUG}]`);
   await page.keyboard.press("Enter");
