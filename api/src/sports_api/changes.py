@@ -65,6 +65,14 @@ def _decode_change_cursor(session: Session, cursor: str, fingerprint: str) -> in
     resumes after the newest row that the old order put at or before it, so a row can come
     twice and none is lost. The consumer drops a repeat by id.
 
+    Args:
+        session: Open database session.
+        cursor: The cursor of the caller.
+        fingerprint: Fingerprint of the filters of this request.
+
+    Returns:
+        The feed_seq after which to read.
+
     Raises:
         ValueError: The cursor is not valid or was issued for other filters.
     """
