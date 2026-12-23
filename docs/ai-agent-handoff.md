@@ -16,7 +16,9 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Near sort and submit (`RACE-040`–`RACE-041`) | Done: `sort=near`, `POST /api/v1/submissions/prefill`, the submit form, the year and month filter, the single place line, and `v1.5.0` |
 | Login (`RACE-037`) | Open. It waits for a domain name with HTTPS |
 | Web pack and complexity (`RACE-043`) | Done: complexity 8, headers, safe links, operator session, map consent, WCAG 2.2 AA browser tests |
-| Guardrails 1.23.0 and ops pins (`RACE-OPS-001`, `RACE-OPS-002`, `RACE-POLICY-001`, `PYDEVOPS-001`) | On `feature-guardrails-1-23`; status `open` in the backlog until it merges |
+| Guardrails 1.23.0 and ops pins (`RACE-OPS-001`, `RACE-OPS-002`, `RACE-POLICY-001`, `PYDEVOPS-001`) | Done (PR #239) |
+| Review fixes and change feed (`RACE-042`, `RACE-044`) | Done (PR #251). `APP-HTTP-006` is a deviation until 2.0.0 (`RACE-037-T6`) |
+| Release (`RACE-045`) | Done: `v1.6.0`, images published from the tag push, `release.env` attached |
 
 ## Commands / CI
 
@@ -102,6 +104,10 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - Island districts in the gazetteer are named after the island ("Ilha da Madeira"). `place.ts` `districtRegion` maps them to the "Madeira" and "Açores" entries of the district list.
 - Docker Desktop's DNS drops lookups for minutes at a time. Image builds then fail on `uv sync`, and e2e map pages time out waiting for tiles. Check with `docker run --rm busybox nslookup pypi.org`, wait, and build the gate images alone before the gate.
 - `e2e/edit.spec.ts` must not type long digit runs: the personal-data guard reads nine digits starting with 2 or 9 as a phone number.
+- The machine's default `node` may be 22; the web tests need Node 24 (`engines`) and fail under 22 with `ERR_INVALID_RETURN_PROPERTY_VALUE` from the test load hook. The local gate runs the web gates in `node:24-bookworm-slim`; put a Node 24 first on `PATH` for direct `npm test` or Stryker runs.
+- Dependabot cannot clone the private `github-scaffold` submodule (403, "Repository not found"). Version updates still open, but security updates fail. Until Dependabot has read access, fix an advisory by hand: `@stryker-mutator/core` pins `minimatch` and, through `typed-rest-client`, `qs`, so `web/package.json` overrides both under it.
+- The response code lists are closed enums until 2.0.0 (deviation `APP-HTTP-006`). A new source, job kind, or rejection code is added to its enum in a minor release; the oasdiff gate treats removing a code or opening a list as breaking.
+- A production upgrade needs `release.env` from the release next to `.env`: `docker-compose.prod.yml` requires `SPORTS_VERSION` and both image digests. Take a backup with `scripts/backup.sh` and check it before upgrading.
 - `POST /api/v1/submissions/prefill` is public and may spend the model budget. It is limited to 5 a minute per client; keep the app unpublished until `RACE-037`.
 
 ## Browser storage
@@ -117,19 +123,19 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 
 ## Suggested next work
 
-- The review fixes of the plan for this wave (`RACE-042` to `RACE-044`) follow this branch.
-- Start the weekly mutation job once and check the score against the floor of `PY-TEST-005`.
-- Deploy `v1.5.0` to the test VM with the guide in the README.
+- Start `mutation-python.yml` and `mutation-node.yml` once by `workflow_dispatch` and check the scores against the floors.
+- Deploy `v1.6.0` to the test VM with the guide in the README.
 - Login, `RACE-037`. Until then, do not publish a port of the test VM.
-- `skadi-api` keeps the id of a merged race. Its team data can move to the new id when it reads `merged` in the change feed. That work belongs to its repository.
+- `skadi-api` reads the change feed with a timestamp watermark. It can store `resume_cursor` instead; that work belongs to its repository.
 
 - Run Tavily, and Brave if a key exists, on the same 20 queries. Keep the one that finds more new official pages.
 - Find more Azores sources. Coverage there is thin.
-- Start `mutation-python.yml` and `mutation-node.yml` once by `workflow_dispatch` after the merge, and watch the weekly runs (`security.yml` Scorecard) and live Tier 1A worker syncs.
+- Watch the weekly runs (`security.yml` Scorecard) and live Tier 1A worker syncs.
 - The separate team service (`skadi-api`) consumes `GET /api/v1/events?ids=...&updated_since=...` and `GET /api/v1/events/changes`.
 
 ## Recent history
 
+- `v1.6.0` (`RACE-045`): PRs #239 (guardrails 1.23.0, ops pins), #251 (review fixes, change feed, backups), and the release PR (`build(web)` overrides for the minimatch and qs advisories, `APP-HTTP-006` deviation). The ruleset now requires `policy / policy`, `migration / roundtrip`, `browser / e2e`, and `image-guard / guard`.
 - `feature-review-fixes` (`RACE-042`, `RACE-044`): `fix(api)` for the commit-time change feed, redirect and per-host memory bounds, prefill limits and budget, approval locking, the price-sort cursor, security headers, key checks, PII screening, pinned extensions and indexes; `feat(api)` for the merged change's distance map; `test(api)` for the Claude wire format.
 - `feature-guardrails-1-23`: `chore(scaffold)` to 1.23.0, `docs(issues)` adopting the ops issues, `ci(python)` to pydevops 4.0.3, `ci` to commondevops v6.31.0 and containerdevops 6.26.0, `ci(web)` to nodedevops 1.10.0, `ci(mutation)`, and `ci(local)`.
 - `feature-web-review-fixes` (`RACE-043`): `feat(web): meet the complexity limit and close the web pack gaps`, `fix(web): hide the server version and tighten the page headers`, `test(e2e): check WCAG 2.2 AA, the keyboard, the headers, and a clean console`.
@@ -144,4 +150,4 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-23 — review fixes (RACE-042, RACE-044): change feed, API fixes, backup scripts, digest-pinned production Compose, and Prettier.*
+*Last updated: 2026-12-23 — v1.6.0 release (RACE-045), APP-HTTP-006 deviation until 2.0.0, dev-dependency overrides.*

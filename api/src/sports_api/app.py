@@ -71,7 +71,7 @@ def create_app(
     """
     app = FastAPI(
         title="sports-scraper",
-        version="1.5.0",
+        version="1.6.0",
         openapi_url="/api/v1/openapi.json",
         docs_url="/api/v1/docs",
     )

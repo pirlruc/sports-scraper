@@ -34,6 +34,20 @@ deviations:
     approved_by: Engineering Lead
     review: 2027-06-30
 
+  # Response code lists stay closed enums for the 1.x line. Opening them is breaking for oasdiff.
+  - id: APP-HTTP-006
+    why: >-
+      Several response code lists in api/src/sports_api/vocab.py can grow, at least the sources,
+      the job kinds, and the rejection reasons, yet api/openapi.json publishes every code list as
+      a closed enum. Opening a published response enum to a plain string is a breaking change
+      for the pinned oasdiff gate (response-property-became-not-enum), so it waits for 2.0.0
+      (RACE-037-T6). Until then a new code ships only in a minor release that adds it to the
+      enum, and the web app shows the raw code of a source it does not know.
+    epic: RACE-042
+    owner: pirlruc
+    approved_by: Engineering Lead
+    review: 2027-06-30
+
 # Parameterized guardrail — the org default is a number and the repo uses a different one.
 # Lowering a gate requires `epic` and `approved_by`.
 #
