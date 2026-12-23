@@ -14,10 +14,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Guardrails and scaffold are at 1.23.0. CI calls pydevops 4.0.3 (vulture, deptry, a derandomized Hypothesis profile), nodedevops 1.10.0 (strict tsconfig, knip, browser tests with axe on every pull request), commondevops v6.31.0 (shared policy, migration round trip with one row per table, version check before a release, digests in the release notes), and containerdevops 6.26.0 (image guard, security header checks in the Compose smoke).
+- A release builds and signs both images in the run of the tag push, so nobody publishes the release again by hand.
+- The weekly mutation jobs start Postgres, read the floor from the pinned guardrails, and take mutmut and StrykerJS from the lock files.
+- `SECURITY.md` names private vulnerability reporting and the disclosure timeline. The licence deny lists also refuse licences that cannot join a GPL-3.0-only work.
+- `api/scripts/build_gazetteer.py` is now `python -m scripts.make_gazetteer`, and two modules and two test files were renamed so the dead-code check reads them.
 - The source list of `/ops` comes from the runs, jobs, and health that the API returns. A source that the web app does not know shows its code.
 - The web image no longer names its nginx version, allows no inline styles, names one tile host, and sends `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy` as `same-origin`.
 - The browser tests check WCAG 2.2 AA with no violation of any impact, a keyboard-only path, a 320 px width, and the headers of the built image. A console error, a page error, or a failed request fails a test, and map tiles never reach the network.
 - Every web function and test stays at cyclomatic complexity 8 or under, and ESLint fails above it.
+
+### Removed
+
+- The copies of `openapi-diff.sh`, `fetch-verified.sh`, `check-mutation-score.py`, `web/scripts/coverage-summary.mjs`, and the unused `edition_of`, `LimitQuery`, and PyYAML dependency.
 
 ### Fixed
 
@@ -138,7 +147,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Search discovery: once a week the worker follows the sites that races link to and the sitemaps of the open sources, checks each page, and adds the races that no calendar carries. It needs no key. `SEARCH_MAX_URLS_PER_RUN` and `SEARCH_MIN_CONFIDENCE` set its limits. `GET /api/v1/admin/discovery-runs` and `/ops` count the pages turned down by reason.
 - With `SEARCH_API_KEY`, discovery also asks Tavily or Brave, at most `SEARCH_MAX_QUERIES_PER_DAY` times. Nothing is sent without a key, and result lists are never stored. `queries_used` on each discovery run shows the cost.
-- A place given as a parish, such as `Querença` or `Leça da Palmeira`, resolves to its municipality when only one place in the country has that name. `scripts/build_gazetteer.py` rebuilds the tables from the official map.
+- A place given as a parish, such as `Querença` or `Leça da Palmeira`, resolves to its municipality when only one place in the country has that name. `scripts/make_gazetteer.py` rebuilds the tables from the official map.
 - Events have the edition number, the championships and circuits they count for, the timing company, chip timing, pacers, and a short code of the organizer. Each distance says whether it is for children or juniors, and its minimum age. The page of a race shows them.
 - `GET /api/v1/series?q=` lists race series with their editions, years, and towns. The name is not an identity: towns can share one.
 - Series keys ignore editions written as `27.ª`, `XII`, `12.ª Edição`, or `ed. 12`. The migration rewrites stored keys and marks only the changed events as updated.

@@ -15,7 +15,8 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Quotes and review (`RACE-038`–`RACE-039`) | `RACE-038` done: quotes per fact, `LLM_WORKER`, meeting place, review list, distance table, error page. `RACE-039` done: `v1.4.0` |
 | Near sort and submit (`RACE-040`–`RACE-041`) | Done: `sort=near`, `POST /api/v1/submissions/prefill`, the submit form, the year and month filter, the single place line, and `v1.5.0` |
 | Login (`RACE-037`) | Open. It waits for a domain name with HTTPS |
-| Web pack and complexity (`RACE-043`) | In progress on `feature-web-review-fixes`: complexity 8, headers, safe links, operator session, map consent, WCAG 2.2 AA browser tests |
+| Web pack and complexity (`RACE-043`) | Done: complexity 8, headers, safe links, operator session, map consent, WCAG 2.2 AA browser tests |
+| Guardrails 1.23.0 and ops pins (`RACE-OPS-001`, `RACE-OPS-002`, `RACE-POLICY-001`, `PYDEVOPS-001`) | On `feature-guardrails-1-23`; status `open` in the backlog until it merges |
 
 ## Commands / CI
 
@@ -25,25 +26,31 @@ sh scripts/check-ci-local.sh
 
 Only the last line, `check-ci-local passed`, means success. The gate uses its own Compose project (`sports-gate`), ports, and volumes.
 
-Runs test Postgres, pin/threshold/policy/suppression/scaffold/caller checks, API gates (`ruff`, `mypy`, `pylint`, `interrogate`, `import-linter`, `bandit`, `any-exprs`, `radon`, `pytest` with 95% branch coverage, `pip-audit`), OpenAPI breaking-change comparison with `origin/main`, TypeScript client drift, web gates (`tsc`, `eslint`, `knip`, Node unit tests with 95% line/branch coverage) in `node:24-bookworm-slim`, API/Web Docker builds, Compose stack smoke (`migrate` init + `api` + `worker` + `web`), Postgres dump/restore, and desktop, mobile, and 320 px Playwright projects with `@axe-core/playwright` (WCAG 2.2 AA, every impact) through `web/e2e/fixtures.ts`.
+It runs, in this order: the test Postgres; `git fetch origin main`; the pin, threshold-drift, and workflow-caller checks; Gitleaks over the history; the scaffold checks from the pinned commondevops; the suppression diff; `scripts/run-ops-local.sh` for `ops.yml` (docs, policy, migration round trip, pins, scaffold-verify, threshold-drift, suppressions) and for `release.yml` (version preflight); the OpenAPI comparison with the base through the pinned script; the API gates as pydevops 4.0.3 runs them (`ruff`, `mypy`, `pylint` with `PYTHONPATH=src:tests`, `interrogate`, `pydoclint`, `bandit`, `radon`, vulture, deptry, the `ci` Hypothesis profile, `pip-audit`, `alembic check`, `pytest` with 95% branch coverage); the web gates in `node:24-bookworm-slim` (`npm audit`, ESLint, knip, `tsc`, the unit tests with 95% line and branch coverage, schema drift, strict tsconfig); hadolint, base age, size, dive, Trivy, and dockle (no exemption) for both images; the Compose file for a virtual machine; the root Compose stack with the header checks of `images.yml`; a Postgres dump and restore; and the Playwright projects plus the axe check of `node-e2e`, from the pinned nodedevops scripts and image. It ends by checking that every job of `.github/workflows` was run or printed as `skipped: <job> (reason)`. The skipped ones are image-guard, the two publish jobs, dependency-review, CodeQL, Scorecard, and the weekly mutation jobs.
 
 Pinned reusable workflows:
-- `commondevops`: `v6.20.1` (`b42163fe5b4b922f545fb1811d0397ac1d70af08`)
-- `containerdevops`: `6.17.1` (`0932e93c135aff3a2fc90c358cd45a8cdbc13f4a`) — PR image build + scan enabled (`CDO-DOCKLE-002` resolved upstream `apt-get dist-clean` and nginx `KEY_SHA512`)
-- `pydevops`: `3.11.4` (`7fa606a1fea58cd82dd221a0befe37925bac22a5`)
-- `nodedevops`: `1.4.0` (`7b21c748677de117970eaf8dfdc06b0c2c7fcc48`)
+- `commondevops`: `v6.31.0` (`080d079a8e18be2ee4fb617e5204cc9a5368a6e1`)
+- `containerdevops`: `6.26.0` (`3c61eb4aecb95e65638d79f125a109e4bfba20b9`)
+- `pydevops`: `4.0.3` (`499468c52870020bba598a0d1a389c2bc720f45e`)
+- `nodedevops`: `1.10.0` (`d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9`)
+- Guardrails `1.23.0` (`dbf920f`) and scaffold `1.23.0` (`6147210`); `docs/pins.yml` holds them.
+
+Required checks to expect on a pull request: `ci / python-quality`, `web-ci / node-quality`, `web-ci / browser`, `web-ci / schema-drift`, `openapi / openapi-diff`, `images / required`, and `ops / required`. The default-branch ruleset names them.
 
 ## Known pitfalls
 
 - Verify release images with `gh attestation verify oci://ghcr.io/pirlruc/sports-scraper-<api|web>:<version> --owner pirlruc`. `--repo pirlruc/sports-scraper` fails with "verifying with issuer sigstore.dev", also for older releases.
-- The release workflow publishes with the workflow token, which starts no other workflow. Publish the release again from a person (`gh release edit vX --draft`, then `--draft=false --latest`) so `images` runs on `release: published`.
+- A release made with the workflow token raises no `release: published` event, so `release.yml` calls `images.yml` itself on the tag push and `common-release-digests` writes the digests into the release notes. Nobody republishes by hand.
 - One source gave every option of the Maratona do Porto (drinks, T-shirt) a distance and the same three phases. The detail table and the "Rever" list show such races; fix them by hand or in the adapter.
+- `tests/` has no `__init__.py`: pydevops puts `tests/` itself on the path, so a test imports a helper as `from rows import make_event`, and `pythonpath = ["."]` lets tests import `scripts/`. A helper must not be named like a stdlib module. vulture skips a path with `build` or `dist` in it, so no module is named that way. Keep `httpx2` in the dev group: Starlette's test client warns without it, and the warning breaks the Hypothesis check.
+- The weekly `mutation-python.yml` mutates `textutil`, `gazetteer`, and `prose` with Postgres as a service, and `api/scripts/mutation_gate.py` reads the floor. The pydevops `python-mutation.yml` cannot start a database (pydevops#402).
+- `common-migration` seeds one row in every table from `api/scripts/migration_rows.py`, which reads the schema itself. A new CHECK that compares two columns needs a line in `SECOND` there.
+- Every index of a migration is also declared in the models, because `alembic check` compares them.
 - Host Node may be 22; web checks run inside `node:24-bookworm-slim`. `rollup` is overridden to `4.70.2` and Vite pinned to `6.4.6` for `npm audit`.
-- `pydevops` Job 5 enforces **branch-only coverage >= 95%**, `radon` max CC <= 8, avg MI >= 60 / min MI >= 40, and mypy `any-exprs < 1.0` per 1k `cloc` SLOC. Never use `del param`, `json.loads()`, or `= Field(...)` without default (`Annotated[T, Field(...)]` keeps 0 `Any`s).
+- `pydevops` 4.0.3 enforces **branch-only coverage >= 95%**, `radon` max CC <= 8, avg MI >= 60 / min MI >= 40, and mypy `any-exprs < 1.0` per 1k `cloc` SLOC. Never use `del param`, `json.loads()`, or `= Field(...)` without default (`Annotated[T, Field(...)]` keeps 0 `Any`s).
 - The browser uses one origin. nginx forwards `/api/` to the address in `api-upstream.conf`, which a deployment can mount. The CSP allows only `'self'` and the one tile host, `tile.openstreetmap.org`.
 - The API document publishes closed code lists. Adding a code to a list in a response is a breaking change for the gate, and `x-extensible-enum` does not clear it. A new calendar source needs a plan for `source_id` in `/api/v1/admin/runs`, such as a new field or a major version.
 - Web tests need Node 24. On Node 22 several files fail to load.
-- The release that `release.yml` creates does not start the image publish, because its token raises no event. A manual `images` run on the tag cancels one of its two lint jobs ([containerdevops #303](https://github.com/pirlruc/containerdevops/issues/303)). Until that is fixed, publish the release with a user token: `gh release edit <tag> --draft`, then `gh release edit <tag> --draft=false`.
 - Run `issues-sync.py` right after a merge that marks issues as done. `scaffold-verify` fails on `main` while the backlog and GitHub differ.
 - A test must not depend on the current day. Pass the day in, or build dates from it.
 - Operator API key on `/ops` is strictly in-memory (`web/src/session.ts`); never reintroduce `sessionStorage` or `localStorage` persistence for secrets. Read it with `useOperator()`, and key operator queries with `operatorKey(session, ...)`, never with the key. The client middleware in `api/client.ts` forgets a key on any 401; `isRefused()` (401 or 403) is the only reason to show "A chave não foi aceite".
@@ -51,11 +58,11 @@ Pinned reusable workflows:
 - Browser tests import `test` from `web/e2e/fixtures.ts`, never from `@playwright/test`. It fails a test on a console error, a page error, or a failed request, and answers map tiles itself. A test that causes an error on purpose lists it with `test.use({ expectedErrors: [...] })`. The seeded race's GPX is at `example.invalid`, so its elevation answers 502; the fixture lets only that one through.
 - The CSP has no `style-src 'unsafe-inline'`. A style set with `setAttribute("style")` or a `style="..."` in HTML is blocked and fails the browser tests; set styles through `element.style` or a class.
 - Map tiles load only after "Mostrar mapa" (`web/src/map/consent.ts`, memory only). Unit tests in one file share that state: the first test that clicks `show-map` allows the map for the rest of the file.
-- `scripts/openapi-diff.sh` honors `APP-HTTP-004` major-version bump exemptions when `info.version` major increments.
+- `common-openapi-diff` (the pinned `openapi-diff.sh`) honors `APP-HTTP-004` major-version bump exemptions when `info.version` major increments. The repository keeps no copy.
 - The API and the worker mount one volume at `/opt/sports/.cache`. The root filesystem is read-only in `docker-compose.prod.yml`, so a new writable path needs a volume or `tmpfs`.
 - The two worker lanes share one advisory lock on purpose. The delay per site lives in process memory, and `expire_orphans` relies on nothing else running while the lock is held.
 - The gate mounts the checkout into containers. Docker Desktop refuses folders under `/tmp`, so keep a second worktree under the ignored `.cache/`.
-- `ops` needs the secret `GUARDRAILS_READ_TOKEN`, because guardrails is private. When `ignore-horizon`, `scaffold-verify`, and `threshold-drift` fail together with "could not read Username", the token has expired.
+- `ops` needs the secret `GUARDRAILS_READ_TOKEN`, or `DEPENDABOT_GITHUB_TOKEN` as the fallback, because guardrails is private. When `policy`, `scaffold-verify`, and `threshold-drift` fail together with "could not read Username", the token has expired.
 - Live multi-discipline event pages (e.g. road + walk sharing `10 km` / `21.1 km`) are disambiguated in `pipeline_children.py` and DB upserts in `pipeline.py`/`worker.py` run inside `session.begin_nested()` savepoints so one bad row cannot poison the worker session.
 - `trilhoperdido.com` and `recordepessoal.pt` can exceed Docker Desktop's 5s DNS resolver timeout (`[Errno -3] Try again`).
 
@@ -98,7 +105,7 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 
 ## Suggested next work
 
-- Finish `RACE-043`: push `feature-web-review-fixes`, open the PR, and wire the hosted browser tests through `nodedevops` `node-e2e` on every pull request.
+- The review fixes of the plan for this wave (`RACE-042` to `RACE-044`) follow this branch.
 - The seeded race could serve a local GPX, so the browser tests need no allowed 502 for its elevation. That change belongs to `api/`.
 - Deploy `v1.5.0` to the test VM with the guide in the README.
 - Login, `RACE-037`. Until then, do not publish a port of the test VM.
@@ -106,11 +113,12 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 
 - Run Tavily, and Brave if a key exists, on the same 20 queries. Keep the one that finds more new official pages.
 - Find more Azores sources. Coverage there is thin.
-- Monitor weekly scheduled runs (`security.yml` Scorecard, `mutation-node.yml` StrykerJS) and live Tier 1A worker syncs.
+- Start `mutation-python.yml` and `mutation-node.yml` once by `workflow_dispatch` after the merge, and watch the weekly runs (`security.yml` Scorecard) and live Tier 1A worker syncs.
 - The separate team service (`skadi-api`) consumes `GET /api/v1/events?ids=...&updated_since=...` and `GET /api/v1/events/changes`.
 
 ## Recent history
 
+- `feature-guardrails-1-23`: `chore(scaffold)` to 1.23.0, `docs(issues)` adopting the ops issues, `ci(python)` to pydevops 4.0.3, `ci` to commondevops v6.31.0 and containerdevops 6.26.0, `ci(web)` to nodedevops 1.10.0, `ci(mutation)`, and `ci(local)`.
 - `feature-web-review-fixes` (`RACE-043`): `feat(web): meet the complexity limit and close the web pack gaps`, `fix(web): hide the server version and tighten the page headers`, `test(e2e): check WCAG 2.2 AA, the keyboard, the headers, and a clean console`.
 
 - PRs #222 and #226 (`RACE-040`) shipped as `v1.5.0`: nearest-first sort, submit pre-fill from a page address, required marks, dates picked year, month, then day, and one place line linked to Google Maps.
@@ -123,4 +131,4 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-23 — RACE-043 web pack work on `feature-web-review-fixes`.*
+*Last updated: 2026-12-23 — guardrails 1.23.0 and ops pins on `feature-guardrails-1-23`.*

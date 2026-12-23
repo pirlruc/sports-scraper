@@ -18,7 +18,7 @@ rows() {
 
 case "${1:-}" in
 setup)
-	docker compose -f "${CURRENT_TREE}/api/docker-compose.test.yml" up --wait -d
+	docker compose -p api -f "${CURRENT_TREE}/api/docker-compose.test.yml" up --wait -d
 	# UV_BOOTSTRAP is a uv of the host that makes the virtual environment where python3-venv is
 	# missing. The uv that runs the migrations is the one with the hashes in either case.
 	if [[ -n "${UV_BOOTSTRAP:-}" ]]; then
