@@ -7,6 +7,10 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+# `openssl rand -base64 24` gives 32. A shorter key can be guessed from outside.
+MIN_KEY_LENGTH = 24
+
+
 class Settings(BaseSettings):
     """Runtime configuration loaded from the environment."""
 
@@ -92,7 +96,7 @@ def load_settings() -> Settings:
 
 
 def validate_settings(settings: Settings) -> None:
-    """Refuse a missing or placeholder API key, and an undocumented public bind.
+    """Refuse a missing, placeholder, or short API key, and an undocumented public bind.
 
     Args:
         settings: Settings about to start a process.
@@ -102,5 +106,7 @@ def validate_settings(settings: Settings) -> None:
     """
     if settings.api_key in {"", "change-me"}:
         raise SystemExit("API_KEY must be set to a value other than change-me")
+    if len(settings.api_key) < MIN_KEY_LENGTH:
+        raise SystemExit(f"API_KEY must have at least {MIN_KEY_LENGTH} characters")
     if settings.bind_host != "127.0.0.1" and not settings.local_publish:
         raise SystemExit("BIND_HOST other than loopback requires LOCAL_PUBLISH=1")

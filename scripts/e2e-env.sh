@@ -8,7 +8,7 @@ cat >>"${GITHUB_ENV:?GITHUB_ENV names the file of the job}" <<'ENV'
 POSTGRES_USER=sports
 POSTGRES_PASSWORD=sports-e2e-only
 POSTGRES_DB=sports
-API_KEY=test-api-key-0123456789
+API_KEY=test-api-key-0123456789ab
 SEED_DEMO=1
 SCHEDULE_ENABLED=false
 LLM_API_KEY=

@@ -3,6 +3,7 @@
 import re
 import uuid
 from datetime import UTC, datetime
+from urllib.parse import unquote
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -26,6 +27,12 @@ _REGIONS = frozenset({"mainland", "madeira", "azores"})
 _PHONE_RE = re.compile(r"(?:\+351[\s-]?)?[29]\d{2}[\s-]?\d{3}[\s-]?\d{3}\b")
 
 
+# A free text has words. An address has a query with ``name=value`` pairs.
+_WORDS = re.compile(r"[\s&=?/;]+")
+_FREE_TEXT = ("name", "sub_discipline", "district", "municipality", "organizer_name", "notes")
+_URLS = ("official_url", "registration_url", "regulamento_url", "guia_do_atleta_url")
+
+
 def _looks_like_email(token: str) -> bool:
     """Return True when ``token`` has the shape ``local@domain.tld``."""
     local, sep, domain = token.strip(".,;:()<>\"'").partition("@")
@@ -36,7 +43,7 @@ def _looks_like_email(token: str) -> bool:
 
 def _reject_pii(value: str, field_name: str) -> None:
     """Reject obvious personal emails or phone numbers in public submissions."""
-    has_email = any(_looks_like_email(word) for word in value.split())
+    has_email = any(_looks_like_email(word) for word in _WORDS.split(unquote(value)))
     if has_email or _PHONE_RE.search(value):
         raise ApiError(400, "pii_rejected", f"{field_name} must not contain email or phone PII")
 
@@ -59,8 +66,8 @@ def create_submission(session: Session, body: SubmissionIn) -> SubmissionOut:
         raise ApiError(400, "bad_region", "region is not supported")
     if body.end_date is not None and body.end_date < body.start_date:
         raise ApiError(400, "bad_dates", "end_date cannot precede start_date")
-    _reject_pii(body.organizer_name, "organizer_name")
-    _reject_pii(body.notes, "notes")
+    for field in (*_FREE_TEXT, *_URLS):
+        _reject_pii(getattr(body, field), field)
     row = EventSubmission(
         name=body.name.strip(),
         start_date=body.start_date,

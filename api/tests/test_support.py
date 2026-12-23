@@ -14,6 +14,9 @@ from sports_api.prose import EVAL_CASES, FakeModel, RulesExtractor, loads_fields
 from sports_api.seed import seed_if_requested
 
 
+KEY = "k" * 32
+
+
 def test_settings_refuse(monkeypatch: pytest.MonkeyPatch) -> None:
     """Test settings refuse."""
     monkeypatch.delenv("API_KEY", raising=False)
@@ -22,8 +25,11 @@ def test_settings_refuse(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(SystemExit):
         validate_settings(Settings(api_key="change-me"))
     with pytest.raises(SystemExit):
-        validate_settings(Settings(api_key="real-key", bind_host="0.0.0.0", local_publish=False))
-    validate_settings(Settings(api_key="real-key", bind_host="0.0.0.0", local_publish=True))
+        validate_settings(Settings(api_key=KEY, bind_host="0.0.0.0", local_publish=False))
+    validate_settings(Settings(api_key=KEY, bind_host="0.0.0.0", local_publish=True))
+    with pytest.raises(SystemExit, match="at least 24"):
+        validate_settings(Settings(api_key=KEY[:23]))
+    validate_settings(Settings(api_key=KEY[:24]))
     assert Settings(cors_origins=" http://a , ,http://b ").origin_list() == ["http://a", "http://b"]
     monkeypatch.setenv("API_KEY", "real-key-from-env")
     assert load_settings().api_key == "real-key-from-env"
