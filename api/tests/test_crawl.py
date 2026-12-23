@@ -4,6 +4,7 @@ from collections.abc import Callable
 from datetime import timedelta
 
 import pytest
+from crawlkit import LLM, NOW, FixedAdapter, listed, run_errors, serve
 from sqlalchemy.orm import Session
 
 from sports_api.crawl import run_source
@@ -12,7 +13,6 @@ from sports_api.models import Event, ScrapeRun, SyncJob
 from sports_api.models_ops import HttpCache
 from sports_api.pipeline import upsert_event
 from sports_api.worker import process_queue
-from tests.crawlkit import LLM, NOW, FixedAdapter, listed, run_errors, serve
 
 
 def test_run_counts_pages_and_records_detail_failures(session: Session) -> None:

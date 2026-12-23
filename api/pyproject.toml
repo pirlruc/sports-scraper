@@ -69,6 +69,8 @@ mypy_path = ["src"]
 [tool.pytest.ini_options]
 addopts = ["--cov=sports_api", "--cov-branch", "--cov-fail-under=95", "--cov-report=term-missing"]
 testpaths = ["tests"]
+# scripts/ is a package that tests import.
+pythonpath = ["."]
 
 [tool.coverage.run]
 branch = true
@@ -88,6 +90,13 @@ extension-pkg-allow-list = ["selectolax.lexbor"]
 max-line-length = 100
 
 # The local alembic/ directory would otherwise make the installed package look first-party.
+# Alembic builds these members at run time, and it reads these names from a revision.
+[tool.pylint.typecheck]
+generated-members = ["context.*", "op.*"]
+
+[tool.pylint.basic]
+good-names = ["down_revision", "revision", "branch_labels", "depends_on"]
+
 [tool.pylint.imports]
 known-third-party = ["alembic"]
 
@@ -109,6 +118,11 @@ target-version = "py313"
 [tool.ruff.lint]
 select = ["B", "C4", "C90", "D", "E", "F", "I", "S", "SIM", "UP", "W"]
 ignore = ["D107"]
+
+# The helper modules of tests/ sit on the path of pytest as top-level modules. pylint reads them as
+# third-party and wants them before the package, so ruff sorts them the same way.
+[tool.ruff.lint.isort]
+known-third-party = ["analysiskit", "callapi", "conftest", "crawlkit", "discoverykit", "editkit", "llmkit", "mergekit", "pages", "readjson", "rows", "test_api", "test_atrp", "test_change_tracking", "test_editions", "test_elevation", "test_httpcache", "test_pipeline", "test_routes_admin"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 8
@@ -140,8 +154,8 @@ check-yield-types = false
 
 [tool.mutmut]
 source_paths = ["src/sports_api/textutil.py", "src/sports_api/gazetteer.py", "src/sports_api/prose.py"]
-pytest_add_cli_args = ["--no-cov"]
-pytest_add_cli_args_test_selection = ["tests/test_textutil.py", "tests/test_pipeline.py", "tests/test_support.py"]
+also_copy = ["alembic", "alembic.ini", "src", "scripts"]
+pytest_add_cli_args = ["-o", "addopts=", "-p", "no:cacheprovider"]
 
 [tool.deptry]
 known_first_party = ["sports_api", "tests", "scripts"]

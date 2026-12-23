@@ -6,13 +6,13 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import Connection, text
 from sqlalchemy.orm import Session
+from test_editions import CASES
+from test_pipeline import _draft
 
 from sports_api.db import make_engine
 from sports_api.models import SyncJob
 from sports_api.pipeline import upsert_event
 from sports_api.settings import Settings
-from tests.test_editions import CASES
-from tests.test_pipeline import _draft
 
 _READ = text(
     "SELECT e.name, e.edition_number, e.series_key, d.is_youth, e.updated_at > '2026-01-02' "

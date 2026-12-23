@@ -3,11 +3,11 @@
 import uuid
 
 import pytest
+from editkit import CLOSES, crawled, edited
 from sqlalchemy.orm import Session
 
 from sports_api.models import Event
 from sports_api.present import ApiError
-from tests.editkit import CLOSES, crawled, edited
 
 
 def _phase(name: str, cents: int) -> dict[str, object]:

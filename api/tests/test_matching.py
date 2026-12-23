@@ -4,11 +4,11 @@ from datetime import date, timedelta
 
 import pytest
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.matching import Limits, Match, Race, compare, find_matches, linked_event
 from sports_api.pipeline import upsert_event
 from sports_api.settings import Settings
-from tests.test_pipeline import _draft
 
 DAY = date(2026, 12, 27)
 LIMITS = Limits()

@@ -3,13 +3,13 @@
 from datetime import date
 
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.adapters import EventDraft
 from sports_api.adapters_html import node_lines
 from sports_api.adapters_types import HTMLParser
 from sports_api.models import Event, EventChange
 from sports_api.pipeline import upsert_event
-from tests.test_pipeline import _draft
 
 FIRST, SECOND, LATER = date(2026, 6, 14), date(2026, 6, 15), date(2026, 9, 6)
 

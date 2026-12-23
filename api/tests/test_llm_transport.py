@@ -2,10 +2,10 @@
 
 import httpx
 import pytest
+from llmkit import FakeService, Town, chat, llm_settings
 
 from sports_api.llm_transport import LlmError, Question, ask
 from sports_api.llm_wire import wire_schema
-from tests.llmkit import FakeService, Town, chat, llm_settings
 
 QUESTION = Question("Where is it?", "Faro", wire_schema(Town))
 

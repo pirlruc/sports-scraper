@@ -4,7 +4,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from callapi import call
 from sqlalchemy.orm import Session
+from test_api import _client
 
 from sports_api.adapters import build_registry
 from sports_api.httpclient import FetchResult
@@ -13,8 +15,6 @@ from sports_api.models import Event, ScrapeRun, SyncJob
 from sports_api.pdftext import PdfRejectedError, extract_pdf_text
 from sports_api.settings import Settings
 from sports_api.worker import process_queue, run_once
-from tests.callapi import call
-from tests.test_api import _client
 
 
 def test_odd_distance_and_failed_run(session: Session, settings: Settings) -> None:

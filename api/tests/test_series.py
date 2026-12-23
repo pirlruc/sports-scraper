@@ -4,8 +4,12 @@ import uuid
 from datetime import date
 
 import pytest
+from callapi import QueryValue, call
+from readjson import read_model
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
+from test_api import _client
+from test_pipeline import _draft
 
 from sports_api.pipeline import upsert_event
 from sports_api.queries_cursor import encode_cursor
@@ -13,10 +17,6 @@ from sports_api.queries_series import decode_series_cursor, encode_series_cursor
 from sports_api.schema_events import EventDetailOut
 from sports_api.schema_series import SeriesOut, SeriesPageOut
 from sports_api.settings import Settings
-from tests.callapi import QueryValue, call
-from tests.readjson import read_model
-from tests.test_api import _client
-from tests.test_pipeline import _draft
 
 
 def _add(session: Session, name: str, year: int, town: str = "Sintra") -> str:

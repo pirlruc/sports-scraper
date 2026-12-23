@@ -4,15 +4,15 @@ from datetime import date, timedelta
 
 import httpx
 import pytest
+from discoverykit import CLUB, NOW, RACE, TRAIL, Web, club_race, discover
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.discovery_store import cede_to_calendars
 from sports_api.models import EventSource
 from sports_api.pipeline import upsert_event
 from sports_api.pipeline_status import mark_calendar
-from tests.discoverykit import CLUB, NOW, RACE, TRAIL, Web, club_race, discover
-from tests.test_pipeline import _draft
 
 
 def test_sitemaps_add_pages_beside_known_races(session: Session) -> None:

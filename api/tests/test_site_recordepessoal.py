@@ -2,8 +2,9 @@
 
 from datetime import date
 
+from pages import prices, saved
+
 from sports_api.adapters import EventDraft, RecordePessoalAdapter
-from tests.pages import prices, saved
 
 _RECORDE = "https://www.recordepessoal.pt/eventos?pagina=-1&cat=trail"
 

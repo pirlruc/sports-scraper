@@ -1,11 +1,11 @@
 """The operator decides where the runners meet."""
 
+from editkit import crawled, edited
 from sqlalchemy.orm import Session
 
 from sports_api.llm_merge import apply_llm_extraction
 from sports_api.llm_schema import LlmExtractionOut
 from sports_api.pipeline_changes import tracked
-from tests.editkit import crawled, edited
 
 
 def test_a_cleared_meeting_place_stays_empty(session: Session) -> None:

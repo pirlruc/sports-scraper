@@ -3,6 +3,7 @@
 from datetime import UTC, date, datetime
 
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.adapters import Adapter, DiscoveryAdapter, TrilhoPerdidoAdapter
 from sports_api.discovery import run_discovery
@@ -11,7 +12,6 @@ from sports_api.models import Event, ScrapeRun
 from sports_api.pipeline import upsert_event
 from sports_api.search_provider import SearchProvider
 from sports_api.settings import Settings
-from tests.test_pipeline import _draft
 
 NOW = datetime(2027, 1, 10, 8, 0, tzinfo=UTC)
 PLAIN = Settings(api_key="test-api-key-0123456789")

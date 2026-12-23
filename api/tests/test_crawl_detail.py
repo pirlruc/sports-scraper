@@ -3,15 +3,15 @@
 from dataclasses import replace
 from datetime import date, timedelta
 
+from crawlkit import CALENDAR, LLM, NOW, FixedAdapter, listed, run_errors, serve
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.crawl import refresh_event, run_source
 from sports_api.crawl_detail import merge_detail
 from sports_api.models import Event, EventSource
 from sports_api.models_ops import HttpCache
 from sports_api.pipeline import stored_id, upsert_event
-from tests.crawlkit import CALENDAR, LLM, NOW, FixedAdapter, listed, run_errors, serve
-from tests.test_pipeline import _draft
 
 
 def test_failed_model_call_is_reported_once_and_retried(session: Session) -> None:

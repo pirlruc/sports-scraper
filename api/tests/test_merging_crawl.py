@@ -5,6 +5,7 @@ from datetime import date
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.adapters_types import EventDraft
 from sports_api.merging import merge_events
@@ -13,7 +14,6 @@ from sports_api.models import (
     EventChange,
 )
 from sports_api.pipeline import upsert_event
-from tests.test_pipeline import _draft
 
 
 def _other(town: str, name: str = "Trail Ficticio") -> EventDraft:

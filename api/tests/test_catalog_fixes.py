@@ -6,7 +6,10 @@ from datetime import UTC, date, datetime
 import pytest
 from alembic import command
 from alembic.config import Config
+from crawlkit import FixedAdapter, serve
+from rows import make_distance, make_event
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.adapters import Adapter, EventDraft
 from sports_api.crawl import RefreshError, refresh_event
@@ -18,9 +21,6 @@ from sports_api.pipeline_status import mark_calendar
 from sports_api.queries import EventFilters, count_events, list_events
 from sports_api.queries_facets import event_facets
 from sports_api.settings import Settings
-from tests.crawlkit import FixedAdapter, serve
-from tests.rows import make_distance, make_event
-from tests.test_pipeline import _draft
 
 CLOCK = datetime(2026, 6, 1, tzinfo=UTC)
 

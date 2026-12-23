@@ -3,7 +3,9 @@
 import uuid
 from datetime import date
 
+from callapi import call
 from fastapi.testclient import TestClient
+from rows import make_event
 from sqlalchemy.orm import Session
 
 from sports_api.app import create_app
@@ -12,8 +14,6 @@ from sports_api.models import Event
 from sports_api.models_children import EventSource
 from sports_api.present import _event_detail
 from sports_api.settings import Settings
-from tests.callapi import call
-from tests.rows import make_event
 
 
 def _event(session: Session, name: str, year: int, key: str) -> Event:

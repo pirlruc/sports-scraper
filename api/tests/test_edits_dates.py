@@ -2,10 +2,10 @@
 
 from datetime import UTC, date, datetime
 
+from editkit import crawled, draft, edited
 from sqlalchemy.orm import Session
 
 from sports_api.pipeline_status import mark_calendar
-from tests.editkit import crawled, draft, edited
 
 
 def test_a_new_first_day_keeps_the_length(session: Session) -> None:

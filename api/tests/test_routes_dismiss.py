@@ -2,12 +2,12 @@
 
 import uuid
 
+from callapi import call
 from sqlalchemy.orm import Session
+from test_api import _client
+from test_routes_admin import BASE, _key, _stored, _suggested
 
 from sports_api.settings import Settings
-from tests.callapi import call
-from tests.test_api import _client
-from tests.test_routes_admin import BASE, _key, _stored, _suggested
 
 
 def test_a_dismissed_pair_does_not_come_back(session: Session, settings: Settings) -> None:

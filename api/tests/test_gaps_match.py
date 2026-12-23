@@ -2,6 +2,7 @@
 
 import pytest
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.db import make_engine, make_session_factory
 from sports_api.httpclient import FetchResult
@@ -9,7 +10,6 @@ from sports_api.main import __getattr__ as load_attr
 from sports_api.pipeline import upsert_event
 from sports_api.settings import Settings
 from sports_api.worker import job_lock, run_once
-from tests.test_pipeline import _draft
 
 
 def test_merge_edges(session: Session) -> None:

@@ -2,8 +2,9 @@
 
 from datetime import date
 
+from pages import saved
+
 from sports_api.adapters import CoimbraAdapter
-from tests.pages import saved
 
 
 def test_coimbra_reads_both_card_layouts() -> None:

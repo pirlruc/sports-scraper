@@ -3,17 +3,17 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 
+from callapi import call
+from readjson import read_model
+from rows import make_event
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
+from test_api import _client
 
 from sports_api.models import Event, EventSource
 from sports_api.schema_merge import MergeOut, MergeSuggestionsOut
 from sports_api.schemas import EventDetailOut, EventPageOut
 from sports_api.settings import Settings
-from tests.callapi import call
-from tests.readjson import read_model
-from tests.rows import make_event
-from tests.test_api import _client
 
 BASE = "/api/v1/admin"
 SOON = datetime.now(UTC).date() + timedelta(days=30)

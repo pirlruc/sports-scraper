@@ -2,16 +2,16 @@
 
 from datetime import UTC, date, datetime
 
+from callapi import call
 from pydantic import TypeAdapter
 from sqlalchemy.orm import Session
+from test_api import _client
 
 from sports_api.models import Event
 from sports_api.queries import EventFilters, list_events
 from sports_api.schemas import EventPageOut
 from sports_api.settings import Settings
 from sports_api.textutil import normalize_name, slug_for
-from tests.callapi import call
-from tests.test_api import _client
 
 
 def _placed(session: Session, name: str, municipality: str, lat: float, lon: float) -> Event:

@@ -1,5 +1,6 @@
 """An operator corrects distances and their phases."""
 
+from editkit import CLOSES, crawled, draft, edited
 from sqlalchemy.orm import Session
 
 from sports_api.llm_merge import apply_llm_extraction
@@ -7,7 +8,6 @@ from sports_api.llm_schema import LlmExtractionOut
 from sports_api.models import Event
 from sports_api.pipeline_changes import tracked
 from sports_api.schema_edit_out import EventEditOut
-from tests.editkit import CLOSES, crawled, draft, edited
 
 
 def _phase(name: str, cents: int) -> dict[str, object]:

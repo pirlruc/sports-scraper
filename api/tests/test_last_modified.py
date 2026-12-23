@@ -4,12 +4,12 @@ from pathlib import Path
 
 import httpx
 from sqlalchemy.orm import Session
+from test_httpcache import _URL, _Client
 
 from sports_api.httpcache import cached_fetcher
 from sports_api.httpclient import SafeClient, header_value
 from sports_api.models_ops import HttpCache
 from sports_api.settings import Settings
-from tests.test_httpcache import _URL, _Client
 
 
 def test_the_date_of_the_server_goes_back_unchanged(settings: Settings, tmp_path: Path) -> None:

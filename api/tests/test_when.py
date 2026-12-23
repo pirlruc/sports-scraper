@@ -2,12 +2,12 @@
 
 from datetime import UTC, date, datetime
 
+from rows import make_event
 from sqlalchemy.orm import Session
 
 from sports_api.models import Event
 from sports_api.queries import EventFilters, count_events, list_events
 from sports_api.schedule import next_weekend
-from tests.rows import make_event
 
 
 def _race(session: Session, name: str, day: date) -> Event:

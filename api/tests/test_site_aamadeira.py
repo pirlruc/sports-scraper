@@ -2,10 +2,11 @@
 
 from datetime import date
 
+from pages import saved
+
 from sports_api.adapters import MadeiraAdapter
 from sports_api.httpclient import FetchResult
 from sports_api.places import settle_place
-from tests.pages import saved
 
 
 def test_madeira_reads_escaped_structured_data() -> None:

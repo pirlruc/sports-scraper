@@ -1,15 +1,15 @@
 """Municipality centroid lookup."""
 
+from callapi import call
 from pydantic import TypeAdapter
 from sqlalchemy.orm import Session
+from test_api import _client
+from test_pipeline import _draft
 
 from sports_api.gazetteer import all_places, lookup, search
 from sports_api.pipeline import upsert_event
 from sports_api.schemas import MunicipalityOut
 from sports_api.settings import Settings
-from tests.callapi import call
-from tests.test_api import _client
-from tests.test_pipeline import _draft
 
 
 def test_agueda_resolves() -> None:

@@ -2,6 +2,8 @@
 
 from datetime import UTC, datetime
 
+from mergekit import make_pair
+from rows import make_distance
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -11,8 +13,6 @@ from sports_api.models import (
     Event,
     RaceDistance,
 )
-from tests.mergekit import make_pair
-from tests.rows import make_distance
 
 
 def _window(

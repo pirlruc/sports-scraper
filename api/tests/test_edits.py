@@ -2,11 +2,11 @@
 
 from datetime import date
 
+from editkit import crawled, draft, edited
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from sports_api.models import EventChange
-from tests.editkit import crawled, draft, edited
 
 
 def test_an_edit_survives_the_next_crawl(session: Session) -> None:

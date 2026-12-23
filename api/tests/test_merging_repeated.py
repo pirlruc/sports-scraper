@@ -4,6 +4,8 @@ import uuid
 from datetime import date
 
 import pytest
+from mergekit import DAY, make_pair, refused_code
+from rows import make_event
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
@@ -17,8 +19,6 @@ from sports_api.models import (
 from sports_api.schedule import lock_key
 from sports_api.settings import Settings
 from sports_api.suggestions import dismiss_pair
-from tests.mergekit import DAY, make_pair, refused_code
-from tests.rows import make_event
 
 
 def test_a_repeated_merge_changes_nothing(session: Session) -> None:

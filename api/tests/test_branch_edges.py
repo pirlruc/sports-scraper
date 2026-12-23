@@ -3,6 +3,8 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from callapi import _as_response
+from conftest import _database_url
 from sqlalchemy import select
 
 from sports_api.db import session_scope
@@ -12,8 +14,6 @@ from sports_api.runtime import current_settings, open_session
 from sports_api.seed import seed_if_requested
 from sports_api.settings import Settings
 from sports_api.textutil import slug_for
-from tests.callapi import _as_response
-from tests.conftest import _database_url
 
 
 def test_prose_edges() -> None:

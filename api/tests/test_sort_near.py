@@ -3,12 +3,12 @@
 from datetime import UTC, date, datetime
 
 import pytest
+from rows import make_event
 from sqlalchemy.orm import Session
 
 from sports_api.models import Event
 from sports_api.present import _filters
 from sports_api.queries import EventFilters, list_events
-from tests.rows import make_event
 
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
 LISBON = (38.72, -9.14)

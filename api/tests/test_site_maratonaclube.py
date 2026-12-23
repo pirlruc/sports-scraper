@@ -2,8 +2,9 @@
 
 from datetime import date
 
+from pages import saved
+
 from sports_api.adapters import MaratonaClubeAdapter
-from tests.pages import saved
 
 _RACE = "https://maratonaclubedeportugal.com/prova/maratona-ficticia/"
 

@@ -6,7 +6,12 @@ from pathlib import Path
 
 import httpx
 import pytest
+from analysiskit import Site
+from callapi import call
+from crawlkit import LLM
+from readjson import read_model
 from sqlalchemy.orm import Session
+from test_api import _client
 
 from sports_api.models import Event
 from sports_api.present import ApiError
@@ -14,18 +19,14 @@ from sports_api.schema_submissions import SubmissionPrefillOut
 from sports_api.schemas import ErrorOut
 from sports_api.settings import Settings
 from sports_api.submission_prefill import prefill_submission
-from tests.analysiskit import Site
-from tests.callapi import call
-from tests.crawlkit import LLM
-from tests.readjson import read_model
-from tests.test_api import _client
 
 TODAY = date(2027, 1, 10)
 URL = "https://trilhos.example.pt/prova"
 MODEL = LLM.model_copy(update={"llm_daily_budget": 5})
 WRITTEN = b"""<html><body><h1>Trail de Vila do Conde</h1>
 <p>Data: 14 de mar\xc3\xa7o de 2027</p><p>Trail Longo - 20 km</p>
-<a href="/reg.pdf">Regulamento</a><p>Organiza\xc3\xa7\xc3\xa3o: Nome Fict\xc3\xadcio</p></body></html>"""
+<a href="/reg.pdf">Regulamento</a>
+<p>Organiza\xc3\xa7\xc3\xa3o: Nome Fict\xc3\xadcio</p></body></html>"""
 GAP = (
     "<html><body><h1>Corrida da Ponte 2027</h1><p>Corrida da Ponte no dia 14 de mar\u00e7o,"
     " partida em Faro junto ao rio.</p><p>Corrida - 10 km</p></body></html>"

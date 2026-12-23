@@ -3,6 +3,7 @@
 from datetime import UTC, date, datetime
 
 import pytest
+from discoverykit import Engine
 from sqlalchemy.orm import Session
 
 from sports_api.db import make_engine, make_session_factory
@@ -12,7 +13,6 @@ from sports_api.search_lane import SearchLane
 from sports_api.search_ledger import last_answered, reserve
 from sports_api.search_provider import SearchFailedError, SearchStoppedError
 from sports_api.settings import Settings
-from tests.discoverykit import Engine
 
 
 def _lane(

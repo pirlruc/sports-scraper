@@ -4,6 +4,7 @@ from datetime import date
 
 import httpx
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.llm import enrich_event_from_document
 from sports_api.llm_budget import consume_llm_slot
@@ -11,7 +12,6 @@ from sports_api.llm_schema import LlmExtractionOut, scrub_pii
 from sports_api.models import RaceDistance
 from sports_api.pipeline import upsert_event
 from sports_api.settings import Settings
-from tests.test_pipeline import _draft
 
 
 def _llm_settings(*, model: str = "gpt-test", budget: int = 10) -> Settings:

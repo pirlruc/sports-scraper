@@ -2,7 +2,9 @@
 
 from datetime import UTC, date, datetime, timedelta
 
+from crawlkit import NOW, FixedAdapter, serve
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.adapters import EventDraft
 from sports_api.crawl_context import Crawl
@@ -12,8 +14,6 @@ from sports_api.models import Event, EventChange
 from sports_api.pipeline import open_run, upsert_event
 from sports_api.pipeline_status import mark_calendar
 from sports_api.settings import Settings
-from tests.crawlkit import NOW, FixedAdapter, serve
-from tests.test_pipeline import _draft
 
 LONG_AGO = datetime(2026, 1, 1, tzinfo=UTC)
 

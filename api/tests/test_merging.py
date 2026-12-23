@@ -2,6 +2,7 @@
 
 import uuid
 
+from mergekit import DAY, make_pair
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -14,7 +15,6 @@ from sports_api.models import (
     EventSubmission,
     SyncJob,
 )
-from tests.mergekit import DAY, make_pair
 
 
 def _count(

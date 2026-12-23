@@ -2,14 +2,14 @@
 
 from datetime import UTC, datetime
 
+from llmkit import FakeService, chat, llm_settings
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.llm import enrich_event_from_document
 from sports_api.llm_evidence import fold, is_quoted, keep_quoted
 from sports_api.llm_wire import Json
 from sports_api.pipeline import upsert_event
-from tests.llmkit import FakeService, chat, llm_settings
-from tests.test_pipeline import _draft
 
 TEXT = "Partida:  no “Largo  da Feira” – às 10h. Inscrições: 10 € até 1 de maio."
 

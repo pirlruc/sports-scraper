@@ -4,12 +4,12 @@ import uuid
 from datetime import date
 
 import pytest
+from rows import make_event
 from sqlalchemy.orm import Session
 
 from sports_api.merging import merge_events
 from sports_api.models import Event
 from sports_api.present import ApiError
-from tests.rows import make_event
 
 DAY = date(2026, 8, 1)
 

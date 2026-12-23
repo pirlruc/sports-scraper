@@ -2,8 +2,9 @@
 
 from datetime import date
 
+from pages import saved
+
 from sports_api.adapters import All4RunningAdapter
-from tests.pages import saved
 
 _GUIDE = "https://www.all4running.pt/provas/todas-as-provas/"
 

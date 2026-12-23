@@ -2,15 +2,15 @@
 
 from datetime import time
 
+from callapi import call
+from readjson import read_model
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from test_api import _client, _event
 
 from sports_api.models import Event, RaceDistance
 from sports_api.schemas import EventDetailOut, EventPageOut
 from sports_api.settings import Settings
-from tests.callapi import call
-from tests.readjson import read_model
-from tests.test_api import _client, _event
 
 
 def _card(session: Session) -> Event:

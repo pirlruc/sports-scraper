@@ -3,8 +3,10 @@
 from pathlib import Path
 
 import pytest
+from callapi import call
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
+from test_elevation import _GPX, _distance, _Tracks
 
 from sports_api.app import create_app
 from sports_api.db import make_engine, make_session_factory
@@ -13,8 +15,6 @@ from sports_api.httpclient import FetchResult, SafeClient
 from sports_api.models_ops import HttpCache
 from sports_api.present import ApiError
 from sports_api.settings import Settings
-from tests.callapi import call
-from tests.test_elevation import _GPX, _distance, _Tracks
 
 
 class _Refreshing:
