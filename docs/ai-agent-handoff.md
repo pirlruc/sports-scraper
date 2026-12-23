@@ -20,6 +20,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Review fixes and change feed (`RACE-042`, `RACE-044`) | Done (PR #251). `APP-HTTP-006` is a deviation until 2.0.0 (`RACE-037-T6`) |
 | Release (`RACE-045`) | Done: `v1.6.0`, images published from the tag push, `release.env` attached |
 | Hosted proxy check (`RACE-046`), Dependabot git registry (`RACE-047`) | Open |
+| Model profiles (`RACE-048`) | Open: model, key, and budget per use (worker, analysis, pre-fill) |
 
 ## Commands / CI
 
@@ -126,6 +127,7 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 
 ## Suggested next work
 
+- `RACE-048`: one model, key, and budget per use. Gemini quotas are per Google Cloud project, so the pre-fill key needs its own project to be limited on its own.
 - `RACE-047`: attach the git registry to every Dependabot entry, so security updates can clone the private submodules.
 - `RACE-046`: run `scripts/check-forwarded.sh` in a hosted job.
 - Start `mutation-python.yml` and `mutation-node.yml` once by `workflow_dispatch` and check the scores against the floors.
