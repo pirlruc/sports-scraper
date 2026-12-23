@@ -1,9 +1,10 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, expectAccessible, test } from "./fixtures.ts";
 
 const JUNE = "/?view=calendar&date_from=2026-06-01&date_to=2026-06-30";
 const ROUTES = ["/?past=true", "/?past=true&view=card", "/?past=true&view=map", JUNE, "/prazos"];
-const WIDTHS = { wide: 1440, tablet: 900, phone: 390 };
+// 320 px is the narrowest width WCAG 1.4.10 asks a page to reflow to without sideways scroll.
+const WIDTHS = { wide: 1440, tablet: 900, phone: 390, narrow: 320 };
 
 /** The left and top edges of an element. */
 async function corner(page: Page, testId: string): Promise<{ x: number; y: number }> {
@@ -20,9 +21,7 @@ for (const [name, width] of Object.entries(WIDTHS)) {
       for (const route of ROUTES) {
         await page.goto(route);
         await page.waitForLoadState("networkidle");
-        const { violations } = await new AxeBuilder({ page }).analyze();
-        const blocking = violations.filter((item) => item.impact === "serious" || item.impact === "critical");
-        expect(blocking, `a11y violations on ${route}`).toEqual([]);
+        await expectAccessible(page, route);
         const spill = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(spill, `sideways scroll on ${route}`).toBeLessThanOrEqual(0);
       }

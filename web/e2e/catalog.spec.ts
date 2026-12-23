@@ -1,5 +1,4 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, expectAccessible, test } from "./fixtures.ts";
 
 test("search, region, and load more use the seeded catalog", async ({ page }) => {
   await page.goto("/?past=true");
@@ -20,10 +19,8 @@ test("search, region, and load more use the seeded catalog", async ({ page }) =>
   await expect(page.getByTestId("result-window")).toHaveText("A mostrar 4 de 12");
 });
 
-test("explorer has no serious accessibility violations", async ({ page }) => {
+test("the explorer passes WCAG 2.2 AA", async ({ page }) => {
   await page.goto("/?past=true");
   await expect(page.getByTestId("result-count")).toBeVisible();
-  const results = await new AxeBuilder({ page }).analyze();
-  const blocking = results.violations.filter((item) => item.impact === "serious" || item.impact === "critical");
-  expect(blocking).toEqual([]);
+  await expectAccessible(page, "/?past=true");
 });

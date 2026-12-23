@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 
 test("a favourite stays in this browser and can be removed", async ({ page }) => {
   await page.goto("/events/trail-da-serra-ficticia-2026-sintra");

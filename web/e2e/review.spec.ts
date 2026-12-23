@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, expectAccessible, test } from "./fixtures.ts";
 
 const SLUG = "trail-da-serra-ficticia-2026-sintra";
 const ROUTES = ["/?past=true", "/?past=true&view=calendar", "/?past=true&view=map", `/events/${SLUG}`, "/prazos", "/submit", "/ops"];
@@ -32,9 +32,7 @@ test("every page passes the accessibility rules in dark mode", async ({ page }) 
   for (const route of ROUTES) {
     await page.goto(route);
     await page.waitForLoadState("networkidle");
-    const { violations } = await new AxeBuilder({ page }).options({ rules: { "label-content-name-mismatch": { enabled: true } } }).analyze();
-    const blocking = violations.filter((item) => item.impact === "serious" || item.impact === "critical");
-    expect(blocking, `a11y violations on ${route}`).toEqual([]);
+    await expectAccessible(page, route, { "label-content-name-mismatch": { enabled: true } });
   }
 });
 
