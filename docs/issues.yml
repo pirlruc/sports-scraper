@@ -2515,3 +2515,67 @@ milestones:
                 - docs/guardrail-deviations.yml
             verification:
               - sh scripts/check-ci-local.sh
+
+      - id: RACE-046
+        status: open
+        title: Run the proxy trust check in hosted CI
+        overview:
+          problem: >-
+            `scripts/check-forwarded.sh` proves that the API counts a forwarded address only from
+            the web proxy (APP-HTTP-007), but it runs only in the local gate. The hosted Compose
+            smoke runs the shared containerdevops script, so a change that breaks the trust list
+            passes on GitHub.
+          goal: A hosted job runs check-forwarded.sh against the production Compose file on every pull request.
+        decision: >-
+          In the context of a forged-header test that only the local gate runs, facing CI-008 parity
+          and APP-HTTP-007, we decided to run the same script in a hosted job next to the backup
+          check, to achieve the same proof on GitHub, accepting one more job that starts the stack.
+        acceptance_criteria:
+          - A hosted job runs scripts/check-forwarded.sh against docker-compose.prod.yml
+          - The job is in the required aggregate, and the local gate names it as run
+        guardrail_refs: [APP-HTTP-007, CI-008]
+        tasks:
+          - id: RACE-046-T1
+            status: open
+            title: Add the hosted proxy trust job
+            instructions:
+              files: [.github/workflows/ops.yml, scripts/check-ci-local.sh]
+            verification: [The hosted job passes, and fails when FORWARDED_ALLOW_IPS is set to "*"]
+          - id: RACE-046-T2
+            status: open
+            title: Let the gate stack use its own proxy subnet
+            instructions:
+              files: [docker-compose.yml, docker-compose.prod.yml, scripts/check-ci-local.sh]
+            verification:
+              - The local gate passes while the local stack is running
+              - FORWARDED_ALLOW_IPS still names only the subnet of the stack's own proxy network
+
+      - id: RACE-047
+        status: open
+        title: Let Dependabot clone the private submodules
+        overview:
+          problem: >-
+            Dependabot clones the repository with its submodules for every ecosystem. The
+            scaffold and guardrails submodules are private, and no updates entry attaches a git
+            registry, so every security update fails with "Cloning of submodule failed" and an
+            advisory has to be fixed by hand. The DEPENDABOT_GITHUB_TOKEN secret already exists.
+          goal: Dependabot security updates open pull requests again.
+        decision: >-
+          In the context of Dependabot updates in a repository with private submodules, facing
+          security updates that cannot clone the repository, we decided to define the
+          github-private git registry with the Dependabot token and attach it to every updates
+          entry, to achieve security updates that run (SC-DEP-005), accepting one registries line
+          per entry.
+        acceptance_criteria:
+          - The registries block is defined and every updates entry lists github-private
+          - A Dependabot security or version run after the merge clones the submodules without an error
+        guardrail_refs: [SC-DEP-005]
+        tasks:
+          - id: RACE-047-T1
+            status: open
+            title: Define the git registry and attach it to every updates entry
+            instructions:
+              files: [.github/dependabot.yml]
+            verification:
+              - The Dependabot run log after the merge has no "Cloning of submodule failed"
+              - sh scripts/check-ci-local.sh

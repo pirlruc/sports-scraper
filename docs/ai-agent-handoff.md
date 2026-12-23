@@ -19,6 +19,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Guardrails 1.23.0 and ops pins (`RACE-OPS-001`, `RACE-OPS-002`, `RACE-POLICY-001`, `PYDEVOPS-001`) | Done (PR #239) |
 | Review fixes and change feed (`RACE-042`, `RACE-044`) | Done (PR #251). `APP-HTTP-006` is a deviation until 2.0.0 (`RACE-037-T6`) |
 | Release (`RACE-045`) | Done: `v1.6.0`, images published from the tag push, `release.env` attached |
+| Hosted proxy check (`RACE-046`), Dependabot git registry (`RACE-047`) | Open |
 
 ## Commands / CI
 
@@ -105,9 +106,10 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - Docker Desktop's DNS drops lookups for minutes at a time. Image builds then fail on `uv sync`, and e2e map pages time out waiting for tiles. Check with `docker run --rm busybox nslookup pypi.org`, wait, and build the gate images alone before the gate.
 - `e2e/edit.spec.ts` must not type long digit runs: the personal-data guard reads nine digits starting with 2 or 9 as a phone number.
 - The machine's default `node` may be 22; the web tests need Node 24 (`engines`) and fail under 22 with `ERR_INVALID_RETURN_PROPERTY_VALUE` from the test load hook. The local gate runs the web gates in `node:24-bookworm-slim`; put a Node 24 first on `PATH` for direct `npm test` or Stryker runs.
-- Dependabot cannot clone the private `github-scaffold` submodule (403, "Repository not found"). Version updates still open, but security updates fail. Until Dependabot has read access, fix an advisory by hand: `@stryker-mutator/core` pins `minimatch` and, through `typed-rest-client`, `qs`, so `web/package.json` overrides both under it.
+- Dependabot cannot clone the private `github-scaffold` submodule (403, "Repository not found"). Version updates still open, but security updates fail. Until `RACE-047` attaches the git registry to every entry, fix an advisory by hand: `@stryker-mutator/core` pins `minimatch` and, through `typed-rest-client`, `qs`, so `web/package.json` overrides both under it.
 - The response code lists are closed enums until 2.0.0 (deviation `APP-HTTP-006`). A new source, job kind, or rejection code is added to its enum in a minor release; the oasdiff gate treats removing a code or opening a list as breaking.
 - The API trusts `X-Forwarded-For` only from the `proxy` network (10.213.77.0/28, web and api only; APP-HTTP-007). Never set `FORWARDED_ALLOW_IPS` to `*`, and pick another subnet in both Compose files if that one clashes on a host. `scripts/check-forwarded.sh` runs only in the local gate; the hosted Compose smoke does not run it.
+- The `proxy` subnet is pinned, so only one stack per Compose file can run on a machine: the gate fails with "Pool overlaps with other one" while the local stack is up. Take the local stack down (`docker compose down`, volumes stay) before the gate until `RACE-046-T2`.
 - A production upgrade needs `release.env` from the release next to `.env`: `docker-compose.prod.yml` requires `SPORTS_VERSION` and both image digests. Take a backup with `scripts/backup.sh` and check it before upgrading.
 - `POST /api/v1/submissions/prefill` is public and may spend the model budget. It is limited to 5 a minute per client; keep the app unpublished until `RACE-037`.
 
@@ -124,6 +126,8 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 
 ## Suggested next work
 
+- `RACE-047`: attach the git registry to every Dependabot entry, so security updates can clone the private submodules.
+- `RACE-046`: run `scripts/check-forwarded.sh` in a hosted job.
 - Start `mutation-python.yml` and `mutation-node.yml` once by `workflow_dispatch` and check the scores against the floors.
 - Deploy `v1.6.0` to the test VM with the guide in the README.
 - Login, `RACE-037`. Until then, do not publish a port of the test VM.
@@ -151,4 +155,4 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-23 — v1.6.0 release (RACE-045), APP-HTTP-006 deviation until 2.0.0, dev-dependency overrides.*
+*Last updated: 2026-12-23 — wave close: v1.6.0 shipped and the local stack upgraded; RACE-046 and RACE-047 in the backlog.*
