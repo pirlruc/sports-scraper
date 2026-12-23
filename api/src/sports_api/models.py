@@ -135,7 +135,14 @@ class Event(Base):
     sources: Mapped[list["EventSource"]] = relationship(back_populates="event")
 
 
+# The sort by price puts unpriced races last. The index has the same expression, and the id
+# last, so the keyset page reads the index in order (SQL-KEY-003).
+UNPRICED_CENTS = 2_000_000_000
+Index("ix_events_price_sort", func.coalesce(Event.price_min_cents, UNPRICED_CENTS), Event.id)
+
+
 __all__ = [
+    "UNPRICED_CENTS",
     "Base",
     "EnrollmentWindow",
     "Event",

@@ -137,7 +137,10 @@ class EventSubmission(Base):
     """Community or organizer race submission awaiting moderation."""
 
     __tablename__ = "event_submissions"
-    __table_args__ = (Index("ix_event_submissions_status_created", "status", "created_at"),)
+    __table_args__ = (
+        Index("ix_event_submissions_status_created", "status", "created_at"),
+        Index("ix_event_submissions_approved_event_id", "approved_event_id"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(300))

@@ -5,6 +5,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field
 
+from sports_api.schema_limits import at_most
 from sports_api.vocab import SubmissionStatusCode
 
 
@@ -29,7 +30,9 @@ class EventChangePageOut(BaseModel):
 
 
 # The limits are the sizes of the columns of ``event_submissions``. Text columns get a limit of
-# a page address, or of a short note.
+# a page address, or of a short note. They are checked by a validator and not published as
+# ``maxLength``: the comparison with the last release counts a new bound on a request as a
+# breaking change, and it is not one for a client that never sent more than a column holds.
 _URL = 2000
 _NOTE = 2000
 
@@ -37,20 +40,20 @@ _NOTE = 2000
 class SubmissionIn(BaseModel):
     """Public race submission payload."""
 
-    name: Annotated[str, Field(max_length=300)]
+    name: Annotated[str, at_most(300)]
     start_date: date
     end_date: date | None = None
-    event_type: Annotated[str, Field(max_length=40)]
-    sub_discipline: Annotated[str, Field(max_length=40)] = ""
-    region: Annotated[str, Field(max_length=20)]
-    district: Annotated[str, Field(max_length=80)] = ""
-    municipality: Annotated[str, Field(max_length=120)] = ""
-    official_url: Annotated[str, Field(max_length=_URL)] = ""
-    registration_url: Annotated[str, Field(max_length=_URL)] = ""
-    regulamento_url: Annotated[str, Field(max_length=_URL)] = ""
-    guia_do_atleta_url: Annotated[str, Field(max_length=_URL)] = ""
-    organizer_name: Annotated[str, Field(max_length=200)] = ""
-    notes: Annotated[str, Field(max_length=_NOTE)] = ""
+    event_type: Annotated[str, at_most(40)]
+    sub_discipline: Annotated[str, at_most(40)] = ""
+    region: Annotated[str, at_most(20)]
+    district: Annotated[str, at_most(80)] = ""
+    municipality: Annotated[str, at_most(120)] = ""
+    official_url: Annotated[str, at_most(_URL)] = ""
+    registration_url: Annotated[str, at_most(_URL)] = ""
+    regulamento_url: Annotated[str, at_most(_URL)] = ""
+    guia_do_atleta_url: Annotated[str, at_most(_URL)] = ""
+    organizer_name: Annotated[str, at_most(200)] = ""
+    notes: Annotated[str, at_most(_NOTE)] = ""
 
 
 class SubmissionOut(BaseModel):
@@ -87,7 +90,7 @@ class SubmissionPageOut(BaseModel):
 class SubmissionReviewBody(BaseModel):
     """Optional operator note when approving or rejecting a submission."""
 
-    review_note: Annotated[str, Field(max_length=_NOTE)] = ""
+    review_note: Annotated[str, at_most(_NOTE)] = ""
 
 
 class SubmissionPrefillIn(BaseModel):
