@@ -17,13 +17,6 @@ const LEFT_BEHIND = "net::ERR_ABORTED";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-/**
- * The seeded race keeps its GPX at example.invalid, so the API never reaches the network for it
- * and answers its elevation with 502. The page shows no profile then. Only that answer is let
- * through: the console names the status, and the location names the address.
- */
-const SEEDED_GPX = /status of 502 .*\/api\/v1\/distances\/[^/]+\/elevation$/;
-
 interface Options {
   /** Console errors that this test causes on purpose, such as a refused key. */
   expectedErrors: readonly RegExp[];
@@ -49,7 +42,7 @@ export const test = base.extend<Options & Fixtures>({
     async ({ page, tiles, expectedErrors }, use) => {
       void tiles;
       const problems: string[] = [];
-      const allowed = [SEEDED_GPX, ...expectedErrors];
+      const allowed = expectedErrors;
       page.on("console", (message) => {
         const said = `${message.text()} ${message.location().url}`;
         if (message.type() === "error" && !allowed.some((pattern) => pattern.test(said))) {

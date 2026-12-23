@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="sports-scraper demo" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Trail da Serra Ficticia</name>
+    <trkseg>
+      <trkpt lat="38.80000" lon="-9.40000"><ele>120.0</ele></trkpt>
+      <trkpt lat="38.80241" lon="-9.39872"><ele>150.7</ele></trkpt>
+      <trkpt lat="38.80481" lon="-9.39744"><ele>178.8</ele></trkpt>
+      <trkpt lat="38.80718" lon="-9.39615"><ele>202.2</ele></trkpt>
+      <trkpt lat="38.80950" lon="-9.39487"><ele>220.1</ele></trkpt>
+      <trkpt lat="38.81176" lon="-9.39359"><ele>232.8</ele></trkpt>
+      <trkpt lat="38.81394" lon="-9.39231"><ele>242.1</ele></trkpt>
+      <trkpt lat="38.81603" lon="-9.39103"><ele>250.3</ele></trkpt>
+      <trkpt lat="38.81802" lon="-9.38974"><ele>259.8</ele></trkpt>
+      <trkpt lat="38.81989" lon="-9.38846"><ele>272.5</ele></trkpt>
+      <trkpt lat="38.82164" lon="-9.38718"><ele>289.2</ele></trkpt>
+      <trkpt lat="38.82324" lon="-9.38590"><ele>309.4</ele></trkpt>
+      <trkpt lat="38.82469" lon="-9.38462"><ele>331.4</ele></trkpt>
+      <trkpt lat="38.82598" lon="-9.38333"><ele>352.6</ele></trkpt>
+      <trkpt lat="38.82710" lon="-9.38205"><ele>370.5</ele></trkpt>
+      <trkpt lat="38.82805" lon="-9.38077"><ele>382.8</ele></trkpt>
+      <trkpt lat="38.82882" lon="-9.37949"><ele>388.5</ele></trkpt>
+      <trkpt lat="38.82939" lon="-9.37821"><ele>387.7</ele></trkpt>
+      <trkpt lat="38.82978" lon="-9.37692"><ele>382.0</ele></trkpt>
+      <trkpt lat="38.82998" lon="-9.37564"><ele>373.5</ele></trkpt>
+      <trkpt lat="38.82998" lon="-9.37436"><ele>365.0</ele></trkpt>
+      <trkpt lat="38.82978" lon="-9.37308"><ele>358.6</ele></trkpt>
+      <trkpt lat="38.82939" lon="-9.37179"><ele>355.6</ele></trkpt>
+      <trkpt lat="38.82882" lon="-9.37051"><ele>355.8</ele></trkpt>
+      <trkpt lat="38.82805" lon="-9.36923"><ele>358.0</ele></trkpt>
+      <trkpt lat="38.82710" lon="-9.36795"><ele>359.9</ele></trkpt>
+      <trkpt lat="38.82598" lon="-9.36667"><ele>359.0</ele></trkpt>
+      <trkpt lat="38.82469" lon="-9.36538"><ele>353.1</ele></trkpt>
+      <trkpt lat="38.82324" lon="-9.36410"><ele>340.9</ele></trkpt>
+      <trkpt lat="38.82164" lon="-9.36282"><ele>322.4</ele></trkpt>
+      <trkpt lat="38.81989" lon="-9.36154"><ele>298.8</ele></trkpt>
+      <trkpt lat="38.81802" lon="-9.36026"><ele>272.4</ele></trkpt>
+      <trkpt lat="38.81603" lon="-9.35897"><ele>246.0</ele></trkpt>
+      <trkpt lat="38.81394" lon="-9.35769"><ele>222.1</ele></trkpt>
+      <trkpt lat="38.81176" lon="-9.35641"><ele>202.2</ele></trkpt>
+      <trkpt lat="38.80950" lon="-9.35513"><ele>186.7</ele></trkpt>
+      <trkpt lat="38.80718" lon="-9.35385"><ele>174.7</ele></trkpt>
+      <trkpt lat="38.80481" lon="-9.35256"><ele>164.2</ele></trkpt>
+      <trkpt lat="38.80241" lon="-9.35128"><ele>152.8</ele></trkpt>
+      <trkpt lat="38.80000" lon="-9.35000"><ele>138.3</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

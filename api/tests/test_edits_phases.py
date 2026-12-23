@@ -65,7 +65,11 @@ def test_a_phase_without_an_opening_time_keeps_the_stored_one(session: Session) 
     (distance,) = edited(session, event, {}).distances
     (phase,) = distance.phases
     before = phase.opens_at
-    patch: dict[str, object] = {"phase_name": phase.phase_name, "closes_at": CLOSES.isoformat(), "price_cents": 1234}
+    patch: dict[str, object] = {
+        "phase_name": phase.phase_name,
+        "closes_at": CLOSES.isoformat(),
+        "price_cents": 1234,
+    }
     body: dict[str, object] = {"distances": [{"id": str(distance.id), "phases": [patch]}]}
     after = edited(session, event, body).distances[0].phases[0]
     assert (after.price_cents, after.opens_at) == (1234, before)

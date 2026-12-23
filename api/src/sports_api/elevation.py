@@ -25,6 +25,11 @@ from sports_api.queries import km_between
 from sports_api.schema_bits import ElevationOut
 
 _LIMIT = 200
+# The demo race of the seed keeps a link on a name that never resolves. Its track is a file of
+# the package, so the profile works with no network. Only these exact addresses are read from
+# disk, and the names of the files are fixed here.
+DEMO_GPX_URL = "https://example.invalid/serra.gpx"
+_DEMO_TRACKS = {DEMO_GPX_URL: "serra.gpx"}
 # Why a document of a race cannot be had.
 FETCH_ERRORS = (
     DeniedHostError,
@@ -100,7 +105,7 @@ def profile(session: Session, tracks: CachingClient, url: str) -> ElevationOut:
         ApiError: The track cannot be fetched or contains no points.
     """
     try:
-        body = _body(session, tracks, url)
+        body = _demo_track(url) or _body(session, tracks, url)
         points = parse_points(body)
     except FETCH_ERRORS as exc:
         raise ApiError(502, "gpx_unavailable", "gpx could not be fetched") from exc
@@ -159,6 +164,12 @@ def _distance(session: Session, distance_id: str) -> RaceDistance:
     if row is None or not row.gpx_url:
         raise ApiError(404, "not_found", "distance has no gpx")
     return row
+
+
+def _demo_track(url: str) -> bytes:
+    """Return the bundled track of a demo address, or nothing for any other address."""
+    name = _DEMO_TRACKS.get(url)
+    return Path(__file__).with_name("data").joinpath(name).read_bytes() if name else b""
 
 
 def _body(session: Session, tracks: CachingClient, url: str) -> bytes:
