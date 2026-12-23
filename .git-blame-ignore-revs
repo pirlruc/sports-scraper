@@ -1,0 +1,5 @@
+# Formatting-only commits. GitHub reads this file; locally run: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# style(web): format with prettier
+35cec4f476a6f090f3428f26ea5a955839ee5a75
+# style(web): format the browser tests
+b03cb8524ff297495e43ea4cfb6085c4f3bd9973
