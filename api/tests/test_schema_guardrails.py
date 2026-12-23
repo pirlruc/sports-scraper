@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from sports_api.models import UNPRICED_CENTS
 from sports_api.queries_page import _price
+from sqlkit import cell, rows
 
 _NO_INDEX = text(
     "SELECT c.conrelid::regclass::text, a.attname FROM pg_constraint c "
@@ -21,19 +22,19 @@ def test_every_foreign_key_column_has_an_index(session: Session) -> None:
 
 def test_the_extensions_are_at_the_pinned_versions(session: Session) -> None:
     """SQL-EXT-001: the versions of the image that docker-compose pins."""
-    rows = session.execute(
-        text("SELECT extname, extversion FROM pg_extension WHERE extname IN ('pg_trgm','unaccent')")
+    found = rows(
+        session,
+        "SELECT extname, extversion FROM pg_extension WHERE extname IN ('pg_trgm','unaccent')",
     )
-    assert {(row[0], row[1]) for row in rows} == {("pg_trgm", "1.6"), ("unaccent", "1.1")}
+    assert set(found) == {("pg_trgm", "1.6"), ("unaccent", "1.1")}
 
 
 def test_the_price_sort_has_an_index_of_its_expression(session: Session) -> None:
     """SQL-KEY-003: same expression as the ORDER BY, and the unique id last."""
-    found = session.scalar(
-        text("SELECT indexdef FROM pg_indexes WHERE indexname = 'ix_events_price_sort'")
+    found = cell(
+        session, "SELECT indexdef FROM pg_indexes WHERE indexname = 'ix_events_price_sort'"
     )
-    assert found is not None
-    assert f"COALESCE(price_min_cents, {UNPRICED_CENTS}), id" in found
+    assert f"COALESCE(price_min_cents, {UNPRICED_CENTS}), id" in str(found)
     assert str(_price().compile(compile_kwargs={"literal_binds": True})) == (
         f"coalesce(events.price_min_cents, {UNPRICED_CENTS})"
     )

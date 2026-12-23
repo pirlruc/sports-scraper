@@ -1,7 +1,7 @@
 """No free text and no address of a submission may carry an email or a phone number."""
 
 import pytest
-from callapi import call
+from callapi import call, code_of
 from sqlalchemy.orm import Session
 from test_api import _client
 
@@ -33,7 +33,7 @@ def test_personal_data_is_refused_in_every_field(
     body = {**_BASE_SUBMISSION, field: value}
     refused = call(_client(settings), "POST", "/api/v1/submissions", body=body)
     assert refused.status_code == 400
-    assert refused.json()["code"] == "pii_rejected"
+    assert code_of(refused) == "pii_rejected"
 
 
 def test_an_ordinary_address_and_name_pass(session: Session, settings: Settings) -> None:

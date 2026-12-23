@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from callapi import call
+from callapi import call, items_of
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 from test_api import _event
@@ -27,5 +27,5 @@ def test_a_fixed_clock_decides_what_is_upcoming(session: Session, settings: Sett
     headers = {"X-API-Key": settings.api_key}
     before = _app(settings, datetime(2026, 6, 1, tzinfo=UTC))
     after = _app(settings, datetime(2030, 1, 1, tzinfo=UTC))
-    assert len(call(before, "GET", "/api/v1/admin/review", headers=headers).json()["items"]) == 1
-    assert call(after, "GET", "/api/v1/admin/review", headers=headers).json()["items"] == []
+    assert len(items_of(call(before, "GET", "/api/v1/admin/review", headers=headers))) == 1
+    assert items_of(call(after, "GET", "/api/v1/admin/review", headers=headers)) == []

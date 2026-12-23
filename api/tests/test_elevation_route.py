@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pytest
-from callapi import call
+from callapi import call, samples_of
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from test_elevation import _GPX, _distance, _Tracks
@@ -64,7 +64,7 @@ def test_the_route_fetches_through_the_safe_client(
     monkeypatch.setattr(SafeClient, "cache_path", lambda _self, _url: path)
     response = call(_client(settings), "GET", f"/api/v1/distances/{distance.id}/elevation")
     assert response.status_code == 200
-    assert response.json()["samples"][0] == [0.0, 10.0]
+    assert samples_of(response)[0] == [0.0, 10.0]
 
 
 def test_missing_gpx_is_not_fetched(session: Session, settings: Settings) -> None:

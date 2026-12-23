@@ -1,6 +1,6 @@
 """The seeded race has a profile with no network."""
 
-from callapi import call
+from callapi import call, samples_of
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from test_api import _client
@@ -19,7 +19,7 @@ def test_the_seeded_distance_answers_its_elevation(settings: Settings, session: 
     assert distance.gpx_url == DEMO_GPX_URL
     answer = call(_client(settings), "GET", f"/api/v1/distances/{distance.id}/elevation")
     assert answer.status_code == 200
-    samples = answer.json()["samples"]
+    samples = samples_of(answer)
     assert samples[0][0] == 0.0
     assert len(samples) == 40
     assert max(point[1] for point in samples) > 300

@@ -6,10 +6,10 @@ import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from callapi import call
+from callapi import call, code_of, items_of
 from readjson import read_model
 from rows import make_event
-from sqlalchemy import select, text
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from test_api import _client
 
@@ -20,6 +20,7 @@ from sports_api.models import Event, EventChange
 from sports_api.pipeline_changes import now_utc
 from sports_api.schedule import LOCK_KEYS
 from sports_api.schemas import EventChangePageOut
+from sqlkit import cell, rows
 
 _FEED = "/api/v1/events/changes"
 
@@ -82,12 +83,12 @@ def test_updated_since_sees_a_row_that_commits_after_the_watermark(
         writer_b.commit()
         client = _client(settings)
         seen = call(client, "GET", "/api/v1/events", params={"updated_since": start.isoformat()})
-        assert [item["name"] for item in seen.json()["items"]] == ["Segunda"]
+        assert [item["name"] for item in items_of(seen)] == ["Segunda"]
         watermark = session.scalar(select(Event.updated_at).where(Event.id == second))
         assert watermark is not None
         writer_a.commit()
     late = call(client, "GET", "/api/v1/events", params={"updated_since": watermark.isoformat()})
-    assert {item["name"] for item in late.json()["items"]} == {"Primeira", "Segunda"}
+    assert {item["name"] for item in items_of(late)} == {"Primeira", "Segunda"}
 
 
 def test_every_row_is_delivered_once_under_random_commits(
@@ -159,7 +160,7 @@ def test_a_cursor_belongs_to_its_filters(session: Session, settings: Settings) -
         client, "GET", _FEED, params={"event_ids": str(second), "cursor": page.next_cursor}
     )
     assert other.status_code == 400
-    assert other.json()["code"] == "bad_query"
+    assert code_of(other) == "bad_query"
     assert call(client, "GET", _FEED, params={"cursor": page.next_cursor}).status_code == 400
     same = call(client, "GET", _FEED, params={"event_ids": str(first), "cursor": page.next_cursor})
     assert same.status_code == 200
@@ -189,26 +190,24 @@ def test_resume_cursor_is_set_on_every_page(session: Session, settings: Settings
 def test_a_rolled_back_savepoint_stamps_nothing(session: Session) -> None:
     """The trigger waits for the commit and does not see a row that was rolled back."""
     first, _second = _two_events(session)
-    before = session.scalar(text("SELECT last_value FROM event_feed_seq"))
+    before = cell(session, "SELECT last_value FROM event_feed_seq")
     with session.begin_nested() as savepoint:
         session.add(_change(first, "date_changed"))
         session.flush()
         savepoint.rollback()
     session.commit()
-    after = session.scalar(text("SELECT last_value FROM event_feed_seq"))
-    assert session.scalar(text("SELECT count(*) FROM event_changes")) == 0
+    after = cell(session, "SELECT last_value FROM event_feed_seq")
+    assert cell(session, "SELECT count(*) FROM event_changes") == 0
     # One number came from the default of the insert. A stamp would have used a second.
-    assert after == (before or 0) + 1
+    assert isinstance(before, int) and after == before + 1
 
 
 def test_the_triggers_take_the_registered_lock(session: Session) -> None:
     """The key in the functions is the one of LOCK_KEYS."""
-    sources = session.scalars(
-        text("SELECT prosrc FROM pg_proc WHERE proname LIKE 'event_feed_stamp_%'")
-    ).all()
+    sources = rows(session, "SELECT prosrc FROM pg_proc WHERE proname LIKE 'event_feed_stamp_%'")
     assert len(sources) == 2
-    for source in sources:
-        assert f"pg_advisory_xact_lock({LOCK_KEYS['event_feed']})" in source
+    for (source,) in sources:
+        assert f"pg_advisory_xact_lock({LOCK_KEYS['event_feed']})" in str(source)
     assert LOCK_KEYS["event_feed"] not in {LOCK_KEYS["events"], LOCK_KEYS["refresh"]}
 
 

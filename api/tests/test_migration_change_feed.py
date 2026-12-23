@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from sports_api.config import Settings
 from sports_api.db import make_engine
+from sqlkit import cell, rows
 
 _BEFORE = "e8b3f1c07a52"
 _STAMPS = "a3c7e9f1b254"
@@ -55,17 +56,19 @@ def _seed(link: Connection, event: uuid.UUID, count: int) -> list[uuid.UUID]:
 
 def _indexes(link: Connection) -> set[str]:
     """Return the index names of event_changes."""
-    rows = link.execute(text("SELECT indexname FROM pg_indexes WHERE tablename = 'event_changes'"))
-    return {str(row[0]) for row in rows}
+    found = rows(link, "SELECT indexname FROM pg_indexes WHERE tablename = 'event_changes'")
+    return {str(row[0]) for row in found}
 
 
 def _nullable(link: Connection) -> str:
     """Return whether feed_seq accepts NULL."""
-    query = text(
-        "SELECT is_nullable FROM information_schema.columns "
-        "WHERE table_name = 'event_changes' AND column_name = 'feed_seq'"
+    return str(
+        cell(
+            link,
+            "SELECT is_nullable FROM information_schema.columns "
+            "WHERE table_name = 'event_changes' AND column_name = 'feed_seq'",
+        )
     )
-    return str(link.scalar(query))
 
 
 def test_old_rows_are_numbered_in_feed_order(session: Session, settings: Settings) -> None:
@@ -76,17 +79,14 @@ def test_old_rows_are_numbered_in_feed_order(session: Session, settings: Setting
             ids = _seed(link, event, 5)
         command.upgrade(config, "head")
         with engine.connect() as link:
-            numbered = link.execute(
-                text("SELECT id, feed_seq FROM event_changes ORDER BY feed_seq")
-            )
-            rows = [(row[0], row[1]) for row in numbered]
-            assert [row[0] for row in rows] == ids
-            assert [row[1] for row in rows] == [1, 2, 3, 4, 5]
+            numbered = rows(link, "SELECT id, feed_seq FROM event_changes ORDER BY feed_seq")
+            assert [row[0] for row in numbered] == ids
+            assert [row[1] for row in numbered] == [1, 2, 3, 4, 5]
             assert _nullable(link) == "NO"
             assert _indexes(link) >= _NEW_INDEXES
             assert _OLD_INDEX not in _indexes(link)
-            top = link.scalar(text("SELECT nextval('event_feed_seq')"))
-            assert top is not None and top >= 2**32
+            top = cell(link, "SELECT nextval('event_feed_seq')")
+            assert isinstance(top, int) and top >= 2**32
 
 
 def test_the_backfill_can_start_again(session: Session, settings: Settings) -> None:
@@ -102,8 +102,7 @@ def test_the_backfill_can_start_again(session: Session, settings: Settings) -> N
             )
         command.upgrade(config, "head")
         with engine.connect() as link:
-            rows = link.execute(text("SELECT id, feed_seq FROM event_changes ORDER BY feed_seq"))
-            found = [(row[0], row[1]) for row in rows]
+            found = rows(link, "SELECT id, feed_seq FROM event_changes ORDER BY feed_seq")
         assert found == [(ids[0], 7), (ids[1], 8), (ids[2], 9), (ids[3], 10)]
 
 
@@ -117,13 +116,10 @@ def test_down_and_up_again(session: Session, settings: Settings) -> None:
             assert not _NEW_INDEXES & _indexes(link)
         command.downgrade(config, _BEFORE)
         with engine.connect() as link:
-            triggers = link.scalar(
-                text("SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'event_feed%'")
-            )
-            columns = link.scalar(
-                text(
-                    "SELECT count(*) FROM information_schema.columns WHERE column_name = 'feed_seq'"
-                )
+            triggers = cell(link, "SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'event_feed%'")
+            columns = cell(
+                link,
+                "SELECT count(*) FROM information_schema.columns WHERE column_name = 'feed_seq'",
             )
             assert (triggers, columns) == (0, 0)
         command.upgrade(config, "head")
