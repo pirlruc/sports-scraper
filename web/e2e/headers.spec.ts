@@ -13,15 +13,31 @@ const HEADERS: Record<string, string> = {
   "cross-origin-resource-policy": "same-origin",
 };
 
-function expectHardened(response: APIResponse, where: string): void {
+// What every /api/ answer carries, the API's own and nginx's own errors alike (web/api-headers.conf).
+const API_HEADERS: Record<string, string> = {
+  ...HEADERS,
+  "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+  "permissions-policy": "geolocation=(), microphone=(), camera=()",
+};
+
+function expectHardened(
+  response: APIResponse,
+  where: string,
+  expected: Record<string, string> = HEADERS,
+): void {
   const headers = response.headers();
-  for (const [name, wanted] of Object.entries(HEADERS)) {
+  for (const [name, wanted] of Object.entries(expected)) {
     expect(headers[name], `${name} on ${where}`).toBe(wanted);
+    // The API and nginx both set these, so a joined value would show as a comma or a second line.
+    const lines = response.headersArray().filter((line) => line.name.toLowerCase() === name);
+    expect(lines.length, `one ${name} line on ${where}`).toBe(1);
   }
   expect(headers["server"] ?? "", `the server names no version on ${where}`).not.toMatch(/\d/);
 }
 
-test("the page, a hashed asset, the API, and an unknown address carry the security headers", async ({ request }) => {
+test("the page, a hashed asset, the API, and an unknown address carry the security headers", async ({
+  request,
+}) => {
   const home = await request.get("/");
   expect(home.status()).toBe(200);
   expectHardened(home, "/");
@@ -36,7 +52,7 @@ test("the page, a hashed asset, the API, and an unknown address carry the securi
 
   const health = await request.get("/api/v1/health");
   expect(health.status()).toBe(200);
-  expectHardened(health, "/api/v1/health");
+  expectHardened(health, "/api/v1/health", API_HEADERS);
 
   const unknown = await request.get("/no-such-page");
   expect(unknown.status()).toBe(200);
@@ -49,4 +65,15 @@ test("a missing asset is a 404 that is not kept and names no version", async ({ 
   expectHardened(missing, "/assets/no-such-file.js");
   expect(missing.headers()["cache-control"] ?? "").not.toContain("immutable");
   expect(await missing.text()).not.toMatch(/nginx\/\d/);
+});
+
+test("an error of nginx on an API path carries the one strict set", async ({ request }) => {
+  // 2 MB is over the 1 MB body limit of the proxy, so nginx answers and the API never sees it.
+  const tooBig = await request.post("/api/v1/submissions", { data: "x".repeat(2 * 1024 * 1024) });
+  expect(tooBig.status()).toBe(413);
+  expectHardened(tooBig, "a 413 of nginx on /api/", API_HEADERS);
+
+  const unknown = await request.get("/api/v1/no-such-path");
+  expect(unknown.status()).toBe(404);
+  expectHardened(unknown, "a 404 of the API", API_HEADERS);
 });
