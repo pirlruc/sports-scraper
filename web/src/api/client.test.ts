@@ -155,6 +155,18 @@ test("a 401 to an operator call forgets the key, once, in the client", async () 
   assert.equal(operatorSession().refused, true);
 });
 
+test("a late 401 for a replaced key leaves the new key alone", async () => {
+  setOperatorKey("old");
+  const late = createApi(BASE, async () => {
+    setOperatorKey("new");
+    return jsonResponse({ code: "unauthorized" }, 401);
+  });
+  await assert.rejects(() => late.adminJobs("old"), (error: unknown) => isRefused(error));
+  assert.equal(getOperatorKey(), "new");
+  assert.equal(operatorSession().refused, false);
+  clearOperatorKey();
+});
+
 test("a 403 is refused but keeps the key", async () => {
   setOperatorKey("limited");
   const forbidden = createApi(BASE, async () => jsonResponse({ code: "forbidden" }, 403));

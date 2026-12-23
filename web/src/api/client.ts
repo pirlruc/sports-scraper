@@ -1,6 +1,6 @@
 import createClient, { type Middleware } from "openapi-fetch";
 import type { EditableEvent, EventEdit } from "../edit.ts";
-import { refuseOperatorKey } from "../session.ts";
+import { getOperatorKey, refuseOperatorKey } from "../session.ts";
 import type { components, paths } from "./schema.d.ts";
 
 export type EventSummary = components["schemas"]["EventSummaryOut"];
@@ -63,10 +63,14 @@ function authHeader(apiKey: string): Record<string, string> {
   return { [KEY_HEADER]: apiKey };
 }
 
-/** One place for a refused key: any operator call that answers 401 forgets the key. */
+/**
+ * One place for a refused key: an operator call that answers 401 forgets the key.
+ *
+ * A late 401 for a key that was already replaced is ignored, so it cannot wipe the new key.
+ */
 const forgetRefusedKey: Middleware = {
   onResponse({ request, response }) {
-    if (response.status === 401 && request.headers.has(KEY_HEADER)) {
+    if (response.status === 401 && request.headers.get(KEY_HEADER) === getOperatorKey()) {
       refuseOperatorKey();
     }
     return undefined;
