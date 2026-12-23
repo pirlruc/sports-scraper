@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A crawl that started before a reader's last page and committed after it no longer slips behind the cursor of `GET /api/v1/changes` or `updated_since`. Rows are stamped when they commit.
 - The public pre-fill no longer writes the page it reads to the cache volume. It stops after 25 seconds with 504 `prefill_timeout`, and the database transaction ends before the model call.
 - A submission field longer than its column gets 422 instead of 500.
+- The API believes a forwarded client address only from the web container. Web and API share a `proxy` network with a pinned subnet (10.213.77.0/28), and `FORWARDED_ALLOW_IPS` names only that subnet, so the worker or another container can no longer forge `X-Forwarded-For` to get around the per-client limits. `scripts/check-forwarded.sh` checks it in the local gate against both Compose files.
 - A redirect to another host is followed hop by hop through the address checks and with the per-site delay. Pages are fetched only on ports 80 and 443, and a proxy named in the environment is ignored.
 - Approving a submission locks it and takes the worker lock. A race stored in between gets 409 instead of 500.
 - An operator edit keeps the stored opening time of a phase that omits it.
