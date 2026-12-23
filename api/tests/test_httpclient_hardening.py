@@ -5,6 +5,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from sports_api.config import Settings
 from sports_api.httpclient import (
     DeniedHostError,
     RobotsDeniedError,
@@ -12,7 +13,6 @@ from sports_api.httpclient import (
     UnsafeAddressError,
 )
 from sports_api.httpclient_guard import tdm_reserved_in_html, tdm_reserved_in_json
-from sports_api.settings import Settings
 
 
 def test_httpclient_blocks_scheme_gdpr_tdm_and_oversized_stream(tmp_path: Path) -> None:

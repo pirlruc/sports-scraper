@@ -8,10 +8,10 @@ from readjson import read_model
 from sqlalchemy.orm import Session
 from test_api import _client
 
+from sports_api.config import Settings
 from sports_api.models import ScrapeRun, ScrapeRunError
 from sports_api.schema_health import DiscoveryRunsPageOut
 from sports_api.schemas import RunsPageOut, SubmissionOut, SubmissionPageOut
-from sports_api.settings import Settings
 
 _BASE_SUBMISSION = {
     "name": "Trail da Lagoa Azul",

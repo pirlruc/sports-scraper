@@ -6,8 +6,8 @@ from collections.abc import Mapping
 import httpx
 from pydantic import BaseModel
 
+from sports_api.config import Settings
 from sports_api.llm_wire import Json
-from sports_api.settings import Settings
 
 
 class Town(BaseModel):

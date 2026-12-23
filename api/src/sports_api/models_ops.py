@@ -3,7 +3,7 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -14,6 +14,9 @@ class ScrapeRun(Base):
     """One adapter execution."""
 
     __tablename__ = "scrape_runs"
+    __table_args__ = (
+        Index("ix_scrape_runs_source_status_started", "source_id", "status", "started_at"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     source_id: Mapped[str] = mapped_column(String(40))
@@ -34,6 +37,7 @@ class ScrapeRunError(Base):
     """A diagnostic row attached to a scrape run."""
 
     __tablename__ = "scrape_run_errors"
+    __table_args__ = (Index("ix_scrape_run_errors_scrape_run_id", "scrape_run_id"),)
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     scrape_run_id: Mapped[uuid.UUID] = mapped_column(
@@ -65,6 +69,10 @@ class SyncJob(Base):
     """Work queued by the admin route or the scheduler."""
 
     __tablename__ = "sync_jobs"
+    __table_args__ = (
+        Index("ix_sync_jobs_created_at", "created_at"),
+        Index("sync_jobs_status_kind", "status", "kind"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     kind: Mapped[str] = mapped_column(String(20))
@@ -90,6 +98,10 @@ class EventChange(Base):
     """Change event emitted when key catalog attributes are added or modified."""
 
     __tablename__ = "event_changes"
+    __table_args__ = (
+        Index("ix_event_changes_detected_event", "detected_at", "event_id"),
+        Index("ix_event_changes_event_id", "event_id"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
@@ -105,6 +117,7 @@ class EventSubmission(Base):
     """Community or organizer race submission awaiting moderation."""
 
     __tablename__ = "event_submissions"
+    __table_args__ = (Index("ix_event_submissions_status_created", "status", "created_at"),)
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(300))

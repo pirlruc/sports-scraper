@@ -5,6 +5,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from sports_api.config import Settings
 from sports_api.httpclient import (
     RobotsDeniedError,
     SafeClient,
@@ -13,7 +14,6 @@ from sports_api.httpclient import (
     header_value,
     resolve_global,
 )
-from sports_api.settings import Settings
 
 
 def _settings(tmp_path: Path) -> Settings:

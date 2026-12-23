@@ -8,12 +8,14 @@ from sqlalchemy import (
     Date,
     DateTime,
     Float,
+    Index,
     Integer,
     String,
     Text,
     Time,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -36,7 +38,40 @@ class Event(Base):
     """One race weekend, possibly with several distances."""
 
     __tablename__ = "events"
-    __table_args__ = (UniqueConstraint("slug"),)
+    __table_args__ = (
+        UniqueConstraint("slug"),
+        Index("events_district", "district"),
+        Index(
+            "events_normalized_name_trgm",
+            "normalized_name",
+            postgresql_using="gin",
+            postgresql_ops={"normalized_name": "gin_trgm_ops"},
+        ),
+        Index("events_region", "region"),
+        Index(
+            "events_search_trgm",
+            "search_text",
+            postgresql_using="gin",
+            postgresql_ops={"search_text": "gin_trgm_ops"},
+        ),
+        Index("events_start_date_id", "start_date", "id"),
+        Index("ix_events_event_type", "event_type"),
+        Index("ix_events_is_youth", "is_youth"),
+        Index("ix_events_municipality", "municipality"),
+        Index("ix_events_normalized_name_id", "normalized_name", "id"),
+        Index("ix_events_price_min_cents", "price_min_cents"),
+        Index("ix_events_series_key", "series_key"),
+        Index("ix_events_status", "status"),
+        Index("ix_events_updated_at", "updated_at"),
+        Index(
+            "events_dedup",
+            "normalized_name",
+            "start_date",
+            "municipality",
+            unique=True,
+            postgresql_where=text("municipality::text <> ''"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(300))

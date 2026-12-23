@@ -10,11 +10,11 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from sports_api.app import create_app
+from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
 from sports_api.models import EnrollmentWindow, Event, RaceDistance
 from sports_api.present import _window_out
 from sports_api.schemas import EventPageOut
-from sports_api.settings import Settings
 from sports_api.textutil import normalize_name, slug_for
 
 

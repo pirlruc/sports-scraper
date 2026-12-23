@@ -16,12 +16,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from sports_api.adapters_types import EventDraft
+from sports_api.config import Settings
 from sports_api.discovery_place import place_in_name
 from sports_api.editions import edition_and_key
 from sports_api.modalities import is_youth_name
 from sports_api.models import Event, EventSource
 from sports_api.places import region_of
-from sports_api.settings import Settings
 from sports_api.textutil import normalize_name, without_pending
 
 NEAR_DAYS = timedelta(days=2)

@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from sports_api.config import Settings
 from sports_api.elevation import FETCH_ERRORS, shared_client
 from sports_api.httpcache import CachingClient, fetch_cached
 from sports_api.llm import document_text, extract_structured_from_text
@@ -22,7 +23,6 @@ from sports_api.schema_edit import (
     PhaseEdit,
 )
 from sports_api.schema_edit_out import AnalysisOut
-from sports_api.settings import Settings
 from sports_api.textutil import normalize_name
 
 MAX_UPLOAD = 10_000_000

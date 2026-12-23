@@ -7,9 +7,9 @@ from sqlalchemy.orm import Session
 from test_pipeline import _draft
 
 from sports_api.adapters import EventDraft, Lap2GoAdapter
+from sports_api.config import Settings
 from sports_api.httpclient import FetchResult
 from sports_api.models import ScrapeRunError
-from sports_api.settings import Settings
 
 CALENDAR = "https://lap2go.com/pt/event/list"
 NOW = datetime(2026, 6, 1, 8, 0, tzinfo=UTC)

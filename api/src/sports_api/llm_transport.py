@@ -7,8 +7,8 @@ from json import dumps
 import httpx
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from sports_api.config import Settings
 from sports_api.llm_wire import Json
-from sports_api.settings import Settings
 
 # A model that thinks first needs longer than a web page does.
 _TIMEOUT = 120

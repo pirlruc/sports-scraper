@@ -2,8 +2,8 @@
 
 from datetime import UTC, datetime, timedelta
 
+from sports_api.config import Settings
 from sports_api.schedule import events_are_due, kind_is_due, lisbon_slot, refresh_is_due
-from sports_api.settings import Settings
 from sports_api.worker import _cadence
 
 

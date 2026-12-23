@@ -5,8 +5,8 @@ from contextvars import ContextVar, Token
 
 from sqlalchemy.orm import Session
 
+from sports_api.config import Settings
 from sports_api.db import open_factory_session
-from sports_api.settings import Settings
 
 _settings: ContextVar[Settings | None] = ContextVar("sports_settings", default=None)
 _sessions: ContextVar[Callable[[], Session] | None] = ContextVar("sports_sessions", default=None)

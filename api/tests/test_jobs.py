@@ -8,10 +8,10 @@ from readjson import read_model
 from sqlalchemy.orm import Session
 
 from sports_api.app import create_app
+from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
 from sports_api.models import SyncJob
 from sports_api.schema_health import JobsPageOut
-from sports_api.settings import Settings
 from sports_api.worker import expire_orphans
 
 

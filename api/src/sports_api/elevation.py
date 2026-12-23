@@ -10,6 +10,7 @@ from defusedxml.common import DefusedXmlException
 from defusedxml.ElementTree import fromstring
 from sqlalchemy.orm import Session
 
+from sports_api.config import Settings
 from sports_api.httpcache import CachingClient, fetch_cached
 from sports_api.httpclient import (
     DeniedHostError,
@@ -21,7 +22,6 @@ from sports_api.models import RaceDistance
 from sports_api.present import ApiError
 from sports_api.queries import km_between
 from sports_api.schema_bits import ElevationOut
-from sports_api.settings import Settings
 
 _LIMIT = 200
 # Why a document of a race cannot be had.

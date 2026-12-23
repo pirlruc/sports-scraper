@@ -15,13 +15,13 @@ from sports_api.adapters import (
     Lap2GoAdapter,
     PortugalRunningAdapter,
 )
+from sports_api.config import Settings
 from sports_api.httpclient import FetchResult
 from sports_api.llm import LlmError, extract_structured_from_text
 from sports_api.llm_merge import apply_llm_extraction
 from sports_api.llm_schema import LlmExtractionOut
 from sports_api.models import RaceDistance
 from sports_api.pipeline import upsert_event
-from sports_api.settings import Settings
 
 
 def _page(body: bytes, url: str = "https://example.test/p") -> FetchResult:

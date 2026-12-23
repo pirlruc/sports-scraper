@@ -9,10 +9,10 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 from test_api import _client
 
+from sports_api.config import Settings
 from sports_api.models import EnrollmentWindow, Event
 from sports_api.review import review_list
 from sports_api.schema_edit_out import ReviewPageOut
-from sports_api.settings import Settings
 
 
 def _race(session: Session, name: str, day: date = DAY) -> Event:

@@ -6,8 +6,8 @@ from readjson import read_model
 from sqlalchemy.orm import Session
 from test_api import _client
 
+from sports_api.config import Settings
 from sports_api.schema_edit_out import CapabilitiesOut, EventEditOut
-from sports_api.settings import Settings
 
 BASE = "/api/v1/admin/events"
 

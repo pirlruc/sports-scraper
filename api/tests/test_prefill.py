@@ -13,11 +13,11 @@ from readjson import read_model
 from sqlalchemy.orm import Session
 from test_api import _client
 
+from sports_api.config import Settings
 from sports_api.models import Event
 from sports_api.present import ApiError
 from sports_api.schema_submissions import SubmissionPrefillOut
 from sports_api.schemas import ErrorOut
-from sports_api.settings import Settings
 from sports_api.submission_prefill import prefill_submission
 
 TODAY = date(2027, 1, 10)

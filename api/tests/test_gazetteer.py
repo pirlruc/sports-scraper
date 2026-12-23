@@ -6,10 +6,10 @@ from sqlalchemy.orm import Session
 from test_api import _client
 from test_pipeline import _draft
 
+from sports_api.config import Settings
 from sports_api.gazetteer import all_places, lookup, search
 from sports_api.pipeline import upsert_event
 from sports_api.schemas import MunicipalityOut
-from sports_api.settings import Settings
 
 
 def test_agueda_resolves() -> None:

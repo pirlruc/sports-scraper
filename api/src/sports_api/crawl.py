@@ -9,12 +9,12 @@ from sqlalchemy.orm import Session
 
 from sports_api.adapters import Adapter, CalendarAdapter, EventDraft, is_adapter_disabled
 from sports_api.adapters_types import PAGE_CAP
+from sports_api.config import Settings
 from sports_api.crawl_context import Crawl, Fetcher, fetch_page, url_is_denied
 from sports_api.crawl_detail import read_details
 from sports_api.httpclient import FetchResult, HttpStatusError
 from sports_api.models import Event, EventSource
 from sports_api.pipeline import close_run, ingest_page, open_run, stored_id, upsert_event
-from sports_api.settings import Settings
 
 __all__ = ["Fetcher", "RefreshError", "refresh_event", "run_source"]
 

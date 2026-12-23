@@ -10,10 +10,10 @@ from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 from test_api import _client
 
+from sports_api.config import Settings
 from sports_api.models import Event, EventSource
 from sports_api.schema_merge import MergeOut, MergeSuggestionsOut
 from sports_api.schemas import EventDetailOut, EventPageOut
-from sports_api.settings import Settings
 
 BASE = "/api/v1/admin"
 SOON = datetime.now(UTC).date() + timedelta(days=30)

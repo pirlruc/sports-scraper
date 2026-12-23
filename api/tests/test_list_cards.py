@@ -8,9 +8,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from test_api import _client, _event
 
+from sports_api.config import Settings
 from sports_api.models import Event, RaceDistance
 from sports_api.schemas import EventDetailOut, EventPageOut
-from sports_api.settings import Settings
 
 
 def _card(session: Session) -> Event:

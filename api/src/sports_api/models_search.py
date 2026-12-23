@@ -3,7 +3,7 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, Integer, String, func
+from sqlalchemy import Date, DateTime, Index, Integer, String, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -17,6 +17,7 @@ class SearchExamined(Base):
     """
 
     __tablename__ = "search_examined"
+    __table_args__ = (Index("ix_search_examined_expires_at", "expires_at"),)
 
     url_sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
@@ -35,6 +36,7 @@ class SearchQuery(Base):
     """One query sent to a search API. It is the budget and the rotation, not a result."""
 
     __tablename__ = "search_queries"
+    __table_args__ = (Index("ix_search_queries_day", "day"),)
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     day: Mapped[date] = mapped_column(Date, index=True)

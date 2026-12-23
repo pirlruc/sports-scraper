@@ -7,8 +7,8 @@ from readjson import read_model
 from sqlalchemy.orm import Session
 from test_api import _client, _event
 
+from sports_api.config import Settings
 from sports_api.schemas import EventPageOut
-from sports_api.settings import Settings
 
 
 def test_filters_and_cursor(session: Session, settings: Settings) -> None:

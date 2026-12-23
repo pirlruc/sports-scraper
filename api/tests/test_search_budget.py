@@ -6,13 +6,13 @@ import pytest
 from discoverykit import Engine
 from sqlalchemy.orm import Session
 
+from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
 from sports_api.models_search import SearchQuery
 from sports_api.pipeline import open_run
 from sports_api.search_lane import SearchLane
 from sports_api.search_ledger import last_answered, reserve
 from sports_api.search_provider import SearchFailedError, SearchStoppedError
-from sports_api.settings import Settings
 
 
 def _lane(

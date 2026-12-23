@@ -9,6 +9,7 @@ from rows import make_event
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from sports_api.config import Settings
 from sports_api.db import make_engine
 from sports_api.merging import merge_events
 from sports_api.models import (
@@ -17,7 +18,6 @@ from sports_api.models import (
     MergeDismissal,
 )
 from sports_api.schedule import lock_key
-from sports_api.settings import Settings
 from sports_api.suggestions import dismiss_pair
 
 

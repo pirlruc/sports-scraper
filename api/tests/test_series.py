@@ -11,12 +11,12 @@ from starlette.testclient import TestClient
 from test_api import _client
 from test_pipeline import _draft
 
+from sports_api.config import Settings
 from sports_api.pipeline import upsert_event
 from sports_api.queries_cursor import encode_cursor
 from sports_api.queries_series import decode_series_cursor, encode_series_cursor
 from sports_api.schema_events import EventDetailOut
 from sports_api.schema_series import SeriesOut, SeriesPageOut
-from sports_api.settings import Settings
 
 
 def _add(session: Session, name: str, year: int, town: str = "Sintra") -> str:

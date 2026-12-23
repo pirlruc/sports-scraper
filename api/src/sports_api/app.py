@@ -7,12 +7,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
 from sports_api.present import ApiError, _api_error
 from sports_api.routes import router
 from sports_api.routes_admin import admin_router
 from sports_api.runtime import bind, reset
-from sports_api.settings import Settings
 
 
 class _BindRequest:

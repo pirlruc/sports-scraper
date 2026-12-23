@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from sports_api.app import create_app
-from sports_api.settings import Settings
+from sports_api.config import Settings
 
 
 def main() -> None:

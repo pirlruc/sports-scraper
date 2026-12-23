@@ -6,8 +6,8 @@ import httpx
 import pytest
 
 from sports_api.adapters import build_registry
+from sports_api.config import Settings
 from sports_api.httpclient import FetchResult, SafeClient, resolve_global
-from sports_api.settings import Settings
 
 
 def test_parser_edges() -> None:

@@ -9,10 +9,10 @@ from sqlalchemy.orm import Session
 
 from sports_api import worker
 from sports_api.adapters import build_registry
+from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
 from sports_api.httpclient import FetchResult
 from sports_api.models import SyncJob
-from sports_api.settings import Settings
 from sports_api.worker import process_queue, run_forever, run_once, serve
 
 

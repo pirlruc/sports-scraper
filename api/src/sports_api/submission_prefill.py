@@ -6,6 +6,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from sports_api.adapters_types import EventDraft
+from sports_api.config import Settings
 from sports_api.discovery_model import GAPS, read_with_model
 from sports_api.discovery_page import Verdict, verify
 from sports_api.elevation import FETCH_ERRORS, shared_client
@@ -14,7 +15,6 @@ from sports_api.httpclient import FetchResult
 from sports_api.llm import document_text
 from sports_api.present import ApiError
 from sports_api.schema_submissions import SubmissionPrefillOut
-from sports_api.settings import Settings
 from sports_api.urls import require_http_url
 
 

@@ -6,8 +6,8 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import inspect
 
+from sports_api.config import Settings
 from sports_api.db import make_engine
-from sports_api.settings import Settings
 
 
 def test_upgrade_downgrade_and_upgrade(settings: Settings) -> None:

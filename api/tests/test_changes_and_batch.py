@@ -8,9 +8,9 @@ from readjson import read_model
 from sqlalchemy.orm import Session
 from test_api import _client, _event
 
+from sports_api.config import Settings
 from sports_api.models import EventChange
 from sports_api.schemas import EventChangePageOut, EventDetailOut, EventPageOut
-from sports_api.settings import Settings
 
 
 def test_events_batch_ids(session: Session, settings: Settings) -> None:

@@ -7,13 +7,13 @@ from sqlalchemy.orm import Session
 from test_pipeline import _draft
 
 from sports_api.adapters import EventDraft
+from sports_api.config import Settings
 from sports_api.crawl_context import Crawl
 from sports_api.crawl_detail import enrich_event
 from sports_api.httpclient import FetchResult
 from sports_api.models import Event, EventChange
 from sports_api.pipeline import open_run, upsert_event
 from sports_api.pipeline_status import mark_calendar
-from sports_api.settings import Settings
 
 LONG_AGO = datetime(2026, 1, 1, tzinfo=UTC)
 

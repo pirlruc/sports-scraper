@@ -4,9 +4,9 @@ import uvicorn
 from fastapi import FastAPI
 
 from sports_api.app import create_app
+from sports_api.config import Settings, load_settings, validate_settings
 from sports_api.logging import configure_logging
 from sports_api.seed import seed_if_requested
-from sports_api.settings import Settings, load_settings, validate_settings
 
 
 def build(settings: Settings | None = None) -> FastAPI:

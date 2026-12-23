@@ -8,10 +8,10 @@ from readjson import read_model
 from sqlalchemy.orm import Session
 from test_api import _client, _event
 
+from sports_api.config import Settings
 from sports_api.models import SyncJob
 from sports_api.queries import decode_cursor, encode_cursor
 from sports_api.schemas import JobOut
-from sports_api.settings import Settings
 
 
 def test_admin_sync_auth_and_queue(session: Session, settings: Settings) -> None:

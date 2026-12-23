@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from sports_api.adapters_types import HTMLParser
 from sports_api.attributes import TextFacts, facts_in_text
+from sports_api.config import Settings
 from sports_api.extraction_state import is_settled, postpone, settle, wait_for_budget
 from sports_api.llm_budget import consume_llm_slot
 from sports_api.llm_evidence import keep_quoted
@@ -20,7 +21,6 @@ from sports_api.llm_wire import Json, read_answer, wire_schema
 from sports_api.models import Event
 from sports_api.pdftext import PdfRejectedError, extract_pdf_text
 from sports_api.prose import RulesExtractor
-from sports_api.settings import Settings
 
 __all__ = [
     "LlmBudgetError",

@@ -5,8 +5,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from sports_api.config import Settings, load_settings
 from sports_api.httpclient import FetchResult
-from sports_api.settings import Settings, load_settings
 
 _LOG = logging.getLogger(__name__)
 # A tick can wait 15 minutes after a failure, and one document can take a few more.

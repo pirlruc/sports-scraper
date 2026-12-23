@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from test_pipeline import _draft
 
 from sports_api.adapters import Adapter, EventDraft
+from sports_api.config import Settings
 from sports_api.crawl import RefreshError, refresh_event
 from sports_api.httpclient import FetchResult
 from sports_api.llm_budget import consume_llm_slot
@@ -20,7 +21,6 @@ from sports_api.pipeline import upsert_event
 from sports_api.pipeline_status import mark_calendar
 from sports_api.queries import EventFilters, count_events, list_events
 from sports_api.queries_facets import event_facets
-from sports_api.settings import Settings
 
 CLOCK = datetime(2026, 6, 1, tzinfo=UTC)
 
