@@ -1,6 +1,5 @@
 """Routes that correct one event, and that analyse its regulations."""
 
-from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Query
@@ -9,7 +8,7 @@ from sports_api.analysis import analyse_event
 from sports_api.edits import edit_event, editable
 from sports_api.guard import SessionDep
 from sports_api.review import review_list
-from sports_api.runtime import current_settings
+from sports_api.runtime import current_settings, current_time
 from sports_api.schema_edit import EventEdit
 from sports_api.schema_edit_out import AnalysisOut, CapabilitiesOut, EventEditOut, ReviewPageOut
 from sports_api.schemas import ErrorOut
@@ -42,7 +41,7 @@ def races_to_review(
     Returns:
         The soonest races first.
     """
-    return review_list(session, datetime.now(UTC).date(), limit)
+    return review_list(session, current_time().date(), limit)
 
 
 @edit_router.get("/api/v1/admin/events/{event_id}", response_model=EventEditOut)
@@ -71,7 +70,7 @@ def correct_event(event_id: str, body: EventEdit, session: SessionDep) -> EventE
     Returns:
         The event after the edit.
     """
-    return edit_event(session, event_id, body)
+    return edit_event(session, event_id, body, current_time())
 
 
 @edit_router.post(

@@ -1,7 +1,7 @@
 """HTTP routes for the versioned API."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -28,7 +28,7 @@ from sports_api.queries import EventFilters, count_events, km_between, list_even
 from sports_api.queries_facets import event_facets
 from sports_api.queries_series import list_series
 from sports_api.runs import list_discovery_runs, list_runs
-from sports_api.runtime import current_settings
+from sports_api.runtime import current_settings, current_time
 from sports_api.schema_health import DiscoveryRunsPageOut
 from sports_api.schema_series import SeriesPageOut
 from sports_api.schema_submissions import SubmissionPrefillIn, SubmissionPrefillOut
@@ -145,7 +145,7 @@ def events(session: SessionDep, filters: FiltersDep) -> EventPageOut:
         A page of events.
     """
     try:
-        clock = datetime.now(UTC)
+        clock = current_time()
         rows, cursor = list_events(session, filters, clock)
         total = count_events(session, filters, clock)
     except ValueError as exc:
@@ -173,7 +173,7 @@ def event_facet_counts(session: SessionDep, filters: FiltersDep) -> FacetsOut:
     Returns:
         Counts per modality, district, distance, month, and region.
     """
-    return event_facets(session, filters, datetime.now(UTC))
+    return event_facets(session, filters, current_time())
 
 
 @router.get(
@@ -284,7 +284,7 @@ def enrollments(
         items, cursor, total = list_enrollments(
             session,
             filters,
-            datetime.now(UTC),
+            current_time(),
             include_closed=include_closed,
         )
     except ValueError as exc:
@@ -311,7 +311,7 @@ def enrollments_ics(
     pairs = enrollment_pairs(
         session,
         filters,
-        datetime.now(UTC),
+        current_time(),
         include_closed=include_closed,
     )
     return Response(content=enrollment_ics(pairs), media_type="text/calendar")
@@ -340,7 +340,7 @@ def events_feed(
             raise ApiError(400, "bad_ids", "ids must be at most 200 uuids") from exc
         return Response(content=events_ics(chosen), media_type="text/calendar")
     try:
-        rows = calendar_events(session, filters, datetime.now(UTC))
+        rows = calendar_events(session, filters, current_time())
     except ValueError as exc:
         raise ApiError(400, "bad_cursor", "cursor is invalid") from exc
     return Response(content=events_ics(rows), media_type="text/calendar")
@@ -431,7 +431,7 @@ def prefill(
         The facts that the page states.
     """
     limit_rate(request, "prefill", 5)
-    return prefill_submission(session, body.url, current_settings(), datetime.now(UTC).date())
+    return prefill_submission(session, body.url, current_settings(), current_time().date())
 
 
 @router.get("/api/v1/admin/submissions", dependencies=GUARDED, response_model=SubmissionPageOut)

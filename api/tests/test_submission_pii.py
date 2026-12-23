@@ -4,9 +4,9 @@ import pytest
 from callapi import call
 from sqlalchemy.orm import Session
 from test_api import _client
-from test_submissions import _BASE_SUBMISSION
 
 from sports_api.config import Settings
+from test_submissions import _BASE_SUBMISSION
 
 
 @pytest.mark.parametrize(

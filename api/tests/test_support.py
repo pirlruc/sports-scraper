@@ -13,7 +13,6 @@ from sports_api.pdftext import PdfRejectedError, extract_pdf_text
 from sports_api.prose import EVAL_CASES, FakeModel, RulesExtractor, loads_fields
 from sports_api.seed import seed_if_requested
 
-
 KEY = "k" * 32
 
 

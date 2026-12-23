@@ -1,7 +1,5 @@
 """Routes that let an operator correct the catalog."""
 
-from datetime import UTC, datetime
-
 from fastapi import APIRouter
 
 from sports_api.guard import GUARDED, SessionDep
@@ -9,7 +7,7 @@ from sports_api.matching import limits_from
 from sports_api.merging import merge_events
 from sports_api.models import Event
 from sports_api.routes_edit import edit_router
-from sports_api.runtime import current_settings
+from sports_api.runtime import current_settings, current_time
 from sports_api.schema_merge import (
     DismissBody,
     MergeBody,
@@ -44,7 +42,7 @@ def merge_suggestions(session: SessionDep) -> MergeSuggestionsOut:
     Returns:
         At most 200 pairs, the surest first.
     """
-    found = suggest_merges(session, datetime.now(UTC).date(), limits_from(current_settings()))
+    found = suggest_merges(session, current_time().date(), limits_from(current_settings()))
     return MergeSuggestionsOut(
         items=[
             MergeSuggestionOut(
