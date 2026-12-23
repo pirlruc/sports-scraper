@@ -28,23 +28,25 @@ export const event: EventSummary = {
 
 export const detail: EventDetail = {
   ...event,
-  distances: [{
-    id: "d",
-    name: "Curto",
-    distance_km: 18,
-    elevation_gain_m: 700,
-    elevation_loss_m: 700,
-    cutoff_minutes: null,
-    aid_stations_count: 4,
-    itra_points: 1,
-    utmb_index_category: "",
-    gpx_url: "",
-    distance_bucket: "short_trail",
-    surface_type: "trail",
-    course_map_url: "",
-    is_active: true,
-    is_youth: false,
-  }],
+  distances: [
+    {
+      id: "d",
+      name: "Curto",
+      distance_km: 18,
+      elevation_gain_m: 700,
+      elevation_loss_m: 700,
+      cutoff_minutes: null,
+      aid_stations_count: 4,
+      itra_points: 1,
+      utmb_index_category: "",
+      gpx_url: "",
+      distance_bucket: "short_trail",
+      surface_type: "trail",
+      course_map_url: "",
+      is_active: true,
+      is_youth: false,
+    },
+  ],
   enrollment_windows: [],
   logistics: {
     bib_pickup_info: "",
@@ -99,33 +101,53 @@ export const editable: EditableEvent = {
     includes_tshirt: false,
     includes_medal: false,
   },
-  distances: [{
-    id: "d",
-    is_locked: true,
-    facts: {
-      name: "Curto",
-      distance_km: 18,
-      sub_discipline: "trail",
-      is_active: true,
-      is_youth: false,
-      min_age: null,
-      start_datetime: null,
-      elevation_gain_m: 700,
-      elevation_loss_m: 700,
-      cutoff_minutes: null,
-      aid_stations_count: 4,
-      itra_points: 1,
-      max_participants: null,
-      gpx_url: "",
+  distances: [
+    {
+      id: "d",
+      is_locked: true,
+      facts: {
+        name: "Curto",
+        distance_km: 18,
+        sub_discipline: "trail",
+        is_active: true,
+        is_youth: false,
+        min_age: null,
+        start_datetime: null,
+        elevation_gain_m: 700,
+        elevation_loss_m: 700,
+        cutoff_minutes: null,
+        aid_stations_count: 4,
+        itra_points: 1,
+        max_participants: null,
+        gpx_url: "",
+      },
+      phases: [
+        {
+          phase_name: "Fase 1",
+          opens_at: "2027-01-10T00:00:00Z",
+          closes_at: "2027-04-30T22:59:59Z",
+          price_cents: 1250,
+          federated_price_cents: null,
+          insurance_cents: null,
+        },
+        {
+          phase_name: "Fase 2",
+          opens_at: "2027-05-01T00:00:00Z",
+          closes_at: "2027-06-01T22:59:59Z",
+          price_cents: 1500,
+          federated_price_cents: null,
+          insurance_cents: null,
+        },
+      ],
     },
-    phases: [
-      { phase_name: "Fase 1", opens_at: "2027-01-10T00:00:00Z", closes_at: "2027-04-30T22:59:59Z", price_cents: 1250, federated_price_cents: null, insurance_cents: null },
-      { phase_name: "Fase 2", opens_at: "2027-05-01T00:00:00Z", closes_at: "2027-06-01T22:59:59Z", price_cents: 1500, federated_price_cents: null, insurance_cents: null },
-    ],
-  }],
+  ],
 };
 
-export function page(events: EventSummary[], nextCursor: string | null = null, total = events.length) {
+export function page(
+  events: EventSummary[],
+  nextCursor: string | null = null,
+  total = events.length,
+) {
   return { items: events, nextCursor, total };
 }
 
@@ -133,20 +155,22 @@ export function fakeApi(events: EventSummary[] = [event]): Api {
   return {
     events: async () => page(events),
     event: async () => detail,
-    enrollments: async () => [{
-      id: "w",
-      event_id: event.id,
-      name: event.name,
-      event_type: event.event_type,
-      slug: event.slug,
-      start_date: event.start_date,
-      municipality: event.municipality,
-      distance_name: "18 km",
-      phase_name: "Regular",
-      opens_at: new Date(Date.now() + 3 * 86_400_000).toISOString(),
-      closes_at: new Date(Date.now() + 2 * 86_400_000).toISOString(),
-      price_eur: "25.00",
-    }],
+    enrollments: async () => [
+      {
+        id: "w",
+        event_id: event.id,
+        name: event.name,
+        event_type: event.event_type,
+        slug: event.slug,
+        start_date: event.start_date,
+        municipality: event.municipality,
+        distance_name: "18 km",
+        phase_name: "Regular",
+        opens_at: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+        closes_at: new Date(Date.now() + 2 * 86_400_000).toISOString(),
+        price_eur: "25.00",
+      },
+    ],
     elevation: async () => [],
     municipalities: async () => [],
     facets: async () => ({
@@ -161,31 +185,63 @@ export function fakeApi(events: EventSummary[] = [event]): Api {
       database: "ok",
       adapters: { atrp: "2026-06-01T00:00:00Z" },
       events_total: 12,
-      sources: { atrp: { last_success: "2026-06-01T00:00:00Z", events_seen: 12, events_new: 3, raw_cards_found: 14, pages_fetched: 1 } },
+      sources: {
+        atrp: {
+          last_success: "2026-06-01T00:00:00Z",
+          events_seen: 12,
+          events_new: 3,
+          raw_cards_found: 14,
+          pages_fetched: 1,
+        },
+      },
     }),
-    adminJobs: async () => [{ id: "j1", kind: "full", source_id: "", status: "done", error: "", created_at: "2026-06-01T00:00:00Z" }],
-    adminRuns: async () => [{ id: "r1", source_id: "atrp", started_at: "2026-06-01T00:00:00Z", status: "success", error_summary: "", events_seen: 12, events_new: 3, raw_cards_found: 14, pages_fetched: 1, errors: [] }],
+    adminJobs: async () => [
+      {
+        id: "j1",
+        kind: "full",
+        source_id: "",
+        status: "done",
+        error: "",
+        created_at: "2026-06-01T00:00:00Z",
+      },
+    ],
+    adminRuns: async () => [
+      {
+        id: "r1",
+        source_id: "atrp",
+        started_at: "2026-06-01T00:00:00Z",
+        status: "success",
+        error_summary: "",
+        events_seen: 12,
+        events_new: 3,
+        raw_cards_found: 14,
+        pages_fetched: 1,
+        errors: [],
+      },
+    ],
     discoveryRuns: async () => [],
     triggerSync: async () => "job-42",
-    adminSubmissions: async () => [{
-      id: "s1",
-      name: "Prova Comunitaria",
-      start_date: "2026-09-20",
-      event_type: "trail",
-      sub_discipline: "",
-      region: "mainland",
-      status: "pending",
-      district: "Lisboa",
-      municipality: "Sintra",
-      official_url: "",
-      registration_url: "",
-      regulamento_url: "",
-      guia_do_atleta_url: "",
-      organizer_name: "",
-      notes: "",
-      review_note: "",
-      created_at: "2026-06-01T00:00:00Z",
-    }],
+    adminSubmissions: async () => [
+      {
+        id: "s1",
+        name: "Prova Comunitaria",
+        start_date: "2026-09-20",
+        event_type: "trail",
+        sub_discipline: "",
+        region: "mainland",
+        status: "pending",
+        district: "Lisboa",
+        municipality: "Sintra",
+        official_url: "",
+        registration_url: "",
+        regulamento_url: "",
+        guia_do_atleta_url: "",
+        organizer_name: "",
+        notes: "",
+        review_note: "",
+        created_at: "2026-06-01T00:00:00Z",
+      },
+    ],
     approveSubmission: async (_k, id) => ({
       id,
       name: "Prova Comunitaria",
@@ -227,7 +283,13 @@ export function fakeApi(events: EventSummary[] = [event]): Api {
     capabilities: async () => ({ analysis: false }),
     editableEvent: async () => editable,
     editEvent: async () => editable,
-    analyseEvent: async () => ({ model: "m", truncated: false, proposal: {}, evidence: {}, distance_evidence: [] }),
+    analyseEvent: async () => ({
+      model: "m",
+      truncated: false,
+      proposal: {},
+      evidence: {},
+      distance_evidence: [],
+    }),
     mergeSuggestions: async () => [],
     reviewList: async () => ({ items: [], total: 0 }),
     mergeEvents: async () => undefined,
@@ -257,12 +319,19 @@ export function fakeApi(events: EventSummary[] = [event]): Api {
   };
 }
 
-export function fillControl(host: ParentNode, selector: string, value: string, eventName: "input" | "change") {
+export function fillControl(
+  host: ParentNode,
+  selector: string,
+  value: string,
+  eventName: "input" | "change",
+) {
   const field = host.querySelector<HTMLInputElement | HTMLSelectElement>(selector);
   if (!field) {
     return;
   }
-  const tracked = field as HTMLInputElement & { _valueTracker?: { setValue: (next: string) => void } };
+  const tracked = field as HTMLInputElement & {
+    _valueTracker?: { setValue: (next: string) => void };
+  };
   tracked._valueTracker?.setValue(`not ${value}`);
   const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")?.set;
   setter?.call(field, value);
@@ -274,7 +343,13 @@ export async function render(path: string, api: Api = fakeApi()) {
   document.body.append(host);
   const root = createRoot(host);
   await act(async () => {
-    root.render(createElement(MemoryRouter, { initialEntries: [path] }, createElement(App, { api, baseUrl: "http://127.0.0.1:8000" })));
+    root.render(
+      createElement(
+        MemoryRouter,
+        { initialEntries: [path] },
+        createElement(App, { api, baseUrl: "http://127.0.0.1:8000" }),
+      ),
+    );
   });
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 50));

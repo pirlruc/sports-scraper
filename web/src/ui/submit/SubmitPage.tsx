@@ -40,13 +40,24 @@ const LINKS: readonly (readonly [TextKey, string, MessageKey])[] = [
 ];
 
 function Label({ text, required = false }: { text: string; required?: boolean }) {
-  return <span>{text}{required ? <span aria-hidden="true" className="text-danger-ink"> *</span> : null}</span>;
+  return (
+    <span>
+      {text}
+      {required ? (
+        <span aria-hidden="true" className="text-danger-ink">
+          {" "}
+          *
+        </span>
+      ) : null}
+    </span>
+  );
 }
 
 export function SubmitPage({ api }: { api: Api }) {
   const [form, setForm] = useState<SubmissionIn>(INITIAL);
   const [status, setStatus] = useState<"idle" | "sending" | "ok" | "error">("idle");
-  const update = (change: Partial<SubmissionIn>) => setForm((current) => ({ ...current, ...change }));
+  const update = (change: Partial<SubmissionIn>) =>
+    setForm((current) => ({ ...current, ...change }));
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -64,7 +75,14 @@ export function SubmitPage({ api }: { api: Api }) {
     return (
       <label key={key} className={FIELD_LABEL}>
         <Label text={t(label)} required={key === "name"} />
-        <input type={kind} required={key === "name"} data-testid={testId} value={form[key]} onChange={(e) => update({ [key]: e.target.value })} className={FIELD} />
+        <input
+          type={kind}
+          required={key === "name"}
+          data-testid={testId}
+          value={form[key]}
+          onChange={(e) => update({ [key]: e.target.value })}
+          className={FIELD}
+        />
       </label>
     );
   }
@@ -76,7 +94,10 @@ export function SubmitPage({ api }: { api: Api }) {
         <h1 className="text-2xl font-bold text-ink">{t("submitTitle")}</h1>
         <p className="text-sm text-soft">{t("submitIntro")}</p>
       </div>
-      <PrefillBox api={api} onFound={(found) => setForm((current) => withPrefill(current, found))} />
+      <PrefillBox
+        api={api}
+        onFound={(found) => setForm((current) => withPrefill(current, found))}
+      />
       <form
         onSubmit={(event) => {
           void onSubmit(event);
@@ -85,25 +106,64 @@ export function SubmitPage({ api }: { api: Api }) {
       >
         <p className="text-xs text-soft">{t("requiredHelp")}</p>
         {text("name", "sub-name", "raceName")}
-        <DatePartsField testId="sub-date" label={t("startDate")} value={form.start_date} years={withYearOf(YEARS, form.start_date)} withDay required onChange={(value) => update({ start_date: value })} />
+        <DatePartsField
+          testId="sub-date"
+          label={t("startDate")}
+          value={form.start_date}
+          years={withYearOf(YEARS, form.start_date)}
+          withDay
+          required
+          onChange={(value) => update({ start_date: value })}
+        />
         <div className="grid gap-3 sm:grid-cols-2">
           <label className={FIELD_LABEL}>
             <Label text={t("eventType")} required />
-            <select required data-testid="sub-type" value={form.event_type} onChange={(e) => update({ event_type: e.target.value })} className={FIELD}>
-              {EVENT_TYPES.map((code) => <option key={code} value={code}>{eventTypeLabel(code)}</option>)}
+            <select
+              required
+              data-testid="sub-type"
+              value={form.event_type}
+              onChange={(e) => update({ event_type: e.target.value })}
+              className={FIELD}
+            >
+              {EVENT_TYPES.map((code) => (
+                <option key={code} value={code}>
+                  {eventTypeLabel(code)}
+                </option>
+              ))}
             </select>
           </label>
           <label className={FIELD_LABEL}>
             <Label text={t("regionLabel")} required />
-            <select required data-testid="sub-region" value={form.region} onChange={(e) => update({ region: e.target.value })} className={FIELD}>
-              {REGIONS.map((code) => <option key={code} value={code}>{regionLabel(code)}</option>)}
+            <select
+              required
+              data-testid="sub-region"
+              value={form.region}
+              onChange={(e) => update({ region: e.target.value })}
+              className={FIELD}
+            >
+              {REGIONS.map((code) => (
+                <option key={code} value={code}>
+                  {regionLabel(code)}
+                </option>
+              ))}
             </select>
           </label>
           <label className={FIELD_LABEL}>
             {t("district")}
-            <select data-testid="sub-district" value={form.district} onChange={(e) => update(e.target.value === "" ? { district: "" } : districtRegion(e.target.value))} className={FIELD}>
+            <select
+              data-testid="sub-district"
+              value={form.district}
+              onChange={(e) =>
+                update(e.target.value === "" ? { district: "" } : districtRegion(e.target.value))
+              }
+              className={FIELD}
+            >
               <option value="">{t("choose")}</option>
-              {DISTRICTS.map((name) => <option key={name} value={name}>{name}</option>)}
+              {DISTRICTS.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
             </select>
           </label>
           <div className={FIELD_LABEL}>
@@ -112,17 +172,35 @@ export function SubmitPage({ api }: { api: Api }) {
               api={api}
               testId="sub-municipality"
               value={form.municipality}
-              onPick={(name, district) => update({ municipality: name, ...(district === undefined ? {} : districtRegion(district)) })}
+              onPick={(name, district) =>
+                update({
+                  municipality: name,
+                  ...(district === undefined ? {} : districtRegion(district)),
+                })
+              }
             />
           </div>
           {LINKS.map(([key, testId, label]) => text(key, testId, label, "url"))}
           {text("organizer_name", "sub-organizer", "organizer")}
         </div>
-        <button type="submit" data-testid="sub-submit" disabled={status === "sending"} className={`${MAIN_BUTTON} max-sm:w-full disabled:opacity-60`}>
+        <button
+          type="submit"
+          data-testid="sub-submit"
+          disabled={status === "sending"}
+          className={`${MAIN_BUTTON} max-sm:w-full disabled:opacity-60`}
+        >
           {t("submitButton")}
         </button>
-        {status === "ok" ? <p data-testid="sub-ok" role="status" className="text-sm font-medium text-link">{t("submitOk")}</p> : null}
-        {status === "error" ? <p data-testid="sub-error" role="alert" className="text-sm font-medium text-danger-ink">{t("submitError")}</p> : null}
+        {status === "ok" ? (
+          <p data-testid="sub-ok" role="status" className="text-sm font-medium text-link">
+            {t("submitOk")}
+          </p>
+        ) : null}
+        {status === "error" ? (
+          <p data-testid="sub-error" role="alert" className="text-sm font-medium text-danger-ink">
+            {t("submitError")}
+          </p>
+        ) : null}
       </form>
     </main>
   );

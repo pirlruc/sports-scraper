@@ -11,7 +11,9 @@ type View = Awaited<ReturnType<typeof render>>;
 
 async function send(view: View) {
   await act(async () => {
-    view.host.querySelector<HTMLFormElement>("form")?.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    view.host
+      .querySelector<HTMLFormElement>("form")
+      ?.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
     await new Promise((resolve) => setTimeout(resolve, 30));
   });
 }
@@ -27,7 +29,9 @@ function recording() {
   const state = { fail: false };
   const api: Api = {
     ...fakeApi(),
-    municipalities: async () => [{ name: "Santa Cruz", district: "Ilha da Madeira", latitude: 32.7, longitude: -16.8 }],
+    municipalities: async () => [
+      { name: "Santa Cruz", district: "Ilha da Madeira", latitude: 32.7, longitude: -16.8 },
+    ],
     createSubmission: async (body) => {
       if (state.fail) {
         throw new Error("bad");
@@ -61,10 +65,15 @@ async function pickTown(view: View) {
 
 test("the submit form marks the required fields and asks for the year first", async () => {
   const view = await render("/submit", recording().api);
-  const marked = Array.from(view.host.querySelectorAll("label, legend")).filter((node) => node.textContent?.includes("*")).length;
+  const marked = Array.from(view.host.querySelectorAll("label, legend")).filter((node) =>
+    node.textContent?.includes("*"),
+  ).length;
   assert.equal(marked, 4);
   assert.equal(find<HTMLSelectElement>(view, "sub-date-month")?.disabled, true);
-  assert.equal(find(view, "sub-date")?.querySelectorAll("select")[0]?.getAttribute("data-testid"), "sub-date-year");
+  assert.equal(
+    find(view, "sub-date")?.querySelectorAll("select")[0]?.getAttribute("data-testid"),
+    "sub-date-year",
+  );
   view.unmount();
 });
 
@@ -132,7 +141,15 @@ test("an address fills the form", async () => {
   await prefill(view, "https://example.invalid/prova");
   assert.equal(value(view, "sub-name"), "Trail da Serra");
   assert.deepEqual(
-    ["sub-date-year", "sub-date-month", "sub-date-day", "sub-district", "sub-region", "sub-municipality", "sub-official"].map((id) => value(view, id)),
+    [
+      "sub-date-year",
+      "sub-date-month",
+      "sub-date-day",
+      "sub-district",
+      "sub-region",
+      "sub-municipality",
+      "sub-official",
+    ].map((id) => value(view, id)),
     ["2027", "03", "14", "Madeira", "madeira", "Funchal", "https://example.invalid/prova"],
   );
   assert.match(text(view, "prefill-outcome"), /Confirma os dados/);
@@ -161,7 +178,10 @@ test("a refused pre-fill says why and keeps the form", async () => {
   for (const [code, said] of REFUSALS) {
     codes[0] = code;
     await prefill(view, `https://example.invalid/falha-${code}`);
-    assert.match(view.host.querySelector("[data-testid=prefill-outcome][role=alert]")?.textContent ?? "", said);
+    assert.match(
+      view.host.querySelector("[data-testid=prefill-outcome][role=alert]")?.textContent ?? "",
+      said,
+    );
   }
   assert.equal(value(view, "sub-name"), "Trail da Serra");
   view.unmount();
@@ -169,13 +189,34 @@ test("a refused pre-fill says why and keeps the form", async () => {
 
 test("a pre-fill keeps what the page left blank", () => {
   const form: SubmissionIn = {
-    name: "Minha", start_date: "", event_type: "road", sub_discipline: "", region: "azores", district: "Açores",
-    municipality: "Horta", official_url: "", registration_url: "r", regulamento_url: "", guia_do_atleta_url: "",
-    organizer_name: "Clube", notes: "",
+    name: "Minha",
+    start_date: "",
+    event_type: "road",
+    sub_discipline: "",
+    region: "azores",
+    district: "Açores",
+    municipality: "Horta",
+    official_url: "",
+    registration_url: "r",
+    regulamento_url: "",
+    guia_do_atleta_url: "",
+    organizer_name: "Clube",
+    notes: "",
   };
   const blank = {
-    name: "", start_date: "", end_date: null, event_type: "", sub_discipline: "", region: "", district: "",
-    municipality: "", official_url: "", registration_url: "", regulamento_url: "", guia_do_atleta_url: "", read_by: "rules",
+    name: "",
+    start_date: "",
+    end_date: null,
+    event_type: "",
+    sub_discipline: "",
+    region: "",
+    district: "",
+    municipality: "",
+    official_url: "",
+    registration_url: "",
+    regulamento_url: "",
+    guia_do_atleta_url: "",
+    read_by: "rules",
   };
   assert.deepEqual(withPrefill(form, blank), form);
   assert.equal(withPrefill(form, { ...blank, region: "mainland" }).region, "mainland");

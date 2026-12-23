@@ -4,11 +4,26 @@ import test from "node:test";
 import { distanceName, districtRegion, placeText } from "./place.ts";
 
 test("a place says each part once", () => {
-  assert.equal(placeText({ municipality: "Sintra", district: "Lisboa", region: "mainland" }), "Sintra · Lisboa");
-  assert.equal(placeText({ municipality: "Lisboa", district: "Lisboa", region: "mainland" }), "Lisboa");
-  assert.equal(placeText({ municipality: "Funchal", district: "Ilha da Madeira", region: "madeira" }), "Funchal · Ilha da Madeira");
-  assert.equal(placeText({ municipality: "Horta", district: "Ilha do Faial", region: "azores" }), "Horta · Ilha do Faial · Açores");
-  assert.equal(placeText({ municipality: "", district: "", region: "mainland" }), "Local por confirmar");
+  assert.equal(
+    placeText({ municipality: "Sintra", district: "Lisboa", region: "mainland" }),
+    "Sintra · Lisboa",
+  );
+  assert.equal(
+    placeText({ municipality: "Lisboa", district: "Lisboa", region: "mainland" }),
+    "Lisboa",
+  );
+  assert.equal(
+    placeText({ municipality: "Funchal", district: "Ilha da Madeira", region: "madeira" }),
+    "Funchal · Ilha da Madeira",
+  );
+  assert.equal(
+    placeText({ municipality: "Horta", district: "Ilha do Faial", region: "azores" }),
+    "Horta · Ilha do Faial · Açores",
+  );
+  assert.equal(
+    placeText({ municipality: "", district: "", region: "mainland" }),
+    "Local por confirmar",
+  );
 });
 
 test("distances use a decimal comma", () => {
@@ -18,7 +33,10 @@ test("distances use a decimal comma", () => {
 });
 
 test("island districts map to the district list and region", () => {
-  assert.deepEqual(districtRegion("Ilha do Porto Santo"), { district: "Madeira", region: "madeira" });
+  assert.deepEqual(districtRegion("Ilha do Porto Santo"), {
+    district: "Madeira",
+    region: "madeira",
+  });
   assert.deepEqual(districtRegion("Ilha Terceira"), { district: "Açores", region: "azores" });
   assert.deepEqual(districtRegion("Açores"), { district: "Açores", region: "azores" });
   assert.deepEqual(districtRegion("Braga"), { district: "Braga", region: "mainland" });

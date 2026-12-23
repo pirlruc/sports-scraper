@@ -40,6 +40,6 @@ test("a broken store reads as an empty list", () => {
   const storage = memory();
   storage.setItem("favoritas.v1", "not-json");
   assert.deepEqual(readFavorites(storage), []);
-  storage.setItem("favoritas.v1", "{\"no\":1}");
+  storage.setItem("favoritas.v1", '{"no":1}');
   assert.deepEqual(readFavorites(storage), []);
 });

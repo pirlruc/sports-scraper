@@ -25,10 +25,16 @@ export function eventPath(slug: string, ...rest: readonly string[]): string {
 }
 
 /** A calendar file: an http(s) address from the API, or a path on the API. */
-export function calendarFile(baseUrl: string, stored: string | null | undefined, fallback: string): string {
+export function calendarFile(
+  baseUrl: string,
+  stored: string | null | undefined,
+  fallback: string,
+): string {
   const absolute = safeHref(stored);
   if (absolute) {
     return absolute;
   }
-  return stored?.startsWith("/") && !stored.startsWith("//") ? `${baseUrl}${stored}` : `${baseUrl}${fallback}`;
+  return stored?.startsWith("/") && !stored.startsWith("//")
+    ? `${baseUrl}${stored}`
+    : `${baseUrl}${fallback}`;
 }

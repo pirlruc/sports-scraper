@@ -18,7 +18,11 @@ const LINKS = [
 ] as const;
 
 function calendarHref(baseUrl: string, event: EventDetail): string {
-  return calendarFile(baseUrl, event.ics_url, `/api/v1/events/${encodeURIComponent(event.slug)}.ics`);
+  return calendarFile(
+    baseUrl,
+    event.ics_url,
+    `/api/v1/events/${encodeURIComponent(event.slug)}.ics`,
+  );
 }
 
 /** Links of the race and the two things a visitor keeps: the agenda entry and the address. */
@@ -38,12 +42,24 @@ export function ActionBar({ event, baseUrl }: { event: EventDetail; baseUrl: str
   return (
     <div data-testid="detail-actions" className="grid grid-cols-2 gap-2 pt-2 sm:flex sm:flex-wrap">
       {next ? (
-        <a data-testid={register ? "register-detail" : "official"} href={next} target="_blank" rel="noopener noreferrer" className={`${MAIN_BUTTON} max-sm:col-span-2`}>
+        <a
+          data-testid={register ? "register-detail" : "official"}
+          href={next}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${MAIN_BUTTON} max-sm:col-span-2`}
+        >
           {t(register ? "register" : "official")}
           <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
         </a>
       ) : null}
-      <button type="button" data-testid="favourite" aria-pressed={saved} onClick={onToggle} className={`${QUIET_BUTTON} aria-pressed:border-accent aria-pressed:text-link`}>
+      <button
+        type="button"
+        data-testid="favourite"
+        aria-pressed={saved}
+        onClick={onToggle}
+        className={`${QUIET_BUTTON} aria-pressed:border-accent aria-pressed:text-link`}
+      >
         <Mark aria-hidden="true" className="size-4 shrink-0" />
         {t("favourite")}
       </button>
@@ -55,7 +71,14 @@ export function ActionBar({ event, baseUrl }: { event: EventDetail; baseUrl: str
       {others.map(([field, testId, label]) => {
         const href = safeHref(event[field]);
         return href ? (
-          <a key={field} data-testid={testId} href={href} target="_blank" rel="noopener noreferrer" className={QUIET_BUTTON}>
+          <a
+            key={field}
+            data-testid={testId}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={QUIET_BUTTON}
+          >
             {t(label)}
             <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
           </a>

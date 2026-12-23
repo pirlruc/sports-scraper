@@ -5,7 +5,14 @@ import { emptyFilters } from "./filters.ts";
 import { periodLabel, periodOf } from "./dateParts.ts";
 import { withEventTypes } from "./filterRules.ts";
 import { formatDate, formatEur, formatKm, formatMetres } from "./format.ts";
-import { certificationLabel, distanceLabel, enrollmentLabel, eventTypeLabel, regionLabel, t } from "./i18n/catalog.ts";
+import {
+  certificationLabel,
+  distanceLabel,
+  enrollmentLabel,
+  eventTypeLabel,
+  regionLabel,
+  t,
+} from "./i18n/catalog.ts";
 
 export interface ActiveFilter {
   key: string;
@@ -14,7 +21,11 @@ export interface ActiveFilter {
 }
 
 type TextKey = {
-  [Key in keyof Filters]: Filters[Key] extends string ? (string extends Filters[Key] ? Key : never) : never;
+  [Key in keyof Filters]: Filters[Key] extends string
+    ? string extends Filters[Key]
+      ? Key
+      : never
+    : never;
 }[keyof Filters];
 
 const TEXT: readonly [TextKey, (value: string) => string][] = [
@@ -57,23 +68,33 @@ function placeFilter(filters: Filters): ActiveFilter[] {
   if (label === "") {
     return [];
   }
-  return [{ key: "place", label, patch: { municipality: "", nearLat: "", nearLon: "", radiusKm: "" } }];
+  return [
+    { key: "place", label, patch: { municipality: "", nearLat: "", nearLon: "", radiusKm: "" } },
+  ];
 }
 
 export function activeFilters(filters: Filters): ActiveFilter[] {
   const types = filters.eventTypes.map((code) => ({
     key: code,
     label: eventTypeLabel(code),
-    patch: withEventTypes(filters, filters.eventTypes.filter((other) => other !== code)),
+    patch: withEventTypes(
+      filters,
+      filters.eventTypes.filter((other) => other !== code),
+    ),
   }));
   const texts = TEXT.filter(([key]) => filters[key] !== "").map(([key, label]) => ({
     key,
     label: label(filters[key]),
     patch: { [key]: emptyFilters[key] },
   }));
-  const flags = FLAGS.filter(([key]) => filters[key]).map(([key, label]) => ({ key, label: t(label), patch: { [key]: false } }));
-  const dates = filters.dateFrom || filters.dateTo
-    ? [{ key: "dates", label: dateLabel(filters), patch: { dateFrom: "", dateTo: "" } }]
-    : [];
+  const flags = FLAGS.filter(([key]) => filters[key]).map(([key, label]) => ({
+    key,
+    label: t(label),
+    patch: { [key]: false },
+  }));
+  const dates =
+    filters.dateFrom || filters.dateTo
+      ? [{ key: "dates", label: dateLabel(filters), patch: { dateFrom: "", dateTo: "" } }]
+      : [];
   return [...types, ...placeFilter(filters), ...dates, ...texts, ...flags];
 }

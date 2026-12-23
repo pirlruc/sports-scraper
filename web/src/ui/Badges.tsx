@@ -1,5 +1,13 @@
 /** The type and the registration status of a race. Only the type has a colour of its own. */
-import { Footprints, Milestone, Mountain, Timer, Trees, TrafficCone, type LucideIcon } from "lucide-react";
+import {
+  Footprints,
+  Milestone,
+  Mountain,
+  Timer,
+  Trees,
+  TrafficCone,
+  type LucideIcon,
+} from "lucide-react";
 
 import type { EventSummary } from "../api/client.ts";
 import { enrollmentLabel, eventTypeLabel } from "../i18n/catalog.ts";
@@ -25,14 +33,23 @@ export function TypeIcon({ code }: { code: TypeCode }) {
 
 export function TypeBadge({ code, testId }: { code: TypeCode; testId?: string }) {
   return (
-    <span data-testid={testId} className={`${BADGE} ${typeClass(code)} bg-[color-mix(in_srgb,var(--type)_12%,var(--surface))] text-ink`}>
+    <span
+      data-testid={testId}
+      className={`${BADGE} ${typeClass(code)} bg-[color-mix(in_srgb,var(--type)_12%,var(--surface))] text-ink`}
+    >
       <TypeIcon code={code} />
       {eventTypeLabel(code)}
     </span>
   );
 }
 
-export function StatusBadge({ code, testId }: { code: EventSummary["enrollment_status"]; testId?: string }) {
+export function StatusBadge({
+  code,
+  testId,
+}: {
+  code: EventSummary["enrollment_status"];
+  testId?: string;
+}) {
   return (
     <span data-testid={testId} className={`${BADGE} border border-line text-soft`}>
       <span aria-hidden="true" className={`size-2 rounded-full ${statusDot(code)}`} />

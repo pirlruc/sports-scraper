@@ -161,7 +161,9 @@ export function fromSearchParams(params: URLSearchParams): Filters {
 
 /** Without dates, the list starts today. Results belong to races of the past, so they lift that. */
 export function startsToday(filters: Filters): boolean {
-  return !filters.past && !filters.hasResultsLink && filters.dateFrom === "" && filters.dateTo === "";
+  return (
+    !filters.past && !filters.hasResultsLink && filters.dateFrom === "" && filters.dateTo === ""
+  );
 }
 
 export function toEventQuery(filters: Filters, today = lisbonToday()): EventQuery {
@@ -191,7 +193,11 @@ export function toEventQuery(filters: Filters, today = lisbonToday()): EventQuer
   return query;
 }
 
-export function icsHref(baseUrl: string, filters: Filters, feed: "events" | "enrollments" = "events"): string {
+export function icsHref(
+  baseUrl: string,
+  filters: Filters,
+  feed: "events" | "enrollments" = "events",
+): string {
   const params = toSearchParams({ ...filters, view: "list", sort: "date", past: false });
   const query = params.toString();
   return `${baseUrl}/api/v1/calendar/${feed}.ics${query ? `?${query}` : ""}`;
@@ -299,7 +305,8 @@ function writeNear(query: EventQuery, filters: Filters): void {
     query.near_lat = latitude;
     query.near_lon = longitude;
   }
-  const centred = (latitude !== undefined && longitude !== undefined) || filters.municipality !== "";
+  const centred =
+    (latitude !== undefined && longitude !== undefined) || filters.municipality !== "";
   if (radius !== undefined && centred) {
     query.radius_km = radius;
   }

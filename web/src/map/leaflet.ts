@@ -41,7 +41,11 @@ function buildPopup(group: ConcelhoGroup, onOpen: (path: string) => void): HTMLE
     const item = document.createElement("li");
     const dot = document.createElement("span");
     dot.className = `race-dot type-${event.event_type}`;
-    item.append(dot, link, ` · ${eventTypeLabel(event.event_type)} · ${formatDate(event.start_date)}`);
+    item.append(
+      dot,
+      link,
+      ` · ${eventTypeLabel(event.event_type)} · ${formatDate(event.start_date)}`,
+    );
     list.append(item);
   }
   wrap.append(heading, list);

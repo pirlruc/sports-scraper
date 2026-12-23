@@ -44,7 +44,12 @@ export async function click(view: View, testId: string, ms = 20): Promise<void> 
 }
 
 /** Type into a field or pick in a list, as React sees it. */
-export async function fill(view: View, testId: string, next: string, eventName: "input" | "change" = "input"): Promise<void> {
+export async function fill(
+  view: View,
+  testId: string,
+  next: string,
+  eventName: "input" | "change" = "input",
+): Promise<void> {
   await act(async () => {
     fillControl(view.host, `[data-testid="${testId}"]`, next, eventName);
   });

@@ -21,12 +21,20 @@ export function quickDates(code: QuickDate, today = lisbonToday()): Dates {
   if (code === "weekend") {
     return { ...NO_DATES, weekend: true };
   }
-  return { ...NO_DATES, dateFrom: today, dateTo: code === "next30" ? later(today, 30) : monthRange(today).to };
+  return {
+    ...NO_DATES,
+    dateFrom: today,
+    dateTo: code === "next30" ? later(today, 30) : monthRange(today).to,
+  };
 }
 
 export function isQuickDate(code: QuickDate, filters: Filters, today = lisbonToday()): boolean {
   const wanted = quickDates(code, today);
-  return filters.weekend === wanted.weekend && filters.dateFrom === wanted.dateFrom && filters.dateTo === wanted.dateTo;
+  return (
+    filters.weekend === wanted.weekend &&
+    filters.dateFrom === wanted.dateFrom &&
+    filters.dateTo === wanted.dateTo
+  );
 }
 
 /** Choose a shortcut, or clear it when it is already on. */

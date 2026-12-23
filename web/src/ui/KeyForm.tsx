@@ -16,7 +16,14 @@ export function KeyForm() {
     >
       <label className="flex min-w-64 flex-1 flex-col gap-1 text-xs font-medium text-ink">
         {t("operatorKey")}
-        <input type="password" data-testid="ops-key-input" autoComplete="off" value={draft} onChange={(event) => setDraft(event.target.value)} className={FIELD} />
+        <input
+          type="password"
+          data-testid="ops-key-input"
+          autoComplete="off"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          className={FIELD}
+        />
       </label>
       <button type="submit" data-testid="ops-unlock" className={MAIN_BUTTON}>
         {t("unlock")}

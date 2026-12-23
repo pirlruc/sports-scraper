@@ -22,7 +22,11 @@ function typesOf(races: readonly MonthRace[]): EventTypeCode[] {
   return [...counts].sort((left, right) => right[1] - left[1]).map(([code]) => code);
 }
 
-export function gridAnchor(dateFrom: string, dates: readonly string[], today = new Date().toISOString().slice(0, 10)): string {
+export function gridAnchor(
+  dateFrom: string,
+  dates: readonly string[],
+  today = new Date().toISOString().slice(0, 10),
+): string {
   if (dateFrom.length >= 7) {
     return dateFrom;
   }
@@ -79,5 +83,9 @@ export function monthRange(anchor: string): { from: string; to: string } {
 export function monthHeading(anchor: string): string {
   const [yearText, monthText] = anchor.split("-");
   const date = new Date(Date.UTC(Number(yearText), Number(monthText) - 1, 1));
-  return new Intl.DateTimeFormat("pt-PT", { month: "long", year: "numeric", timeZone: "UTC" }).format(date);
+  return new Intl.DateTimeFormat("pt-PT", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
 }

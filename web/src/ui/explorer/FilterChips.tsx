@@ -35,7 +35,10 @@ export function FilterChips({
 }) {
   const buckets = bucketsFor(filters.eventTypes);
 
-  const more = periodOf(filters.dateFrom, filters.dateTo) !== "" || filters.enrollmentStatus !== "" || filters.certification !== "";
+  const more =
+    periodOf(filters.dateFrom, filters.dateTo) !== "" ||
+    filters.enrollmentStatus !== "" ||
+    filters.certification !== "";
 
   return (
     <div data-testid="chips">
@@ -51,7 +54,9 @@ export function FilterChips({
                 type="button"
                 data-testid={`region-${region}`}
                 aria-pressed={active}
-                className={choiceClass(active, "chip", { empty: filters.region === "" && isEmptyOption(facets?.region, region) })}
+                className={choiceClass(active, "chip", {
+                  empty: filters.region === "" && isEmptyOption(facets?.region, region),
+                })}
                 onClick={() => onChange({ region: active ? "" : region })}
               >
                 {regionLabel(region)}
@@ -89,7 +94,10 @@ export function FilterChips({
                 type="button"
                 data-testid={`bucket-${bucket}`}
                 aria-pressed={active}
-                className={choiceClass(active, "chip", { empty: filters.distanceBucket === "" && isEmptyOption(facets?.distance_bucket, bucket) })}
+                className={choiceClass(active, "chip", {
+                  empty:
+                    filters.distanceBucket === "" && isEmptyOption(facets?.distance_bucket, bucket),
+                })}
                 onClick={() => onChange({ distanceBucket: active ? "" : bucket })}
               >
                 {distanceLabel(bucket)}

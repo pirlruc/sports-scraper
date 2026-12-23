@@ -31,7 +31,9 @@ export function partitionEnrollments(rows: EnrollmentRow[], now = Date.now()): D
 export function mergeDistances(rows: readonly EnrollmentRow[]): EnrollmentRow[] {
   const merged = new Map<string, EnrollmentRow>();
   for (const row of rows) {
-    const key = [row.event_id, row.phase_name, row.opens_at, row.closes_at, row.price_eur].join("|");
+    const key = [row.event_id, row.phase_name, row.opens_at, row.closes_at, row.price_eur].join(
+      "|",
+    );
     const known = merged.get(key);
     const names = new Set([known?.distance_name, row.distance_name].filter(Boolean));
     merged.set(key, { ...(known ?? row), distance_name: [...names].join(", ") });

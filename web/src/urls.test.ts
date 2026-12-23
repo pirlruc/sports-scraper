@@ -24,7 +24,10 @@ test("a race address encodes the slug from the API", () => {
 
 test("a calendar file is an http(s) address or a path on the API", () => {
   const base = "http://127.0.0.1:8000";
-  assert.equal(calendarFile(base, "https://example.test/a.ics", "/x.ics"), "https://example.test/a.ics");
+  assert.equal(
+    calendarFile(base, "https://example.test/a.ics", "/x.ics"),
+    "https://example.test/a.ics",
+  );
   assert.equal(calendarFile(base, "/api/v1/events/a.ics", "/x.ics"), `${base}/api/v1/events/a.ics`);
   assert.equal(calendarFile(base, "javascript:alert(1)", "/x.ics"), `${base}/x.ics`);
   assert.equal(calendarFile(base, "//evil.example/a.ics", "/x.ics"), `${base}/x.ics`);

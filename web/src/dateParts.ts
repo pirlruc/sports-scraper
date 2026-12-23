@@ -9,10 +9,16 @@ interface DateParts {
 }
 
 /** The months, numbered "01" to "12", with their names. */
-export const MONTHS: readonly (readonly [string, string])[] = Array.from({ length: 12 }, (_unused, index) => {
-  const name = monthName.format(new Date(Date.UTC(2026, index, 1)));
-  return [String(index + 1).padStart(2, "0"), name.charAt(0).toUpperCase() + name.slice(1)] as const;
-});
+export const MONTHS: readonly (readonly [string, string])[] = Array.from(
+  { length: 12 },
+  (_unused, index) => {
+    const name = monthName.format(new Date(Date.UTC(2026, index, 1)));
+    return [
+      String(index + 1).padStart(2, "0"),
+      name.charAt(0).toUpperCase() + name.slice(1),
+    ] as const;
+  },
+);
 
 export function splitDate(value: string): DateParts {
   const [year = "", month = "", day = ""] = value.split("-");
@@ -53,17 +59,28 @@ export function periodBounds(value: string): { dateFrom: string; dateTo: string 
   if (!month) {
     return { dateFrom: `${year}-01-01`, dateTo: `${year}-12-31` };
   }
-  return { dateFrom: `${year}-${month}-01`, dateTo: `${year}-${month}-${String(daysIn(year, month)).padStart(2, "0")}` };
+  return {
+    dateFrom: `${year}-${month}-01`,
+    dateTo: `${year}-${month}-${String(daysIn(year, month)).padStart(2, "0")}`,
+  };
 }
 
 /** The year or month that the dates cover exactly, or nothing. */
 export function periodOf(dateFrom: string, dateTo: string): string {
   const month = dateFrom.slice(0, 7);
-  if (month.length === 7 && periodBounds(month).dateFrom === dateFrom && periodBounds(month).dateTo === dateTo) {
+  if (
+    month.length === 7 &&
+    periodBounds(month).dateFrom === dateFrom &&
+    periodBounds(month).dateTo === dateTo
+  ) {
     return month;
   }
   const year = dateFrom.slice(0, 4);
-  return year.length === 4 && periodBounds(year).dateFrom === dateFrom && periodBounds(year).dateTo === dateTo ? year : "";
+  return year.length === 4 &&
+    periodBounds(year).dateFrom === dateFrom &&
+    periodBounds(year).dateTo === dateTo
+    ? year
+    : "";
 }
 
 /** The years offered, plus the year of `value` when it falls outside them, so a chosen date always shows. */

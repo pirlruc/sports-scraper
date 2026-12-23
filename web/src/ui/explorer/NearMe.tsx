@@ -47,8 +47,18 @@ export function NearMe({
   return (
     <div data-testid="near" className="space-y-2">
       <p className="text-xs font-medium text-soft">{t("municipality")}</p>
-      <PlacePicker api={api} value={filters.municipality} onPick={(municipality) => onChange({ municipality, nearLat: "", nearLon: "" })} />
-      <button type="button" data-testid="near-me" aria-pressed={filters.nearLat !== ""} className={`${QUIET_BUTTON} w-full aria-pressed:border-accent aria-pressed:text-link`} onClick={locate}>
+      <PlacePicker
+        api={api}
+        value={filters.municipality}
+        onPick={(municipality) => onChange({ municipality, nearLat: "", nearLon: "" })}
+      />
+      <button
+        type="button"
+        data-testid="near-me"
+        aria-pressed={filters.nearLat !== ""}
+        className={`${QUIET_BUTTON} w-full aria-pressed:border-accent aria-pressed:text-link`}
+        onClick={locate}
+      >
         <LocateFixed aria-hidden="true" className="size-4" />
         {t("useLocation")}
       </button>

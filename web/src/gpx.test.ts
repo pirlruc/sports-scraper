@@ -11,10 +11,17 @@ test("gpx elevations become a preview path and stats", () => {
   assert.equal(previewPath([4]), "0,40");
   assert.deepEqual(elevationSamples("no points"), []);
   assert.equal(elevationStats([]), null);
-  assert.deepEqual(elevationStats([[0, 100], [5.2, 80], [10.4, 230]]), {
-    minM: 80,
-    maxM: 230,
-    gainM: 150,
-    maxKm: 10.4,
-  });
+  assert.deepEqual(
+    elevationStats([
+      [0, 100],
+      [5.2, 80],
+      [10.4, 230],
+    ]),
+    {
+      minM: 80,
+      maxM: 230,
+      gainM: 150,
+      maxKm: 10.4,
+    },
+  );
 });

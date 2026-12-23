@@ -1,15 +1,30 @@
-import { keepPreviousData, useInfiniteQuery, useQuery, type InfiniteData } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 import type { SetURLSearchParams } from "react-router";
 
 import type { Api, EventPage } from "../../api/client.ts";
-import { fromSearchParams, isWide, pageLimit, toEventQuery, toSearchParams, type Filters } from "../../filters.ts";
+import {
+  fromSearchParams,
+  isWide,
+  pageLimit,
+  toEventQuery,
+  toSearchParams,
+  type Filters,
+} from "../../filters.ts";
 
 // A page has 200 races, so this is more than the catalog holds in a year.
 const WIDE_PAGES = 8;
 
 /** Two changes can come before the next render. The second must build on the first. */
-export function useFilterChange(params: URLSearchParams, setParams: SetURLSearchParams): (patch: Partial<Filters>) => void {
+export function useFilterChange(
+  params: URLSearchParams,
+  setParams: SetURLSearchParams,
+): (patch: Partial<Filters>) => void {
   const latest = useRef(fromSearchParams(params));
   useEffect(() => {
     latest.current = fromSearchParams(params);
@@ -25,7 +40,11 @@ function totalOf(data: InfiniteData<EventPage> | undefined): number {
 }
 
 /** The map and the month fetch more pages by themselves, up to a limit. */
-function wantsMorePages(view: Filters["view"], hasNextPage: boolean, pages: readonly EventPage[] | undefined): boolean {
+function wantsMorePages(
+  view: Filters["view"],
+  hasNextPage: boolean,
+  pages: readonly EventPage[] | undefined,
+): boolean {
   return isWide(view) && hasNextPage && (pages?.length ?? 0) < WIDE_PAGES;
 }
 
@@ -36,7 +55,8 @@ export function useExplorerQuery(api: Api, params: URLSearchParams, filters: Fil
     queryKey: ["events", eventQuery],
     placeholderData: keepPreviousData,
     initialPageParam: "",
-    queryFn: ({ pageParam }) => api.events(pageParam ? { ...eventQuery, cursor: pageParam } : eventQuery),
+    queryFn: ({ pageParam }) =>
+      api.events(pageParam ? { ...eventQuery, cursor: pageParam } : eventQuery),
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
   const facets = useQuery({
@@ -55,5 +75,12 @@ export function useExplorerQuery(api: Api, params: URLSearchParams, filters: Fil
     }
   }, [wantsMore, isFetching, fetchNextPage]);
 
-  return { query, facets: facets.data, events, total: totalOf(query.data), wantsMore, loaded: query.data !== undefined };
+  return {
+    query,
+    facets: facets.data,
+    events,
+    total: totalOf(query.data),
+    wantsMore,
+    loaded: query.data !== undefined,
+  };
 }

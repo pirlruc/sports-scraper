@@ -16,8 +16,22 @@ export const RANGES = {
   minElevationM: { min: 0, max: 5000, step: 50, open: "min" },
 } as const satisfies Record<string, RangeLimits>;
 
-const ROAD_BUCKETS = ["5k", "under_10k", "10k", "15k", "half_marathon", "marathon", "other_road"] as const;
-const TRAIL_BUCKETS = ["short_trail", "long_trail", "ultra_trail", "100k_plus", "vertical_km"] as const;
+const ROAD_BUCKETS = [
+  "5k",
+  "under_10k",
+  "10k",
+  "15k",
+  "half_marathon",
+  "marathon",
+  "other_road",
+] as const;
+const TRAIL_BUCKETS = [
+  "short_trail",
+  "long_trail",
+  "ultra_trail",
+  "100k_plus",
+  "vertical_km",
+] as const;
 
 /** Return the text to keep: empty at the open end or when it is not a number. */
 export function cleanRange(text: string, limits: RangeLimits): string {
@@ -32,13 +46,18 @@ export function cleanRange(text: string, limits: RangeLimits): string {
 }
 
 /** Keep the smallest distance at or below the largest one. The edited end yields. */
-export function clampDistance(text: string, end: "minDistanceKm" | "maxDistanceKm", filters: Filters): string {
+export function clampDistance(
+  text: string,
+  end: "minDistanceKm" | "maxDistanceKm",
+  filters: Filters,
+): string {
   const cleaned = cleanRange(text, RANGES[end]);
   const other = end === "minDistanceKm" ? filters.maxDistanceKm : filters.minDistanceKm;
   if (cleaned === "" || other === "") {
     return cleaned;
   }
-  const crossed = end === "minDistanceKm" ? Number(cleaned) > Number(other) : Number(cleaned) < Number(other);
+  const crossed =
+    end === "minDistanceKm" ? Number(cleaned) > Number(other) : Number(cleaned) < Number(other);
   return crossed ? other : cleaned;
 }
 
@@ -65,7 +84,10 @@ export function bucketsFor(types: readonly EventTypeCode[]): readonly string[] {
 }
 
 /** Change the modalities and drop a distance group that they cannot have. */
-export function withEventTypes(filters: Filters, eventTypes: readonly EventTypeCode[]): Partial<Filters> {
+export function withEventTypes(
+  filters: Filters,
+  eventTypes: readonly EventTypeCode[],
+): Partial<Filters> {
   if (filters.distanceBucket === "" || bucketsFor(eventTypes).includes(filters.distanceBucket)) {
     return { eventTypes };
   }

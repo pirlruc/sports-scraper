@@ -29,7 +29,9 @@ async function click(view: View, testId: string) {
 
 async function press(view: View, key: string) {
   await act(async () => {
-    get(view, "municipality")?.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    get(view, "municipality")?.dispatchEvent(
+      new window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+    );
   });
 }
 
@@ -125,7 +127,8 @@ test("a refused location says so, and a radius without a place explains itself",
   Object.defineProperty(navigator, "geolocation", {
     configurable: true,
     value: {
-      getCurrentPosition: (ok: (at: object) => void) => ok({ coords: { latitude: 38.804321, longitude: -9.401234 } }),
+      getCurrentPosition: (ok: (at: object) => void) =>
+        ok({ coords: { latitude: 38.804321, longitude: -9.401234 } }),
     },
   });
   await click(view, "near-me");
@@ -141,7 +144,8 @@ test("my location adds the distances and keeps every race", async () => {
   Object.defineProperty(navigator, "geolocation", {
     configurable: true,
     value: {
-      getCurrentPosition: (ok: (at: object) => void) => ok({ coords: { latitude: 38.804321, longitude: -9.401234 } }),
+      getCurrentPosition: (ok: (at: object) => void) =>
+        ok({ coords: { latitude: 38.804321, longitude: -9.401234 } }),
     },
   });
   await click(view, "near-me");
@@ -165,7 +169,16 @@ test("each chip removes its filter and the button counts them", async () => {
 });
 
 test("a day narrows the calendar list without a new request", async () => {
-  const other: EventSummary = { ...event, id: "2", slug: "outra", name: "Outra", start_date: "2026-06-20", region: "azores", municipality: "", district: "" };
+  const other: EventSummary = {
+    ...event,
+    id: "2",
+    slug: "outra",
+    name: "Outra",
+    start_date: "2026-06-20",
+    region: "azores",
+    municipality: "",
+    district: "",
+  };
   let requests = 0;
   const view = await render("/?view=calendar&date_from=2026-06-01&date_to=2026-06-30", {
     ...fakeApi(),
@@ -176,7 +189,12 @@ test("a day narrows the calendar list without a new request", async () => {
   });
   assert.match(text(view, "calendar-list-heading"), /junho de 2026: 2 provas/);
   assert.equal(get<HTMLButtonElement>(view, "day-2026-06-15")?.disabled, true);
-  assert.deepEqual(Array.from(get(view, "day-2026-06-20")?.querySelectorAll("[data-type]") ?? []).map((dot) => dot.getAttribute("data-type")), ["trail"]);
+  assert.deepEqual(
+    Array.from(get(view, "day-2026-06-20")?.querySelectorAll("[data-type]") ?? []).map((dot) =>
+      dot.getAttribute("data-type"),
+    ),
+    ["trail"],
+  );
   await click(view, "day-2026-06-20");
   assert.equal(text(view, "calendar-list-heading"), "sáb, 20/06/2026: 1 prova");
   assert.equal(get(view, "event-serra"), null);

@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import fc from "fast-check";
 
-import { bucketsFor, clampDistance, cleanRange, hasOrigin, keepSort, RANGES, withEventTypes } from "./filterRules.ts";
+import {
+  bucketsFor,
+  clampDistance,
+  cleanRange,
+  hasOrigin,
+  keepSort,
+  RANGES,
+  withEventTypes,
+} from "./filterRules.ts";
 import { emptyFilters, fromSearchParams, pageLimit } from "./filters.ts";
 
 test("the open end of a scale, and anything that is not a number, sets no limit", () => {
@@ -27,10 +35,20 @@ test("the edited end stops at the other one", () => {
 
 test("a shared link never gives a smallest distance above the largest", () => {
   fc.assert(
-    fc.property(fc.integer({ min: -50, max: 400 }), fc.integer({ min: -50, max: 400 }), (low, high) => {
-      const filters = fromSearchParams(new URLSearchParams({ min_distance_km: String(low), max_distance_km: String(high) }));
-      assert.ok(filters.minDistanceKm === "" || filters.maxDistanceKm === "" || Number(filters.minDistanceKm) <= Number(filters.maxDistanceKm));
-    }),
+    fc.property(
+      fc.integer({ min: -50, max: 400 }),
+      fc.integer({ min: -50, max: 400 }),
+      (low, high) => {
+        const filters = fromSearchParams(
+          new URLSearchParams({ min_distance_km: String(low), max_distance_km: String(high) }),
+        );
+        assert.ok(
+          filters.minDistanceKm === "" ||
+            filters.maxDistanceKm === "" ||
+            Number(filters.minDistanceKm) <= Number(filters.maxDistanceKm),
+        );
+      },
+    ),
   );
 });
 

@@ -12,7 +12,19 @@ function storedCount(): number {
   return readFavorites(browserStorage()).length;
 }
 
-function NavItem({ to, testId, icon: Icon, label, count }: { to: string; testId: string; icon: LucideIcon; label: string; count?: number }) {
+function NavItem({
+  to,
+  testId,
+  icon: Icon,
+  label,
+  count,
+}: {
+  to: string;
+  testId: string;
+  icon: LucideIcon;
+  label: string;
+  count?: number;
+}) {
   return (
     <NavLink
       to={to}
@@ -21,7 +33,11 @@ function NavItem({ to, testId, icon: Icon, label, count }: { to: string; testId:
     >
       <Icon aria-hidden="true" className="size-4 shrink-0" />
       <span>{label}</span>
-      {count === undefined ? null : <span className="rounded-full bg-accent-soft px-2 text-xs font-semibold text-link tabular-nums max-sm:absolute max-sm:top-0 max-sm:left-1/2 max-sm:ml-2 max-sm:px-1.5 max-sm:text-[0.6875rem]">{count}</span>}
+      {count === undefined ? null : (
+        <span className="rounded-full bg-accent-soft px-2 text-xs font-semibold text-link tabular-nums max-sm:absolute max-sm:top-0 max-sm:left-1/2 max-sm:ml-2 max-sm:px-1.5 max-sm:text-[0.6875rem]">
+          {count}
+        </span>
+      )}
     </NavLink>
   );
 }
@@ -41,15 +57,34 @@ export function Header() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2">
-        <NavLink to={`/${shared}`} end data-testid="nav-explorer" className="inline-flex min-h-11 items-center gap-2 text-lg font-bold tracking-tight text-ink hover:text-link">
+        <NavLink
+          to={`/${shared}`}
+          end
+          data-testid="nav-explorer"
+          className="inline-flex min-h-11 items-center gap-2 text-lg font-bold tracking-tight text-ink hover:text-link"
+        >
           <img src="/icon.svg" alt="" width="28" height="28" className="size-7" />
           {t("title")}
         </NavLink>
-        <nav aria-label={t("mainMenu")} className="flex items-center gap-1 text-sm font-medium max-lg:order-3 max-lg:w-full lg:ml-auto">
-          <NavItem to={`/prazos${shared}`} testId="nav-calendar" icon={CalendarClock} label={t("calendar")} />
+        <nav
+          aria-label={t("mainMenu")}
+          className="flex items-center gap-1 text-sm font-medium max-lg:order-3 max-lg:w-full lg:ml-auto"
+        >
+          <NavItem
+            to={`/prazos${shared}`}
+            testId="nav-calendar"
+            icon={CalendarClock}
+            label={t("calendar")}
+          />
           <NavItem to="/submit" testId="nav-submit" icon={CirclePlus} label={t("submit")} />
           <NavItem to="/ops" testId="nav-ops" icon={Activity} label={t("ops")} />
-          <NavItem to="/agenda" testId="agenda-count" icon={Bookmark} label={t("agenda")} count={count} />
+          <NavItem
+            to="/agenda"
+            testId="agenda-count"
+            icon={Bookmark}
+            label={t("agenda")}
+            count={count}
+          />
         </nav>
         <div className="flex items-center gap-1 max-lg:order-2">
           <ShareButton testId="share-search" compact />

@@ -105,7 +105,9 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       return data;
     },
     async municipalities(q: string): Promise<components["schemas"]["MunicipalityOut"][]> {
-      const { data, error } = await client.GET("/api/v1/geo/municipalities", { params: { query: { q } } });
+      const { data, error } = await client.GET("/api/v1/geo/municipalities", {
+        params: { query: { q } },
+      });
       if (error || !data) {
         throw new Error("municipalities");
       }
@@ -115,7 +117,9 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       const rows: EnrollmentRow[] = [];
       let cursor: string | undefined;
       for (let page = 0; page < DEADLINE_PAGES; page += 1) {
-        const { data, error } = await client.GET("/api/v1/calendar/enrollments", { params: { query: { ...query, limit: 200, cursor } } });
+        const { data, error } = await client.GET("/api/v1/calendar/enrollments", {
+          params: { query: { ...query, limit: 200, cursor } },
+        });
         if (error || !data) {
           throw new Error("enrollments");
         }
@@ -151,21 +155,27 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       return data;
     },
     async adminJobs(apiKey: string): Promise<JobStateOut[]> {
-      const { data, error, response } = await client.GET("/api/v1/admin/jobs", { headers: authHeader(apiKey) });
+      const { data, error, response } = await client.GET("/api/v1/admin/jobs", {
+        headers: authHeader(apiKey),
+      });
       if (error || !data) {
         throw problem(error, response);
       }
       return data.items;
     },
     async adminRuns(apiKey: string): Promise<ScrapeRunOut[]> {
-      const { data, error, response } = await client.GET("/api/v1/admin/runs", { headers: authHeader(apiKey) });
+      const { data, error, response } = await client.GET("/api/v1/admin/runs", {
+        headers: authHeader(apiKey),
+      });
       if (error || !data) {
         throw problem(error, response);
       }
       return data.items;
     },
     async discoveryRuns(apiKey: string): Promise<DiscoveryRunOut[]> {
-      const { data, error, response } = await client.GET("/api/v1/admin/discovery-runs", { headers: authHeader(apiKey) });
+      const { data, error, response } = await client.GET("/api/v1/admin/discovery-runs", {
+        headers: authHeader(apiKey),
+      });
       if (error || !data) {
         throw problem(error, response);
       }
@@ -182,43 +192,56 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       return data.job_id;
     },
     async adminSubmissions(apiKey: string): Promise<SubmissionOut[]> {
-      const { data, error, response } = await client.GET("/api/v1/admin/submissions", { headers: authHeader(apiKey) });
+      const { data, error, response } = await client.GET("/api/v1/admin/submissions", {
+        headers: authHeader(apiKey),
+      });
       if (error || !data) {
         throw problem(error, response);
       }
       return data.items;
     },
     async approveSubmission(apiKey: string, id: string): Promise<SubmissionOut> {
-      const { data, error, response } = await client.POST("/api/v1/admin/submissions/{submission_id}/approve", {
-        headers: authHeader(apiKey),
-        params: { path: { submission_id: id } },
-        body: { review_note: "" },
-      });
+      const { data, error, response } = await client.POST(
+        "/api/v1/admin/submissions/{submission_id}/approve",
+        {
+          headers: authHeader(apiKey),
+          params: { path: { submission_id: id } },
+          body: { review_note: "" },
+        },
+      );
       if (error || !data) {
         throw problem(error, response);
       }
       return data;
     },
     async rejectSubmission(apiKey: string, id: string): Promise<SubmissionOut> {
-      const { data, error, response } = await client.POST("/api/v1/admin/submissions/{submission_id}/reject", {
-        headers: authHeader(apiKey),
-        params: { path: { submission_id: id } },
-        body: { review_note: "" },
-      });
+      const { data, error, response } = await client.POST(
+        "/api/v1/admin/submissions/{submission_id}/reject",
+        {
+          headers: authHeader(apiKey),
+          params: { path: { submission_id: id } },
+          body: { review_note: "" },
+        },
+      );
       if (error || !data) {
         throw problem(error, response);
       }
       return data;
     },
     async mergeSuggestions(apiKey: string): Promise<MergeSuggestion[]> {
-      const { data, error, response } = await client.GET("/api/v1/admin/merge-suggestions", { headers: authHeader(apiKey) });
+      const { data, error, response } = await client.GET("/api/v1/admin/merge-suggestions", {
+        headers: authHeader(apiKey),
+      });
       if (error || !data) {
         throw problem(error, response);
       }
       return data.items;
     },
     async reviewList(apiKey: string): Promise<ReviewPage> {
-      const { data, error, response } = await client.GET("/api/v1/admin/review", { headers: authHeader(apiKey), params: { query: { limit: 200 } } });
+      const { data, error, response } = await client.GET("/api/v1/admin/review", {
+        headers: authHeader(apiKey),
+        params: { query: { limit: 200 } },
+      });
       if (error || !data) {
         throw problem(error, response);
       }
@@ -230,7 +253,9 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
         body: { keep_id: keepId, duplicate_id: duplicateId },
       });
       if (error) {
-        throw "code" in error && error.code === "catalog_busy" ? new CatalogBusyError("merge") : new Error("merge");
+        throw "code" in error && error.code === "catalog_busy"
+          ? new CatalogBusyError("merge")
+          : new Error("merge");
       }
     },
     async dismissSuggestion(apiKey: string, firstId: string, secondId: string): Promise<void> {
@@ -243,7 +268,9 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       }
     },
     async capabilities(apiKey: string): Promise<{ analysis: boolean }> {
-      const { data, error, response } = await client.GET("/api/v1/admin/capabilities", { headers: authHeader(apiKey) });
+      const { data, error, response } = await client.GET("/api/v1/admin/capabilities", {
+        headers: authHeader(apiKey),
+      });
       if (!data) {
         throw problem(error, response);
       }
@@ -273,18 +300,26 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
     /** Without a file, the server reads the stored link. */
     async analyseEvent(apiKey: string, id: string, file: File | null): Promise<Analysis> {
       const upload = file ? { body: file.name, bodySerializer: () => file } : {};
-      const { data, error, response } = await client.POST("/api/v1/admin/events/{event_id}/analysis", {
-        headers: { ...authHeader(apiKey), ...(file ? { "Content-Type": "application/pdf" } : {}) },
-        params: { path: { event_id: id } },
-        ...upload,
-      });
+      const { data, error, response } = await client.POST(
+        "/api/v1/admin/events/{event_id}/analysis",
+        {
+          headers: {
+            ...authHeader(apiKey),
+            ...(file ? { "Content-Type": "application/pdf" } : {}),
+          },
+          params: { path: { event_id: id } },
+          ...upload,
+        },
+      );
       if (!data) {
         throw problem(error, response);
       }
       return data;
     },
     async prefillSubmission(url: string): Promise<SubmissionPrefill> {
-      const { data, error, response } = await client.POST("/api/v1/submissions/prefill", { body: { url } });
+      const { data, error, response } = await client.POST("/api/v1/submissions/prefill", {
+        body: { url },
+      });
       if (!data) {
         throw problem(error, response);
       }

@@ -3,7 +3,12 @@ import test from "node:test";
 
 import { groupByMunicipality, type PlacedRace } from "./groups.ts";
 
-function race(id: string, municipality: string, point: [number, number] | null, region = "mainland"): PlacedRace {
+function race(
+  id: string,
+  municipality: string,
+  point: [number, number] | null,
+  region = "mainland",
+): PlacedRace {
   return {
     id,
     slug: id,
@@ -18,9 +23,19 @@ function race(id: string, municipality: string, point: [number, number] | null, 
 }
 
 test("races without coordinates stay out of the concelho groups", () => {
-  const split = groupByMunicipality([race("serra", "Sintra", [38.8, -9.4]), race("angra", "Angra", null), race("outra", "", [38.7, -9.1])]);
-  assert.deepEqual(split.missing.map((row) => row.slug), ["angra"]);
-  assert.deepEqual(split.groups.map((group) => group.name), ["—", "Sintra"]);
+  const split = groupByMunicipality([
+    race("serra", "Sintra", [38.8, -9.4]),
+    race("angra", "Angra", null),
+    race("outra", "", [38.7, -9.1]),
+  ]);
+  assert.deepEqual(
+    split.missing.map((row) => row.slug),
+    ["angra"],
+  );
+  assert.deepEqual(
+    split.groups.map((group) => group.name),
+    ["—", "Sintra"],
+  );
   assert.equal(split.groups[1]?.shared, false);
 });
 

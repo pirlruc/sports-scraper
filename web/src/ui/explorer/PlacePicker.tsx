@@ -10,7 +10,13 @@ import { useDebounced } from "../useDebounced.ts";
 const MIN_LETTERS = 2;
 
 /** A text field with a floating list. Only a place from the list, or an empty field, changes the filter. */
-export function PlacePicker({ api, value, onPick, testId = "municipality", label = t("municipality") }: {
+export function PlacePicker({
+  api,
+  value,
+  onPick,
+  testId = "municipality",
+  label = t("municipality"),
+}: {
   api: Api;
   value: string;
   onPick: (name: string, district?: string) => void;
@@ -87,12 +93,28 @@ export function PlacePicker({ api, value, onPick, testId = "municipality", label
         onBlur={() => close(text === "" ? "" : value)}
       />
       <ClearButton testId={testId} value={value} onClear={() => pick("")} />
-      <PlaceList listId={listId} testId={testId} label={label} open={open} found={found} active={active} onPick={pick} />
+      <PlaceList
+        listId={listId}
+        testId={testId}
+        label={label}
+        open={open}
+        found={found}
+        active={active}
+        onPick={pick}
+      />
     </div>
   );
 }
 
-function ClearButton({ testId, value, onClear }: { testId: string; value: string; onClear: () => void }) {
+function ClearButton({
+  testId,
+  value,
+  onClear,
+}: {
+  testId: string;
+  value: string;
+  onClear: () => void;
+}) {
   if (value === "") {
     return null;
   }

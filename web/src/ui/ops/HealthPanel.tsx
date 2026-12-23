@@ -32,36 +32,60 @@ export function HealthPanel({ api }: { api: Api }) {
       <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm text-soft">
         <div>
           <dt>{t("database")}</dt>
-          <dd data-testid="health-db" className="font-semibold text-ink">{database === "ok" ? t("online") : database}</dd>
+          <dd data-testid="health-db" className="font-semibold text-ink">
+            {database === "ok" ? t("online") : database}
+          </dd>
         </div>
         <div>
           <dt>{t("eventsTotal")}</dt>
-          <dd data-testid="health-total" className="font-semibold text-ink tabular-nums">{total}</dd>
+          <dd data-testid="health-total" className="font-semibold text-ink tabular-nums">
+            {total}
+          </dd>
         </div>
         <div>
           <dt>{t("lastFullSync")}</dt>
-          <dd data-testid="health-sync" className="font-semibold text-ink tabular-nums">{formatInstant(lastSync)}</dd>
+          <dd data-testid="health-sync" className="font-semibold text-ink tabular-nums">
+            {formatInstant(lastSync)}
+          </dd>
         </div>
       </dl>
       <h2 className="text-base font-semibold text-ink">{t("sources")}</h2>
-      {sources.length === 0 ? <p className="text-sm text-soft">{t("noSourceYet")}</p> : (
+      {sources.length === 0 ? (
+        <p className="text-sm text-soft">{t("noSourceYet")}</p>
+      ) : (
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t("sources")}>
           <table className="w-full text-left text-sm whitespace-nowrap text-soft tabular-nums">
             <thead>
               <tr className="border-b border-line text-xs text-ink">
                 {COLUMNS.map((name, index) => (
-                  <th key={name} scope="col" className={`py-2 pr-4 ${index > 1 ? "text-right" : ""}`}>{t(name)}</th>
+                  <th
+                    key={name}
+                    scope="col"
+                    className={`py-2 pr-4 ${index > 1 ? "text-right" : ""}`}
+                  >
+                    {t(name)}
+                  </th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {sources.map(([name, row]) => (
-                <tr key={name} data-testid={`source-${name}`} className="border-b border-line last:border-b-0">
-                  <th scope="row" className="py-2 pr-4 font-medium text-ink">{sourceLabel(name)}</th>
+                <tr
+                  key={name}
+                  data-testid={`source-${name}`}
+                  className="border-b border-line last:border-b-0"
+                >
+                  <th scope="row" className="py-2 pr-4 font-medium text-ink">
+                    {sourceLabel(name)}
+                  </th>
                   <td className="py-2 pr-4">{formatInstant(row.last_success)}</td>
-                  {[row.pages_fetched, row.raw_cards_found, row.events_seen, row.events_new].map((count, index) => (
-                    <td key={COLUMNS[index + 2]} className="py-2 pr-4 text-right">{count ?? "—"}</td>
-                  ))}
+                  {[row.pages_fetched, row.raw_cards_found, row.events_seen, row.events_new].map(
+                    (count, index) => (
+                      <td key={COLUMNS[index + 2]} className="py-2 pr-4 text-right">
+                        {count ?? "—"}
+                      </td>
+                    ),
+                  )}
                 </tr>
               ))}
             </tbody>

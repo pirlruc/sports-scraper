@@ -45,12 +45,23 @@ function Facts({ event }: { event: EventSummary }) {
 function DayBlock({ iso }: { iso: string }) {
   const { weekday, day, month, year } = raceDayParts(iso);
   return (
-    <time dateTime={iso} className="flex w-14 shrink-0 flex-col items-center text-soft tabular-nums">
+    <time
+      dateTime={iso}
+      className="flex w-14 shrink-0 flex-col items-center text-soft tabular-nums"
+    >
       <span className="sr-only">{formatRaceDay(iso)}</span>
-      <span aria-hidden="true" className="text-xs">{weekday}</span>
-      <span aria-hidden="true" className="text-2xl leading-tight font-bold text-ink">{day}</span>
-      <span aria-hidden="true" className="text-xs font-medium">{month}</span>
-      <span aria-hidden="true" className="text-[0.6875rem]">{year}</span>
+      <span aria-hidden="true" className="text-xs">
+        {weekday}
+      </span>
+      <span aria-hidden="true" className="text-2xl leading-tight font-bold text-ink">
+        {day}
+      </span>
+      <span aria-hidden="true" className="text-xs font-medium">
+        {month}
+      </span>
+      <span aria-hidden="true" className="text-[0.6875rem]">
+        {year}
+      </span>
     </time>
   );
 }
@@ -59,11 +70,17 @@ function EventCard({ event }: { event: EventSummary }) {
   const regHref = safeHref(event.registration_url);
   const distances = event.distances ?? [];
   return (
-    <li className={`${typeClass(event.event_type)} flex gap-3 rounded-xl border border-l-4 border-line border-l-(--type) bg-surface p-4 pl-3 hover:border-y-edge hover:border-r-edge`}>
+    <li
+      className={`${typeClass(event.event_type)} flex gap-3 rounded-xl border border-l-4 border-line border-l-(--type) bg-surface p-4 pl-3 hover:border-y-edge hover:border-r-edge`}
+    >
       <DayBlock iso={event.start_date} />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <h2 className="text-base font-semibold break-words text-ink">
-          <Link to={eventPath(event.slug)} data-testid={`event-${event.slug}`} className="hover:text-link hover:underline">
+          <Link
+            to={eventPath(event.slug)}
+            data-testid={`event-${event.slug}`}
+            className="hover:text-link hover:underline"
+          >
             {event.name}
           </Link>
         </h2>
@@ -72,7 +89,10 @@ function EventCard({ event }: { event: EventSummary }) {
           <TypeBadge code={event.event_type} />
           <StatusBadge code={event.enrollment_status} />
           {event.price_min_eur ? (
-            <span data-testid={`price-${event.slug}`} className="ml-auto text-sm font-semibold text-ink tabular-nums">
+            <span
+              data-testid={`price-${event.slug}`}
+              className="ml-auto text-sm font-semibold text-ink tabular-nums"
+            >
               {cardPrice(event.price_min_eur, event.price_max_eur)}
             </span>
           ) : null}
@@ -81,7 +101,11 @@ function EventCard({ event }: { event: EventSummary }) {
           <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap gap-1.5">
               {distances.map((row) => (
-                <span key={row.id} data-testid={`distance-${row.id}`} className={`${BADGE} bg-strong text-soft`}>
+                <span
+                  key={row.id}
+                  data-testid={`distance-${row.id}`}
+                  className={`${BADGE} bg-strong text-soft`}
+                >
                   {distanceName(row.name)}
                 </span>
               ))}
@@ -108,7 +132,10 @@ function EventCard({ event }: { event: EventSummary }) {
 export function EventList({ events, view }: { events: EventSummary[]; view: Filters["view"] }) {
   const isCard = view === "card";
   return (
-    <ul data-testid={isCard ? "cards" : "list"} className={isCard ? "grid gap-4 sm:grid-cols-2" : "space-y-3"}>
+    <ul
+      data-testid={isCard ? "cards" : "list"}
+      className={isCard ? "grid gap-4 sm:grid-cols-2" : "space-y-3"}
+    >
       {events.map((event) => (
         <EventCard key={event.id} event={event} />
       ))}

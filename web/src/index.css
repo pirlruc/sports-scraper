@@ -74,12 +74,24 @@
 }
 
 /* The class of a type names its colour. Elements inside read it as var(--type). */
-.type-road { --type: var(--type-road); }
-.type-trail { --type: var(--type-trail); }
-.type-walk { --type: var(--type-walk); }
-.type-cross_country { --type: var(--type-cross_country); }
-.type-track { --type: var(--type-track); }
-.type-ocr { --type: var(--type-ocr); }
+.type-road {
+  --type: var(--type-road);
+}
+.type-trail {
+  --type: var(--type-trail);
+}
+.type-walk {
+  --type: var(--type-walk);
+}
+.type-cross_country {
+  --type: var(--type-cross_country);
+}
+.type-track {
+  --type: var(--type-track);
+}
+.type-ocr {
+  --type: var(--type-ocr);
+}
 
 @theme inline {
   --color-page: var(--page);
@@ -115,7 +127,14 @@
   }
 
   body {
-    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family:
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
     background-color: var(--page);
     color: var(--ink);
     margin: 0;
@@ -161,7 +180,10 @@
 
 .race-ring text {
   fill: var(--ink);
-  font: 600 12px ui-sans-serif, system-ui, sans-serif;
+  font:
+    600 12px ui-sans-serif,
+    system-ui,
+    sans-serif;
   text-anchor: middle;
   dominant-baseline: central;
 }

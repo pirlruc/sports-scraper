@@ -1,13 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ApiProblem, CatalogBusyError, NotFoundError, type Api, type EnrollmentRow, type MergeSide } from "../api/client.ts";
+import {
+  ApiProblem,
+  CatalogBusyError,
+  NotFoundError,
+  type Api,
+  type EnrollmentRow,
+  type MergeSide,
+} from "../api/client.ts";
 import type { EventQuery } from "../filters.ts";
 import { addFavorite, clearFavorites, readFavorites } from "../favorites.ts";
 import { clearOperatorKey, getOperatorKey, refuseOperatorKey } from "../session.ts";
 import { detail, event, fakeApi, page, render } from "../test/app.ts";
 import { attr, click, find, has, text, unlock } from "../test/dom.ts";
-
 
 const DAY = 86_400_000;
 
@@ -19,7 +25,20 @@ function flaky<Result>(good: () => Promise<Result>) {
 
 function phase(id: string, opens: number, closes: number): EnrollmentRow {
   const at = (days: number) => new Date(Date.now() + days * DAY).toISOString();
-  return { id, event_id: "1", name: `Prova ${id}`, event_type: "trail", slug: `prova-${id}`, start_date: "2027-03-14", municipality: "Sintra", distance_name: "10.5 km", phase_name: "Fase 1", opens_at: at(opens), closes_at: at(closes), price_eur: "12.50" };
+  return {
+    id,
+    event_id: "1",
+    name: `Prova ${id}`,
+    event_type: "trail",
+    slug: `prova-${id}`,
+    start_date: "2027-03-14",
+    municipality: "Sintra",
+    distance_name: "10.5 km",
+    phase_name: "Fase 1",
+    opens_at: at(opens),
+    closes_at: at(closes),
+    price_eur: "12.50",
+  };
 }
 
 test("deadlines follow the filters and link to the race", async () => {
@@ -32,11 +51,17 @@ test("deadlines follow the filters and link to the race", async () => {
     },
   });
   assert.equal(seen[0]?.region, "madeira");
-  assert.match(text(view, "closing-week"), /Prova aTrail14\/03\/2027 · Sintra · 10,5 kmFase 112,50\s€Fecha a/);
+  assert.match(
+    text(view, "closing-week"),
+    /Prova aTrail14\/03\/2027 · Sintra · 10,5 kmFase 112,50\s€Fecha a/,
+  );
   assert.match(text(view, "opening-soon"), /Prova b.*Abre a/);
   assert.match(text(view, "open-now"), /Prova c/);
   assert.equal(attr(view, "deadline-a", "href"), "/events/prova-a");
-  assert.equal(attr(view, "calendar-subscribe", "href"), "webcal://127.0.0.1:8000/api/v1/calendar/enrollments.ics?region=madeira");
+  assert.equal(
+    attr(view, "calendar-subscribe", "href"),
+    "webcal://127.0.0.1:8000/api/v1/calendar/enrollments.ics?region=madeira",
+  );
   await click(view, "active-region");
   assert.equal(seen.at(-1)?.region, undefined);
   await click(view, "tab-trail");
@@ -74,7 +99,10 @@ test("an empty list offers the races of the past", async () => {
 });
 
 test("a race that is gone and a race that fails read differently", async () => {
-  const gone = await render("/events/x", { ...fakeApi(), event: () => Promise.reject(new NotFoundError("event")) });
+  const gone = await render("/events/x", {
+    ...fakeApi(),
+    event: () => Promise.reject(new NotFoundError("event")),
+  });
   assert.match(text(gone, "detail-missing"), /Prova não encontrada/);
   gone.unmount();
   const { state, call } = flaky(async () => detail);
@@ -90,7 +118,12 @@ test("a race that is gone and a race that fails read differently", async () => {
 test("a race with few facts has no empty boxes", async () => {
   const view = await render("/events/serra", {
     ...fakeApi(),
-    event: async () => ({ ...detail, distances: [], certifications: [], logistics: { ...detail.logistics, mandatory_gear_summary: "" } }),
+    event: async () => ({
+      ...detail,
+      distances: [],
+      certifications: [],
+      logistics: { ...detail.logistics, mandatory_gear_summary: "" },
+    }),
   });
   for (const testId of ["logistics", "timeline", "race-facts", "editions", "distance-table"]) {
     assert.equal(has(view, testId), false, testId);
@@ -127,10 +160,49 @@ function guarded(more: Partial<Api> = {}) {
         refuseOperatorKey();
         throw new ApiProblem("unauthorized", 401);
       }
-      return [{ id: "j", kind: "source", source_id: "werun", status: "error", error: "source is not enabled", created_at: "2026-06-01T00:00:00Z" }];
+      return [
+        {
+          id: "j",
+          kind: "source",
+          source_id: "werun",
+          status: "error",
+          error: "source is not enabled",
+          created_at: "2026-06-01T00:00:00Z",
+        },
+      ];
     },
-    adminRuns: async () => [{ id: "r", source_id: "adac", started_at: "2026-06-01T00:00:00Z", status: "warning", error_summary: "no race read", events_seen: 0, events_new: 0, raw_cards_found: 9, pages_fetched: 2, errors: ["HTTP 500"] }],
-    discoveryRuns: async () => [{ id: "d", started_at: "2026-06-01T00:00:00Z", status: "success", error_summary: "", queries_used: 4, candidates: 6, pages_fetched: 5, events_seen: 2, events_new: 1, errors: [], rejected: [{ reason: "past", pages: 3 }, { reason: "no_date", pages: 1 }] }],
+    adminRuns: async () => [
+      {
+        id: "r",
+        source_id: "adac",
+        started_at: "2026-06-01T00:00:00Z",
+        status: "warning",
+        error_summary: "no race read",
+        events_seen: 0,
+        events_new: 0,
+        raw_cards_found: 9,
+        pages_fetched: 2,
+        errors: ["HTTP 500"],
+      },
+    ],
+    discoveryRuns: async () => [
+      {
+        id: "d",
+        started_at: "2026-06-01T00:00:00Z",
+        status: "success",
+        error_summary: "",
+        queries_used: 4,
+        candidates: 6,
+        pages_fetched: 5,
+        events_seen: 2,
+        events_new: 1,
+        errors: [],
+        rejected: [
+          { reason: "past", pages: 3 },
+          { reason: "no_date", pages: 1 },
+        ],
+      },
+    ],
     triggerSync: () => Promise.reject(new Error("down")),
     ...more,
   };
@@ -167,8 +239,14 @@ test("an accepted key shows the counters and the failures", async () => {
   await unlock(view);
   assert.equal(has(view, "ops-denied"), false);
   assert.match(text(view, "ops-jobs"), /ErroUma fonteWeRun.*source is not enabled/);
-  assert.match(text(view, "run-r"), /Páginas 2 · Lidas 9 · Vistas 0 · Novas 0no race readErros \(1\)HTTP 500/);
-  assert.match(text(view, "discovery-d"), /Pesquisas 4 · Candidatas 6 · Páginas 5 · Vistas 2 · Novas 1Páginas rejeitadas: prova passada \(3\), sem data \(1\)$/);
+  assert.match(
+    text(view, "run-r"),
+    /Páginas 2 · Lidas 9 · Vistas 0 · Novas 0no race readErros \(1\)HTTP 500/,
+  );
+  assert.match(
+    text(view, "discovery-d"),
+    /Pesquisas 4 · Candidatas 6 · Páginas 5 · Vistas 2 · Novas 1Páginas rejeitadas: prova passada \(3\), sem data \(1\)$/,
+  );
   await click(view, "ops-trigger-sync");
   assert.match(text(view, "ops-notice"), /Não foi possível/);
   clearOperatorKey();
@@ -191,7 +269,10 @@ test("a console that does not answer is not a refused key", async () => {
 
 test("a key without the right is refused but kept", async () => {
   clearOperatorKey();
-  const view = await render("/ops", { ...fakeApi(), adminJobs: () => Promise.reject(new ApiProblem("forbidden", 403)) });
+  const view = await render("/ops", {
+    ...fakeApi(),
+    adminJobs: () => Promise.reject(new ApiProblem("forbidden", 403)),
+  });
   await unlock(view);
   assert.match(text(view, "ops-denied"), /não foi aceite/);
   assert.equal(getOperatorKey(), "good");
@@ -223,7 +304,9 @@ test("the sources to sync are the ones the API names", async () => {
   state.refused = false;
   const view = await render("/ops", api);
   await unlock(view);
-  const codes = Array.from(view.host.querySelectorAll("[data-testid=ops-source-input] option")).map((option) => option.getAttribute("value"));
+  const codes = Array.from(view.host.querySelectorAll("[data-testid=ops-source-input] option")).map(
+    (option) => option.getAttribute("value"),
+  );
   assert.deepEqual(codes, ["", "adac", "atrp", "werun"]);
   clearOperatorKey();
   view.unmount();
@@ -232,9 +315,17 @@ test("the sources to sync are the ones the API names", async () => {
 test("a source the client does not know shows its code", async () => {
   clearOperatorKey();
   const runs = await fakeApi().adminRuns("good");
-  const view = await render("/ops", { ...fakeApi(), adminRuns: async () => [...runs, { ...runs[0], id: "new", source_id: "novidade" as typeof runs[0]["source_id"] }] });
+  const view = await render("/ops", {
+    ...fakeApi(),
+    adminRuns: async () => [
+      ...runs,
+      { ...runs[0], id: "new", source_id: "novidade" as (typeof runs)[0]["source_id"] },
+    ],
+  });
   await unlock(view);
-  const labels = Array.from(view.host.querySelectorAll("[data-testid=ops-source-input] option")).map((option) => option.textContent);
+  const labels = Array.from(
+    view.host.querySelectorAll("[data-testid=ops-source-input] option"),
+  ).map((option) => option.textContent);
   assert.ok(labels.includes("novidade"));
   clearOperatorKey();
   view.unmount();
@@ -252,7 +343,9 @@ test("a service that never read a source says so", async () => {
 test("a followed link opens its page at the top, and a filter does not scroll", async () => {
   const calls: unknown[][] = [];
   const original = window.scrollTo;
-  window.scrollTo = (...args: unknown[]) => { calls.push(args); };
+  window.scrollTo = (...args: unknown[]) => {
+    calls.push(args);
+  };
   const view = await render("/");
   await click(view, "tab-trail");
   assert.equal(calls.length, 0);
@@ -280,17 +373,30 @@ test("the calendar and the map keep their frame while the races load", async () 
   assert.match(text(calendar, "result-count"), /A carregar/);
   assert.doesNotMatch(text(calendar, "calendar-list-heading"), /prova/);
   calendar.unmount();
-  const failing = await render("/?view=calendar", { ...fakeApi(), events: () => Promise.reject(new Error("down")) });
+  const failing = await render("/?view=calendar", {
+    ...fakeApi(),
+    events: () => Promise.reject(new Error("down")),
+  });
   assert.equal(text(failing, "result-count"), "Sem resposta");
   assert.equal(has(failing, "month-grid"), false);
   failing.unmount();
 });
 
 test("the next step of a race without a registration link is its official page", async () => {
-  const view = await render("/events/serra", { ...fakeApi(), event: async () => ({ ...detail, registration_url: "", official_url: "https://example.invalid/serra" }) });
+  const view = await render("/events/serra", {
+    ...fakeApi(),
+    event: async () => ({
+      ...detail,
+      registration_url: "",
+      official_url: "https://example.invalid/serra",
+    }),
+  });
   assert.equal(has(view, "register-detail"), false);
   assert.equal(view.host.querySelectorAll("[data-testid=official]").length, 1);
-  assert.equal(find(view, "detail-actions")?.firstElementChild?.getAttribute("data-testid"), "official");
+  assert.equal(
+    find(view, "detail-actions")?.firstElementChild?.getAttribute("data-testid"),
+    "official",
+  );
   view.unmount();
 });
 
@@ -309,13 +415,28 @@ test("a decision that fails is reported", async () => {
 });
 
 function side(id: string, more: Partial<MergeSide> = {}): MergeSide {
-  return { id, slug: id, name: `Prova ${id}`, start_date: "2027-03-14", municipality: "", event_type: "road", organizer_name: "", sources: ["atrp"], ...more };
+  return {
+    id,
+    slug: id,
+    name: `Prova ${id}`,
+    start_date: "2027-03-14",
+    municipality: "",
+    event_type: "road",
+    organizer_name: "",
+    sources: ["atrp"],
+    ...more,
+  };
 }
 
 test("a pair is merged after a second click, or told apart", async () => {
   clearOperatorKey();
   let items = [
-    { keep: side("a", { municipality: "Sintra", organizer_name: "Clube" }), duplicate: side("b"), score: 100, strong: true },
+    {
+      keep: side("a", { municipality: "Sintra", organizer_name: "Clube" }),
+      duplicate: side("b"),
+      score: 100,
+      strong: true,
+    },
     { keep: side("c"), duplicate: side("d"), score: 84, strong: false },
   ];
   const done: string[] = [];
@@ -336,7 +457,10 @@ test("a pair is merged after a second click, or told apart", async () => {
     },
   });
   await unlock(view);
-  assert.match(text(view, "ops-duplicates"), /Possíveis duplicados \(2\).*Quase certo · 100%.*Clube.*Por confirmar · 84%/);
+  assert.match(
+    text(view, "ops-duplicates"),
+    /Possíveis duplicados \(2\).*Quase certo · 100%.*Clube.*Por confirmar · 84%/,
+  );
   await click(view, "keep-b-a");
   assert.equal(text(view, "keep-b-a"), "Confirmar junção");
   await click(view, "keep-b-a");
@@ -353,7 +477,10 @@ test("a pair is merged after a second click, or told apart", async () => {
   assert.deepEqual(done, ["b<a", "c|d"]);
   assert.match(text(view, "ops-duplicates"), /Nenhum par por decidir/);
   view.unmount();
-  const failing = await render("/ops", { ...fakeApi(), mergeSuggestions: () => Promise.reject(new Error("down")) });
+  const failing = await render("/ops", {
+    ...fakeApi(),
+    mergeSuggestions: () => Promise.reject(new Error("down")),
+  });
   assert.match(text(failing, "ops-duplicates"), /Não foi possível carregar os pares/);
   clearOperatorKey();
   failing.unmount();
