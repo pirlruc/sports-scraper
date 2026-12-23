@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `/ops` and the edit page have a "Sair" button. It forgets the operator key and every operator answer that the page had kept.
+- The map of a shared `?view=map` link waits for "Mostrar mapa" before it asks openstreetmap.org for tiles. The choice lasts until the page reloads and is kept in memory only.
+
+### Changed
+
+- The source list of `/ops` comes from the runs, jobs, and health that the API returns. A source that the web app does not know shows its code.
+- The web image no longer names its nginx version, allows no inline styles, names one tile host, and sends `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy` as `same-origin`.
+- The browser tests check WCAG 2.2 AA with no violation of any impact, a keyboard-only path, a 320 px width, and the headers of the built image. A console error, a page error, or a failed request fails a test, and map tiles never reach the network.
+- Every web function and test stays at cyclomatic complexity 8 or under, and ESLint fails above it.
+
+### Fixed
+
+- "A chave não foi aceite" shows only when the API refuses the key (401 or 403). Any other failure of `/ops` offers a retry. A key that the API answers with 401 is forgotten, and the key form comes back.
+- The edit link on a race appears as soon as the operator key is set, without a reload.
+- Race links encode the slug, and a calendar file link from the API must be an http(s) address or a path on the API.
+- A missing asset is no longer cached as immutable for a year.
+
 ## [1.5.0] - 2026-12-22
 
 ### Added
