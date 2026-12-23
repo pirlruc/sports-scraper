@@ -32,7 +32,12 @@ async function click(view: View, testId: string) {
   await settle(() => find(view, testId)?.click());
 }
 
-async function type(view: View, testId: string, value: string, eventName: "input" | "change" = "input") {
+async function type(
+  view: View,
+  testId: string,
+  value: string,
+  eventName: "input" | "change" = "input",
+) {
   await settle(() => fillControl(view.host, `[data-testid="${testId}"]`, value, eventName));
 }
 
@@ -43,7 +48,10 @@ function recorder(more: Partial<Api> = {}) {
     ...fakeApi(),
     editEvent: async (_key, _id, body) => {
       sent.push(body);
-      return { ...editable, facts: { ...editable.facts, name: body.facts?.name ?? editable.facts.name } };
+      return {
+        ...editable,
+        facts: { ...editable.facts, name: body.facts?.name ?? editable.facts.name },
+      };
     },
     ...more,
   };
@@ -59,7 +67,9 @@ function firstRow(sent: readonly EventEdit[]): NonNullable<EventEdit["distances"
 
 async function submit(view: View) {
   await settle(() => {
-    find(view, "edit-form")?.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    find(view, "edit-form")?.dispatchEvent(
+      new window.Event("submit", { bubbles: true, cancelable: true }),
+    );
   });
 }
 
@@ -80,7 +90,10 @@ test("the page asks for the key, and says when it is refused", async () => {
 
 test("another failure can be tried again", async () => {
   let broken = true;
-  const view = await render(PATH, { ...fakeApi(), editableEvent: async () => (broken ? Promise.reject(new ApiProblem("")) : editable) });
+  const view = await render(PATH, {
+    ...fakeApi(),
+    editableEvent: async () => (broken ? Promise.reject(new ApiProblem("")) : editable),
+  });
   assert.ok(find(view, "edit-error"));
   broken = false;
   await click(view, "retry-button");
@@ -103,7 +116,15 @@ test("only the changed facts are saved, and the page says so", async () => {
   await click(view, "edit-has_showers");
   assert.match(text(view, "edit-note"), /por guardar/);
   await submit(view);
-  assert.deepEqual(sent[0]?.facts, { name: "Outra", edition_number: 7, end_date: null, event_type: "road", has_pacers: true, bib_pickup_info: "Na véspera.", has_showers: true });
+  assert.deepEqual(sent[0]?.facts, {
+    name: "Outra",
+    edition_number: 7,
+    end_date: null,
+    event_type: "road",
+    has_pacers: true,
+    bib_pickup_info: "Na véspera.",
+    has_showers: true,
+  });
   assert.match(text(view, "edit-note"), /guardadas/);
   assert.equal(find(view, "edit-name")?.value, "Outra");
   view.unmount();
@@ -139,14 +160,24 @@ test("a distance is corrected with its phases", async () => {
   await submit(view);
   const row = firstRow(sent);
   assert.deepEqual(row.facts, { distance_km: 19.5, start_datetime: "2027-06-14T08:00:00.000Z" });
-  assert.deepEqual(row.phases, [{ phase_name: "Fase 2", opens_at: "2027-05-01T00:00:00Z", closes_at: "2027-06-02T22:59:59.000Z", price_cents: 1750, federated_price_cents: null, insurance_cents: 200 }]);
+  assert.deepEqual(row.phases, [
+    {
+      phase_name: "Fase 2",
+      opens_at: "2027-05-01T00:00:00Z",
+      closes_at: "2027-06-02T22:59:59.000Z",
+      price_cents: 1750,
+      federated_price_cents: null,
+      insurance_cents: 200,
+    },
+  ]);
   view.unmount();
 });
 
 test("a distance and a phase can be added, and a new one taken away", async () => {
   const { sent, api } = recorder();
   const view = await render(PATH, api);
-  const fresh = () => Array.from(view.host.querySelectorAll<HTMLElement>("details")).at(-1)?.dataset["testid"] ?? "";
+  const fresh = () =>
+    Array.from(view.host.querySelectorAll<HTMLElement>("details")).at(-1)?.dataset["testid"] ?? "";
   await click(view, "add-distance");
   await click(view, `${fresh()}-remove`);
   assert.equal(view.host.querySelectorAll("details").length, 1);
@@ -190,7 +221,10 @@ const PROPOSAL: EventEdit = {
   facts: { event_type: "road", has_chip_timing: true, edition_number: 7 },
   distances: [
     { id: "d", facts: { cutoff_minutes: 240 } },
-    { facts: { name: "Caminhada", distance_km: 5 }, phases: [{ phase_name: "Única", closes_at: "2027-05-01T22:59:59Z", price_cents: 500 }] },
+    {
+      facts: { name: "Caminhada", distance_km: 5 },
+      phases: [{ phase_name: "Única", closes_at: "2027-05-01T22:59:59Z", price_cents: 500 }],
+    },
   ],
 };
 
@@ -200,7 +234,13 @@ test("ticked proposals go to the form, and only saving stores them", async () =>
     capabilities: async () => ({ analysis: true }),
     analyseEvent: async (_key, _id, file) => {
       asked.push(file);
-      return { model: "m", truncated: true, proposal: PROPOSAL, evidence: { event_type: "corrida de estrada" }, distance_evidence: ["", "Caminhada de 5 km"] };
+      return {
+        model: "m",
+        truncated: true,
+        proposal: PROPOSAL,
+        evidence: { event_type: "corrida de estrada" },
+        distance_evidence: ["", "Caminhada de 5 km"],
+      };
     },
   });
   const view = await render(PATH, api);

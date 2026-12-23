@@ -27,12 +27,16 @@ export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
       <PageTitle name={t("agenda")} />
       <div>
         <h1 className="text-2xl font-bold text-ink">{t("agenda")}</h1>
-        <p data-testid="agenda-note" className="text-sm text-soft">{t("browserOnly")}</p>
+        <p data-testid="agenda-note" className="text-sm text-soft">
+          {t("browserOnly")}
+        </p>
       </div>
       {ids.length === 0 ? (
         <EmptyPanel testId="agenda-empty">
           <p>{t("agendaEmpty")}</p>
-          <Link to="/" className={QUIET_BUTTON}>{t("backToRaces")}</Link>
+          <Link to="/" className={QUIET_BUTTON}>
+            {t("backToRaces")}
+          </Link>
         </EmptyPanel>
       ) : null}
       {query.isLoading && ids.length > 0 ? <LoadingPanel testId="agenda-loading" rows={1} /> : null}
@@ -46,7 +50,9 @@ export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
         />
       ) : null}
       <AgendaMonths events={events} onRemoved={changed} />
-      {ids.length > 0 ? <AgendaActions href={agendaIcs(baseUrl, activeIds)} onCleared={changed} /> : null}
+      {ids.length > 0 ? (
+        <AgendaActions href={agendaIcs(baseUrl, activeIds)} onCleared={changed} />
+      ) : null}
     </main>
   );
 }
@@ -54,14 +60,24 @@ export function Agenda({ api, baseUrl }: { api: Api; baseUrl: string }) {
 function AgendaMonths({ events, onRemoved }: { events: EventSummary[]; onRemoved: () => void }) {
   return groupByMonth(events).map((group) => (
     <section key={group.label} className={`${PANEL} p-5`}>
-      <h2 data-testid={`month-${group.items[0]?.start_date.slice(0, 7)}`} className="mb-3 text-base font-semibold capitalize text-ink">
+      <h2
+        data-testid={`month-${group.items[0]?.start_date.slice(0, 7)}`}
+        className="mb-3 text-base font-semibold capitalize text-ink"
+      >
         {group.label}
       </h2>
       <ul className="space-y-2">
         {group.items.map((event) => (
-          <li key={event.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
+          <li
+            key={event.id}
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-sm"
+          >
             <div>
-              <Link to={eventPath(event.slug)} data-testid={`agenda-${event.slug}`} className="font-semibold text-link hover:underline">
+              <Link
+                to={eventPath(event.slug)}
+                data-testid={`agenda-${event.slug}`}
+                className="font-semibold text-link hover:underline"
+              >
                 {event.name}
               </Link>
               <span className="ml-2 text-soft">{formatRaceDay(event.start_date)}</span>
@@ -107,12 +123,22 @@ function AgendaActions({ href, onCleared }: { href: string; onCleared: () => voi
           >
             {t("confirm")}
           </button>
-          <button type="button" data-testid="cancel-remove" onClick={() => setConfirming(false)} className={QUIET_BUTTON}>
+          <button
+            type="button"
+            data-testid="cancel-remove"
+            onClick={() => setConfirming(false)}
+            className={QUIET_BUTTON}
+          >
             {t("cancel")}
           </button>
         </>
       ) : (
-        <button type="button" data-testid="remove-all" onClick={() => setConfirming(true)} className={`${QUIET_BUTTON} text-danger-ink`}>
+        <button
+          type="button"
+          data-testid="remove-all"
+          onClick={() => setConfirming(true)}
+          className={`${QUIET_BUTTON} text-danger-ink`}
+        >
           {t("removeAll")}
         </button>
       )}

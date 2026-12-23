@@ -1,6 +1,24 @@
 # Local stack. Secrets come from the environment, never from this file.
+# Every service has the hardening of docker-compose.prod.yml (DOCKER-COMPOSE-005, -007). There is no
+# bind mount, so no service needs an exception: the code is in the image and the state is in named
+# volumes. The only difference from production is restart: "no", so a crash shows in the logs.
+
+x-hardened: &hardened
+  restart: "no"
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 128
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
 services:
   postgres:
+    <<: *hardened
     image: postgres:18.6-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -16,9 +34,14 @@ services:
     volumes:
       - sports_pg:/var/lib/postgresql
     mem_limit: 512m
-    restart: "no"
+    # Starting as this user needs no capability. The volume takes the owner from the image.
+    user: "70:70"
+    tmpfs: [/tmp, "/var/run/postgresql:uid=70,gid=70,mode=0775"]
+    shm_size: 128m
+    stop_grace_period: 60s
 
   migrate:
+    <<: *hardened
     build: ./api
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
@@ -26,10 +49,11 @@ services:
       postgres:
         condition: service_healthy
     command: ["python", "-m", "alembic", "upgrade", "head"]
+    tmpfs: [/tmp]
     mem_limit: 512m
-    restart: "no"
 
   api:
+    <<: *hardened
     build: ./api
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
@@ -63,10 +87,11 @@ services:
     command: ["python", "-m", "uvicorn", "sports_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
     volumes:
       - sports_cache:/opt/sports/.cache
+    tmpfs: [/tmp]
     mem_limit: 512m
-    restart: "no"
 
   worker:
+    <<: *hardened
     build: ./api
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
@@ -104,10 +129,11 @@ services:
     command: ["python", "-m", "sports_api.worker"]
     volumes:
       - sports_cache:/opt/sports/.cache
+    tmpfs: [/tmp]
     mem_limit: 512m
-    restart: "no"
 
   web:
+    <<: *hardened
     build: ./web
     ports:
       - "127.0.0.1:${WEB_PORT:-5173}:8080"
@@ -122,8 +148,8 @@ services:
       retries: 3
       start_period: 30s
       start_interval: 2s
+    tmpfs: ["/tmp:uid=10001,gid=10001,mode=1777"]
     mem_limit: 128m
-    restart: "no"
 
 volumes:
   sports_pg:

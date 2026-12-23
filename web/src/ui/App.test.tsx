@@ -48,7 +48,9 @@ test("every filter control can change, and the map opens on a click", async () =
       }
     }
     for (const id of ["enrollment", "certification"] as const) {
-      view.host.querySelector<HTMLSelectElement>(`[data-testid=${id}]`)?.dispatchEvent(new window.Event("change", { bubbles: true }));
+      view.host
+        .querySelector<HTMLSelectElement>(`[data-testid=${id}]`)
+        ?.dispatchEvent(new window.Event("change", { bubbles: true }));
     }
     tap(view, "view-map");
   });
@@ -83,24 +85,28 @@ test("detail action links use the stored urls", async () => {
       news_url: "https://example.invalid/news",
       results_url: "https://example.invalid/results",
       ics_url: "https://example.invalid/serra.ics",
-      distances: [{
-        ...detail.distances[0],
-        is_youth: true,
-        min_age: 10,
-        max_altitude_m: 520,
-        max_participants: 600,
-        course_map_url: "https://example.invalid/map",
-        start_datetime: "2026-06-14T09:30:00Z",
-      }],
-      enrollment_windows: [{
-        id: "w1",
-        phase_name: "Fase 1",
-        opens_at: "2026-03-01T00:00:00Z",
-        closes_at: "2026-05-01T00:00:00Z",
-        price_eur: "20.00",
-        federated_price_cents: 1800,
-        insurance_cents: 250,
-      }],
+      distances: [
+        {
+          ...detail.distances[0],
+          is_youth: true,
+          min_age: 10,
+          max_altitude_m: 520,
+          max_participants: 600,
+          course_map_url: "https://example.invalid/map",
+          start_datetime: "2026-06-14T09:30:00Z",
+        },
+      ],
+      enrollment_windows: [
+        {
+          id: "w1",
+          phase_name: "Fase 1",
+          opens_at: "2026-03-01T00:00:00Z",
+          closes_at: "2026-05-01T00:00:00Z",
+          price_eur: "20.00",
+          federated_price_cents: 1800,
+          insurance_cents: 250,
+        },
+      ],
       series: ["2025|serra-2025", "2024", "|only-slug"],
       logistics: {
         ...detail.logistics,
@@ -207,7 +213,10 @@ test("server elevation draws the preview", async () => {
       ...detail,
       distances: [{ ...detail.distances[0], gpx_url: "https://example.invalid/serra.gpx" }],
     }),
-    elevation: async () => [[0, 10], [2, 40]],
+    elevation: async () => [
+      [0, 10],
+      [2, 40],
+    ],
   });
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -261,12 +270,19 @@ test("detail waits while the event is missing", async () => {
   let finish: (event: EventDetail) => void = () => undefined;
   const pending: Api = {
     ...fakeApi(),
-    event: () => new Promise((resolve) => {
-      finish = resolve;
-    }),
+    event: () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
   };
   await act(async () => {
-    root.render(createElement(MemoryRouter, { initialEntries: ["/events/serra"] }, createElement(App, { api: pending, baseUrl: "http://127.0.0.1:8000" })));
+    root.render(
+      createElement(
+        MemoryRouter,
+        { initialEntries: ["/events/serra"] },
+        createElement(App, { api: pending, baseUrl: "http://127.0.0.1:8000" }),
+      ),
+    );
   });
   assert.ok(host.querySelector("[data-testid=detail-loading]"));
   await act(async () => {
@@ -319,7 +335,15 @@ test("explorer sends the new filters and loads the next page", async () => {
   assert.ok(last);
   assert.equal(value(view, "price-max"), "15");
   assert.deepEqual(
-    [last.q, last.event_type, last.weekend, last.youth, last.has_results_link, last.price_max_eur, last.sort],
+    [
+      last.q,
+      last.event_type,
+      last.weekend,
+      last.youth,
+      last.has_results_link,
+      last.price_max_eur,
+      last.sort,
+    ],
     ["serra", "road", true, true, true, 15, "name"],
   );
   assert.equal(attr(view, "weekend", "aria-pressed"), "true");
@@ -343,9 +367,10 @@ test("ver mais provas appends the next page", async () => {
   const second: EventSummary = { ...event, id: "2", slug: "outra", name: "Outra Prova" };
   const api: Api = {
     ...fakeApi(),
-    events: async (query) => query.cursor
-      ? { items: [second], nextCursor: null, total: 2 }
-      : { items: [event], nextCursor: "page-2", total: 2 },
+    events: async (query) =>
+      query.cursor
+        ? { items: [second], nextCursor: null, total: 2 }
+        : { items: [event], nextCursor: "page-2", total: 2 },
   };
   const view = await render("/", api);
   assert.equal(text(view, "load-more"), "Ver mais provas");
@@ -372,8 +397,21 @@ test("cards show time, price, distance, and registration", async () => {
     registration_url: "https://example.invalid/join",
     distances: [{ ...detail.distances[0], id: "d1", name: "Curto" }],
   };
-  const flat: EventSummary = { ...event, id: "3", slug: "plana", name: "Prova Plana", price_min_eur: "10.00", price_max_eur: "10.00" };
-  const open: EventSummary = { ...event, id: "4", slug: "aberta", name: "Prova Aberta", price_min_eur: "8.00" };
+  const flat: EventSummary = {
+    ...event,
+    id: "3",
+    slug: "plana",
+    name: "Prova Plana",
+    price_min_eur: "10.00",
+    price_max_eur: "10.00",
+  };
+  const open: EventSummary = {
+    ...event,
+    id: "4",
+    slug: "aberta",
+    name: "Prova Aberta",
+    price_min_eur: "8.00",
+  };
   const view = await render("/", fakeApi([ranged, flat, open]));
   assert.equal(text(view, "time-rica"), "09:30");
   assert.match(text(view, "price-rica"), /15/);
@@ -400,7 +438,13 @@ test("agenda lists saved events and removes them after a confirm", async () => {
   addFavorite(window.localStorage, "1");
   addFavorite(window.localStorage, "2");
   addFavorite(window.localStorage, "missing");
-  const july: EventSummary = { ...event, id: "2", slug: "julho", name: "Prova de Julho", start_date: "2026-07-02" };
+  const july: EventSummary = {
+    ...event,
+    id: "2",
+    slug: "julho",
+    name: "Prova de Julho",
+    start_date: "2026-07-02",
+  };
   const view = await render("/agenda", {
     ...fakeApi(),
     events: async (query) => {
@@ -460,7 +504,9 @@ test("month grid, concelho panel, and a location search", async () => {
   };
   const api = {
     ...fakeApi([placed, missing, unnamed]),
-    municipalities: async () => [{ name: "Sintra", district: "Lisboa", latitude: 38.8, longitude: -9.4 }],
+    municipalities: async () => [
+      { name: "Sintra", district: "Lisboa", latitude: 38.8, longitude: -9.4 },
+    ],
   };
   const view = await render("/?view=calendar&date_from=2026-01-01", api);
   assert.equal(attr(view, "day-2026-01-15", "data-count"), "1");
@@ -499,7 +545,9 @@ test("month grid, concelho panel, and a location search", async () => {
   Object.defineProperty(navigator, "geolocation", {
     configurable: true,
     value: {
-      getCurrentPosition(success: (pos: { coords: { latitude: number; longitude: number } }) => void) {
+      getCurrentPosition(
+        success: (pos: { coords: { latitude: number; longitude: number } }) => void,
+      ) {
         success({ coords: { latitude: 38.8, longitude: -9.4 } });
       },
     },
@@ -545,7 +593,6 @@ test("explorer toggles chips off, clears filters, and shares the search", async 
   assert.equal(text(view, "share-search"), "Ligação copiada");
   Reflect.deleteProperty(navigator, "clipboard");
   view.unmount();
-
 });
 
 test("a failed list can be tried again", async () => {
@@ -580,11 +627,11 @@ test("ops page shows health, unlocks in memory, triggers sync, and moderates sub
     ...fakeApi(),
     approveSubmission: async (_k, id) => {
       approved = id;
-      return (await fakeApi().approveSubmission(_k, id));
+      return await fakeApi().approveSubmission(_k, id);
     },
     rejectSubmission: async (_k, id) => {
       rejected = id;
-      return (await fakeApi().rejectSubmission(_k, id));
+      return await fakeApi().rejectSubmission(_k, id);
     },
   };
   const view = await render("/ops", api);

@@ -18,7 +18,11 @@ export function OperatorAccess({ operator, refused, testId }: Props) {
   return (
     <>
       {operator.key ? <SignOut /> : <KeyForm />}
-      {denied ? <p data-testid={testId} role="alert" className="text-sm text-danger-ink">{t("keyRefused")}</p> : null}
+      {denied ? (
+        <p data-testid={testId} role="alert" className="text-sm text-danger-ink">
+          {t("keyRefused")}
+        </p>
+      ) : null}
     </>
   );
 }
@@ -26,8 +30,15 @@ export function OperatorAccess({ operator, refused, testId }: Props) {
 function SignOut() {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <p data-testid="signed-in" className="text-sm text-soft">{t("signedIn")}</p>
-      <button type="button" data-testid="sign-out" onClick={clearOperatorKey} className={QUIET_BUTTON}>
+      <p data-testid="signed-in" className="text-sm text-soft">
+        {t("signedIn")}
+      </p>
+      <button
+        type="button"
+        data-testid="sign-out"
+        onClick={clearOperatorKey}
+        className={QUIET_BUTTON}
+      >
         <LogOut aria-hidden="true" className="size-4" />
         {t("signOut")}
       </button>

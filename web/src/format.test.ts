@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { formatDate, formatEur, formatInstant, formatInstantDay, formatKm, formatMetres, formatRaceDay, monthLabel } from "./format.ts";
+import {
+  formatDate,
+  formatEur,
+  formatInstant,
+  formatInstantDay,
+  formatKm,
+  formatMetres,
+  formatRaceDay,
+  monthLabel,
+} from "./format.ts";
 
 test("dates, kilometres, and euros use Portuguese formatting", () => {
   assert.equal(formatDate("2026-06-14"), "14/06/2026");

@@ -5,12 +5,24 @@ import { emptyFilters, type Filters } from "../../filters.ts";
 import { t } from "../../i18n/catalog.ts";
 
 /** One removable chip for each filter in use, and a way to clear them all. */
-export function ActiveFilters({ items, filters, onChange }: { items: ActiveFilter[]; filters: Filters; onChange: (patch: Partial<Filters>) => void }) {
+export function ActiveFilters({
+  items,
+  filters,
+  onChange,
+}: {
+  items: ActiveFilter[];
+  filters: Filters;
+  onChange: (patch: Partial<Filters>) => void;
+}) {
   if (items.length === 0) {
     return null;
   }
   return (
-    <ul data-testid="active-filters" aria-label={t("filters")} className="flex flex-wrap items-center gap-1.5">
+    <ul
+      data-testid="active-filters"
+      aria-label={t("filters")}
+      className="flex flex-wrap items-center gap-1.5"
+    >
       {items.map((item) => (
         <li key={item.key} className="max-w-full">
           <button

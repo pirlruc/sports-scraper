@@ -24,7 +24,13 @@ export function buildRing(group: ConcelhoGroup): HTMLElement {
   const around = 2 * Math.PI * radius;
   const counts = typeCounts(group.events);
   const gap = counts.length > 1 ? GAP : 0;
-  const ring = shape("svg", { class: "race-ring", width: size, height: size, viewBox: `0 0 ${size} ${size}`, "aria-hidden": "true" });
+  const ring = shape("svg", {
+    class: "race-ring",
+    width: size,
+    height: size,
+    viewBox: `0 0 ${size} ${size}`,
+    "aria-hidden": "true",
+  });
   ring.append(shape("circle", { class: "face", cx: middle, cy: middle, r: middle }));
   let start = 0;
   for (const [code, count] of counts) {

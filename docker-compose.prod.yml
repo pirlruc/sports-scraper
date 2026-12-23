@@ -1,6 +1,13 @@
 # One machine, published images, no login yet. Only the web port is published, and only on the
 # loopback address, so the app is reached through an SSH tunnel. See the README.
 # Do not publish it further before RACE-037 (login) is done: every read is public.
+#
+# Every image is pinned by digest (DOCKER-COMPOSE-001). The postgres digest is in this file. The
+# two images of the release are pinned by SPORTS_VERSION (the readable tag) and the digests
+# SPORTS_API_DIGEST and SPORTS_WEB_DIGEST. The release job writes all three into the file
+# release.env of the GitHub release, so no one copies a digest by hand. Run Compose with
+# COMPOSE_ENV_FILES=.env,release.env. The tag is not trusted: a digest that does not match fails
+# the pull.
 name: sports
 
 x-hardened: &hardened
@@ -52,7 +59,7 @@ services:
 
   migrate:
     <<: *hardened
-    image: ghcr.io/pirlruc/sports-scraper-api:${SPORTS_VERSION:?}
+    image: ghcr.io/pirlruc/sports-scraper-api:${SPORTS_VERSION:?}@${SPORTS_API_DIGEST:?}
     restart: "no"
     environment:
       DATABASE_URL: *database_url
@@ -66,7 +73,7 @@ services:
 
   api:
     <<: *hardened
-    image: ghcr.io/pirlruc/sports-scraper-api:${SPORTS_VERSION:?}
+    image: ghcr.io/pirlruc/sports-scraper-api:${SPORTS_VERSION:?}@${SPORTS_API_DIGEST:?}
     environment:
       <<: *llm
       DATABASE_URL: *database_url
@@ -99,7 +106,7 @@ services:
 
   worker:
     <<: *hardened
-    image: ghcr.io/pirlruc/sports-scraper-api:${SPORTS_VERSION:?}
+    image: ghcr.io/pirlruc/sports-scraper-api:${SPORTS_VERSION:?}@${SPORTS_API_DIGEST:?}
     environment:
       <<: *llm
       LLM_WORKER: "${LLM_WORKER:-false}"
@@ -136,7 +143,7 @@ services:
 
   web:
     <<: *hardened
-    image: ghcr.io/pirlruc/sports-scraper-web:${SPORTS_VERSION:?}
+    image: ghcr.io/pirlruc/sports-scraper-web:${SPORTS_VERSION:?}@${SPORTS_WEB_DIGEST:?}
     ports:
       - "127.0.0.1:${WEB_PORT:-8080}:8080"
     networks: [outside]

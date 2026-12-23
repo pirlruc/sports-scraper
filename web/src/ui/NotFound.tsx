@@ -10,7 +10,9 @@ export function NotFound() {
       <PageTitle name={t("pageMissing")} />
       <EmptyPanel testId="not-found">
         <h1 className="text-lg font-semibold text-ink">{t("pageMissing")}</h1>
-        <Link to="/" className={QUIET_BUTTON}>{t("backToRaces")}</Link>
+        <Link to="/" className={QUIET_BUTTON}>
+          {t("backToRaces")}
+        </Link>
       </EmptyPanel>
     </main>
   );

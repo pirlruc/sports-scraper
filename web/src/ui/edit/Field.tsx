@@ -7,14 +7,22 @@ type Value = string | number | boolean | null | undefined;
 export interface FieldSpec {
   key: string;
   label: string;
-  kind: "text" | "url" | "date" | "time" | "number" | "decimal" | "area" | "flag" | "maybe" | "choice";
+  kind:
+    "text" | "url" | "date" | "time" | "number" | "decimal" | "area" | "flag" | "maybe" | "choice";
   options?: readonly (readonly [string, string])[];
   required?: boolean;
   min?: number;
   max?: number;
 }
 
-const INPUT: Partial<Record<FieldSpec["kind"], string>> = { text: "text", url: "url", date: "date", time: "time", number: "number", decimal: "number" };
+const INPUT: Partial<Record<FieldSpec["kind"], string>> = {
+  text: "text",
+  url: "url",
+  date: "date",
+  time: "time",
+  number: "number",
+  decimal: "number",
+};
 const MAYBE = { "": null, yes: true, no: false } as const;
 
 /** Read a typed value. An empty number, date, or time is no value. */
@@ -30,12 +38,30 @@ function maybeCode(value: Value): string {
 }
 
 /** One value of the form, drawn by its kind. */
-export function Field({ spec, value, testId, note, onChange }: { spec: FieldSpec; value: Value; testId: string; note?: ReactNode; onChange: (value: Value) => void }) {
+export function Field({
+  spec,
+  value,
+  testId,
+  note,
+  onChange,
+}: {
+  spec: FieldSpec;
+  value: Value;
+  testId: string;
+  note?: ReactNode;
+  onChange: (value: Value) => void;
+}) {
   if (spec.kind === "flag") {
     return (
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
-          <input type="checkbox" data-testid={testId} checked={value === true} onChange={(event) => onChange(event.target.checked)} className="size-5 accent-accent" />
+          <input
+            type="checkbox"
+            data-testid={testId}
+            checked={value === true}
+            onChange={(event) => onChange(event.target.checked)}
+            className="size-5 accent-accent"
+          />
           {spec.label}
         </label>
         {note}
@@ -53,14 +79,38 @@ export function Field({ spec, value, testId, note, onChange }: { spec: FieldSpec
   );
 }
 
-function Control({ spec, value, testId, onChange }: { spec: FieldSpec; value: Value; testId: string; onChange: (value: Value) => void }) {
+function Control({
+  spec,
+  value,
+  testId,
+  onChange,
+}: {
+  spec: FieldSpec;
+  value: Value;
+  testId: string;
+  onChange: (value: Value) => void;
+}) {
   const text = String(value ?? "");
   if (spec.kind === "area") {
-    return <textarea data-testid={testId} rows={3} maxLength={2000} value={text} onChange={(event) => onChange(event.target.value)} className={`${FIELD} py-2`} />;
+    return (
+      <textarea
+        data-testid={testId}
+        rows={3}
+        maxLength={2000}
+        value={text}
+        onChange={(event) => onChange(event.target.value)}
+        className={`${FIELD} py-2`}
+      />
+    );
   }
   if (spec.kind === "maybe") {
     return (
-      <select data-testid={testId} value={maybeCode(value)} onChange={(event) => onChange(MAYBE[event.target.value as keyof typeof MAYBE])} className={FIELD}>
+      <select
+        data-testid={testId}
+        value={maybeCode(value)}
+        onChange={(event) => onChange(MAYBE[event.target.value as keyof typeof MAYBE])}
+        className={FIELD}
+      >
         <option value="">{t("unknown")}</option>
         <option value="yes">{t("yes")}</option>
         <option value="no">{t("no")}</option>
@@ -69,8 +119,17 @@ function Control({ spec, value, testId, onChange }: { spec: FieldSpec; value: Va
   }
   if (spec.kind === "choice") {
     return (
-      <select data-testid={testId} value={text} onChange={(event) => onChange(event.target.value)} className={FIELD}>
-        {spec.options?.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+      <select
+        data-testid={testId}
+        value={text}
+        onChange={(event) => onChange(event.target.value)}
+        className={FIELD}
+      >
+        {spec.options?.map(([code, label]) => (
+          <option key={code} value={code}>
+            {label}
+          </option>
+        ))}
       </select>
     );
   }

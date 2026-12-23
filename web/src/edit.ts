@@ -44,7 +44,13 @@ export function copyOf(event: EditableEvent): WorkingCopy {
   return {
     facts: event.facts,
     unlock: [],
-    distances: event.distances.map((row) => ({ key: row.id, id: row.id, facts: row.facts, phases: row.phases, unlock: false })),
+    distances: event.distances.map((row) => ({
+      key: row.id,
+      id: row.id,
+      facts: row.facts,
+      phases: row.phases,
+      unlock: false,
+    })),
   };
 }
 
@@ -81,15 +87,25 @@ export function newDistance(race: Facts, facts: Partial<DistanceFacts>): Distanc
 /** The values that differ. */
 function changed<Row extends object>(stored: Row, copy: Row): Partial<Row> {
   const keys = Object.keys(copy) as (keyof Row)[];
-  return Object.fromEntries(keys.filter((key) => copy[key] !== stored[key]).map((key) => [key, copy[key]])) as Partial<Row>;
+  return Object.fromEntries(
+    keys.filter((key) => copy[key] !== stored[key]).map((key) => [key, copy[key]]),
+  ) as Partial<Row>;
 }
 
 /** The phases, when they differ from the stored ones. */
-function phasesEdit(stored: EditableDistance | undefined, copy: DistanceCopy): DistanceCopy["phases"] | undefined {
-  return JSON.stringify(stored?.phases ?? []) === JSON.stringify(copy.phases) ? undefined : copy.phases;
+function phasesEdit(
+  stored: EditableDistance | undefined,
+  copy: DistanceCopy,
+): DistanceCopy["phases"] | undefined {
+  return JSON.stringify(stored?.phases ?? []) === JSON.stringify(copy.phases)
+    ? undefined
+    : copy.phases;
 }
 
-function distanceEdit(stored: EditableDistance | undefined, copy: DistanceCopy): DistanceEdit | null {
+function distanceEdit(
+  stored: EditableDistance | undefined,
+  copy: DistanceCopy,
+): DistanceEdit | null {
   const facts = stored ? changed(stored.facts, copy.facts) : copy.facts;
   const phases = phasesEdit(stored, copy);
   if (stored && !phases && !copy.unlock && Object.keys(facts).length === 0) {
@@ -103,7 +119,9 @@ function distanceEdit(stored: EditableDistance | undefined, copy: DistanceCopy):
 export function editBody(event: EditableEvent, copy: WorkingCopy): EventEdit | null {
   const facts = changed(event.facts, copy.facts) as EventEdit["facts"];
   const stored = new Map(event.distances.map((row) => [row.id, row]));
-  const distances = copy.distances.flatMap((row) => distanceEdit(stored.get(row.id ?? ""), row) ?? []);
+  const distances = copy.distances.flatMap(
+    (row) => distanceEdit(stored.get(row.id ?? ""), row) ?? [],
+  );
   if (Object.keys(facts ?? {}).length === 0 && distances.length === 0 && copy.unlock.length === 0) {
     return null;
   }
@@ -115,10 +133,15 @@ export function acceptDistance(copy: WorkingCopy, item: DistanceEdit): WorkingCo
   const facts = (item.facts ?? {}) as Partial<DistanceFacts>;
   const phases = item.phases?.map(phaseOf);
   if (!item.id) {
-    return { ...copy, distances: [...copy.distances, { ...newDistance(copy.facts, facts), phases: phases ?? [] }] };
+    return {
+      ...copy,
+      distances: [...copy.distances, { ...newDistance(copy.facts, facts), phases: phases ?? [] }],
+    };
   }
   const distances = copy.distances.map((row) =>
-    row.id === item.id ? { ...row, facts: { ...row.facts, ...facts }, phases: phases ?? row.phases } : row,
+    row.id === item.id
+      ? { ...row, facts: { ...row.facts, ...facts }, phases: phases ?? row.phases }
+      : row,
   );
   return { ...copy, distances };
 }
@@ -126,7 +149,9 @@ export function acceptDistance(copy: WorkingCopy, item: DistanceEdit): WorkingCo
 function phaseOf(item: Schemas["PhaseEdit"]): Phase {
   return {
     phase_name: item.phase_name,
-    opens_at: item.opens_at ?? new Date(Math.min(Date.now(), Date.parse(item.closes_at) - 1000)).toISOString(),
+    opens_at:
+      item.opens_at ??
+      new Date(Math.min(Date.now(), Date.parse(item.closes_at) - 1000)).toISOString(),
     closes_at: item.closes_at,
     price_cents: item.price_cents,
     federated_price_cents: item.federated_price_cents ?? null,
@@ -134,7 +159,11 @@ function phaseOf(item: Schemas["PhaseEdit"]): Phase {
   };
 }
 
-const LISBON = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Lisbon", dateStyle: "short", timeStyle: "medium" });
+const LISBON = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Europe/Lisbon",
+  dateStyle: "short",
+  timeStyle: "medium",
+});
 
 /** An instant as Lisbon time, in the form that a date and time field takes. */
 export function toLisbonField(iso: string | null | undefined): string {

@@ -72,11 +72,19 @@ test("a typed limit that crosses the other one settles when the field is left", 
   await wait(300);
   assert.equal(seen.length, 1);
   assert.equal(control(view.host, "max-km").value, "5");
-  await act(async () => control(view.host, "max-km").dispatchEvent(new window.FocusEvent("focusout", { bubbles: true })));
+  await act(async () =>
+    control(view.host, "max-km").dispatchEvent(
+      new window.FocusEvent("focusout", { bubbles: true }),
+    ),
+  );
   await wait(50);
   assert.equal(control(view.host, "max-km").value, "10");
   assert.equal(seen.at(-1)?.max_distance_km, 10);
-  await act(async () => control(view.host, "max-km").dispatchEvent(new window.FocusEvent("focusout", { bubbles: true })));
+  await act(async () =>
+    control(view.host, "max-km").dispatchEvent(
+      new window.FocusEvent("focusout", { bubbles: true }),
+    ),
+  );
   assert.equal(seen.length, 2);
   await act(async () => fillControl(view.host, "[data-testid=price-max]", "-4", "input"));
   await wait(300);
@@ -86,12 +94,19 @@ test("a typed limit that crosses the other one settles when the field is left", 
 
 test("the month clears with the filters, and a modality drops a distance group it lacks", async () => {
   const { api, seen } = recording();
-  const view = await render("/?date_from=2026-06-01&date_to=2026-06-30&distance_bucket=ultra_trail", api);
+  const view = await render(
+    "/?date_from=2026-06-01&date_to=2026-06-30&distance_bucket=ultra_trail",
+    api,
+  );
   assert.equal(control(view.host, "period-year").value, "2026");
   assert.equal(control(view.host, "period-month").value, "06");
-  await act(async () => view.host.querySelector<HTMLButtonElement>("[data-testid=tab-road]")?.click());
+  await act(async () =>
+    view.host.querySelector<HTMLButtonElement>("[data-testid=tab-road]")?.click(),
+  );
   assert.equal(seen.at(-1)?.distance_bucket, undefined);
-  await act(async () => view.host.querySelector<HTMLButtonElement>("[data-testid=clear-filters]")?.click());
+  await act(async () =>
+    view.host.querySelector<HTMLButtonElement>("[data-testid=clear-filters]")?.click(),
+  );
   assert.equal(control(view.host, "period-year").value, "");
   assert.ok(control(view.host, "period-month").disabled);
   view.unmount();
@@ -117,7 +132,9 @@ test("a shared map link loads no tile before the reader asks for the map", async
   assert.equal(view.host.querySelector(".leaflet-map-pane"), null);
   assert.equal(view.host.querySelector("[data-testid=whole-region]"), null);
   assert.equal(text(view, "concelho-Sintra"), "Sintra 1");
-  await act(async () => view.host.querySelector<HTMLButtonElement>("[data-testid=show-map]")?.click());
+  await act(async () =>
+    view.host.querySelector<HTMLButtonElement>("[data-testid=show-map]")?.click(),
+  );
   assert.ok(view.host.querySelector(".leaflet-map-pane"));
   view.unmount();
 });
@@ -132,8 +149,36 @@ test("the map is not asked for again in the same session", async () => {
 test("the map reads every page and keeps its element when the races change", async () => {
   const { api, seen } = recording(async (query) =>
     query.cursor
-      ? page([{ ...event, id: "2", slug: "lagoa", municipality: "Lagoa", region: "azores", latitude: 37.7, longitude: -25.5 }], null, 3)
-      : page([event, { ...event, id: "3", slug: "algarve", municipality: "Lagoa", latitude: 37.1, longitude: -8.4 }], "next", 3),
+      ? page(
+          [
+            {
+              ...event,
+              id: "2",
+              slug: "lagoa",
+              municipality: "Lagoa",
+              region: "azores",
+              latitude: 37.7,
+              longitude: -25.5,
+            },
+          ],
+          null,
+          3,
+        )
+      : page(
+          [
+            event,
+            {
+              ...event,
+              id: "3",
+              slug: "algarve",
+              municipality: "Lagoa",
+              latitude: 37.1,
+              longitude: -8.4,
+            },
+          ],
+          "next",
+          3,
+        ),
   );
   const view = await render("/?view=map", api);
   await wait(50);
@@ -142,12 +187,18 @@ test("the map reads every page and keeps its element when the races change", asy
   assert.equal(view.host.querySelector("[data-testid=load-more]"), null);
   const pane = view.host.querySelector(".leaflet-map-pane");
   assert.ok(pane);
-  await act(async () => view.host.querySelector<HTMLButtonElement>('[data-testid="concelho-Lagoa (Açores)"]')?.click());
+  await act(async () =>
+    view.host.querySelector<HTMLButtonElement>('[data-testid="concelho-Lagoa (Açores)"]')?.click(),
+  );
   assert.match(view.host.querySelector(".leaflet-popup")?.textContent ?? "", /Lagoa \(1\)/);
-  await act(async () => view.host.querySelector<HTMLButtonElement>("[data-testid=tab-trail]")?.click());
+  await act(async () =>
+    view.host.querySelector<HTMLButtonElement>("[data-testid=tab-trail]")?.click(),
+  );
   await wait(50);
   assert.equal(view.host.querySelector(".leaflet-map-pane"), pane);
-  await act(async () => view.host.querySelector<HTMLButtonElement>("[data-testid=concelho-Sintra]")?.click());
+  await act(async () =>
+    view.host.querySelector<HTMLButtonElement>("[data-testid=concelho-Sintra]")?.click(),
+  );
   await act(async () => view.host.querySelector<HTMLAnchorElement>(".leaflet-popup a")?.click());
   await wait(50);
   assert.ok(view.host.querySelector("[data-testid=detail]"));

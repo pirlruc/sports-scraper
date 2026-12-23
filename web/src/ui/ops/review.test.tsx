@@ -13,7 +13,14 @@ async function unlocked(api: Api) {
   return view;
 }
 
-const ROW = { id: "1", slug: "serra", name: "Trail da Serra", start_date: "2027-06-14", municipality: "Sintra", model: "" };
+const ROW = {
+  id: "1",
+  slug: "serra",
+  name: "Trail da Serra",
+  start_date: "2027-06-14",
+  municipality: "Sintra",
+  model: "",
+};
 
 function reviewApi(): Api {
   return {
@@ -21,7 +28,15 @@ function reviewApi(): Api {
     reviewList: async () => ({
       items: [
         { ...ROW, missing: ["prices", "start_place", "something new"] },
-        { ...ROW, id: "2", slug: "lida", name: "Lida", municipality: "", missing: [], model: "gemini-test" },
+        {
+          ...ROW,
+          id: "2",
+          slug: "lida",
+          name: "Lida",
+          municipality: "",
+          missing: [],
+          model: "gemini-test",
+        },
       ],
       total: 2,
     }),
@@ -31,7 +46,10 @@ function reviewApi(): Api {
 test("the races to review are counted and say what they lack", async () => {
   const view = await unlocked(reviewApi());
   assert.match(find(view, "ops-review")?.querySelector("h2")?.textContent ?? "", /Rever \(2\)/);
-  assert.match(text(view, "review-serra"), /Trail da Serra.*Sintra.*Sem preços.*Sem local de encontro.*Abrir.*Corrigir/);
+  assert.match(
+    text(view, "review-serra"),
+    /Trail da Serra.*Sintra.*Sem preços.*Sem local de encontro.*Abrir.*Corrigir/,
+  );
   assert.doesNotMatch(text(view, "ops-review"), /something new/);
   clearOperatorKey();
   view.unmount();
@@ -53,8 +71,14 @@ test("an empty list says so", async () => {
 });
 
 test("a failed list says so", async () => {
-  const view = await unlocked({ ...fakeApi(), reviewList: () => Promise.reject(new Error("down")) });
-  assert.match(find(view, "ops-review")?.querySelector("[role=alert]")?.textContent ?? "", /Não foi possível/);
+  const view = await unlocked({
+    ...fakeApi(),
+    reviewList: () => Promise.reject(new Error("down")),
+  });
+  assert.match(
+    find(view, "ops-review")?.querySelector("[role=alert]")?.textContent ?? "",
+    /Não foi possível/,
+  );
   clearOperatorKey();
   view.unmount();
 });

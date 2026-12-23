@@ -27,7 +27,12 @@ export function MapView({ events, region }: { events: EventSummary[]; region: st
     <section className={`${PANEL} space-y-3 p-4`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         {shown ? (
-          <button type="button" data-testid="whole-region" onClick={() => mapRef.current?.fit(regionBounds(region))} className={QUIET_BUTTON}>
+          <button
+            type="button"
+            data-testid="whole-region"
+            onClick={() => mapRef.current?.fit(regionBounds(region))}
+            className={QUIET_BUTTON}
+          >
             {t("wholeRegion")}
           </button>
         ) : null}
@@ -62,7 +67,13 @@ export function MapView({ events, region }: { events: EventSummary[]; region: st
           </button>
         ))}
       </div>
-      {chosen ? <RaceLinks testId="concelho-panel" races={chosen.events} className="rounded-lg bg-muted p-3 text-sm" /> : null}
+      {chosen ? (
+        <RaceLinks
+          testId="concelho-panel"
+          races={chosen.events}
+          className="rounded-lg bg-muted p-3 text-sm"
+        />
+      ) : null}
       <RaceLinks testId="map-missing-list" races={missing} className="text-xs" />
     </section>
   );
@@ -71,7 +82,10 @@ export function MapView({ events, region }: { events: EventSummary[]; region: st
 /** No tile is asked for before the reader chooses to see the map. */
 function MapGate({ onShow }: { onShow: () => void }) {
   return (
-    <div data-testid="map-gate" className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-line p-6 text-center text-sm text-soft">
+    <div
+      data-testid="map-gate"
+      className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-line p-6 text-center text-sm text-soft"
+    >
       <p>{t("mapNotice")}</p>
       <button type="button" data-testid="show-map" onClick={onShow} className={MAIN_BUTTON}>
         <MapIcon aria-hidden="true" className="size-4" />
@@ -81,7 +95,15 @@ function MapGate({ onShow }: { onShow: () => void }) {
   );
 }
 
-function LeafletMap({ mapRef, groups, region }: { mapRef: RefObject<RaceMap | null>; groups: readonly ConcelhoGroup[]; region: string }) {
+function LeafletMap({
+  mapRef,
+  groups,
+  region,
+}: {
+  mapRef: RefObject<RaceMap | null>;
+  groups: readonly ConcelhoGroup[];
+  region: string;
+}) {
   const elementRef = useRef<HTMLDivElement | null>(null);
   const navigate = useNavigate();
   const openRef = useRef(navigate);
@@ -113,10 +135,24 @@ function LeafletMap({ mapRef, groups, region }: { mapRef: RefObject<RaceMap | nu
     mapRef.current?.show(groups);
   }, [mapRef, groups]);
 
-  return <div ref={elementRef} data-testid="map" className="isolate h-[60dvh] min-h-80 w-full overflow-hidden rounded-lg border border-line" />;
+  return (
+    <div
+      ref={elementRef}
+      data-testid="map"
+      className="isolate h-[60dvh] min-h-80 w-full overflow-hidden rounded-lg border border-line"
+    />
+  );
 }
 
-function RaceLinks({ testId, races, className }: { testId: string; races: ConcelhoGroup["events"]; className: string }) {
+function RaceLinks({
+  testId,
+  races,
+  className,
+}: {
+  testId: string;
+  races: ConcelhoGroup["events"];
+  className: string;
+}) {
   return (
     <ul data-testid={testId} className={`max-h-64 space-y-1 overflow-y-auto ${className}`}>
       {races.map((race) => (

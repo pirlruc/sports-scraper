@@ -16,7 +16,9 @@
     "test:coverage": "mkdir -p coverage && node --import tsx --import ./src/test/setup.ts --enable-source-maps --test --test-force-exit --experimental-test-coverage --test-coverage-include=\"src/**/*.{ts,tsx}\" --test-coverage-exclude=\"src/**/*.test.*\" --test-coverage-exclude=\"src/api/schema.d.ts\" --test-coverage-exclude=\"src/main.tsx\" --test-coverage-lines=95 --test-coverage-branches=95 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"src/**/*.test.ts\" \"src/**/*.test.tsx\"",
     "mutation": "stryker run",
     "generate:api": "openapi-typescript ../api/openapi.json -o src/api/schema.d.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@tanstack/react-query": "^5.90.12",
@@ -42,6 +44,7 @@
     "jsdom": "^27.3.0",
     "knip": "^5.73.4",
     "openapi-typescript": "^7.10.1",
+    "prettier": "3.10.3",
     "tailwindcss": "^4.1.18",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",

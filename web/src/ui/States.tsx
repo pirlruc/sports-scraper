@@ -19,11 +19,28 @@ export function LoadingPanel({ testId, rows = 3 }: { testId: string; rows?: numb
   );
 }
 
-export function ErrorPanel({ testId, text, onRetry }: { testId: string; text: string; onRetry: () => void }) {
+export function ErrorPanel({
+  testId,
+  text,
+  onRetry,
+}: {
+  testId: string;
+  text: string;
+  onRetry: () => void;
+}) {
   return (
-    <div data-testid={testId} role="alert" className="rounded-xl border border-danger-line bg-danger-soft p-4 text-sm text-danger-ink">
+    <div
+      data-testid={testId}
+      role="alert"
+      className="rounded-xl border border-danger-line bg-danger-soft p-4 text-sm text-danger-ink"
+    >
       <p>{text}</p>
-      <button type="button" data-testid="retry-button" onClick={onRetry} className={`${MAIN_BUTTON} mt-3`}>
+      <button
+        type="button"
+        data-testid="retry-button"
+        onClick={onRetry}
+        className={`${MAIN_BUTTON} mt-3`}
+      >
         {t("retry")}
       </button>
     </div>

@@ -7,5 +7,8 @@
     // Storage can be blocked. The system theme applies then.
   }
   const system = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  document.documentElement.classList.toggle("dark", choice === "dark" || (choice !== "light" && system));
+  document.documentElement.classList.toggle(
+    "dark",
+    choice === "dark" || (choice !== "light" && system),
+  );
 })();
