@@ -1,0 +1,12 @@
+dist
+coverage
+node_modules
+package-lock.json
+src/api/schema.d.ts
+playwright-report
+test-results
+.stryker-tmp
+reports
+# Formatted after the review branch merges, because another branch edits these files. Remove this
+# line then and run npm run format (NODE-RUN-002).
+e2e
