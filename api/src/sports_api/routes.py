@@ -201,12 +201,14 @@ def event_changes(
         A page of event changes.
     """
     try:
-        items, next_cursor = list_event_changes(
+        page = list_event_changes(
             session, since=since, event_ids_raw=event_ids, limit=limit, cursor=cursor
         )
     except ValueError as exc:
         raise ApiError(400, "bad_query", "event_ids or cursor is invalid") from exc
-    return EventChangePageOut(items=items, next_cursor=next_cursor)
+    return EventChangePageOut(
+        items=page.items, next_cursor=page.next_cursor, resume_cursor=page.resume_cursor
+    )
 
 
 @router.get("/api/v1/events/{event_id}.ics")

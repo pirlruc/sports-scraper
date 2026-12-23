@@ -39,6 +39,8 @@ def run_migrations_online() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        # SQL-MIG-002: a statement that waits for a lock fails after 5 seconds.
+        connect_args={"options": "-c lock_timeout=5000"},
     )
     with connectable.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)

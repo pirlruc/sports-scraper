@@ -24,6 +24,8 @@ class EventChangePageOut(BaseModel):
 
     items: list[EventChangeOut]
     next_cursor: str | None = None
+    # Where to read next, also after an empty page. Keep it instead of a timestamp.
+    resume_cursor: str | None = None
 
 
 class SubmissionIn(BaseModel):

@@ -3,11 +3,25 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy import (
+    BigInteger,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Sequence,
+    String,
+    Text,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from sports_api.models_base import Base
+
+# Start above 2^32: the numbers below belong to rows that existed before the stamp trigger.
+FEED_SEQ = Sequence("event_feed_seq", start=2**32)
 
 
 class ScrapeRun(Base):
@@ -99,7 +113,8 @@ class EventChange(Base):
 
     __tablename__ = "event_changes"
     __table_args__ = (
-        Index("ix_event_changes_detected_event", "detected_at", "event_id"),
+        Index("ix_event_changes_feed_seq", "feed_seq", unique=True),
+        Index("ix_event_changes_detected_id", "detected_at", "id"),
         Index("ix_event_changes_event_id", "event_id"),
     )
 
@@ -108,8 +123,13 @@ class EventChange(Base):
     change_type: Mapped[str] = mapped_column(String(40))
     old_value: Mapped[str] = mapped_column(Text, default="")
     new_value: Mapped[str] = mapped_column(Text, default="")
+    # The database stamps both at commit (trigger event_feed_stamp). The values a session reads
+    # back after its own commit are provisional: read the row again for the final ones.
     detected_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
+    )
+    feed_seq: Mapped[int] = mapped_column(
+        BigInteger, FEED_SEQ, server_default=FEED_SEQ.next_value()
     )
 
 

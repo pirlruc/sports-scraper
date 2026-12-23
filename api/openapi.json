@@ -5826,6 +5826,17 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "resume_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Cursor"
           }
         },
         "type": "object",

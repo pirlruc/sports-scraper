@@ -58,6 +58,10 @@ def tracked(session: Session, event: Event, *, by_operator: bool = False) -> Ite
 def record_event_changes(session: Session, event: Event, before: EventSnapshot) -> None:
     """Write the change feed and move ``updated_at`` when a published fact changed.
 
+    The ``now_utc()`` here is only the signal that the row changed. The database stamps
+    ``updated_at`` and ``detected_at`` again at commit (migration a3c7e9f1b254), under an
+    advisory lock, so a reader never passes a row that has not committed yet.
+
     Args:
         session: Open database session.
         event: Updated event.
