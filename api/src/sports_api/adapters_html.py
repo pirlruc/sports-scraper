@@ -5,9 +5,9 @@ from urllib.parse import urljoin
 
 from selectolax import lexbor
 
-from sports_api.adapters_build import races_from_lines
 from sports_api.adapters_dates import build_distances, parse_pt_date, region_from_text
 from sports_api.adapters_lines import mark_lines, split_lines
+from sports_api.adapters_races import races_from_lines
 from sports_api.adapters_types import EventDraft, HTMLParser
 from sports_api.httpclient import FetchResult
 from sports_api.modalities import classify_event

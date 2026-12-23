@@ -3,10 +3,10 @@
 from datetime import date
 
 import pytest
+from pages import saved
 
 from sports_api.adapters import All4RunningAdapter, FpAtletismoAdapter
 from sports_api.adapters_types import AdapterNotImplementedError
-from tests.pages import saved
 
 _FPA = "https://portal.fpatletismo.pt/home/eventos"
 

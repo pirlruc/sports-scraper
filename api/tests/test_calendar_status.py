@@ -3,13 +3,13 @@
 from datetime import UTC, date, datetime
 
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.adapters import EventDraft
 from sports_api.httpclient import FetchResult
 from sports_api.models import Event
 from sports_api.pipeline import run_adapter, upsert_event
 from sports_api.pipeline_status import mark_calendar
-from tests.test_pipeline import _draft
 
 
 def test_cancelad_stays_cancelled(session: Session) -> None:

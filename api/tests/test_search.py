@@ -3,12 +3,12 @@
 from datetime import UTC, datetime
 
 import pytest
+from rows import make_event
 from sqlalchemy.orm import Session
 
 from sports_api.present_links import calendar_events
 from sports_api.queries import EventFilters, list_events
 from sports_api.textutil import normalize_name, search_name
-from tests.rows import make_event
 
 
 def test_search_expands_abbreviations_and_drops_ordinals() -> None:

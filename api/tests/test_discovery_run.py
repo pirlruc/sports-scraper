@@ -2,15 +2,15 @@
 
 from datetime import date
 
+from discoverykit import CLUB, RACE, TRAIL, Web, club_race, discover
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.models import Event
 from sports_api.pipeline import upsert_event
 from sports_api.runs import list_discovery_runs, list_runs
 from sports_api.vocab import REJECTION_CODES
-from tests.discoverykit import CLUB, RACE, TRAIL, Web, club_race, discover
-from tests.test_pipeline import _draft
 
 
 def test_a_race_two_steps_from_a_calendar_is_found_once(session: Session) -> None:

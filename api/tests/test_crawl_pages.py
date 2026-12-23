@@ -1,13 +1,13 @@
 """Paging, unreadable calendars, and archives."""
 
+from crawlkit import LLM, NOW, FixedAdapter, listed, serve
+from pages import saved
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import TrilhoPerdidoAdapter
 from sports_api.crawl import run_source
 from sports_api.httpclient import FetchResult
 from sports_api.models import ScrapeRun
-from tests.crawlkit import LLM, NOW, FixedAdapter, listed, serve
-from tests.pages import saved
 
 _TRILHO = "https://www.trilhoperdido.com/eventos"
 

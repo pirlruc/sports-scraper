@@ -9,9 +9,9 @@ from sqlalchemy.orm import Session
 
 from sports_api.adapters_dates import MONTHS
 from sports_api.adapters_types import EventDraft
+from sports_api.config import Settings
 from sports_api.llm import LlmError, ask_about
 from sports_api.places import find_municipality
-from sports_api.settings import Settings
 from sports_api.textutil import normalize_name
 
 # Only these gaps are worth a call. Anything else is a clear no.

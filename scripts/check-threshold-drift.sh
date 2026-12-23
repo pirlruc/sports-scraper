@@ -23,11 +23,11 @@ python = Path("docs/guardrails/python/profile.thresholds.yml")
 lines = read_threshold(node, "statement_coverage")
 branches = read_threshold(node, "branch_coverage")
 cc_max = read_threshold(python, "max_cyclomatic_complexity")
-web = Path(".github/workflows/web-ci.yml").read_text(encoding="utf-8")
+mutation = read_threshold(node, "mutation_score_min")
+stryker = Path("web/stryker.config.json").read_text(encoding="utf-8")
 package = Path("web/package.json").read_text(encoding="utf-8")
 checks = {
-    f"statement_coverage: {lines}": web,
-    f"branch_coverage: {branches}": web,
+    f'"break": {mutation}': stryker,
     f"--test-coverage-lines={lines}": package,
     f"--test-coverage-branches={branches}": package,
 }
@@ -35,5 +35,5 @@ missing = [needle for needle, haystack in checks.items() if needle not in haysta
 if missing:
     print("pinned gates drifted: " + ", ".join(missing), file=sys.stderr)
     raise SystemExit(1)
-print(f"coverage {lines}/{branches} radon {cc_max}")
+print(f"coverage {lines}/{branches} mutation {mutation} radon {cc_max}")
 PY

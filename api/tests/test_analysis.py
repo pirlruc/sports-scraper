@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from analysiskit import ANSWER, Site, linked
+from llmkit import FakeService, chat, llm_settings
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -10,8 +12,6 @@ from sports_api.edits import edit_event
 from sports_api.models import EventChange
 from sports_api.schema_edit import EventEdit
 from sports_api.schema_edit_out import AnalysisOut
-from tests.analysiskit import ANSWER, Site, linked
-from tests.llmkit import FakeService, chat, llm_settings
 
 
 def _check_distances(out: AnalysisOut) -> None:

@@ -1,13 +1,13 @@
 """The routes of the edit form."""
 
+from callapi import call
+from editkit import crawled
+from readjson import read_model
 from sqlalchemy.orm import Session
+from test_api import _client
 
+from sports_api.config import Settings
 from sports_api.schema_edit_out import CapabilitiesOut, EventEditOut
-from sports_api.settings import Settings
-from tests.callapi import call
-from tests.editkit import crawled
-from tests.readjson import read_model
-from tests.test_api import _client
 
 BASE = "/api/v1/admin/events"
 

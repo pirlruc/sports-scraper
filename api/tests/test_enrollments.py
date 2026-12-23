@@ -2,13 +2,13 @@
 
 from datetime import UTC, datetime, timedelta
 
+from rows import make_event
 from sqlalchemy.orm import Session
 
 from sports_api.enrollments import enrollment_pairs, list_enrollments
 from sports_api.icsfeed import enrollment_ics
 from sports_api.models import EnrollmentWindow, Event, RaceDistance
 from sports_api.queries import EventFilters
-from tests.rows import make_event
 
 
 def _event(session: Session, name: str, kind: str) -> Event:

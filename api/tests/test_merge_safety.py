@@ -3,11 +3,11 @@
 from datetime import timedelta
 
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.adapters import DistanceDraft
 from sports_api.models import RaceDistance
 from sports_api.pipeline import upsert_event
-from tests.test_pipeline import _draft
 
 
 def test_missing_values_keep_the_stored_ones(session: Session) -> None:

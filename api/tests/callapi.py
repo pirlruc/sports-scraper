@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 
-import httpx
+import httpx2
 from starlette.testclient import TestClient
 
 QueryValue = str | int | float | bool | None
@@ -20,13 +20,13 @@ def call(
     params: Query | None = None,
     headers: Headers | None = None,
     body: Body | None = None,
-) -> httpx.Response:
+) -> httpx2.Response:
     """Call."""
     return _as_response(client.request(method, url, params=params, headers=headers, json=body))
 
 
-def _as_response(sent: object) -> httpx.Response:
+def _as_response(sent: object) -> httpx2.Response:
     """As response."""
-    if isinstance(sent, httpx.Response):
+    if isinstance(sent, httpx2.Response):
         return sent
     raise TypeError("response")

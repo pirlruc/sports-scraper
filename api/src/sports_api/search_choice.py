@@ -2,10 +2,10 @@
 
 import httpx
 
+from sports_api.config import Settings
 from sports_api.search_brave import BraveSearch
 from sports_api.search_provider import SearchProvider
 from sports_api.search_tavily import TavilySearch
-from sports_api.settings import Settings
 
 
 def search_provider(

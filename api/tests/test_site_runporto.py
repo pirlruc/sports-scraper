@@ -1,7 +1,8 @@
 """Runporto pages."""
 
+from pages import saved
+
 from sports_api.adapters import RunportoAdapter
-from tests.pages import saved
 
 _CALENDAR = "https://www.runporto.com/pt/novidades/calendario-de-provas-2027/"
 

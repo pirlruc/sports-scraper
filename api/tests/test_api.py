@@ -2,10 +2,13 @@
 
 from datetime import UTC, date, datetime, timedelta
 
+from callapi import call
 from fastapi.testclient import TestClient
+from readjson import read_model
 from sqlalchemy.orm import Session
 
 from sports_api.app import create_app
+from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
 from sports_api.models import EnrollmentWindow, Event, RaceDistance, ScrapeRun
 from sports_api.schemas import (
@@ -14,10 +17,7 @@ from sports_api.schemas import (
     EventPageOut,
     HealthOut,
 )
-from sports_api.settings import Settings
 from sports_api.textutil import normalize_name, slug_for
-from tests.callapi import call
-from tests.readjson import read_model
 
 
 def _client(settings: Settings) -> TestClient:

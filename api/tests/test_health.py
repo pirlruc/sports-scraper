@@ -2,11 +2,11 @@
 
 from datetime import UTC, datetime, timedelta
 
+from rows import make_event
 from sqlalchemy.orm import Session
 
 from sports_api.health import health_report
 from sports_api.models import Event, ScrapeRun, SyncJob
-from tests.rows import make_event
 
 
 def test_health_uses_the_newest_success_and_the_events_job(session: Session) -> None:

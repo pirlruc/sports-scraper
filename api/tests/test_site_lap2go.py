@@ -2,9 +2,10 @@
 
 from datetime import date
 
+from pages import prices, saved
+
 from sports_api.adapters import Lap2GoAdapter
 from sports_api.httpclient import FetchResult
-from tests.pages import prices, saved
 
 _LIST = "https://lap2go.com/pt/event/list"
 _EVENT = "https://lap2go.com/pt/event/ss-ficticia-2027"

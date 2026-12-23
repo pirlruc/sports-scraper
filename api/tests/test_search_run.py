@@ -3,13 +3,13 @@
 from datetime import date
 
 import pytest
+from discoverykit import RACE, TRAIL, Engine, Web, club_race, discover
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from sports_api.models_search import SearchExamined
 from sports_api.search_provider import SearchStoppedError
 from sports_api.search_queries import next_queries, query_texts
-from tests.discoverykit import RACE, TRAIL, Engine, Web, club_race, discover
 
 
 @pytest.mark.parametrize("may_remember", [True, False])

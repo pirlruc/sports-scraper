@@ -3,12 +3,12 @@
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
+from test_change_tracking import LONG_AGO, settled
+from test_pipeline import _draft
 
 from sports_api.adapters import DistanceDraft, EventDraft, WindowDraft
 from sports_api.models import EnrollmentWindow, EventChange, RaceDistance
 from sports_api.pipeline import upsert_event
-from tests.test_change_tracking import LONG_AGO, settled
-from tests.test_pipeline import _draft
 
 FUTURE = datetime.now(UTC) + timedelta(days=90)
 

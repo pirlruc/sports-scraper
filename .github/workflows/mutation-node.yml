@@ -1,4 +1,5 @@
-# NODE-TEST-005. Weekly StrykerJS score. Not a pull-request gate.
+# nodedevops 1.10.0 (CI-034). The mutation score of the logic in web/src (NODE-TEST-005). StrykerJS
+# comes from web/package-lock.json. It runs from a schedule and never from a pull request.
 
 name: mutation-node
 
@@ -7,28 +8,20 @@ on:
     - cron: "30 6 * * 1"
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions: {}
 
 jobs:
-  stryker:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
+  mutation:
     permissions:
       contents: read
-    defaults:
-      run:
-        working-directory: web
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          submodules: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - run: npm ci
-      - run: npx --yes @stryker-mutator/core@8.7.1 run
-      - name: Fail under mutation_score_min
-        run: python3 ../scripts/check-mutation-score.py ../docs/guardrails/node/profile.thresholds.yml reports/mutation/mutation.json
+    uses: pirlruc/nodedevops/.github/workflows/node-mutation.yml@d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9 # 1.10.0
+    with:
+      devops_ref: d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9
+      working_directory: web
+      node_version: "24"
+    secrets:
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}

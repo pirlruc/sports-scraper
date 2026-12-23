@@ -7,7 +7,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from sports_api.settings import Settings
+from sports_api.config import Settings
 
 
 def make_engine(settings: Settings) -> Engine:

@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.adapters import EventDraft
 from sports_api.crawl import _refresh_one_source
@@ -12,7 +13,6 @@ from sports_api.models import EventSource
 from sports_api.models_ops import SyncJob
 from sports_api.pipeline import upsert_event
 from sports_api.worker import _execute_job
-from tests.test_pipeline import _draft
 
 
 def test_refresh_one_source_and_non_event_job_branches(session: Session) -> None:

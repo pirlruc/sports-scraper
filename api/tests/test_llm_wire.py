@@ -1,7 +1,8 @@
 """The schema that a provider gets, and the answers it sends back."""
 
+from llmkit import Town
+
 from sports_api.llm_wire import read_answer, wire_schema
-from tests.llmkit import Town
 
 
 def test_the_schema_has_only_what_providers_accept() -> None:

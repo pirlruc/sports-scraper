@@ -2,7 +2,6 @@
 
 from datetime import date
 
-from sports_api.adapters_build import races_from_lines
 from sports_api.adapters_html import (
     HtmlNode,
     extract_doc_links,
@@ -11,6 +10,7 @@ from sports_api.adapters_html import (
     node_text,
     node_url,
 )
+from sports_api.adapters_races import races_from_lines
 from sports_api.adapters_season import SeasonAdapter, upcoming_day
 from sports_api.adapters_types import EventDraft, HTMLParser
 from sports_api.httpclient import FetchResult

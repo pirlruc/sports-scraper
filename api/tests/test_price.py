@@ -2,11 +2,11 @@
 
 from datetime import UTC, datetime
 
+from rows import make_event
 from sqlalchemy.orm import Session
 
 from sports_api.models import Event, RaceDistance
 from sports_api.queries import EventFilters, list_events
-from tests.rows import make_event
 
 
 def _race(session: Session, name: str, *, cents: int | None, youth: bool, link: str) -> Event:

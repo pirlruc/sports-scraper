@@ -1,12 +1,12 @@
 """What a source may correct on a stored event."""
 
+from crawlkit import listed
+from pages import saved
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import TrilhoPerdidoAdapter
 from sports_api.models import Event
 from sports_api.pipeline import upsert_event
-from tests.crawlkit import listed
-from tests.pages import saved
 
 
 def test_the_only_source_corrects_name_type_and_place(session: Session) -> None:

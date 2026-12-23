@@ -3,13 +3,13 @@
 from datetime import UTC, date, datetime
 
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.adapters import DistanceDraft, WindowDraft
 from sports_api.models import EventChange, RaceDistance
 from sports_api.pipeline import upsert_event
 from sports_api.pipeline_children import _ensure_unique_name
 from sports_api.textutil import normalize_name
-from tests.test_pipeline import _draft
 
 
 def test_stable_distance_match_and_multi_tier_windows(session: Session) -> None:

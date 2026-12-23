@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 from pydantic import BaseModel, ConfigDict
+from test_pipeline import _draft
 
 from sports_api import gazetteer
 from sports_api.adapters_types import EventDraft
 from sports_api.gazetteer import all_places, lookup, lookup_parish
 from sports_api.places import find_municipality, region_of, settle_place
-from tests.test_pipeline import _draft
 
 _DATA = Path(gazetteer.__file__).with_name("data")
 # South, north, west, and east of each island region.

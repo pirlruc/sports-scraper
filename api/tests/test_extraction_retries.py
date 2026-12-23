@@ -4,15 +4,15 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
+from llmkit import FakeService, chat, llm_settings
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.httpcache import due_first
 from sports_api.llm import LlmBudgetError, LlmError, document_text, enrich_event_from_document
 from sports_api.models import Event
 from sports_api.models_ops import HttpCache
 from sports_api.pipeline import upsert_event
-from tests.llmkit import FakeService, chat, llm_settings
-from tests.test_pipeline import _draft
 
 URL = "https://example.test/reg"
 NOW = datetime(2026, 6, 1, 9, 0, tzinfo=UTC)

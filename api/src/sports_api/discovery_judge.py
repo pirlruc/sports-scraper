@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 
 from sports_api.adapters_types import Adapter, CalendarAdapter, EventDraft
+from sports_api.config import Settings
 from sports_api.crawl_context import Crawl, fetch_page
 from sports_api.crawl_detail import enrich_event
 from sports_api.discovery_model import GAPS, read_with_model
@@ -20,7 +21,6 @@ from sports_api.httpclient import (
 from sports_api.llm import document_text
 from sports_api.matching import find_matches, limits_from, race_of_draft
 from sports_api.pipeline import find_existing, settle_draft, upsert_event_with_flag
-from sports_api.settings import Settings
 
 _REFUSED = (DeniedHostError, RobotsDeniedError, UnsafeAddressError)
 # A failed page is tried on the next run. Any other page rests for four weeks.

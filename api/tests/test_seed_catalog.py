@@ -3,9 +3,9 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from sports_api.config import Settings
 from sports_api.models import Event
 from sports_api.seed import seed_if_requested
-from sports_api.settings import Settings
 
 
 def test_seed_covers_regions_modalities_and_years(settings: Settings, session: Session) -> None:

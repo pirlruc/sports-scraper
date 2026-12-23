@@ -2,9 +2,10 @@
 
 from datetime import date
 
+from pages import prices, saved
+
 from sports_api.adapters import EventDraft, XistarcaAdapter
 from sports_api.httpclient import FetchResult
-from tests.pages import prices, saved
 
 
 def test_calendar_has_place_and_lengths() -> None:

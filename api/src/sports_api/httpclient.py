@@ -12,6 +12,7 @@ from urllib.parse import urlparse, urlunparse
 
 import httpx
 
+from sports_api.config import Settings
 from sports_api.httpclient_guard import (
     DENY_HOSTS,
     USER_AGENT,
@@ -27,7 +28,6 @@ from sports_api.httpclient_guard import (
     validate_target_url,
 )
 from sports_api.httpclient_robots import PolicyReply, SitePolicy
-from sports_api.settings import Settings
 
 __all__ = [
     "DENY_HOSTS",

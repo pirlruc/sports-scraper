@@ -4,7 +4,6 @@ import re
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
-from sports_api.editions import edition_and_key
 from sports_api.textutil import normalize_name
 
 _HEAD = re.compile(
@@ -109,18 +108,6 @@ def timing_of_source(source_id: str, results_url: str) -> str:
     if host in _TIMING_HOSTS:
         return _TIMING_HOSTS[host]
     return source_id if source_id in _TIMING_SOURCES else ""
-
-
-def edition_of(name: str) -> int | None:
-    """Return the edition that a name states.
-
-    Args:
-        name: Display name.
-
-    Returns:
-        The edition, or None.
-    """
-    return edition_and_key(name)[0]
 
 
 def _spaced(text: str) -> str:

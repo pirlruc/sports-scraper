@@ -15,6 +15,7 @@ from sports_api.adapters import (
 )
 from sports_api.aliases import kept_id
 from sports_api.attributes import competitions_in_name, timing_of_source
+from sports_api.config import load_settings
 from sports_api.editions import edition_and_key
 from sports_api.gazetteer import fill_missing
 from sports_api.httpclient import FetchResult
@@ -30,7 +31,6 @@ from sports_api.pipeline_merge import (
 )
 from sports_api.pipeline_status import source_says_cancelled
 from sports_api.places import settle_place
-from sports_api.settings import load_settings
 from sports_api.textutil import normalize_name, slug_for, tidy_name
 from sports_api.urls import safe_http_url
 

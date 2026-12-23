@@ -2,9 +2,10 @@
 
 from datetime import date
 
+from pages import saved
+
 from sports_api.adapters import AlgarveAdapter
 from sports_api.places import settle_place
-from tests.pages import saved
 
 
 def test_algarve_list_skips_postponed_and_cycling() -> None:

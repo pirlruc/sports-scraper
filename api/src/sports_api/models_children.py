@@ -12,6 +12,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -30,7 +31,10 @@ class EventSource(Base):
     """A platform URL that contributed fields to an event."""
 
     __tablename__ = "event_sources"
-    __table_args__ = (UniqueConstraint("source_id", "external_id"),)
+    __table_args__ = (
+        UniqueConstraint("source_id", "external_id"),
+        Index("ix_event_sources_event_id", "event_id"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
@@ -47,6 +51,11 @@ class RaceDistance(Base):
     """One distance inside an event."""
 
     __tablename__ = "race_distances"
+    __table_args__ = (
+        Index("ix_race_distances_event_id", "event_id"),
+        Index("race_distances_bucket", "distance_bucket"),
+        Index("race_distances_event_name", "event_id", "normalized_name", unique=True),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
@@ -84,6 +93,20 @@ class EnrollmentWindow(Base):
     """A priced registration phase."""
 
     __tablename__ = "enrollment_windows"
+    __table_args__ = (
+        Index("enrollment_windows_closes", "closes_at"),
+        Index("enrollment_windows_opens", "opens_at"),
+        Index("ix_enrollment_windows_event_id", "event_id"),
+        Index("ix_enrollment_windows_race_distance_id", "race_distance_id"),
+        Index(
+            "enrollment_windows_phase",
+            "event_id",
+            "race_distance_id",
+            "phase_name",
+            unique=True,
+            postgresql_nulls_not_distinct=True,
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))

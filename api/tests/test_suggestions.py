@@ -2,12 +2,12 @@
 
 from datetime import UTC, date, datetime, timedelta
 
+from rows import make_event
 from sqlalchemy.orm import Session
 
 from sports_api.matching import Limits
 from sports_api.models import EventChange
 from sports_api.suggestions import suggest_merges
-from tests.rows import make_event
 
 SOON = datetime.now(UTC).date() + timedelta(days=30)
 

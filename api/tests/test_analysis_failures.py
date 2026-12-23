@@ -4,13 +4,13 @@ from pathlib import Path
 
 import httpx
 import pytest
+from analysiskit import LINK, Site, linked, refused
+from editkit import crawled
+from llmkit import FakeService, chat, llm_settings
 from sqlalchemy.orm import Session
 
 from sports_api import analysis
 from sports_api.analysis import analyse_event
-from tests.analysiskit import LINK, Site, linked, refused
-from tests.editkit import crawled
-from tests.llmkit import FakeService, chat, llm_settings
 
 
 def test_documents_that_cannot_be_read(session: Session, tmp_path: Path) -> None:

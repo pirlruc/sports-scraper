@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from sports_api.adapters_discovery import DiscoveryAdapter
 from sports_api.adapters_types import Adapter
+from sports_api.config import Settings
 from sports_api.crawl_context import Crawl, fetch_page
 from sports_api.discovery_judge import Candidate, Search, consider
 from sports_api.discovery_page import SOURCE_ID
@@ -20,7 +21,6 @@ from sports_api.discovery_urls import Rules, own_hosts
 from sports_api.httpclient import FetchResult
 from sports_api.pipeline import close_run, open_run
 from sports_api.search_lane import SearchLane
-from sports_api.settings import Settings
 
 _MAX_SECONDS = 3600.0
 

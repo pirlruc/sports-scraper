@@ -8,11 +8,11 @@ from urllib.parse import urlparse
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import CalendarAdapter
+from sports_api.config import Settings
 from sports_api.httpclient import FetchResult, HttpStatusError, host_is_denied
 from sports_api.httpclient_guard import host_needs_opt_in
 from sports_api.models_ops import ScrapeRun
 from sports_api.pipeline import add_run_error
-from sports_api.settings import Settings
 
 Fetcher = Callable[[str], FetchResult]
 

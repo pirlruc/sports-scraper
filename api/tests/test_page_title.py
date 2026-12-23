@@ -1,9 +1,9 @@
 """What the title of an event page says about the type of the race."""
 
 import pytest
+from crawlkit import listed
 
 from sports_api.crawl_detail import merge_detail
-from tests.crawlkit import listed
 
 
 @pytest.mark.parametrize(

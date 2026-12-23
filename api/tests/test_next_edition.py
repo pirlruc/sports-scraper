@@ -3,11 +3,11 @@
 from datetime import date
 
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.adapters import EventDraft
 from sports_api.models import Event, EventSource
 from sports_api.pipeline import upsert_event
-from tests.test_pipeline import _draft
 
 NEXT = date(2027, 6, 13)
 

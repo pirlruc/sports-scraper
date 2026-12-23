@@ -6,12 +6,12 @@ from pathlib import Path
 import pytest
 from pypdf import PdfWriter
 
+from sports_api.config import Settings, load_settings, validate_settings
 from sports_api.logging import REDACTED, configure_logging, get_logger, redact
 from sports_api.main import build, serve
 from sports_api.pdftext import PdfRejectedError, extract_pdf_text
 from sports_api.prose import EVAL_CASES, FakeModel, RulesExtractor, loads_fields
 from sports_api.seed import seed_if_requested
-from sports_api.settings import Settings, load_settings, validate_settings
 
 
 def test_settings_refuse(monkeypatch: pytest.MonkeyPatch) -> None:

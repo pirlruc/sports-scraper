@@ -5,12 +5,12 @@ from datetime import date
 
 import httpx
 import pytest
+from crawlkit import LLM
+from discoverykit import CLUB, Web, club_race, discover
 from sqlalchemy.orm import Session
 
 from sports_api.discovery_model import read_with_model
 from sports_api.models import Event
-from tests.crawlkit import LLM
-from tests.discoverykit import CLUB, Web, club_race, discover
 
 PAGE = "Corrida da Ponte no dia 14 de março, partida em Faro junto ao rio."
 MODEL = LLM.model_copy(update={"llm_daily_budget": 5})

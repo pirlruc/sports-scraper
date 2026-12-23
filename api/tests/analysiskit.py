@@ -4,16 +4,16 @@ from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
+from editkit import crawled
+from llmkit import FakeService
 from sqlalchemy.orm import Session
 
 from sports_api.analysis import analyse_event
+from sports_api.config import Settings
 from sports_api.httpclient import DeniedHostError, FetchResult
 from sports_api.llm_wire import Json
 from sports_api.models import Event
 from sports_api.present import ApiError
-from sports_api.settings import Settings
-from tests.editkit import crawled
-from tests.llmkit import FakeService
 
 LINK = "https://clube.example/regulamento"
 PAGE = (

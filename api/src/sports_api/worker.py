@@ -16,6 +16,7 @@ from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from sports_api.adapters import Adapter, DiscoveryAdapter, build_registry, is_adapter_disabled
+from sports_api.config import Settings, load_settings, validate_settings
 from sports_api.crawl import Fetcher, refresh_event, run_source
 from sports_api.db import make_engine, make_session_factory
 from sports_api.discovery import run_discovery
@@ -27,7 +28,6 @@ from sports_api.models import JobTick, ScrapeRun, SyncJob
 from sports_api.pipeline_status import mark_calendar
 from sports_api.schedule import Cadence, kind_is_due, lock_key
 from sports_api.search_choice import search_provider
-from sports_api.settings import Settings, load_settings, validate_settings
 from sports_api.syncjobs import CALENDAR_KINDS, LANES
 
 _LOG = logging.getLogger(__name__)

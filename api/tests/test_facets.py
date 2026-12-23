@@ -2,13 +2,13 @@
 
 from datetime import UTC, date, datetime
 
+from rows import make_distance, make_event
 from sqlalchemy.orm import Session
 
 from sports_api.models import Event
 from sports_api.queries import EventFilters
 from sports_api.queries_facets import event_facets
 from sports_api.schema_health import FacetCountOut
-from tests.rows import make_distance, make_event
 
 
 def _race(

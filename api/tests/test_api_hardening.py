@@ -3,19 +3,19 @@
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+from callapi import call
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from sports_api import ratelimit
 from sports_api.app import create_app
+from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
 from sports_api.elevation import profile, shared_client
 from sports_api.httpclient import FetchResult
 from sports_api.models import Event, ScrapeRun
 from sports_api.ratelimit import allow_request, reset_limits
-from sports_api.settings import Settings
 from sports_api.textutil import slug_for
-from tests.callapi import call
 
 
 def _client(settings: Settings) -> TestClient:

@@ -5,8 +5,8 @@ from pathlib import Path
 import httpx
 import pytest
 
+from sports_api.config import Settings
 from sports_api.httpclient import DeniedHostError, SafeClient, host_is_denied
-from sports_api.settings import Settings
 
 
 def test_results_hosts_are_denied(tmp_path: Path) -> None:

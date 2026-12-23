@@ -4,6 +4,7 @@ from datetime import UTC, date, datetime, timedelta
 
 from pytest import MonkeyPatch
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.adapters import EventDraft, SkipAdapter
 from sports_api.httpclient import FetchResult
@@ -11,7 +12,6 @@ from sports_api.models_ops import ScrapeRunError, SyncJob
 from sports_api.pipeline import run_adapter, upsert_event, upsert_event_with_flag
 from sports_api.pipeline_status import mark_calendar
 from sports_api.worker import _execute_job
-from tests.test_pipeline import _draft
 
 
 class _BoomAdapter:

@@ -5,8 +5,10 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.adapters import AtrpAdapter
+from sports_api.config import Settings
 from sports_api.crawl_context import Crawl
 from sports_api.crawl_detail import enrich_event
 from sports_api.httpclient import FetchResult
@@ -20,8 +22,6 @@ from sports_api.llm_merge import apply_llm_extraction
 from sports_api.llm_schema import LlmExtractionOut
 from sports_api.models import RaceDistance
 from sports_api.pipeline import open_run, upsert_event
-from sports_api.settings import Settings
-from tests.test_pipeline import _draft
 
 
 def _cfg(*, budget: int = 5) -> Settings:

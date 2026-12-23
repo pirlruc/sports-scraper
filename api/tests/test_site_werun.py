@@ -2,10 +2,11 @@
 
 from datetime import date
 
+from pages import prices, saved
+
 from sports_api.adapters import EventDraft, WerunAdapter
 from sports_api.adapters_season import lisbon_today, upcoming_day
 from sports_api.places import find_municipality
-from tests.pages import prices, saved
 
 _TODAY = date(2026, 12, 19)
 

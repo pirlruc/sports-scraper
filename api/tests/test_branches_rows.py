@@ -1,11 +1,11 @@
 """Merge fill-in and failed adapter runs."""
 
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.adapters import DistanceDraft, EventDraft
 from sports_api.httpclient import FetchResult
 from sports_api.pipeline import run_adapter, upsert_event
-from tests.test_pipeline import _draft
 
 
 def test_merge_fill_and_failed_run(session: Session) -> None:

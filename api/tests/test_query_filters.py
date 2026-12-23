@@ -4,13 +4,13 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.adapters_types import EventDraft
 from sports_api.models import Event
 from sports_api.pipeline import upsert_event
 from sports_api.queries import EventFilters, list_events
 from sports_api.vocab import ENROLLMENT_CODES
-from tests.test_pipeline import _draft
 
 
 def test_query_filters_sold_out_has_gpx_false_and_accent_municipality(

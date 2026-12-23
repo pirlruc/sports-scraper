@@ -3,12 +3,12 @@
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.models import ScrapeRun
 from sports_api.pipeline import upsert_event
 from sports_api.pipeline_status import mark_calendar, source_says_cancelled
 from sports_api.worker import expire_orphans
-from tests.test_pipeline import _draft
 
 
 def test_an_event_seen_again_is_confirmed(session: Session) -> None:

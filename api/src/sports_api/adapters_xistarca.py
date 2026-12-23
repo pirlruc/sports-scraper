@@ -3,11 +3,11 @@
 from datetime import date
 from urllib.parse import urljoin
 
-from sports_api.adapters_build import race_start, to_distance, with_phases
 from sports_api.adapters_dates import parse_pt_date
 from sports_api.adapters_html import HtmlNode, make_event_draft, node_text
 from sports_api.adapters_lines import named_length, parse_clock_time
 from sports_api.adapters_phases import Phase, link_phases, parse_euros
+from sports_api.adapters_races import race_start, to_distance, with_phases
 from sports_api.adapters_types import CalendarAdapter, DistanceDraft, EventDraft, HTMLParser
 from sports_api.httpclient import FetchResult
 from sports_api.textutil import normalize_name

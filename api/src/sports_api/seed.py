@@ -6,10 +6,10 @@ from typing import NamedTuple
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from sports_api.config import Settings
 from sports_api.db import session_scope
 from sports_api.editions import edition_and_key
 from sports_api.models import EnrollmentWindow, Event, RaceDistance
-from sports_api.settings import Settings
 from sports_api.textutil import distance_bucket, normalize_name, slug_for
 
 

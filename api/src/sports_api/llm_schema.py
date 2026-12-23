@@ -15,7 +15,7 @@ from pydantic import (
     model_validator,
 )
 
-from sports_api.adapters_build import LISBON
+from sports_api.adapters_races import LISBON
 from sports_api.attributes import TIMING_COMPANIES
 from sports_api.httpclient_guard import host_is_denied, is_gdpr_path
 from sports_api.llm_evidence import QUOTED_FACTS

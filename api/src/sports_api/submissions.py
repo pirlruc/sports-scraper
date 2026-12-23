@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from sports_api.attributes import competitions_in_name
+from sports_api.config import load_settings
 from sports_api.editions import edition_and_key
 from sports_api.gazetteer import fill_missing
 from sports_api.matching import Race, limits_from, linked_event
@@ -15,7 +16,6 @@ from sports_api.models import Event, EventSubmission
 from sports_api.pipeline import unique_event_slug
 from sports_api.present import ApiError
 from sports_api.schemas import SubmissionIn, SubmissionOut
-from sports_api.settings import load_settings
 from sports_api.textutil import normalize_name, slug_for
 from sports_api.urls import require_http_url
 

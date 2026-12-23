@@ -4,10 +4,10 @@ import re
 from dataclasses import dataclass, replace
 from datetime import date
 
-from sports_api.adapters_build import races_from_lines
 from sports_api.adapters_dates import build_distances
 from sports_api.adapters_html import extract_doc_links, node_attr, node_lines, node_text
 from sports_api.adapters_jsonld import jsonld_events
+from sports_api.adapters_races import races_from_lines
 from sports_api.adapters_types import DISCOVERY_ID, EventDraft, HTMLParser
 from sports_api.discovery_dates import race_days
 from sports_api.discovery_place import labelled_place, place_in_name

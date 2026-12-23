@@ -1,4 +1,5 @@
-# nodedevops node-quality. Pin is nodedevops 1.4.0 (CI-034).
+# nodedevops 1.10.0. uses: and devops_ref are that tag's commit (CI-034).
+# Every job runs on a pull request. The browser tests start the Compose stack of the repository.
 
 name: web-ci
 
@@ -19,19 +20,43 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
-      actions: write
-      packages: read
-      pull-requests: write
-    uses: pirlruc/nodedevops/.github/workflows/node-quality.yml@7b21c748677de117970eaf8dfdc06b0c2c7fcc48 # 1.4.0
+    uses: pirlruc/nodedevops/.github/workflows/node-quality.yml@d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9 # 1.10.0
     with:
-      devops_ref: 7b21c748677de117970eaf8dfdc06b0c2c7fcc48
+      devops_ref: d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9
       working_directory: web
       node_version: "24"
-      lint_command: npm run lint
+      # knip runs through run_knip, so the lint command is ESLint alone.
+      lint_command: npx --no-install eslint .
       typecheck_command: npm run typecheck
+      strict_tsconfigs: tsconfig.json
+      run_knip: true
       test_command: npm run test:coverage
-      statement_coverage: 95
-      branch_coverage: 95
+      coverage_report: coverage/lcov.info
+    secrets:
+      # The floors and the complexity limit come from the node profile at the docs/guardrails pin.
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
+
+  browser:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      packages: read
+    uses: pirlruc/nodedevops/.github/workflows/node-e2e.yml@d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9 # 1.10.0
+    with:
+      devops_ref: d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9
+      working_directory: web
+      node_version: "24"
+      # The version of @playwright/test in web/package-lock.json.
+      playwright_image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+      base_url: http://127.0.0.1:5173
+      compose_files: ../docker-compose.yml
+      # The values the stack and the tests need, written to GITHUB_ENV. The app has no service worker.
+      prepare_command: sh ../scripts/e2e-env.sh
+      test_command: WEB_URL="${BASE_URL}" npx --no-install playwright test --reporter=list,html
+      test_env: API_KEY
+      run_axe: true
+      axe_pages: / /agenda /prazos /submit
+      artifact_name: playwright-report
 
   schema-drift:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository

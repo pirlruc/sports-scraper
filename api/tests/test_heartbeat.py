@@ -8,9 +8,9 @@ from pathlib import Path
 import pytest
 
 from sports_api import heartbeat
+from sports_api.config import Settings
 from sports_api.heartbeat import beat, beating, heartbeat_path, is_alive
 from sports_api.httpclient import FetchResult
-from sports_api.settings import Settings
 
 
 def test_a_worker_is_alive_for_thirty_minutes_after_a_beat(

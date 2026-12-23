@@ -2,17 +2,17 @@
 
 from datetime import date, timedelta
 
+from callapi import call
+from editkit import DAY, crawled, draft, edited
+from readjson import read_model
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
+from test_api import _client
 
+from sports_api.config import Settings
 from sports_api.models import EnrollmentWindow, Event
 from sports_api.review import review_list
 from sports_api.schema_edit_out import ReviewPageOut
-from sports_api.settings import Settings
-from tests.callapi import call
-from tests.editkit import DAY, crawled, draft, edited
-from tests.readjson import read_model
-from tests.test_api import _client
 
 
 def _race(session: Session, name: str, day: date = DAY) -> Event:

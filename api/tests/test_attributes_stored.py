@@ -3,14 +3,14 @@
 from datetime import date
 
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
+from sports_api.config import Settings
 from sports_api.llm import enrich_event_from_document
 from sports_api.llm_merge import apply_llm_extraction
 from sports_api.llm_schema import LlmDistanceOut, LlmExtractionOut
 from sports_api.models import Event
 from sports_api.pipeline import upsert_event
-from sports_api.settings import Settings
-from tests.test_pipeline import _draft
 
 
 def test_next_edition_on_the_same_page_resets_what_was_of_last_year(session: Session) -> None:

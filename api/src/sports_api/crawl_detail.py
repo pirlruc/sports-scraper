@@ -7,6 +7,7 @@ from rapidfuzz import fuzz
 
 from sports_api.adapters import EventDraft
 from sports_api.adapters_types import PAGE_CAP
+from sports_api.config import Settings
 from sports_api.crawl_context import Crawl, url_is_denied
 from sports_api.httpcache import due_first
 from sports_api.httpclient import FetchResult
@@ -16,7 +17,6 @@ from sports_api.models import Event
 from sports_api.pipeline import add_run_error, upsert_event
 from sports_api.pipeline_changes import tracked
 from sports_api.places import find_municipality
-from sports_api.settings import Settings
 from sports_api.textutil import normalize_name
 
 # A race this close is read again daily, any other race weekly.

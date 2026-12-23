@@ -5,13 +5,13 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from test_pipeline import _draft
 
 from sports_api.llm_merge import apply_llm_extraction
 from sports_api.llm_schema import LlmExtractionOut
 from sports_api.llm_wire import Json
 from sports_api.models import EnrollmentWindow, Event, RaceDistance
 from sports_api.pipeline import upsert_event
-from tests.test_pipeline import _draft
 
 LISBON = ZoneInfo("Europe/Lisbon")
 

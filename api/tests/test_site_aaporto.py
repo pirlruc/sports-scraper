@@ -2,9 +2,10 @@
 
 from datetime import date
 
+from pages import saved
+
 from sports_api.adapters import PortoAdapter
 from sports_api.httpclient import FetchResult
-from tests.pages import saved
 
 _PORTO = "https://aaporto.pt/pagCalendario.php"
 
