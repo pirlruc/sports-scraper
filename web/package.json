@@ -1,7 +1,7 @@
 {
   "name": "sports-web",
   "private": true,
-  "version": "1.5.0",
+  "version": "1.6.0",
   "type": "module",
   "license": "GPL-3.0-only",
   "engines": {
@@ -52,6 +52,10 @@
     "vite": "6.4.6"
   },
   "overrides": {
-    "rollup": "4.70.2"
+    "rollup": "4.70.2",
+    "@stryker-mutator/core": {
+      "minimatch": "11.0.22",
+      "qs": "6.17.2"
+    }
   }
 }

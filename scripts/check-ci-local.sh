@@ -119,7 +119,7 @@ echo "==> shell: ShellCheck in the dialect of the scripts (sh), and shfmt (SHELL
 # of the org profile.
 docker run --rm -u "$(id -u):$(id -g)" -v "$ROOT:/mnt:ro" -w /mnt "$SHELLCHECK_IMAGE" -x -P SCRIPTDIR -s sh scripts/backup.sh scripts/restore.sh scripts/backup-lib.sh scripts/check-backup.sh
 docker run --rm -u "$(id -u):$(id -g)" -v "$ROOT:/mnt:ro" -w /mnt "$SHFMT_IMAGE" -d scripts/backup.sh scripts/restore.sh scripts/backup-lib.sh scripts/check-backup.sh
-docker run --rm -u "$(id -u):$(id -g)" -v "$ROOT:/mnt:ro" -w /mnt "$SHELLCHECK_IMAGE" -S error -x -P SCRIPTDIR scripts/check-pins.sh scripts/check-threshold-drift.sh scripts/check-workflow-callers.sh scripts/e2e-env.sh scripts/run-ops-local.sh
+docker run --rm -u "$(id -u):$(id -g)" -v "$ROOT:/mnt:ro" -w /mnt "$SHELLCHECK_IMAGE" -S error -x -P SCRIPTDIR scripts/check-pins.sh scripts/check-threshold-drift.sh scripts/check-workflow-callers.sh scripts/check-forwarded.sh scripts/e2e-env.sh scripts/run-ops-local.sh
 
 echo "==> backup and restore name the same stores (INFRA-DR-008)"
 sh scripts/check-backup.sh stores
@@ -253,6 +253,8 @@ docker tag "$API_IMAGE" ghcr.io/pirlruc/sports-scraper-api:gate
 docker tag "$WEB_IMAGE" ghcr.io/pirlruc/sports-scraper-web:gate
 vm_stack up --wait --pull never
 curl -fsS http://127.0.0.1:15174/api/v1/health
+echo "==> forwarded client address (APP-HTTP-007), production file"
+sh scripts/check-forwarded.sh "$(vm_stack ps -q api)" "$(vm_stack ps -q worker)"
 # Only the web port may be published, and only on the loopback address (DOCKER-COMPOSE-006).
 published="$(vm_stack ps --format '{{.Ports}}' | grep -oE '[0-9a-f.:]*->' || true)"
 if [ "$published" != "127.0.0.1:15174->" ]; then
@@ -273,6 +275,9 @@ echo "==> header checks of compose-smoke"
 HTTP_CHECKS="$(workflow_value .github/workflows/images.yml compose-smoke http_checks | sed "s/127.0.0.1:5173/127.0.0.1:${WEB_PORT}/")" \
 	python3 "$CONTAINER/scripts/http_checks.py"
 ran compose-smoke
+
+echo "==> forwarded client address (APP-HTTP-007), dev stack"
+sh scripts/check-forwarded.sh "$(docker compose ps -q api)" "$(docker compose ps -q worker)"
 
 echo "==> backup and restore round trip of the seeded stack (INFRA-DR-008)"
 # scripts/backup.sh, then scripts/restore.sh into a scratch database, then the rows of every table

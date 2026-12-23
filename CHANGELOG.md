@@ -7,8 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-23
+
 ### Added
 
+- Every page of `GET /api/v1/changes` carries a `resume_cursor`, so a reader can stop at the end of the feed and resume from that point later.
+- A merged change names the kept event and maps each removed distance to the kept distance that stands for it.
+- `LLM_PREFILL_DAILY_BUDGET` (default 10) is the daily model budget of the public submission pre-fill, apart from the worker's budget.
+- `python -m sports_api.cache_prune`, also a daily tick of the worker, deletes cached pages that have no row.
+- The API sends its own security headers.
 - `/ops` and the edit page have a "Sair" button. It forgets the operator key and every operator answer that the page had kept.
 - The map of a shared `?view=map` link waits for "Mostrar mapa" before it asks openstreetmap.org for tiles. The choice lasts until the page reloads and is kept in memory only.
 
@@ -18,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `API_KEY` needs at least 24 characters, and the API does not start with a shorter one.
+- A wrong operator key gets 401 before the body is read as JSON fields, and only refused keys count against the rate limit.
+- The change feed is paged by commit order with a new cursor format. Cursors from 1.5.0 are still read in this release.
+- Fields in a response that hold a code from a list (such as sources, job kinds, and rejection reasons) stay closed lists until 2.0.0, which will open them (deviation APP-HTTP-006).
 - `docker-compose.yml` has the hardening of `docker-compose.prod.yml`: read-only root filesystem, no capabilities, no new privileges, a process limit, and bounded logs.
 - The web server gives `POST /api/v1/submissions/prefill` its own 150 second read timeout.
 - Guardrails and scaffold are at 1.23.0. CI calls pydevops 4.0.3 (vulture, deptry, a derandomized Hypothesis profile), nodedevops 1.10.0 (strict tsconfig, knip, browser tests with axe on every pull request), commondevops v6.31.0 (shared policy, migration round trip with one row per table, version check before a release, digests in the release notes), and containerdevops 6.26.0 (image guard, security header checks in the Compose smoke).
@@ -36,6 +47,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A crawl that started before a reader's last page and committed after it no longer slips behind the cursor of `GET /api/v1/changes` or `updated_since`. Rows are stamped when they commit.
+- The public pre-fill no longer writes the page it reads to the cache volume. It stops after 25 seconds with 504 `prefill_timeout`, and the database transaction ends before the model call.
+- A submission field longer than its column gets 422 instead of 500.
+- The API believes a forwarded client address only from the web container. Web and API share a `proxy` network with a pinned subnet (10.213.77.0/28), and `FORWARDED_ALLOW_IPS` names only that subnet, so the worker or another container can no longer forge `X-Forwarded-For` to get around the per-client limits. `scripts/check-forwarded.sh` checks it in the local gate against both Compose files.
+- A redirect to another host is followed hop by hop through the address checks and with the per-site delay. Pages are fetched only on ports 80 and 443, and a proxy named in the environment is ignored.
+- Approving a submission locks it and takes the worker lock. A race stored in between gets 409 instead of 500.
+- An operator edit keeps the stored opening time of a phase that omits it.
+- The cursor of `sort=distance_km` keeps the exact distance.
+- A refreshment point or a T-shirt line on a finishers.com page is no longer read as a distance.
+- The per-host memory of the HTTP client, robots.txt, elevation, and model transports has a size limit, an expiry, and a lock.
+- The extensions are pinned to a version, and new indexes cover the approved event of a submission, the change feed order, and the price sort.
 - "A chave não foi aceite" shows only when the API refuses the key (401 or 403). Any other failure of `/ops` offers a retry. A key that the API answers with 401 is forgotten, and the key form comes back.
 - The edit link on a race appears as soon as the operator key is set, without a reload.
 - Race links encode the slug, and a calendar file link from the API must be an http(s) address or a path on the API.

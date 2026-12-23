@@ -1545,7 +1545,7 @@ milestones:
       # Opened by the ops audit on GitHub before this manifest owned them. The ids and titles are
       # the ones of the open issues, so a sync adopts them instead of opening a second set.
       - id: RACE-OPS-001
-        status: open
+        status: done
         title: Move to nodedevops 1.7.0 and delete the copied gate scripts
         overview:
           problem: >-
@@ -1581,7 +1581,7 @@ milestones:
         guardrail_refs: [NODE-TEST-002, NODE-TEST-005, NODE-CPLX-001, CI-034, CI-035]
         tasks:
           - id: RACE-OPS-001-T1
-            status: open
+            status: done
             title: Move the pin and remove the copies
             instructions:
               files:
@@ -1592,7 +1592,7 @@ milestones:
               - The pull request runs node-quality at 1.10.0 and passes
 
       - id: RACE-OPS-002
-        status: open
+        status: done
         title: Test the migrations with data and run the contract check from its pin
         overview:
           problem: >-
@@ -1622,7 +1622,7 @@ milestones:
         guardrail_refs: [CI-034, CI-035, CI-008]
         tasks:
           - id: RACE-OPS-002-T1
-            status: open
+            status: done
             title: Add the migration job, move the pin, and delete the copy
             instructions:
               files:
@@ -1635,7 +1635,7 @@ milestones:
             guardrail_refs: [CI-034, CI-035, CI-008]
 
       - id: RACE-POLICY-001
-        status: open
+        status: done
         title: Call the shared policy workflow instead of the copied jobs
         overview:
           problem: >-
@@ -1656,7 +1656,7 @@ milestones:
         guardrail_refs: [CI-018, CI-025, CI-058]
         tasks:
           - id: RACE-POLICY-001-T1
-            status: open
+            status: done
             title: Replace the two jobs
             instructions:
               files:
@@ -1959,6 +1959,18 @@ milestones:
                 - CHANGELOG.md
             verification:
               - sh scripts/check-ci-local.sh
+          - id: RACE-037-T6
+            status: open
+            title: Open the growing code lists in the 2.0.0 contract
+            instructions:
+              files:
+                - api/src/sports_api/vocab.py
+                - api/openapi.json
+                - docs/guardrail-deviations.yml
+            verification:
+              - Each response code list in api/openapi.json is either a string with its known codes in the description, or a closed enum documented as final for 2.x; the event type and the region stay closed (APP-HTTP-006)
+              - The APP-HTTP-006 entry is removed from docs/guardrail-deviations.yml
+              - sh scripts/check-ci-local.sh
 
       - id: RACE-038
         status: done
@@ -2121,7 +2133,7 @@ milestones:
               - sh scripts/check-ci-local.sh
       # Opened by the ops audit on GitHub before this manifest owned it (same ids and titles).
       - id: PYDEVOPS-001
-        status: open
+        status: done
         title: Call the pydevops 3.15.0 reusables
         overview:
           problem: >-
@@ -2150,7 +2162,7 @@ milestones:
         guardrail_refs: [CI-025, CI-058, CI-067, PY-TEST-002, PY-TEST-005]
         tasks:
           - id: PYDEVOPS-001-T1
-            status: open
+            status: done
             title: Re-pin the pydevops calls to 3.15.0
             instructions:
               files:
@@ -2160,7 +2172,7 @@ milestones:
               - The quality job is green on the pull request
             guardrail_refs: [CI-025, CI-058]
           - id: PYDEVOPS-001-T2
-            status: open
+            status: done
             title: Turn on the new gates that apply
             instructions:
               files:
@@ -2265,7 +2277,7 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
       - id: RACE-044
-        status: open
+        status: done
         title: The change feed and updated_since cannot skip late commits
         overview:
           problem: >-
@@ -2305,7 +2317,7 @@ milestones:
           - PY-TEST-002
         tasks:
           - id: RACE-044-T1
-            status: open
+            status: done
             title: Migration 1, the feed sequence and the stamping triggers
             instructions:
               files:
@@ -2317,7 +2329,7 @@ milestones:
               - A test compares the key in the trigger function with `LOCK_KEYS`
             guardrail_refs: [SQL-MIG-002]
           - id: RACE-044-T2
-            status: open
+            status: done
             title: Migration 2, the backfill, NOT NULL, and the indexes
             instructions:
               files:
@@ -2327,7 +2339,7 @@ milestones:
               - The indexes are built concurrently and the old one is dropped
             guardrail_refs: [SQL-MIG-002, SQL-KEY-001, APP-PAGE-002]
           - id: RACE-044-T3
-            status: open
+            status: done
             title: v2 cursor, legacy decode, and resume_cursor
             instructions:
               files:
@@ -2339,7 +2351,7 @@ milestones:
               - The OpenAPI comparison reports no breaking change
             guardrail_refs: [APP-HTTP-004, PY-TEST-002]
           - id: RACE-044-T4
-            status: open
+            status: done
             title: Docstrings and the handoff pitfall
             instructions:
               files:
@@ -2352,7 +2364,7 @@ milestones:
           store `resume_cursor` instead of its timestamp watermark
           (`catalog/sync.py`).
       - id: RACE-042
-        status: open
+        status: done
         title: Fix the API review findings
         overview:
           problem: >-
@@ -2408,7 +2420,7 @@ milestones:
           - NODE-RUN-002
         tasks:
           - id: RACE-042-T1
-            status: open
+            status: done
             title: "Bugs S2 to S10 and the seed GPX"
             instructions:
               files:
@@ -2423,7 +2435,7 @@ milestones:
               - The browser fixture allows no 502
             guardrail_refs: [PY-TEST-002]
           - id: RACE-042-T2
-            status: open
+            status: done
             title: Security of the client, the key check, and the caches
             instructions:
               files:
@@ -2435,7 +2447,7 @@ milestones:
               - The tests for ports, proxy environment, key order, rate bucket, PII fields, key length, bounded caches, and headers pass
             guardrail_refs: [PY-CONC-003, APP-TEST-001]
           - id: RACE-042-T3
-            status: open
+            status: done
             title: Guardrails 1.23.0 gaps
             instructions:
               files:
@@ -2447,7 +2459,7 @@ milestones:
               - The OpenAPI comparison reports the open code lists as non-breaking
             guardrail_refs: [SQL-MIG-002, SQL-EXT-001, SQL-KEY-001, SQL-KEY-003, APP-PAGE-002, APP-HTTP-006]
           - id: RACE-042-T4
-            status: open
+            status: done
             title: Merged change value, the Anthropic wire test, and mutation score
             instructions:
               files:
@@ -2457,7 +2469,7 @@ milestones:
               - "`python api/scripts/mutation_gate.py` reports a score at or above 70"
             guardrail_refs: [PY-TEST-005]
           - id: RACE-042-T5
-            status: open
+            status: done
             title: Infrastructure items
             instructions:
               files:
@@ -2469,3 +2481,37 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
             guardrail_refs: [INFRA-DR-008, DOCKER-COMPOSE-001, DOCKER-COMPOSE-005, DOCKER-COMPOSE-007, NODE-RUN-002]
+      - id: RACE-045
+        status: done
+        title: Release v1.6.0
+        overview:
+          problem: >-
+            The change feed fix, the API and web review fixes, guardrails 1.23.0,
+            and the backup scripts need one tagged release.
+          goal: >-
+            v1.6.0 is tagged, its images are published from the tag push, and
+            release.env carries their digests.
+        decision: >-
+          In the context of consumers that pin a version, facing fixes, new
+          settings, and additive fields, we decided on a minor release and
+          recorded APP-HTTP-006 as a deviation until 2.0.0, to achieve an
+          upgrade that breaks no client, accepting closed code lists for the
+          rest of the 1.x line.
+        acceptance_criteria:
+          - v1.6.0 images pass attestation verification
+          - The release carries release.env with both image digests
+          - The changelog, handoff, and backlog match the release
+        guardrail_refs:
+          - CI-034
+          - APP-HTTP-006
+        tasks:
+          - id: RACE-045-T1
+            status: done
+            title: Tag and publish v1.6.0
+            instructions:
+              files:
+                - CHANGELOG.md
+                - docs/ai-agent-handoff.md
+                - docs/guardrail-deviations.yml
+            verification:
+              - sh scripts/check-ci-local.sh
