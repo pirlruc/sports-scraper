@@ -14,16 +14,17 @@ compose() {
 
 # A variable of the postgres container, such as POSTGRES_USER.
 container_var() {
-	compose exec -T postgres printenv "$1"
+	compose exec -T postgres printenv "$1" </dev/null
 }
 
 # Run a tool of the postgres container as its superuser, on the database named by $1.
 # The rest of the arguments go to the tool. Standard input goes to the tool.
 in_postgres() {
-	tool="$1"
-	database="$2"
+	# The names carry a prefix because a POSIX function shares the variables of its caller.
+	pg_tool="$1"
+	pg_database="$2"
 	shift 2
-	compose exec -T postgres "$tool" -U "$(container_var POSTGRES_USER)" -d "$database" "$@"
+	compose exec -T postgres "$pg_tool" -U "$(container_var POSTGRES_USER)" -d "$pg_database" "$@"
 }
 
 # Run SQL from standard input: unaligned, no headers, and stop at the first error.
@@ -33,10 +34,10 @@ sql() {
 
 # The restore waits until the database accepts connections (INFRA-DR-008).
 wait_ready() {
-	tries=0
+	pg_tries=0
 	until in_postgres pg_isready postgres -q >/dev/null 2>&1; do
-		tries=$((tries + 1))
-		if [ "$tries" -ge 60 ]; then
+		pg_tries=$((pg_tries + 1))
+		if [ "$pg_tries" -ge 60 ]; then
 			echo "error: postgres is not ready after 120 seconds" >&2
 			return 1
 		fi

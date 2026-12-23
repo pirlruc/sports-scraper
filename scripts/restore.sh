@@ -44,7 +44,10 @@ if [ ! -s "${dump:?usage: restore.sh [--force] [--database NAME] DUMP}" ]; then
 	exit 66
 fi
 
-compose up -d --wait postgres
+# Start postgres only when it is not running, so a restore never recreates a running container.
+if [ -z "$(compose ps --status running --quiet postgres)" ]; then
+	compose up -d --wait postgres
+fi
 wait_ready
 compose exec -T postgres pg_restore --list <"$dump" >/dev/null
 
