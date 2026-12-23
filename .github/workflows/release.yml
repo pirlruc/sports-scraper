@@ -89,3 +89,37 @@ jobs:
     uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:
       images: ${{ format('ghcr.io/{0}/sports-scraper-api:{1} ghcr.io/{0}/sports-scraper-web:{1}', github.repository_owner, needs.version.outputs.number) }}
+
+  # DOCKER-COMPOSE-001: docker-compose.prod.yml pins its images by digest, and this job writes the
+  # three values of the release as release.env on the GitHub release. The operator runs Compose
+  # with COMPOSE_ENV_FILES=.env,release.env, so no one copies a digest by hand and no commit
+  # follows the tag. The digest is the one that the registry holds for the signed tag.
+  release-env:
+    needs: [version, release, images]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      packages: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REGISTRY_OWNER: ${{ github.repository_owner }}
+      NUMBER: ${{ needs.version.outputs.number }}
+      TAG: ${{ github.ref_name }}
+      REPOSITORY: ${{ github.repository }}
+    steps:
+      - name: Write release.env and attach it to the release
+        run: |
+          set -eu
+          printf '%s' "${GH_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+          digest() {
+            docker buildx imagetools inspect "ghcr.io/${REGISTRY_OWNER}/sports-scraper-$1:${NUMBER}" --format '{{.Manifest.Digest}}'
+          }
+          {
+            echo "SPORTS_VERSION=${NUMBER}"
+            echo "SPORTS_API_DIGEST=$(digest api)"
+            echo "SPORTS_WEB_DIGEST=$(digest web)"
+          } > release.env
+          grep -Ec '^SPORTS_(VERSION=[0-9]|(API|WEB)_DIGEST=sha256:[0-9a-f]{64}$)' release.env | grep -qx 3
+          cat release.env
+          gh release upload "${TAG}" release.env --clobber --repo "${REPOSITORY}"
