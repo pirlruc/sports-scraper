@@ -5,6 +5,7 @@ import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from sports_api.attributes import competitions_in_name
@@ -18,6 +19,7 @@ from sports_api.present import ApiError
 from sports_api.schemas import SubmissionIn, SubmissionOut
 from sports_api.textutil import normalize_name, slug_for
 from sports_api.urls import require_http_url
+from sports_api.worker_lock import wait_for_the_worker
 
 _EVENT_TYPES = frozenset({"road", "trail", "walk", "cross_country", "track", "ocr"})
 _REGIONS = frozenset({"mainland", "madeira", "azores"})
@@ -111,7 +113,12 @@ def approve_submission(
 
     Returns:
         The approved submission with ``approved_event_id``.
+
+    Raises:
+        ApiError: The submission is missing or was reviewed, a matching event exists, or a
+            crawl holds the catalog (409 ``catalog_busy``).
     """
+    wait_for_the_worker(session)
     row = _get_pending(session, submission_id)
     race = Race(row.name, row.start_date, row.municipality, row.region)
     if linked_event(session, race, limits_from(load_settings())) is not None:
@@ -146,7 +153,12 @@ def approve_submission(
         status="upcoming",
     )
     session.add(event)
-    session.flush()
+    try:
+        session.flush()
+    except IntegrityError as exc:
+        # Another writer stored the same race between the check above and this insert.
+        session.rollback()
+        raise ApiError(409, "duplicate_event", "matching event already exists") from exc
     row.status = "approved"
     row.review_note = review_note.strip()
     row.reviewed_at = datetime.now(UTC)
@@ -178,7 +190,9 @@ def reject_submission(
 
 def _get_pending(session: Session, submission_id: uuid.UUID) -> EventSubmission:
     """Load a pending submission or raise 404/409."""
-    row = session.get(EventSubmission, submission_id)
+    stmt = select(EventSubmission).where(EventSubmission.id == submission_id)
+    # The row stays locked until the commit, so two operators cannot approve it twice.
+    row = session.scalars(stmt.with_for_update().execution_options(populate_existing=True)).first()
     if row is None:
         raise ApiError(404, "not_found", "submission was not found")
     if row.status != "pending":

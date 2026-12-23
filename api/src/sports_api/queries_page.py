@@ -145,8 +145,8 @@ def _distance_key(session: Session, event: Event) -> str:
             RaceDistance.event_id == event.id, RaceDistance.is_active.is_(True)
         )
     )
-    km = _UNDISTANCED if least is None else float(least)
-    return f"{km:.4f}"
+    # repr keeps every digit of the float, so the next page starts right after this race.
+    return repr(_UNDISTANCED if least is None else float(least))
 
 
 def _away(point: Point | None) -> ColumnElement[float]:

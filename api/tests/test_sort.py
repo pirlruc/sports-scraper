@@ -102,3 +102,17 @@ def _names(session: Session, sort: str, now: datetime) -> list[str]:
             break
         cursor = nxt
     return found
+
+
+def test_the_distance_cursor_holds_the_exact_length(session: Session) -> None:
+    """Lengths that differ after the fourth decimal are still told apart across pages."""
+    now = datetime(2026, 1, 1, tzinfo=UTC)
+    for name, km in (("Um", 10.00006), ("Dois", 10.00007), ("Tres", 10.00008)):
+        event = make_event(name, date(2026, 5, 1))
+        session.add(event)
+        session.flush()
+        session.add(make_distance(event, 0, "10k"))
+        session.flush()
+        event.distances[0].distance_km = km
+    session.commit()
+    assert _names(session, "distance_km", now) == ["Um", "Dois", "Tres"]

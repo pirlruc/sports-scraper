@@ -2,8 +2,7 @@
 
 import uuid
 
-from sqlalchemy import delete, func, or_, select, text, update
-from sqlalchemy.exc import OperationalError
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from sports_api.merging_children import merge_distances, merge_windows
@@ -20,10 +19,8 @@ from sports_api.models_merge import EventAlias, MergeDismissal
 from sports_api.pipeline import EDITION_GAP
 from sports_api.pipeline_changes import now_utc, tracked
 from sports_api.present import ApiError
-from sports_api.schedule import lock_key
 from sports_api.suggestions import ordered
-
-_WAIT = "3s"
+from sports_api.worker_lock import wait_for_the_worker
 
 
 def merge_events(session: Session, keep_id: uuid.UUID, duplicate_id: uuid.UUID) -> Event:
@@ -46,7 +43,7 @@ def merge_events(session: Session, keep_id: uuid.UUID, duplicate_id: uuid.UUID) 
     """
     if keep_id == duplicate_id:
         raise ApiError(400, "same_event", "an event cannot be merged into itself")
-    _wait_for_the_worker(session)
+    wait_for_the_worker(session)
     rows = session.scalars(
         select(Event)
         .where(Event.id.in_((keep_id, duplicate_id)))
@@ -63,16 +60,6 @@ def merge_events(session: Session, keep_id: uuid.UUID, duplicate_id: uuid.UUID) 
     _merge(session, keep, gone)
     session.commit()
     return keep
-
-
-def _wait_for_the_worker(session: Session) -> None:
-    """Take the lock of the worker. A crawl holds events in memory and would undo a merge."""
-    session.execute(select(func.set_config("lock_timeout", _WAIT, True)))
-    try:
-        session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": lock_key("events")})
-    except OperationalError as exc:
-        session.rollback()
-        raise ApiError(409, "catalog_busy", "a crawl is running, try again later") from exc
 
 
 def _already_merged(session: Session, keep: Event, duplicate_id: uuid.UUID) -> Event:

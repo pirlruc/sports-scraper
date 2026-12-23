@@ -9,7 +9,6 @@ import httpx
 import pytest
 from analysiskit import Site
 from sqlalchemy.orm import Session
-from test_prefill import GAP, TODAY, URL, WRITTEN
 
 from sports_api import submission_prefill
 from sports_api.config import Settings
@@ -18,6 +17,7 @@ from sports_api.llm_budget import consume_llm_slot
 from sports_api.models_ops import HttpCache
 from sports_api.present import ApiError
 from sports_api.submission_prefill import prefill_submission
+from test_prefill import GAP, TODAY, URL, WRITTEN
 
 SETTINGS = Settings(
     api_key="test-api-key-0123456789",

@@ -71,13 +71,16 @@ def _phases(session: Session, distance_id: uuid.UUID) -> list[EnrollmentWindow]:
     return list(session.scalars(stmt.order_by(EnrollmentWindow.closes_at, EnrollmentWindow.id)))
 
 
-def edit_event(session: Session, event_id: str, body: EventEdit) -> EventEditOut:
+def edit_event(
+    session: Session, event_id: str, body: EventEdit, now: datetime | None = None
+) -> EventEditOut:
     """Correct an event, and lock what was corrected against the sources.
 
     Args:
         session: Open database session. It is committed.
         event_id: Id or slug. The slug does not change with the name.
         body: The corrections.
+        now: Clock for a new phase that gives no opening time. The current time when omitted.
 
     Returns:
         The event after the edit.
@@ -92,7 +95,7 @@ def edit_event(session: Session, event_id: str, body: EventEdit) -> EventEditOut
         with tracked(session, event, by_operator=True):
             _edit_facts(event, body)
             for item in body.distances:
-                _edit_distance(session, event, item)
+                _edit_distance(session, event, item, now or datetime.now(UTC))
             if body.distances:
                 event.price_min_cents, event.price_max_cents = stored_span(session, event.id)
         session.commit()
@@ -185,7 +188,7 @@ def _move(event: Event, facts: EventFactsEdit, given: set[str]) -> None:
     event.edition_year = event.start_date.year
 
 
-def _edit_distance(session: Session, event: Event, item: DistanceEdit) -> None:
+def _edit_distance(session: Session, event: Event, item: DistanceEdit, now: datetime) -> None:
     """Correct or add one distance, and lock it."""
     given = item.facts.model_fields_set
     row = _new_distance(session, event, item) if item.id is None else _known(session, event, item)
@@ -194,7 +197,7 @@ def _edit_distance(session: Session, event: Event, item: DistanceEdit) -> None:
     row.is_locked = not item.unlock
     session.flush()
     if item.phases is not None:
-        _replace_phases(session, row, item.phases)
+        _replace_phases(session, row, item.phases, now)
 
 
 def _known(session: Session, event: Event, item: DistanceEdit) -> RaceDistance:
@@ -226,19 +229,26 @@ def _new_distance(session: Session, event: Event, item: DistanceEdit) -> RaceDis
     return row
 
 
-def _replace_phases(session: Session, row: RaceDistance, phases: list[PhaseEdit]) -> None:
-    """Store exactly these phases. One that keeps its name keeps its id."""
+def _replace_phases(
+    session: Session, row: RaceDistance, phases: list[PhaseEdit], now: datetime
+) -> None:
+    """Store exactly these phases. One that keeps its name keeps its id.
+
+    A phase that gives no opening time keeps the stored one, so a correction of the price does
+    not move it. A new phase without one opens now, or when it closes if that is earlier.
+    """
     stored = {phase.phase_name: phase for phase in _phases(session, row.id)}
     if len({phase.phase_name for phase in phases}) < len(phases):
         raise ApiError(400, "bad_phases", "two phases of a distance have one name")
     for item in phases:
         phase = stored.pop(item.phase_name, None)
+        opens_at = item.opens_at or (phase.opens_at if phase is not None else now)
         if phase is None:
             phase = EnrollmentWindow(event_id=row.event_id, race_distance_id=row.id)
             session.add(phase)
         _reject_pii(item.phase_name, "phase_name")
         phase.phase_name = item.phase_name
-        phase.opens_at = item.opens_at or min(datetime.now(UTC), item.closes_at)
+        phase.opens_at = min(opens_at, item.closes_at)
         phase.closes_at = item.closes_at
         phase.price_cents = item.price_cents
         phase.federated_price_cents = item.federated_price_cents
