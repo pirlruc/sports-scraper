@@ -3,8 +3,8 @@
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
 
-from sports_api.adapters_build import LISBON
 from sports_api.adapters_dates import MONTHS, safe_date
+from sports_api.adapters_races import LISBON
 from sports_api.adapters_types import CalendarAdapter
 from sports_api.textutil import normalize_name
 

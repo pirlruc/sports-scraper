@@ -3,7 +3,6 @@
 from datetime import date
 from urllib.parse import urlparse
 
-from sports_api.adapters_build import race_start, to_distance
 from sports_api.adapters_dates import parse_pt_date
 from sports_api.adapters_html import (
     HtmlNode,
@@ -14,6 +13,7 @@ from sports_api.adapters_html import (
     node_url,
 )
 from sports_api.adapters_lines import NamedLength, named_length, parse_clock_time
+from sports_api.adapters_races import race_start, to_distance
 from sports_api.adapters_types import CalendarAdapter, DistanceDraft, EventDraft, HTMLParser
 from sports_api.httpclient import FetchResult
 

@@ -2,10 +2,10 @@
 
 from urllib.parse import urljoin
 
-from sports_api.adapters_build import races_from_lines
 from sports_api.adapters_dates import parse_pt_date
 from sports_api.adapters_html import HtmlNode, make_event_draft, node_lines, node_text
 from sports_api.adapters_lines import parse_clock_time
+from sports_api.adapters_races import races_from_lines
 from sports_api.adapters_types import CalendarAdapter, EventDraft, HTMLParser
 from sports_api.httpclient import FetchResult
 from sports_api.textutil import normalize_name

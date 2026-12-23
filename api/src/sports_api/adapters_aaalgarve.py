@@ -1,6 +1,5 @@
 """Timing site of the Algarve athletics association."""
 
-from sports_api.adapters_build import races_from_lines
 from sports_api.adapters_dates import parse_pt_date
 from sports_api.adapters_html import (
     HtmlNode,
@@ -11,6 +10,7 @@ from sports_api.adapters_html import (
     node_url,
 )
 from sports_api.adapters_lines import parse_clock_time
+from sports_api.adapters_races import races_from_lines
 from sports_api.adapters_types import CalendarAdapter, EventDraft, HTMLParser
 from sports_api.httpclient import FetchResult
 from sports_api.modalities import is_other_sport

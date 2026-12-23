@@ -72,7 +72,6 @@ router = APIRouter(
 NameQuery = Annotated[str, Query(max_length=80)]
 FiltersDep = Annotated[EventFilters, Depends(_filters)]
 PageSize = Annotated[int, Query(ge=1, le=200)]
-LimitQuery = Annotated[int, Query(le=200)]
 
 
 @router.get("/api/v1/geo/municipalities", response_model=list[MunicipalityOut])

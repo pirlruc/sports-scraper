@@ -1,7 +1,7 @@
 """Build the municipality and parish tables from the official map of Portugal (CAOP).
 
 Download the three archives named in ``SOURCES`` into one directory, then run:
-``uv run python scripts/build_gazetteer.py DIRECTORY``. No GIS library is needed.
+``uv run python -m scripts.make_gazetteer DIRECTORY``. No GIS library is needed.
 """
 
 import csv
@@ -16,8 +16,8 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import sqlalchemy as sa
-from caop_geometry import GRIDS, Wkb, centroid, to_degrees
 
+from scripts.caop_geometry import GRIDS, Wkb, centroid, to_degrees
 from sports_api.gazetteer import ALIASES
 from sports_api.textutil import normalize_name
 

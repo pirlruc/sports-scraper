@@ -7,12 +7,16 @@ import psycopg
 import pytest
 from alembic import command
 from alembic.config import Config
+from hypothesis import settings as hypothesis_settings
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from sports_api.db import make_engine, make_session_factory
 from sports_api.ratelimit import reset_limits
 from sports_api.settings import Settings
+
+# A fixed seed makes a failing example repeat on every run (PY-TEST-004).
+hypothesis_settings.register_profile("ci", derandomize=True)
 
 
 def _database_url() -> str:

@@ -1,7 +1,8 @@
 """Municipality centroids for all 308 Portuguese municipalities.
 
 Fonte: Direção-Geral do Território (DGT), CAOP 2025 (CC BY 4.0). ``data/gazetteer.json``
-records the files, and ``scripts/build_gazetteer.py`` rebuilds the tables from them.
+records the files, and ``scripts/make_gazetteer.py`` rebuilds the tables from them. Run it as
+``python -m scripts.make_gazetteer``.
 """
 
 import csv

@@ -2,7 +2,6 @@
 
 import re
 
-from sports_api.adapters_build import to_distance
 from sports_api.adapters_dates import parse_pt_date
 from sports_api.adapters_html import (
     make_event_draft,
@@ -10,6 +9,7 @@ from sports_api.adapters_html import (
     node_url,
 )
 from sports_api.adapters_lines import NamedLength, named_length
+from sports_api.adapters_races import to_distance
 from sports_api.adapters_types import CalendarAdapter, EventDraft, HTMLParser
 from sports_api.httpclient import FetchResult
 

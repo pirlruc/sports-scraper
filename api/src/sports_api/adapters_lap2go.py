@@ -2,11 +2,11 @@
 
 from urllib.parse import urljoin
 
-from sports_api.adapters_build import to_distance, with_phases
 from sports_api.adapters_dates import parse_pt_date
 from sports_api.adapters_html import HtmlNode, make_event_draft, node_lines, node_text
 from sports_api.adapters_lines import NamedLength, named_length
 from sports_api.adapters_phases import Phase, parse_euros
+from sports_api.adapters_races import to_distance, with_phases
 from sports_api.adapters_types import CalendarAdapter, DistanceDraft, EventDraft, HTMLParser
 from sports_api.httpclient import FetchResult
 from sports_api.modalities import classify_event, is_other_sport, sounds_like_running
