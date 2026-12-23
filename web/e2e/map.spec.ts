@@ -9,7 +9,10 @@ test("the map counts races that have no coordinates", async ({ page }) => {
   await expect(page.getByTestId("concelho-Sintra")).toHaveText("Sintra 1");
 });
 
-test("a shared map link asks no tile before the reader asks for the map", async ({ page, tiles }) => {
+test("a shared map link asks no tile before the reader asks for the map", async ({
+  page,
+  tiles,
+}) => {
   await page.goto("/?past=true&view=map");
   await expect(page.getByTestId("map-gate")).toBeVisible();
   await expect(page.getByTestId("concelho-Sintra")).toBeVisible();

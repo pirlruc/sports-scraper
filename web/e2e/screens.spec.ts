@@ -22,7 +22,9 @@ for (const [name, width] of Object.entries(WIDTHS)) {
         await page.goto(route);
         await page.waitForLoadState("networkidle");
         await expectAccessible(page, route);
-        const spill = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        const spill = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
         expect(spill, `sideways scroll on ${route}`).toBeLessThanOrEqual(0);
       }
     });
@@ -33,9 +35,13 @@ test("the month is right of the list on wide screens and above it on others", as
   await page.setViewportSize({ width: WIDTHS.wide, height: 900 });
   await page.goto(JUNE);
   await expect(page.getByTestId("day-2026-06-14").locator("[data-type]").first()).toBeVisible();
-  expect((await corner(page, "month-grid")).x).toBeGreaterThan((await corner(page, "calendar-list-heading")).x);
+  expect((await corner(page, "month-grid")).x).toBeGreaterThan(
+    (await corner(page, "calendar-list-heading")).x,
+  );
   await page.setViewportSize({ width: WIDTHS.phone, height: 900 });
-  expect((await corner(page, "month-grid")).y).toBeLessThan((await corner(page, "calendar-list-heading")).y);
+  expect((await corner(page, "month-grid")).y).toBeLessThan(
+    (await corner(page, "calendar-list-heading")).y,
+  );
 });
 
 test("the deadlines can be filtered by type", async ({ page }) => {

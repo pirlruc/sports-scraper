@@ -50,6 +50,8 @@ test.describe("the operator key", () => {
     await page.getByTestId("sign-out").click();
     await expect(page.getByTestId("ops-trigger-sync")).toBeHidden();
     await expect(page.getByTestId("ops-key-input")).toBeVisible();
-    expect(await page.evaluate(() => window.localStorage.length + window.sessionStorage.length)).toBe(0);
+    expect(
+      await page.evaluate(() => window.localStorage.length + window.sessionStorage.length),
+    ).toBe(0);
   });
 });

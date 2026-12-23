@@ -11,7 +11,10 @@ export { expect };
 
 const TILE_HOST = "https://tile.openstreetmap.org/";
 // A transparent 1x1 PNG.
-const TILE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
+const TILE = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64",
+);
 // A navigation cancels the requests of the page it leaves. That is not a failure of the page.
 const LEFT_BEHIND = "net::ERR_ABORTED";
 
@@ -64,16 +67,31 @@ export const test = base.extend<Options & Fixtures>({
 });
 
 /** WCAG 2.2 AA, every impact. */
-export async function expectAccessible(page: Page, where: string, rules: Record<string, { enabled: boolean }> = {}): Promise<void> {
-  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).options({ rules }).analyze();
-  expect(violations.map((item) => `${item.id} (${item.impact}): ${item.nodes.map((node) => node.target.join(" ")).join(", ")}`), `a11y violations on ${where}`).toEqual([]);
+export async function expectAccessible(
+  page: Page,
+  where: string,
+  rules: Record<string, { enabled: boolean }> = {},
+): Promise<void> {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(WCAG_TAGS)
+    .options({ rules })
+    .analyze();
+  expect(
+    violations.map(
+      (item) =>
+        `${item.id} (${item.impact}): ${item.nodes.map((node) => node.target.join(" ")).join(", ")}`,
+    ),
+    `a11y violations on ${where}`,
+  ).toEqual([]);
 }
 
 /** Press Tab until `selector` has the focus. Only the keyboard moves. */
 export async function tabTo(page: Page, selector: string, limit = 120): Promise<void> {
   for (let step = 0; step < limit; step += 1) {
     await page.keyboard.press("Tab");
-    if (await page.evaluate((wanted) => document.activeElement?.matches(wanted) === true, selector)) {
+    if (
+      await page.evaluate((wanted) => document.activeElement?.matches(wanted) === true, selector)
+    ) {
       return;
     }
   }

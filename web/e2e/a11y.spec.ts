@@ -30,7 +30,15 @@ test.describe("when the API fails", () => {
   test.use({ expectedErrors: [/status of 503/] });
 
   test("the explorer error passes WCAG 2.2 AA", async ({ page }) => {
-    await page.route((url) => url.pathname === "/api/v1/events", (route) => route.fulfill({ status: 503, contentType: "application/json", body: '{"code":"unavailable"}' }));
+    await page.route(
+      (url) => url.pathname === "/api/v1/events",
+      (route) =>
+        route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: '{"code":"unavailable"}',
+        }),
+    );
     await page.goto("/?past=true");
     await expect(page.getByTestId("error-state")).toBeVisible();
     await expectAccessible(page, "the explorer error");
