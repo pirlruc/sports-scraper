@@ -1,5 +1,6 @@
-import createClient from "openapi-fetch";
+import createClient, { type Middleware } from "openapi-fetch";
 import type { EditableEvent, EventEdit } from "../edit.ts";
+import { refuseOperatorKey } from "../session.ts";
 import type { components, paths } from "./schema.d.ts";
 
 export type EventSummary = components["schemas"]["EventSummaryOut"];
@@ -34,27 +35,47 @@ export class NotFoundError extends Error {}
 /** A crawl is running, so the catalog cannot change now. */
 export class CatalogBusyError extends Error {}
 
-/** The API refused an operator, and its code says why. */
+/** The API refused a call, and its code and HTTP status say why. */
 export class ApiProblem extends Error {
   readonly code: string;
+  readonly status: number;
 
-  constructor(code: string) {
+  constructor(code: string, status = 0) {
     super(code);
     this.code = code;
+    this.status = status;
   }
 }
 
-function problem(error: unknown): ApiProblem {
-  const code = typeof error === "object" && error !== null && "code" in error ? error.code : "";
-  return new ApiProblem(typeof code === "string" ? code : "");
+/** The API did not accept the operator key: 401 for a wrong key, 403 for a key without the right. */
+export function isRefused(error: unknown): boolean {
+  return error instanceof ApiProblem && (error.status === 401 || error.status === 403);
 }
 
-function authHeader(apiKey: string): Record<string, string> {
-  return { "X-API-Key": apiKey };
+function problem(error: unknown, response: Response): ApiProblem {
+  const code = typeof error === "object" && error !== null && "code" in error ? error.code : "";
+  return new ApiProblem(typeof code === "string" ? code : "", response.status);
 }
+
+const KEY_HEADER = "X-API-Key";
+
+function authHeader(apiKey: string): Record<string, string> {
+  return { [KEY_HEADER]: apiKey };
+}
+
+/** One place for a refused key: any operator call that answers 401 forgets the key. */
+const forgetRefusedKey: Middleware = {
+  onResponse({ request, response }) {
+    if (response.status === 401 && request.headers.has(KEY_HEADER)) {
+      refuseOperatorKey();
+    }
+    return undefined;
+  },
+};
 
 export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
   const client = createClient<paths>({ baseUrl, fetch: fetchImpl });
+  client.use(forgetRefusedKey);
   return {
     async events(query: EventQuery): Promise<EventPage> {
       const { data, error } = await client.GET("/api/v1/events", { params: { query } });
@@ -126,76 +147,76 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       return data;
     },
     async adminJobs(apiKey: string): Promise<JobStateOut[]> {
-      const { data, error } = await client.GET("/api/v1/admin/jobs", { headers: authHeader(apiKey) });
+      const { data, error, response } = await client.GET("/api/v1/admin/jobs", { headers: authHeader(apiKey) });
       if (error || !data) {
-        throw new Error("adminJobs");
+        throw problem(error, response);
       }
       return data.items;
     },
     async adminRuns(apiKey: string): Promise<ScrapeRunOut[]> {
-      const { data, error } = await client.GET("/api/v1/admin/runs", { headers: authHeader(apiKey) });
+      const { data, error, response } = await client.GET("/api/v1/admin/runs", { headers: authHeader(apiKey) });
       if (error || !data) {
-        throw new Error("adminRuns");
+        throw problem(error, response);
       }
       return data.items;
     },
     async discoveryRuns(apiKey: string): Promise<DiscoveryRunOut[]> {
-      const { data, error } = await client.GET("/api/v1/admin/discovery-runs", { headers: authHeader(apiKey) });
+      const { data, error, response } = await client.GET("/api/v1/admin/discovery-runs", { headers: authHeader(apiKey) });
       if (error || !data) {
-        throw new Error("discoveryRuns");
+        throw problem(error, response);
       }
       return data.items;
     },
     async triggerSync(apiKey: string, sourceId = ""): Promise<string> {
-      const { data, error } = await client.POST("/api/v1/admin/sync", {
+      const { data, error, response } = await client.POST("/api/v1/admin/sync", {
         headers: authHeader(apiKey),
         body: { kind: sourceId ? "source" : "full", source_id: sourceId },
       });
       if (error || !data) {
-        throw new Error("triggerSync");
+        throw problem(error, response);
       }
       return data.job_id;
     },
     async adminSubmissions(apiKey: string): Promise<SubmissionOut[]> {
-      const { data, error } = await client.GET("/api/v1/admin/submissions", { headers: authHeader(apiKey) });
+      const { data, error, response } = await client.GET("/api/v1/admin/submissions", { headers: authHeader(apiKey) });
       if (error || !data) {
-        throw new Error("adminSubmissions");
+        throw problem(error, response);
       }
       return data.items;
     },
     async approveSubmission(apiKey: string, id: string): Promise<SubmissionOut> {
-      const { data, error } = await client.POST("/api/v1/admin/submissions/{submission_id}/approve", {
+      const { data, error, response } = await client.POST("/api/v1/admin/submissions/{submission_id}/approve", {
         headers: authHeader(apiKey),
         params: { path: { submission_id: id } },
         body: { review_note: "" },
       });
       if (error || !data) {
-        throw new Error("approveSubmission");
+        throw problem(error, response);
       }
       return data;
     },
     async rejectSubmission(apiKey: string, id: string): Promise<SubmissionOut> {
-      const { data, error } = await client.POST("/api/v1/admin/submissions/{submission_id}/reject", {
+      const { data, error, response } = await client.POST("/api/v1/admin/submissions/{submission_id}/reject", {
         headers: authHeader(apiKey),
         params: { path: { submission_id: id } },
         body: { review_note: "" },
       });
       if (error || !data) {
-        throw new Error("rejectSubmission");
+        throw problem(error, response);
       }
       return data;
     },
     async mergeSuggestions(apiKey: string): Promise<MergeSuggestion[]> {
-      const { data, error } = await client.GET("/api/v1/admin/merge-suggestions", { headers: authHeader(apiKey) });
+      const { data, error, response } = await client.GET("/api/v1/admin/merge-suggestions", { headers: authHeader(apiKey) });
       if (error || !data) {
-        throw new Error("mergeSuggestions");
+        throw problem(error, response);
       }
       return data.items;
     },
     async reviewList(apiKey: string): Promise<ReviewPage> {
-      const { data, error } = await client.GET("/api/v1/admin/review", { headers: authHeader(apiKey), params: { query: { limit: 200 } } });
+      const { data, error, response } = await client.GET("/api/v1/admin/review", { headers: authHeader(apiKey), params: { query: { limit: 200 } } });
       if (error || !data) {
-        throw new Error("review");
+        throw problem(error, response);
       }
       return data;
     },
@@ -218,50 +239,50 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       }
     },
     async capabilities(apiKey: string): Promise<{ analysis: boolean }> {
-      const { data, error } = await client.GET("/api/v1/admin/capabilities", { headers: authHeader(apiKey) });
+      const { data, error, response } = await client.GET("/api/v1/admin/capabilities", { headers: authHeader(apiKey) });
       if (!data) {
-        throw problem(error);
+        throw problem(error, response);
       }
       return data;
     },
     async editableEvent(apiKey: string, id: string): Promise<EditableEvent> {
-      const { data, error } = await client.GET("/api/v1/admin/events/{event_id}", {
+      const { data, error, response } = await client.GET("/api/v1/admin/events/{event_id}", {
         headers: authHeader(apiKey),
         params: { path: { event_id: id } },
       });
       if (!data) {
-        throw problem(error);
+        throw problem(error, response);
       }
       return data;
     },
     async editEvent(apiKey: string, id: string, body: EventEdit): Promise<EditableEvent> {
-      const { data, error } = await client.PATCH("/api/v1/admin/events/{event_id}", {
+      const { data, error, response } = await client.PATCH("/api/v1/admin/events/{event_id}", {
         headers: authHeader(apiKey),
         params: { path: { event_id: id } },
         body,
       });
       if (!data) {
-        throw problem(error);
+        throw problem(error, response);
       }
       return data;
     },
     /** Without a file, the server reads the stored link. */
     async analyseEvent(apiKey: string, id: string, file: File | null): Promise<Analysis> {
       const upload = file ? { body: file.name, bodySerializer: () => file } : {};
-      const { data, error } = await client.POST("/api/v1/admin/events/{event_id}/analysis", {
+      const { data, error, response } = await client.POST("/api/v1/admin/events/{event_id}/analysis", {
         headers: { ...authHeader(apiKey), ...(file ? { "Content-Type": "application/pdf" } : {}) },
         params: { path: { event_id: id } },
         ...upload,
       });
       if (!data) {
-        throw problem(error);
+        throw problem(error, response);
       }
       return data;
     },
     async prefillSubmission(url: string): Promise<SubmissionPrefill> {
-      const { data, error } = await client.POST("/api/v1/submissions/prefill", { body: { url } });
+      const { data, error, response } = await client.POST("/api/v1/submissions/prefill", { body: { url } });
       if (!data) {
-        throw problem(error);
+        throw problem(error, response);
       }
       return data;
     },

@@ -8,8 +8,7 @@ import { formatEur, formatInstant, formatInstantDay, formatKm, formatMetres, for
 import { elevationStats, previewPath } from "../../gpx.ts";
 import { certificationLabel, competitionLabel, sourceLabel, surfaceLabel, t } from "../../i18n/catalog.ts";
 import { distanceName } from "../../place.ts";
-import { getOperatorKey } from "../../session.ts";
-import { safeHref } from "../../urls.ts";
+import { eventPath, safeHref } from "../../urls.ts";
 import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
 import { PANEL, QUIET_BUTTON } from "../styles.ts";
 import { typeClass } from "../tones.ts";
@@ -17,6 +16,7 @@ import { StatusBadge, TypeBadge } from "../Badges.tsx";
 import { ActionBar } from "./ActionBar.tsx";
 import { DistanceTable } from "./Distances.tsx";
 import { MeetingPlace } from "./MeetingPlace.tsx";
+import { useOperator } from "../useOperator.ts";
 
 export function Detail({ api, baseUrl }: { api: Api; baseUrl: string }) {
   const { id = "" } = useParams();
@@ -55,37 +55,55 @@ function Race({ api, baseUrl, event }: { api: Api; baseUrl: string; event: Event
   return (
     <main data-testid="detail" className="mx-auto max-w-4xl space-y-6 px-4 py-6">
       <PageTitle name={event.name} />
-      <header className={`${typeClass(event.event_type)} ${PANEL} space-y-3 border-l-4 border-l-(--type) p-5`}>
-        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-          <TypeBadge testId="modality" code={event.event_type} />
-          <StatusBadge testId="enrollment-badge" code={event.enrollment_status} />
-          {getOperatorKey() ? <Link to={`/events/${event.slug}/editar`} data-testid="edit-race" className="ml-auto text-link hover:underline">{t("editRace")}</Link> : null}
-        </div>
-        <h1 className="text-2xl font-bold break-words text-ink">{event.name}</h1>
-        <p data-testid="detail-when" className="flex items-center gap-1.5 text-sm font-medium text-ink tabular-nums">
-          <CalendarDays aria-hidden="true" className="size-4 text-soft" />
-          {formatRaceDay(event.start_date)}
-          {event.start_time ? <span data-testid="detail-time"> {event.start_time}</span> : null}
-        </p>
-        <MeetingPlace event={event} />
-        <ActionBar event={event} baseUrl={baseUrl} />
-      </header>
-
-      {distance ? (
-        <section className={`${PANEL} space-y-4 p-5`}>
-          <h2 className="text-base font-semibold text-ink">{event.distances.length > 1 ? t("distances") : distanceName(distance.name)}</h2>
-          {event.distances.length > 1 ? <DistanceTable event={event} picked={distance.id} onPick={setPicked} /> : null}
-          {event.distances.length > 1 ? <h3 data-testid="picked-distance" className="text-sm font-semibold text-ink">{distanceName(distance.name)}</h3> : null}
-          <DistanceFacts api={api} distance={distance} />
-        </section>
-      ) : null}
-
+      <RaceHeader baseUrl={baseUrl} event={event} />
+      {distance ? <DistancePanel api={api} event={event} distance={distance} onPick={setPicked} /> : null}
       <RaceFacts event={event} />
       <Timeline event={event} />
       <LogisticsPanel logistics={event.logistics} />
       <Editions labels={event.series ?? []} />
       <p data-testid="disclaimer" className="text-xs text-soft">{t("disclaimer")}</p>
     </main>
+  );
+}
+
+function RaceHeader({ baseUrl, event }: { baseUrl: string; event: EventDetail }) {
+  return (
+    <header className={`${typeClass(event.event_type)} ${PANEL} space-y-3 border-l-4 border-l-(--type) p-5`}>
+      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+        <TypeBadge testId="modality" code={event.event_type} />
+        <StatusBadge testId="enrollment-badge" code={event.enrollment_status} />
+        <EditLink slug={event.slug} />
+      </div>
+      <h1 className="text-2xl font-bold break-words text-ink">{event.name}</h1>
+      <p data-testid="detail-when" className="flex items-center gap-1.5 text-sm font-medium text-ink tabular-nums">
+        <CalendarDays aria-hidden="true" className="size-4 text-soft" />
+        {formatRaceDay(event.start_date)}
+        {event.start_time ? <span data-testid="detail-time"> {event.start_time}</span> : null}
+      </p>
+      <MeetingPlace event={event} />
+      <ActionBar event={event} baseUrl={baseUrl} />
+    </header>
+  );
+}
+
+/** Only an operator with a key sees the way to the edit page. It shows as soon as the key is set. */
+function EditLink({ slug }: { slug: string }) {
+  const operator = useOperator();
+  if (!operator.key) {
+    return null;
+  }
+  return <Link to={eventPath(slug, "editar")} data-testid="edit-race" className="ml-auto text-link hover:underline">{t("editRace")}</Link>;
+}
+
+function DistancePanel({ api, event, distance, onPick }: { api: Api; event: EventDetail; distance: Distance; onPick: (id: string) => void }) {
+  const several = event.distances.length > 1;
+  return (
+    <section className={`${PANEL} space-y-4 p-5`}>
+      <h2 className="text-base font-semibold text-ink">{several ? t("distances") : distanceName(distance.name)}</h2>
+      {several ? <DistanceTable event={event} picked={distance.id} onPick={onPick} /> : null}
+      {several ? <h3 data-testid="picked-distance" className="text-sm font-semibold text-ink">{distanceName(distance.name)}</h3> : null}
+      <DistanceFacts api={api} distance={distance} />
+    </section>
   );
 }
 
@@ -240,7 +258,7 @@ function Editions({ labels }: { labels: string[] }) {
         {labels.map((label) => {
           const [year, slug] = label.split("|");
           return (
-            <Link key={label} to={`/events/${slug || label}`} data-testid={`edition-${slug || label}`} className="rounded-full bg-strong px-3 py-1 text-xs font-medium text-link hover:bg-accent-soft">
+            <Link key={label} to={eventPath(slug || label)} data-testid={`edition-${slug || label}`} className="rounded-full bg-strong px-3 py-1 text-xs font-medium text-link hover:bg-accent-soft">
               {year || label}
             </Link>
           );

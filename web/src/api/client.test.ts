@@ -1,88 +1,106 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ApiProblem, CatalogBusyError, NotFoundError, createApi } from "./client.ts";
+import { clearOperatorKey, getOperatorKey, operatorSession, setOperatorKey } from "../session.ts";
+import { ApiProblem, CatalogBusyError, NotFoundError, createApi, isRefused } from "./client.ts";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 }
 
-test("client reads catalog, ops, and submission endpoints and rejects errors", async () => {
-  let seen = "";
-  const api = createApi("http://127.0.0.1:8000", async (input) => {
-    const url = input instanceof Request ? input.url : String(input);
-    seen = url;
-    if (url.includes("/events/facets")) {
-      return jsonResponse({ total: 1, missing_coordinates: 0, region: [{ key: "mainland", count: 1 }] });
-    }
-    if (url.includes("/events/serra")) {
-      return jsonResponse({ name: "Serra", distances: [], logistics: {} });
-    }
-    if (url.endsWith("/elevation")) {
-      return jsonResponse({ samples: [[0, 10], [1, 40]] });
-    }
-    if (url.includes("/enrollments")) {
-      return jsonResponse({ items: [] });
-    }
-    if (url.includes("/geo/municipalities")) {
-      return jsonResponse([{ name: "Sintra", district: "Lisboa", latitude: 38.8, longitude: -9.4 }]);
-    }
-    if (url.endsWith("/health")) {
-      return jsonResponse({ database: "ok", adapters: {}, events_total: 1, sources: {} });
-    }
-    if (url.endsWith("/admin/jobs")) {
-      return jsonResponse({ items: [{ id: "j1", kind: "full", source_id: "", status: "done", error: "", created_at: "2026-01-01" }] });
-    }
-    if (url.endsWith("/admin/runs")) {
-      return jsonResponse({ items: [{ id: "r1", source_id: "atrp", started_at: "2026-01-01", status: "ok", error_summary: "", events_seen: 2, events_new: 1, errors: [] }] });
-    }
-    if (url.endsWith("/admin/discovery-runs")) {
-      return jsonResponse({ items: [{ id: "d1" }] });
-    }
-    if (url.endsWith("/admin/sync")) {
-      return jsonResponse({ job_id: "j2" });
-    }
-    if (url.endsWith("/admin/submissions")) {
-      return jsonResponse({ items: [{ id: "s1", name: "Nova", status: "pending" }] });
-    }
-    if (url.endsWith("/approve")) {
-      return jsonResponse({ id: "s1", name: "Nova", status: "approved" });
-    }
-    if (url.endsWith("/reject")) {
-      return jsonResponse({ id: "s1", name: "Nova", status: "rejected" });
-    }
-    if (url.endsWith("/submissions")) {
-      return jsonResponse({ id: "s1", name: "Nova", status: "pending" }, 201);
-    }
-    return jsonResponse({ items: [{ id: "1", name: "Serra" }], next_cursor: "", total: 2 });
+const BASE = "http://127.0.0.1:8000";
+
+/** What the fake API answers, by the first rule whose test the address passes. */
+const ROUTES: readonly [(url: string) => boolean, unknown, number?][] = [
+  [(url) => url.includes("/events/facets"), { total: 1, missing_coordinates: 0, region: [{ key: "mainland", count: 1 }] }],
+  [(url) => url.includes("/events/serra"), { name: "Serra", distances: [], logistics: {} }],
+  [(url) => url.endsWith("/elevation"), { samples: [[0, 10], [1, 40]] }],
+  [(url) => url.includes("/enrollments"), { items: [] }],
+  [(url) => url.includes("/geo/municipalities"), [{ name: "Sintra", district: "Lisboa", latitude: 38.8, longitude: -9.4 }]],
+  [(url) => url.endsWith("/health"), { database: "ok", adapters: {}, events_total: 1, sources: {} }],
+  [(url) => url.endsWith("/admin/jobs"), { items: [{ id: "j1", kind: "full", source_id: "", status: "done", error: "", created_at: "2026-01-01" }] }],
+  [(url) => url.endsWith("/admin/runs"), { items: [{ id: "r1", source_id: "atrp", started_at: "2026-01-01", status: "ok", error_summary: "", events_seen: 2, events_new: 1, errors: [] }] }],
+  [(url) => url.endsWith("/admin/discovery-runs"), { items: [{ id: "d1" }] }],
+  [(url) => url.endsWith("/admin/sync"), { job_id: "j2" }],
+  [(url) => url.endsWith("/admin/submissions"), { items: [{ id: "s1", name: "Nova", status: "pending" }] }],
+  [(url) => url.endsWith("/approve"), { id: "s1", name: "Nova", status: "approved" }],
+  [(url) => url.endsWith("/reject"), { id: "s1", name: "Nova", status: "rejected" }],
+  [(url) => url.endsWith("/submissions"), { id: "s1", name: "Nova", status: "pending" }, 201],
+  [() => true, { items: [{ id: "1", name: "Serra" }], next_cursor: "", total: 2 }],
+];
+
+function urlOf(input: RequestInfo | URL): string {
+  return input instanceof Request ? input.url : String(input);
+}
+
+/** The fake API, and the last address it was asked for. */
+function routed() {
+  const seen = { url: "" };
+  const api = createApi(BASE, async (input) => {
+    seen.url = urlOf(input);
+    const [, body, status] = ROUTES.find(([matches]) => matches(seen.url)) ?? ROUTES[ROUTES.length - 1];
+    return jsonResponse(body, status);
   });
+  return { api, seen };
+}
+
+const SUBMISSION = {
+  name: "Nova",
+  start_date: "2026-09-20",
+  event_type: "trail",
+  sub_discipline: "",
+  region: "mainland",
+  district: "Lisboa",
+  municipality: "Sintra",
+  official_url: "",
+  registration_url: "",
+  regulamento_url: "",
+  guia_do_atleta_url: "",
+  organizer_name: "",
+  notes: "",
+} as const;
+
+test("a page of races sends every filter and reads the cursor", async () => {
+  const { api, seen } = routed();
   const page = await api.events({ region: "mainland", event_type: ["road", "trail"], weekend: true });
   assert.equal(page.items[0]?.name, "Serra");
   assert.equal(page.nextCursor, null);
   assert.equal(page.total, 2);
-  assert.match(seen, /event_type=road/);
-  assert.match(seen, /event_type=trail/);
-  assert.match(seen, /weekend=true/);
-  const counted = createApi("http://127.0.0.1:8000", async () => jsonResponse({
-    items: [{ id: "1", name: "Serra" }],
-    next_cursor: "n",
-  }));
+  assert.match(seen.url, /event_type=road/);
+  assert.match(seen.url, /event_type=trail/);
+  assert.match(seen.url, /weekend=true/);
+});
+
+test("a page without a total counts its races", async () => {
+  const counted = createApi(BASE, async () => jsonResponse({ items: [{ id: "1", name: "Serra" }], next_cursor: "n" }));
   const fallback = await counted.events({});
   assert.equal(fallback.total, 1);
   assert.equal(fallback.nextCursor, "n");
-  assert.equal((await api.event("serra")).name, "Serra");
-  assert.deepEqual(await api.enrollments(), []);
+});
+
+test("the deadlines follow every cursor", async () => {
   const asked: (string | null)[] = [];
-  const paged = createApi("http://127.0.0.1:8000", async (input) => {
-    asked.push(new URL(input instanceof Request ? input.url : String(input)).searchParams.get("cursor"));
+  const paged = createApi(BASE, async (input) => {
+    asked.push(new URL(urlOf(input)).searchParams.get("cursor"));
     return jsonResponse({ items: [{ id: String(asked.length) }], next_cursor: asked.length < 3 ? `c${asked.length}` : null });
   });
   assert.deepEqual((await paged.enrollments()).map((row) => row.id), ["1", "2", "3"]);
   assert.deepEqual(asked, [null, "c1", "c2"]);
+});
+
+test("the public reads return what the API answered", async () => {
+  const { api } = routed();
+  assert.equal((await api.event("serra")).name, "Serra");
+  assert.deepEqual(await api.enrollments(), []);
   assert.equal((await api.municipalities("si"))[0]?.name, "Sintra");
   assert.deepEqual(await api.elevation("d"), [[0, 10], [1, 40]]);
   assert.equal((await api.facets({})).total, 1);
   assert.equal((await api.health()).database, "ok");
+  assert.equal((await api.createSubmission(SUBMISSION)).id, "s1");
+});
+
+test("the operator reads and actions return what the API answered", async () => {
+  const { api } = routed();
   assert.equal((await api.adminJobs("k"))[0]?.id, "j1");
   assert.equal((await api.adminRuns("k"))[0]?.id, "r1");
   assert.equal((await api.discoveryRuns("k"))[0]?.id, "d1");
@@ -91,41 +109,66 @@ test("client reads catalog, ops, and submission endpoints and rejects errors", a
   assert.equal((await api.adminSubmissions("k"))[0]?.id, "s1");
   assert.equal((await api.approveSubmission("k", "s1")).status, "approved");
   assert.equal((await api.rejectSubmission("k", "s1")).status, "rejected");
-  const subPayload = {
-    name: "Nova",
-    start_date: "2026-09-20",
-    event_type: "trail",
-    sub_discipline: "",
-    region: "mainland",
-    district: "Lisboa",
-    municipality: "Sintra",
-    official_url: "",
-    registration_url: "",
-    regulamento_url: "",
-    guia_do_atleta_url: "",
-    organizer_name: "",
-    notes: "",
-  };
-  assert.equal((await api.createSubmission(subPayload)).id, "s1");
+});
 
-  const failing = createApi("http://127.0.0.1:8000", async () => jsonResponse({ code: "no" }, 500));
-  await assert.rejects(() => failing.events({}));
-  await assert.rejects(() => failing.event("x"));
-  const missing = createApi("http://127.0.0.1:8000", async () => jsonResponse({ code: "not_found" }, 404));
+test("a failed public read rejects, and a missing race says so", async () => {
+  const failing = createApi(BASE, async () => jsonResponse({ code: "no" }, 500));
+  const missing = createApi(BASE, async () => jsonResponse({ code: "not_found" }, 404));
   await assert.rejects(() => missing.event("x"), NotFoundError);
-  await assert.rejects(() => failing.enrollments());
-  await assert.rejects(() => failing.municipalities("si"));
-  await assert.rejects(() => failing.elevation("d"));
-  await assert.rejects(() => failing.facets({}));
-  await assert.rejects(() => failing.health());
-  await assert.rejects(() => failing.adminJobs("k"));
-  await assert.rejects(() => failing.adminRuns("k"));
-  await assert.rejects(() => failing.discoveryRuns("k"));
-  await assert.rejects(() => failing.triggerSync("k"));
-  await assert.rejects(() => failing.adminSubmissions("k"));
-  await assert.rejects(() => failing.approveSubmission("k", "s1"));
-  await assert.rejects(() => failing.rejectSubmission("k", "s1"));
-  await assert.rejects(() => failing.createSubmission(subPayload));
+  const calls = [
+    () => failing.events({}),
+    () => failing.event("x"),
+    () => failing.enrollments(),
+    () => failing.municipalities("si"),
+    () => failing.elevation("d"),
+    () => failing.facets({}),
+    () => failing.health(),
+    () => failing.createSubmission(SUBMISSION),
+  ];
+  for (const call of calls) {
+    await assert.rejects(call);
+  }
+});
+
+test("a failed operator call rejects with the code and the status", async () => {
+  const failing = createApi(BASE, async () => jsonResponse({ code: "no" }, 500));
+  const named = (error: unknown) => error instanceof ApiProblem && error.code === "no" && error.status === 500 && !isRefused(error);
+  const calls = [
+    () => failing.adminJobs("k"),
+    () => failing.adminRuns("k"),
+    () => failing.discoveryRuns("k"),
+    () => failing.triggerSync("k"),
+    () => failing.adminSubmissions("k"),
+    () => failing.approveSubmission("k", "s1"),
+    () => failing.rejectSubmission("k", "s1"),
+  ];
+  for (const call of calls) {
+    await assert.rejects(call, named);
+  }
+});
+
+test("a 401 to an operator call forgets the key, once, in the client", async () => {
+  setOperatorKey("wrong");
+  const refused = createApi(BASE, async () => jsonResponse({ code: "unauthorized" }, 401));
+  await assert.rejects(() => refused.adminJobs("wrong"), (error: unknown) => isRefused(error));
+  assert.equal(getOperatorKey(), "");
+  assert.equal(operatorSession().refused, true);
+});
+
+test("a 403 is refused but keeps the key", async () => {
+  setOperatorKey("limited");
+  const forbidden = createApi(BASE, async () => jsonResponse({ code: "forbidden" }, 403));
+  await assert.rejects(() => forbidden.adminJobs("limited"), (error: unknown) => isRefused(error));
+  assert.equal(getOperatorKey(), "limited");
+  clearOperatorKey();
+});
+
+test("a 401 to a public call leaves the operator key alone", async () => {
+  setOperatorKey("good");
+  const odd = createApi(BASE, async () => jsonResponse({ code: "unauthorized" }, 401));
+  await assert.rejects(() => odd.health());
+  assert.equal(getOperatorKey(), "good");
+  clearOperatorKey();
 });
 
 test("a merge tells a running crawl from any other refusal", async () => {

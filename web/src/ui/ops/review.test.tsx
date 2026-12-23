@@ -1,52 +1,60 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { act } from "react";
 
 import type { Api } from "../../api/client.ts";
 import { clearOperatorKey } from "../../session.ts";
-import { fakeApi, fillControl, render } from "../../test/app.ts";
+import { fakeApi, render } from "../../test/app.ts";
+import { attr, find, text, unlock } from "../../test/dom.ts";
 
 async function unlocked(api: Api) {
   clearOperatorKey();
   const view = await render("/ops", api);
-  await act(async () => fillControl(view.host, "[data-testid=ops-key-input]", "good", "input"));
-  await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=ops-unlock]")?.click();
-  });
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  });
+  await unlock(view);
   return view;
 }
 
-test("the races to review say what they lack and link to the edit form", async () => {
-  const row = { id: "1", slug: "serra", name: "Trail da Serra", start_date: "2027-06-14", municipality: "Sintra", model: "" };
-  const view = await unlocked({
+const ROW = { id: "1", slug: "serra", name: "Trail da Serra", start_date: "2027-06-14", municipality: "Sintra", model: "" };
+
+function reviewApi(): Api {
+  return {
     ...fakeApi(),
     reviewList: async () => ({
       items: [
-        { ...row, missing: ["prices", "start_place", "something new"] },
-        { ...row, id: "2", slug: "lida", name: "Lida", municipality: "", missing: [], model: "gemini-test" },
+        { ...ROW, missing: ["prices", "start_place", "something new"] },
+        { ...ROW, id: "2", slug: "lida", name: "Lida", municipality: "", missing: [], model: "gemini-test" },
       ],
       total: 2,
     }),
-  });
-  const panel = view.host.querySelector("[data-testid=ops-review]");
-  assert.match(panel?.querySelector("h2")?.textContent ?? "", /Rever \(2\)/);
-  assert.match(panel?.querySelector("[data-testid=review-serra]")?.textContent ?? "", /Trail da Serra.*Sintra.*Sem preços.*Sem local de encontro.*Abrir.*Corrigir/);
-  assert.doesNotMatch(panel?.textContent ?? "", /something new/);
-  assert.equal(panel?.querySelector("[data-testid=review-model-lida]")?.textContent, "Lido por gemini-test");
-  assert.equal(panel?.querySelector("[data-testid=review-fix-lida]")?.getAttribute("href"), "/events/lida/editar");
+  };
+}
+
+test("the races to review are counted and say what they lack", async () => {
+  const view = await unlocked(reviewApi());
+  assert.match(find(view, "ops-review")?.querySelector("h2")?.textContent ?? "", /Rever \(2\)/);
+  assert.match(text(view, "review-serra"), /Trail da Serra.*Sintra.*Sem preços.*Sem local de encontro.*Abrir.*Corrigir/);
+  assert.doesNotMatch(text(view, "ops-review"), /something new/);
   clearOperatorKey();
   view.unmount();
 });
 
-test("an empty or failed list says so", async () => {
-  const empty = await unlocked(fakeApi());
-  assert.match(empty.host.querySelector("[data-testid=ops-review]")?.textContent ?? "", /Nada por rever/);
-  empty.unmount();
-  const failed = await unlocked({ ...fakeApi(), reviewList: () => Promise.reject(new Error("down")) });
-  assert.match(failed.host.querySelector("[data-testid=ops-review] [role=alert]")?.textContent ?? "", /Não foi possível/);
+test("a race a model read says which model, and links to the edit form", async () => {
+  const view = await unlocked(reviewApi());
+  assert.equal(text(view, "review-model-lida"), "Lido por gemini-test");
+  assert.equal(attr(view, "review-fix-lida", "href"), "/events/lida/editar");
   clearOperatorKey();
-  failed.unmount();
+  view.unmount();
+});
+
+test("an empty list says so", async () => {
+  const view = await unlocked(fakeApi());
+  assert.match(text(view, "ops-review"), /Nada por rever/);
+  clearOperatorKey();
+  view.unmount();
+});
+
+test("a failed list says so", async () => {
+  const view = await unlocked({ ...fakeApi(), reviewList: () => Promise.reject(new Error("down")) });
+  assert.match(find(view, "ops-review")?.querySelector("[role=alert]")?.textContent ?? "", /Não foi possível/);
+  clearOperatorKey();
+  view.unmount();
 });

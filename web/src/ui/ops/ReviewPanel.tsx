@@ -4,6 +4,8 @@ import { Link } from "react-router";
 import type { Api } from "../../api/client.ts";
 import { formatDate } from "../../format.ts";
 import { type MessageKey, t } from "../../i18n/catalog.ts";
+import { operatorKey, type OperatorSession } from "../../session.ts";
+import { eventPath } from "../../urls.ts";
 
 const LACKS: Partial<Record<string, MessageKey>> = {
   distances: "lacksDistances",
@@ -15,8 +17,8 @@ const LACKS: Partial<Record<string, MessageKey>> = {
 const CHIP = "rounded-md bg-strong px-2 py-0.5 text-xs";
 
 /** Races whose facts a person should check: missing ones, or ones a model read. */
-export function ReviewPanel({ api, apiKey }: { api: Api; apiKey: string }) {
-  const list = useQuery({ queryKey: ["review", apiKey], queryFn: () => api.reviewList(apiKey) });
+export function ReviewPanel({ api, operator }: { api: Api; operator: OperatorSession }) {
+  const list = useQuery({ queryKey: operatorKey(operator.session, "review"), queryFn: () => api.reviewList(operator.key) });
   const items = list.data?.items ?? [];
   return (
     <div data-testid="ops-review">
@@ -36,8 +38,8 @@ export function ReviewPanel({ api, apiKey }: { api: Api; apiKey: string }) {
               {item.model ? <span data-testid={`review-model-${item.slug}`} className={`${CHIP} bg-accent-soft text-ink`}>{t("reviewModel")} {item.model}</span> : null}
             </span>
             <span className="flex gap-3">
-              <Link to={`/events/${item.slug}`} className="font-medium text-link hover:underline">{t("reviewOpen")}</Link>
-              <Link to={`/events/${item.slug}/editar`} data-testid={`review-fix-${item.slug}`} className="font-medium text-link hover:underline">{t("reviewFix")}</Link>
+              <Link to={eventPath(item.slug)} className="font-medium text-link hover:underline">{t("reviewOpen")}</Link>
+              <Link to={eventPath(item.slug, "editar")} data-testid={`review-fix-${item.slug}`} className="font-medium text-link hover:underline">{t("reviewFix")}</Link>
             </span>
           </li>
         ))}

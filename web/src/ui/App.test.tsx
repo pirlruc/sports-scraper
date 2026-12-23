@@ -10,20 +10,21 @@ import type { EventQuery } from "../filters.ts";
 import { addFavorite, clearFavorites } from "../favorites.ts";
 import { clearOperatorKey } from "../session.ts";
 import { App } from "./App.tsx";
+import { attr, tap, text, value } from "../test/dom.ts";
 
-test("explorer filters, map, and calendar subscribe link", async () => {
+test("every filter control can change, and the map opens on a click", async () => {
   const view = await render("/");
-  assert.equal(view.host.querySelector("[data-testid=event-serra]")?.textContent, event.name);
-  assert.equal(view.host.querySelector("[data-testid=result-count]")?.textContent, "1 prova encontrada");
-  assert.equal(view.host.querySelector("[data-testid=type-walk]")?.textContent, "Caminhada");
+  assert.equal(text(view, "event-serra"), event.name);
+  assert.equal(text(view, "result-count"), "1 prova encontrada");
+  assert.equal(text(view, "type-walk"), "Caminhada");
   assert.equal(view.host.querySelector("[data-testid=load-more]"), null);
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=tab-road]")?.click();
+    tap(view, "tab-road");
   });
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=view-card]")?.click();
-    view.host.querySelector<HTMLButtonElement>("[data-testid=bucket-10k]")?.click();
-    view.host.querySelector<HTMLButtonElement>("[data-testid=region-madeira]")?.click();
+    tap(view, "view-card");
+    tap(view, "bucket-10k");
+    tap(view, "region-madeira");
     const slider = view.host.querySelector<HTMLInputElement>("[data-testid=slider-min-km]");
     if (slider) {
       slider.value = "12";
@@ -49,11 +50,17 @@ test("explorer filters, map, and calendar subscribe link", async () => {
     for (const id of ["enrollment", "certification"] as const) {
       view.host.querySelector<HTMLSelectElement>(`[data-testid=${id}]`)?.dispatchEvent(new window.Event("change", { bubbles: true }));
     }
-    view.host.querySelector<HTMLButtonElement>("[data-testid=view-map]")?.click();
+    tap(view, "view-map");
+  });
+  await act(async () => {
+    tap(view, "show-map");
   });
   assert.ok(view.host.querySelector("[data-testid=map]"));
-  assert.match(view.host.querySelector("[data-testid=ics-link]")?.getAttribute("href") ?? "", /events\.ics/);
+  assert.match(attr(view, "ics-link", "href"), /events\.ics/);
   view.unmount();
+});
+
+test("an empty catalog says so", async () => {
   const empty = await render("/", fakeApi([]));
   assert.ok(empty.host.querySelector("[data-testid=empty]"));
   empty.unmount();
@@ -112,53 +119,56 @@ test("detail action links use the stored urls", async () => {
     view.host.querySelector("[data-testid=race-facts] dl")?.textContent,
     "Edição:12.ªConta para:Circuito Nacional de TrailCertificação:ATRPCronometragem:Lap2GoTempo por chip:SimMarcadores de ritmo:Não",
   );
-  assert.equal(view.host.querySelector("[data-testid=min-age]")?.textContent, "Idade mínima:10 anos");
+  assert.equal(text(view, "min-age"), "Idade mínima:10 anos");
   assert.ok(view.host.querySelector("[data-testid=youth]"));
-  assert.equal(view.host.querySelector("[data-testid=detail-time]")?.textContent?.trim(), "09:30");
-  assert.equal(view.host.querySelector("[data-testid=register-detail]")?.getAttribute("href"), "https://example.invalid/join");
-  assert.equal(view.host.querySelector("[data-testid=official]")?.getAttribute("href"), "https://example.invalid/site");
-  assert.equal(view.host.querySelector("[data-testid=results-link]")?.getAttribute("href"), "https://example.invalid/results");
-  assert.equal(view.host.querySelector("[data-testid=guia-atleta]")?.getAttribute("href"), "https://example.invalid/guia.pdf");
-  assert.equal(view.host.querySelector("[data-testid=news-link]")?.getAttribute("href"), "https://example.invalid/news");
-  assert.equal(view.host.querySelector("[data-testid=course-map-link]")?.getAttribute("href"), "https://example.invalid/map");
-  assert.match(view.host.querySelector("[data-testid=max-altitude]")?.textContent ?? "", /520/);
-  assert.match(view.host.querySelector("[data-testid=max-participants]")?.textContent ?? "", /600/);
-  assert.match(view.host.querySelector("[data-testid=timeline]")?.textContent ?? "", /Fase 1.*01\/03\/2026 até 01\/05\/2026/);
-  assert.match(view.host.querySelector("[data-testid=distance-start]")?.textContent ?? "", /14\/06\/2026.*10:30/);
+  assert.equal(text(view, "detail-time").trim(), "09:30");
+  assert.equal(attr(view, "register-detail", "href"), "https://example.invalid/join");
+  assert.equal(attr(view, "official", "href"), "https://example.invalid/site");
+  assert.equal(attr(view, "results-link", "href"), "https://example.invalid/results");
+  assert.equal(attr(view, "guia-atleta", "href"), "https://example.invalid/guia.pdf");
+  assert.equal(attr(view, "news-link", "href"), "https://example.invalid/news");
+  assert.equal(attr(view, "course-map-link", "href"), "https://example.invalid/map");
+  assert.match(text(view, "max-altitude"), /520/);
+  assert.match(text(view, "max-participants"), /600/);
+  assert.match(text(view, "timeline"), /Fase 1.*01\/03\/2026 até 01\/05\/2026/);
+  assert.match(text(view, "distance-start"), /14\/06\/2026.*10:30/);
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=share-event]")?.click();
+    tap(view, "share-event");
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
-  assert.equal(view.host.querySelector("[data-testid=share-event]")?.textContent, "Copia o endereço");
-  assert.equal(view.host.querySelector("[data-testid=event-ics]")?.getAttribute("href"), "https://example.invalid/serra.ics");
-  assert.equal(view.host.querySelector("[data-testid=edition-serra-2025]")?.textContent, "2025");
-  assert.equal(view.host.querySelector("[data-testid=edition-2024]")?.getAttribute("href"), "/events/2024");
-  assert.equal(view.host.querySelector("[data-testid=edition-only-slug]")?.textContent, "|only-slug");
-  assert.match(view.host.querySelector("[data-testid=logistics]")?.textContent ?? "", /Guarda-volumes/);
-  assert.match(view.host.querySelector("[data-testid=logistics]")?.textContent ?? "", /Chuveiros/);
-  assert.match(view.host.querySelector("[data-testid=logistics]")?.textContent ?? "", /Medalha/);
-  assert.equal(view.host.querySelector("[data-testid=bib-pickup]")?.textContent, "Sábado de manhã");
-  assert.equal(view.host.querySelector("[data-testid=refund]")?.textContent, "Sem reembolso");
+  assert.equal(text(view, "share-event"), "Copia o endereço");
+  assert.equal(attr(view, "event-ics", "href"), "https://example.invalid/serra.ics");
+  assert.equal(text(view, "edition-serra-2025"), "2025");
+  assert.equal(attr(view, "edition-2024", "href"), "/events/2024");
+  assert.equal(text(view, "edition-only-slug"), "|only-slug");
+  assert.match(text(view, "logistics"), /Guarda-volumes/);
+  assert.match(text(view, "logistics"), /Chuveiros/);
+  assert.match(text(view, "logistics"), /Medalha/);
+  assert.equal(text(view, "bib-pickup"), "Sábado de manhã");
+  assert.equal(text(view, "refund"), "Sem reembolso");
   view.unmount();
 });
 
-test("detail and calendar", async () => {
+test("a race shows its distance, badges, feed, and favourite", async () => {
   const detailView = await render("/events/serra");
-  assert.match(detailView.host.querySelector("[data-testid=distance]")?.textContent ?? "", /18/);
-  assert.equal(detailView.host.querySelector("[data-testid=enrollment-badge]")?.textContent, "A fechar");
-  assert.equal(detailView.host.querySelector("[data-testid=modality]")?.textContent, "Trail");
-  assert.match(detailView.host.querySelector("[data-testid=event-ics]")?.getAttribute("href") ?? "", /\/api\/v1\/events\/serra\.ics$/);
-  assert.equal(detailView.host.querySelector("[data-testid=disclaimer]")?.textContent, "Confirma os dados junto do organizador.");
-  assert.equal(detailView.host.querySelector("[data-testid=favourite]")?.getAttribute("aria-pressed"), "false");
+  assert.match(text(detailView, "distance"), /18/);
+  assert.equal(text(detailView, "enrollment-badge"), "A fechar");
+  assert.equal(text(detailView, "modality"), "Trail");
+  assert.match(attr(detailView, "event-ics", "href"), /\/api\/v1\/events\/serra\.ics$/);
+  assert.equal(text(detailView, "disclaimer"), "Confirma os dados junto do organizador.");
+  assert.equal(attr(detailView, "favourite", "aria-pressed"), "false");
   await act(async () => {
-    detailView.host.querySelector<HTMLButtonElement>("[data-testid=favourite]")?.click();
+    tap(detailView, "favourite");
   });
-  assert.equal(detailView.host.querySelector("[data-testid=favourite]")?.getAttribute("aria-pressed"), "true");
+  assert.equal(attr(detailView, "favourite", "aria-pressed"), "true");
   await act(async () => {
-    detailView.host.querySelector<HTMLButtonElement>("[data-testid=favourite]")?.click();
+    tap(detailView, "favourite");
   });
-  assert.equal(detailView.host.querySelector("[data-testid=favourite]")?.getAttribute("aria-pressed"), "false");
+  assert.equal(attr(detailView, "favourite", "aria-pressed"), "false");
   detailView.unmount();
+});
+
+test("a distance without a climb still shows the descent", async () => {
   const sparse = await render("/events/serra", {
     ...fakeApi(),
     event: async () => ({
@@ -167,16 +177,22 @@ test("detail and calendar", async () => {
     }),
   });
   assert.equal(sparse.host.querySelector("[data-testid=climb]"), null);
-  assert.match(sparse.host.querySelector("[data-testid=descent]")?.textContent ?? "", /700 m/);
+  assert.match(text(sparse, "descent"), /700 m/);
   sparse.unmount();
+});
+
+test("a race without distances shows no distance", async () => {
   const bare = await render("/events/serra", {
     ...fakeApi(),
     event: async () => ({ ...detail, distances: [] }),
   });
   assert.equal(bare.host.querySelector("[data-testid=distance]"), null);
   bare.unmount();
+});
+
+test("the deadlines page links its calendar feed", async () => {
   const calendar = await render("/calendar");
-  assert.match(calendar.host.querySelector("[data-testid=calendar-ics]")?.getAttribute("href") ?? "", /enrollments\.ics/);
+  assert.match(attr(calendar, "calendar-ics", "href"), /enrollments\.ics/);
   calendar.unmount();
 });
 
@@ -197,12 +213,12 @@ test("server elevation draws the preview", async () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
   assert.ok(view.host.querySelector("[data-testid=elevation-preview]"));
-  assert.equal(view.host.querySelector("[data-testid=gpx-link]")?.getAttribute("href"), "https://example.invalid/serra.gpx");
+  assert.equal(attr(view, "gpx-link", "href"), "https://example.invalid/serra.gpx");
   view.unmount();
   globalThis.fetch = original;
 });
 
-test("sparse distance fields and an empty calendar still render", async () => {
+test("sparse distance fields still render", async () => {
   const view = await render("/events/serra", {
     ...fakeApi(),
     event: async () => ({
@@ -224,12 +240,15 @@ test("sparse distance fields and an empty calendar still render", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = async () => new Response("no elevation");
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=distance-b]")?.click();
+    tap(view, "distance-b");
     await new Promise((resolve) => setTimeout(resolve, 30));
   });
-  assert.match(view.host.querySelector("[data-testid=distance]")?.textContent ?? "", /Longo|18/);
+  assert.match(text(view, "distance"), /Longo|18/);
   view.unmount();
   globalThis.fetch = original;
+});
+
+test("an empty deadline list renders", async () => {
   const calendar = await render("/calendar", { ...fakeApi(), enrollments: async () => [] });
   assert.equal(calendar.host.querySelectorAll("[data-testid=opening-soon] li").length, 0);
   calendar.unmount();
@@ -271,16 +290,16 @@ test("explorer sends the new filters and loads the next page", async () => {
     },
   };
   const view = await render("/", api);
-  assert.equal(view.host.querySelector("[data-testid=result-count]")?.textContent, "2 provas encontradas");
-  assert.equal(view.host.querySelector("[data-testid=result-window]")?.textContent, "A mostrar 1 de 2");
+  assert.equal(text(view, "result-count"), "2 provas encontradas");
+  assert.equal(text(view, "result-window"), "A mostrar 1 de 2");
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=tab-road]")?.click();
+    tap(view, "tab-road");
   });
-  assert.equal(view.host.querySelector("[data-testid=tab-road]")?.getAttribute("aria-pressed"), "true");
+  assert.equal(attr(view, "tab-road", "aria-pressed"), "true");
   assert.ok(view.host.querySelector("[data-testid=bucket-10k]"));
   for (const id of ["weekend", "youth", "has-results"] as const) {
     await act(async () => {
-      view.host.querySelector<HTMLButtonElement>(`[data-testid=${id}]`)?.click();
+      tap(view, id);
     });
   }
   await act(async () => {
@@ -297,28 +316,26 @@ test("explorer sends the new filters and loads the next page", async () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
   const last = seen.at(-1);
-  assert.equal(view.host.querySelector<HTMLInputElement>("[data-testid=price-max]")?.value, "15");
-  assert.equal(last?.q, "serra");
-  assert.equal(last?.event_type, "road");
-  assert.equal(last?.weekend, true);
-  assert.equal(last?.youth, true);
-  assert.equal(last?.has_results_link, true);
-  assert.equal(last?.price_max_eur, 15);
-  assert.equal(last?.sort, "name");
-  assert.equal(view.host.querySelector("[data-testid=weekend]")?.getAttribute("aria-pressed"), "true");
+  assert.ok(last);
+  assert.equal(value(view, "price-max"), "15");
+  assert.deepEqual(
+    [last.q, last.event_type, last.weekend, last.youth, last.has_results_link, last.price_max_eur, last.sort],
+    ["serra", "road", true, true, true, 15, "name"],
+  );
+  assert.equal(attr(view, "weekend", "aria-pressed"), "true");
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=type-walk]")?.click();
+    tap(view, "type-walk");
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
   assert.deepEqual(seen.at(-1)?.event_type, ["road", "walk"]);
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=tab-all]")?.click();
+    tap(view, "tab-all");
   });
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=weekend]")?.click();
+    tap(view, "weekend");
   });
-  assert.equal(view.host.querySelector("[data-testid=weekend]")?.getAttribute("aria-pressed"), "false");
-  assert.equal(view.host.querySelector("[data-testid=tab-road]")?.getAttribute("aria-pressed"), "false");
+  assert.equal(attr(view, "weekend", "aria-pressed"), "false");
+  assert.equal(attr(view, "tab-road", "aria-pressed"), "false");
   view.unmount();
 });
 
@@ -331,10 +348,10 @@ test("ver mais provas appends the next page", async () => {
       : { items: [event], nextCursor: "page-2", total: 2 },
   };
   const view = await render("/", api);
-  assert.equal(view.host.querySelector("[data-testid=load-more]")?.textContent, "Ver mais provas");
-  assert.equal(view.host.querySelector("[data-testid=result-window]")?.textContent, "A mostrar 1 de 2");
+  assert.equal(text(view, "load-more"), "Ver mais provas");
+  assert.equal(text(view, "result-window"), "A mostrar 1 de 2");
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=load-more]")?.click();
+    tap(view, "load-more");
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
   assert.ok(view.host.querySelector("[data-testid=event-outra]"));
@@ -358,24 +375,28 @@ test("cards show time, price, distance, and registration", async () => {
   const flat: EventSummary = { ...event, id: "3", slug: "plana", name: "Prova Plana", price_min_eur: "10.00", price_max_eur: "10.00" };
   const open: EventSummary = { ...event, id: "4", slug: "aberta", name: "Prova Aberta", price_min_eur: "8.00" };
   const view = await render("/", fakeApi([ranged, flat, open]));
-  assert.equal(view.host.querySelector("[data-testid=time-rica]")?.textContent, "09:30");
-  assert.match(view.host.querySelector("[data-testid=price-rica]")?.textContent ?? "", /15/);
-  assert.match(view.host.querySelector("[data-testid=price-rica]")?.textContent ?? "", /32/);
-  assert.equal(view.host.querySelector("[data-testid=distance-d1]")?.textContent, "Curto");
-  assert.equal(view.host.querySelector("[data-testid=register-rica]")?.textContent, "Inscrever");
-  assert.equal(view.host.querySelector("[data-testid=register-rica]")?.getAttribute("href"), "https://example.invalid/join");
+  assert.equal(text(view, "time-rica"), "09:30");
+  assert.match(text(view, "price-rica"), /15/);
+  assert.match(text(view, "price-rica"), /32/);
+  assert.equal(text(view, "distance-d1"), "Curto");
+  assert.equal(text(view, "register-rica"), "Inscrever");
+  assert.equal(attr(view, "register-rica", "href"), "https://example.invalid/join");
   assert.equal(view.host.querySelector("[data-testid=time-plana]"), null);
-  assert.doesNotMatch(view.host.querySelector("[data-testid=price-plana]")?.textContent ?? "", /–/);
-  assert.doesNotMatch(view.host.querySelector("[data-testid=price-aberta]")?.textContent ?? "", /–/);
+  assert.doesNotMatch(text(view, "price-plana"), /–/);
+  assert.doesNotMatch(text(view, "price-aberta"), /–/);
   view.unmount();
+});
+
+test("an empty agenda says that it lives in this browser", async () => {
+  clearFavorites(window.localStorage);
+  const empty = await render("/agenda");
+  assert.ok(empty.host.querySelector("[data-testid=agenda-empty]"));
+  assert.match(text(empty, "agenda-note"), /neste navegador/);
+  empty.unmount();
 });
 
 test("agenda lists saved events and removes them after a confirm", async () => {
   clearFavorites(window.localStorage);
-  const empty = await render("/agenda");
-  assert.ok(empty.host.querySelector("[data-testid=agenda-empty]"));
-  assert.match(empty.host.querySelector("[data-testid=agenda-note]")?.textContent ?? "", /neste navegador/);
-  empty.unmount();
   addFavorite(window.localStorage, "1");
   addFavorite(window.localStorage, "2");
   addFavorite(window.localStorage, "missing");
@@ -388,26 +409,26 @@ test("agenda lists saved events and removes them after a confirm", async () => {
       return { items, nextCursor: null, total: items.length };
     },
   });
-  assert.equal(view.host.querySelector("[data-testid=month-2026-06]")?.textContent, "junho de 2026");
-  assert.equal(view.host.querySelector("[data-testid=month-2026-07]")?.textContent, "julho de 2026");
-  assert.match(view.host.querySelector("[data-testid=agenda-ics]")?.getAttribute("href") ?? "", /ids=1,2/);
+  assert.equal(text(view, "month-2026-06"), "junho de 2026");
+  assert.equal(text(view, "month-2026-07"), "julho de 2026");
+  assert.match(attr(view, "agenda-ics", "href"), /ids=1,2/);
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=remove-2]")?.click();
+    tap(view, "remove-2");
     await new Promise((resolve) => setTimeout(resolve, 30));
   });
   assert.equal(view.host.querySelector("[data-testid=agenda-julho]"), null);
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=remove-all]")?.click();
+    tap(view, "remove-all");
   });
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=cancel-remove]")?.click();
+    tap(view, "cancel-remove");
   });
   assert.ok(view.host.querySelector("[data-testid=agenda-serra]"));
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=remove-all]")?.click();
+    tap(view, "remove-all");
   });
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=confirm-remove]")?.click();
+    tap(view, "confirm-remove");
     await new Promise((resolve) => setTimeout(resolve, 30));
   });
   assert.ok(view.host.querySelector("[data-testid=agenda-empty]"));
@@ -442,27 +463,28 @@ test("month grid, concelho panel, and a location search", async () => {
     municipalities: async () => [{ name: "Sintra", district: "Lisboa", latitude: 38.8, longitude: -9.4 }],
   };
   const view = await render("/?view=calendar&date_from=2026-01-01", api);
-  assert.equal(view.host.querySelector("[data-testid=day-2026-01-15]")?.getAttribute("data-count"), "1");
-  assert.match(view.host.querySelector("[data-testid=away-serra]")?.textContent ?? "", /3,2 km/);
+  assert.equal(attr(view, "day-2026-01-15", "data-count"), "1");
+  assert.match(text(view, "away-serra"), /3,2 km/);
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=prev-month]")?.click();
-    view.host.querySelector<HTMLButtonElement>("[data-testid=next-month]")?.click();
-    view.host.querySelector<HTMLButtonElement>("[data-testid=day-2026-01-15]")?.click();
+    tap(view, "prev-month");
+    tap(view, "next-month");
+    tap(view, "day-2026-01-15");
   });
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=view-map]")?.click();
+    tap(view, "view-map");
   });
   await act(async () => {
+    tap(view, "show-map");
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
-  assert.match(view.host.querySelector("[data-testid=map-missing-list]")?.textContent ?? "", /Angra/);
+  assert.match(text(view, "map-missing-list"), /Angra/);
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=concelho-Sintra]")?.click();
+    tap(view, "concelho-Sintra");
   });
-  assert.match(view.host.querySelector("[data-testid=concelho-panel]")?.textContent ?? "", /Serra/);
+  assert.match(text(view, "concelho-panel"), /Serra/);
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=whole-region]")?.click();
-    view.host.querySelector<HTMLButtonElement>("[data-testid=radius-50]")?.click();
+    tap(view, "whole-region");
+    tap(view, "radius-50");
   });
   await act(async () => {
     fillControl(view.host, "[data-testid=municipality]", "Si", "input");
@@ -472,7 +494,7 @@ test("month grid, concelho panel, and a location search", async () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=place-Sintra]")?.click();
+    tap(view, "place-Sintra");
   });
   Object.defineProperty(navigator, "geolocation", {
     configurable: true,
@@ -483,44 +505,50 @@ test("month grid, concelho panel, and a location search", async () => {
     },
   });
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=near-me]")?.click();
+    tap(view, "near-me");
   });
   view.unmount();
   Reflect.deleteProperty(navigator, "geolocation");
+});
+
+test("my location without a browser location does nothing", async () => {
   const bare = await render("/");
   await act(async () => {
-    bare.host.querySelector<HTMLButtonElement>("[data-testid=near-me]")?.click();
+    tap(bare, "near-me");
   });
   bare.unmount();
 });
 
-test("explorer toggles chips off, clears filters, toggles mobile drawer, and handles errors", async () => {
+test("explorer toggles chips off, clears filters, and shares the search", async () => {
   const view = await render("/?region=mainland&distance_bucket=short_trail&radius_km=50");
   assert.ok(view.host.querySelector("[data-testid=clear-filters]"));
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=toggle-filters]")?.click();
-    view.host.querySelector<HTMLButtonElement>("[data-testid=region-mainland]")?.click();
-    view.host.querySelector<HTMLButtonElement>("[data-testid=bucket-short_trail]")?.click();
-    view.host.querySelector<HTMLButtonElement>("[data-testid=radius-50]")?.click();
+    tap(view, "toggle-filters");
+    tap(view, "region-mainland");
+    tap(view, "bucket-short_trail");
+    tap(view, "radius-50");
   });
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=region-madeira]")?.click();
+    tap(view, "region-madeira");
   });
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=clear-filters]")?.click();
+    tap(view, "clear-filters");
   });
   Object.defineProperty(navigator, "clipboard", {
     configurable: true,
     value: { writeText: async () => undefined },
   });
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=share-search]")?.click();
+    tap(view, "share-search");
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
-  assert.equal(view.host.querySelector("[data-testid=share-search]")?.textContent, "Ligação copiada");
+  assert.equal(text(view, "share-search"), "Ligação copiada");
   Reflect.deleteProperty(navigator, "clipboard");
   view.unmount();
 
+});
+
+test("a failed list can be tried again", async () => {
   let fail = true;
   const errApi: Api = {
     ...fakeApi(),
@@ -535,7 +563,7 @@ test("explorer toggles chips off, clears filters, toggles mobile drawer, and han
   assert.ok(broken.host.querySelector("[data-testid=error-state]"));
   fail = false;
   await act(async () => {
-    broken.host.querySelector<HTMLButtonElement>("[data-testid=retry-button]")?.click();
+    tap(broken, "retry-button");
   });
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 30));
@@ -560,27 +588,27 @@ test("ops page shows health, unlocks in memory, triggers sync, and moderates sub
     },
   };
   const view = await render("/ops", api);
-  assert.equal(view.host.querySelector("[data-testid=health-db]")?.textContent, "Operacional");
+  assert.equal(text(view, "health-db"), "Operacional");
   assert.ok(view.host.querySelector("[data-testid=source-atrp]"));
   await act(async () => {
     fillControl(view.host, "[data-testid=ops-key-input]", "op-secret", "input");
   });
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=ops-unlock]")?.click();
+    tap(view, "ops-unlock");
     await new Promise((resolve) => setTimeout(resolve, 40));
   });
   assert.equal(window.sessionStorage.length, 0);
-  assert.match(view.host.querySelector("[data-testid=ops-jobs]")?.textContent ?? "", /ConcluídaSincronização completa/);
-  assert.match(view.host.querySelector("[data-testid=ops-runs]")?.textContent ?? "", /SucessoATRP/);
+  assert.match(text(view, "ops-jobs"), /ConcluídaSincronização completa/);
+  assert.match(text(view, "ops-runs"), /SucessoATRP/);
   await act(async () => {
     fillControl(view.host, "[data-testid=ops-source-input]", "atrp", "change");
-    view.host.querySelector<HTMLButtonElement>("[data-testid=ops-trigger-sync]")?.click();
+    tap(view, "ops-trigger-sync");
     await new Promise((resolve) => setTimeout(resolve, 30));
   });
-  assert.match(view.host.querySelector("[data-testid=ops-notice]")?.textContent ?? "", /job-42/);
+  assert.match(text(view, "ops-notice"), /job-42/);
   await act(async () => {
-    view.host.querySelector<HTMLButtonElement>("[data-testid=approve-s1]")?.click();
-    view.host.querySelector<HTMLButtonElement>("[data-testid=reject-s1]")?.click();
+    tap(view, "approve-s1");
+    tap(view, "reject-s1");
     await new Promise((resolve) => setTimeout(resolve, 30));
   });
   assert.equal(approved, "s1");

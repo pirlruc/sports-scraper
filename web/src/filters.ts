@@ -237,30 +237,24 @@ function writeTypes(query: EventQuery, types: readonly EventTypeCode[]): void {
   }
 }
 
+// The text filters that go to the API as they are.
+const TEXT_PARAMS = [
+  ["distanceBucket", "distance_bucket"],
+  ["region", "region"],
+  ["district", "district"],
+  ["dateFrom", "date_from"],
+  ["dateTo", "date_to"],
+  ["enrollmentStatus", "enrollment_status"],
+  ["certification", "certification"],
+  ["q", "q"],
+] as const satisfies readonly (readonly [keyof Filters, keyof EventQuery])[];
+
 function writeQueryText(query: EventQuery, filters: Filters): void {
-  if (filters.distanceBucket) {
-    query.distance_bucket = filters.distanceBucket;
-  }
-  if (filters.region) {
-    query.region = filters.region;
-  }
-  if (filters.district) {
-    query.district = filters.district;
-  }
-  if (filters.dateFrom) {
-    query.date_from = filters.dateFrom;
-  }
-  if (filters.dateTo) {
-    query.date_to = filters.dateTo;
-  }
-  if (filters.enrollmentStatus) {
-    query.enrollment_status = filters.enrollmentStatus;
-  }
-  if (filters.certification) {
-    query.certification = filters.certification;
-  }
-  if (filters.q) {
-    query.q = filters.q;
+  const target = query as Record<string, unknown>;
+  for (const [field, param] of TEXT_PARAMS) {
+    if (filters[field]) {
+      target[param] = filters[field];
+    }
   }
   if (filters.municipality && !filters.nearLat) {
     query.municipality = filters.municipality;
@@ -280,19 +274,24 @@ export function pageLimit(params: URLSearchParams): { limit?: number } {
   return { limit: parsed };
 }
 
+const NUMBER_PARAMS = [
+  ["minDistanceKm", "min_distance_km"],
+  ["maxDistanceKm", "max_distance_km"],
+  ["minElevationM", "min_elevation_m"],
+] as const satisfies readonly (readonly [keyof Filters, keyof EventQuery])[];
+
 function writeQueryNumbers(query: EventQuery, filters: Filters): void {
-  const minKm = optionalNumber(filters.minDistanceKm);
-  const maxKm = optionalNumber(filters.maxDistanceKm);
-  const minElev = optionalNumber(filters.minElevationM);
-  if (minKm !== undefined) {
-    query.min_distance_km = minKm;
+  for (const [field, param] of NUMBER_PARAMS) {
+    const value = optionalNumber(filters[field]);
+    if (value !== undefined) {
+      query[param] = value;
+    }
   }
-  if (maxKm !== undefined) {
-    query.max_distance_km = maxKm;
-  }
-  if (minElev !== undefined) {
-    query.min_elevation_m = minElev;
-  }
+  writeNear(query, filters);
+}
+
+/** A radius needs a centre: the location, or a town. */
+function writeNear(query: EventQuery, filters: Filters): void {
   const latitude = optionalNumber(filters.nearLat);
   const longitude = optionalNumber(filters.nearLon);
   const radius = optionalNumber(filters.radiusKm);
@@ -300,7 +299,8 @@ function writeQueryNumbers(query: EventQuery, filters: Filters): void {
     query.near_lat = latitude;
     query.near_lon = longitude;
   }
-  if (radius !== undefined && ((latitude !== undefined && longitude !== undefined) || filters.municipality !== "")) {
+  const centred = (latitude !== undefined && longitude !== undefined) || filters.municipality !== "";
+  if (radius !== undefined && centred) {
     query.radius_km = radius;
   }
 }

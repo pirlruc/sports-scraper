@@ -85,13 +85,16 @@ export const DISTANCE_FIELDS: Spec<DistanceFacts>[] = [
 
 const EVERY: readonly FieldSpec[] = [...EVENT_GROUPS.flatMap((group) => group.fields), ...DISTANCE_FIELDS, { key: "sub_discipline", label: t("eventType"), kind: "choice", options: options(SUBS, subDisciplineLabel) }];
 
+function optionText(key: string, value: unknown): string | undefined {
+  return EVERY.find((spec) => spec.key === key)?.options?.find(([code]) => code === value)?.[1];
+}
+
 /** A fact as a reader would see it. */
 export function shown(key: string, value: unknown): string {
   if (typeof value === "boolean") {
     return t(value ? "yes" : "no");
   }
-  const known = EVERY.find((spec) => spec.key === key)?.options?.find(([code]) => code === value);
-  return known?.[1] || String(value ?? "") || "—";
+  return optionText(key, value) || String(value ?? "") || "—";
 }
 
 export function labelOf(key: string): string {

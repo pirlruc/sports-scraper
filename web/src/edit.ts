@@ -84,13 +84,19 @@ function changed<Row extends object>(stored: Row, copy: Row): Partial<Row> {
   return Object.fromEntries(keys.filter((key) => copy[key] !== stored[key]).map((key) => [key, copy[key]])) as Partial<Row>;
 }
 
+/** The phases, when they differ from the stored ones. */
+function phasesEdit(stored: EditableDistance | undefined, copy: DistanceCopy): DistanceCopy["phases"] | undefined {
+  return JSON.stringify(stored?.phases ?? []) === JSON.stringify(copy.phases) ? undefined : copy.phases;
+}
+
 function distanceEdit(stored: EditableDistance | undefined, copy: DistanceCopy): DistanceEdit | null {
   const facts = stored ? changed(stored.facts, copy.facts) : copy.facts;
-  const phases = JSON.stringify(stored?.phases ?? []) === JSON.stringify(copy.phases) ? undefined : copy.phases;
+  const phases = phasesEdit(stored, copy);
   if (stored && !phases && !copy.unlock && Object.keys(facts).length === 0) {
     return null;
   }
-  return { id: copy.id, facts, unlock: copy.unlock, ...(phases ? { phases } : {}) } as DistanceEdit;
+  const edit = { id: copy.id, facts, unlock: copy.unlock };
+  return (phases ? { ...edit, phases } : edit) as DistanceEdit;
 }
 
 /** What to send, or null when nothing changed. */

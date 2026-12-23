@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { EventDetail } from "../../api/client.ts";
 import { addFavorite, readFavorites, removeFavorite } from "../../favorites.ts";
 import { t } from "../../i18n/catalog.ts";
-import { safeHref } from "../../urls.ts";
+import { calendarFile, safeHref } from "../../urls.ts";
 import { browserStorage } from "../../storage.ts";
 import { ShareButton } from "../ShareButton.tsx";
 import { MAIN_BUTTON, QUIET_BUTTON } from "../styles.ts";
@@ -18,8 +18,7 @@ const LINKS = [
 ] as const;
 
 function calendarHref(baseUrl: string, event: EventDetail): string {
-  const path = event.ics_url || `/api/v1/events/${event.slug}.ics`;
-  return path.startsWith("http") ? path : `${baseUrl}${path}`;
+  return calendarFile(baseUrl, event.ics_url, `/api/v1/events/${encodeURIComponent(event.slug)}.ics`);
 }
 
 /** Links of the race and the two things a visitor keeps: the agenda entry and the address. */
