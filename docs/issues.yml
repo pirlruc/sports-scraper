@@ -3075,3 +3075,9 @@ milestones:
             instructions:
               files: [.github/workflows/, scripts/check-ci-local.sh, api/pyproject.toml, CHANGELOG.md]
             verification: [sh scripts/check-ci-local.sh]
+          - id: RACE-060-T2
+            status: done
+            title: Read the place of a calendar file, and the region, from whole names
+            instructions:
+              files: [api/src/sports_api/adapters_ical.py, api/src/sports_api/adapters_dates.py]
+            verification: [sh scripts/check-ci-local.sh]

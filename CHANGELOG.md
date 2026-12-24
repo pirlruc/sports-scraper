@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A pre-fill that ran out of time stops reading and no longer spends a call of the model budget.
 - An operator can correct a race while the crawler downloads its regulamento, and a slow track or document no longer holds a database connection.
 - The submission form accepts addresses with a long number, such as those of Facebook events. It no longer takes them for a phone number.
+- Races from a calendar file get their town. A comma in the place was read with its backslash, so the town was never found.
+- A race near the Serra do Açor is no longer listed in the Azores, nor a "Corrida de Santana" or São João da Madeira in Madeira.
 - The daily clean-up also forgets pages that nobody read for 180 days. Before, the cache only grew.
 
 ### Security
