@@ -28,7 +28,7 @@ def _client(settings: Settings, session: Session) -> Iterator[TestClient]:
     """Client of a server that can store keys. The session empties the tables."""
     _ = session
     ready = settings.model_copy(
-        update={"settings_key": SecretStr(Fernet.generate_key().decode()), "llm_model": ""}
+        update={"settings_key": SecretStr(Fernet.generate_key().decode()), "llm_default_model": ""}
     )
     engine = make_engine(ready)
     yield TestClient(create_app(ready, make_session_factory(engine)))

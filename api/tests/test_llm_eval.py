@@ -19,10 +19,10 @@ def _llm_settings(*, model: str = "gpt-test", budget: int = 10) -> Settings:
     """Build test settings with server-side LLM options."""
     return Settings(
         api_key="test-api-key-0123456789",
-        llm_base_url="https://llm.example.test/v1",
-        llm_model=model,
-        llm_api_key=SecretStr("secret-llm-key"),
-        llm_daily_budget=budget,
+        llm_default_base_url="https://llm.example.test/v1",
+        llm_default_model=model,
+        llm_default_api_key=SecretStr("secret-llm-key"),
+        llm_default_daily_budget=budget,
         llm_max_chars=4000,
     )
 

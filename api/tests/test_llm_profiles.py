@@ -10,7 +10,7 @@ from sports_api.models_llm import LlmProfile
 
 
 def test_every_use_starts_with_the_shared_variables() -> None:
-    """An .env of an earlier release keeps working."""
+    """One key and one model are enough for all three."""
     worker = environment_profile(shared_settings(), "worker")
     assert (worker.model, worker.key.get_secret_value(), worker.daily_budget) == (
         "shared-model",
@@ -27,15 +27,15 @@ def test_every_use_starts_with_the_shared_variables() -> None:
 def test_a_use_can_have_its_own_variables() -> None:
     """The shared key never goes to another address, and neither does the shared model."""
     own = shared_settings(
-        llm_analysis_provider="anthropic",
-        llm_analysis_model="claude-sonnet-5-6",
-        llm_analysis_daily_budget=3,
+        llm_regulamento_provider="anthropic",
+        llm_regulamento_model="claude-sonnet-5-6",
+        llm_regulamento_daily_budget=3,
     )
     analysis = environment_profile(own, "analysis")
     assert (analysis.endpoint, analysis.daily_budget) == ("https://api.anthropic.com", 3)
     assert not analysis.ready and analysis.key_origin == "none"
     assert environment_profile(own, "worker").model == "shared-model"
-    ready = own.model_copy(update={"llm_analysis_api_key": SecretStr("claude-key")})
+    ready = own.model_copy(update={"llm_regulamento_api_key": SecretStr("claude-key")})
     assert environment_profile(ready, "analysis").key.get_secret_value() == "claude-key"
     moved = shared_settings(
         llm_worker_base_url="https://other.example.test/v1", llm_worker_model="m"
@@ -67,7 +67,9 @@ def test_the_interface_comes_first(session: Session) -> None:
 
 def test_a_custom_address_is_named_as_one(session: Session) -> None:
     """The interface cannot choose it, and says that the environment did."""
-    custom = shared_settings(llm_base_url="https://gateway.example.test/v1")
+    custom = shared_settings(llm_default_base_url="https://gateway.example.test/v1")
     assert profiles_out(session, custom, NOW).profiles[0].custom_endpoint
-    off = profiles_out(session, shared_settings(llm_model="", llm_api_key=""), NOW).profiles[0]
+    off = profiles_out(
+        session, shared_settings(llm_default_model="", llm_default_api_key=""), NOW
+    ).profiles[0]
     assert (off.ready, off.origin, off.key_origin) == (False, "none", "none")

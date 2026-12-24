@@ -22,7 +22,7 @@ from sports_api.submission_prefill import prefill_submission
 
 TODAY = date(2027, 1, 10)
 URL = "https://trilhos.example.pt/prova"
-MODEL = LLM.model_copy(update={"llm_daily_budget": 5})
+MODEL = LLM.model_copy(update={"llm_default_daily_budget": 5})
 WRITTEN = b"""<html><body><h1>Trail de Vila do Conde</h1>
 <p>Data: 14 de mar\xc3\xa7o de 2027</p><p>Trail Longo - 20 km</p>
 <a href="/reg.pdf">Regulamento</a>

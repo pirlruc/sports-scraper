@@ -83,7 +83,7 @@ def test_the_worker_asks_the_model_only_when_allowed(session: Session) -> None:
     }
     service = FakeService(chat(answer))
     now = datetime(2026, 6, 1, tzinfo=UTC)
-    off = llm_settings().model_copy(update={"llm_model": ""})
+    off = llm_settings().model_copy(update={"llm_default_model": ""})
     assert read_into(session, event, "https://a.test/r", body, off, now=now)
     assert (service.requests, event.start_place, event.extracted_by_model) == ([], "", "rules")
     on = llm_settings()

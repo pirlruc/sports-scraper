@@ -1,8 +1,9 @@
 """Which model answers for each use: the worker, the analysis of the operator, and the pre-fill.
 
 The choice of an operator in the database comes first, then the variables of the use
-(``LLM_WORKER_*``), then the shared ones (``LLM_*``). It is read for each call, so a change
-needs no restart. A key only ever goes to the address that it was given for.
+(``LLM_WORKER_*``, ``LLM_REGULAMENTO_*``, ``LLM_PREFILL_*``), then ``LLM_DEFAULT_*``. It is read
+for each call, so a change needs no restart. A key only ever goes to the
+address that it was given for.
 """
 
 from dataclasses import dataclass, field
@@ -117,19 +118,19 @@ def environment_profile(settings: Settings, use: ModelUse) -> ModelProfile:
         The profile. The shared model and key count only at the shared address.
     """
     own = _given(settings, use)
-    provider = own.provider or settings.llm_provider
+    provider = own.provider or settings.llm_default_provider
     endpoint = _own_address(settings, own, provider)
-    same = endpoint == _address(settings.llm_provider, settings.llm_base_url)
-    key = own.key if own.key.get_secret_value() or not same else settings.llm_api_key
+    same = endpoint == _address(settings.llm_default_provider, settings.llm_default_base_url)
+    key = own.key if own.key.get_secret_value() or not same else settings.llm_default_api_key
     return ModelProfile(
         use=use,
         provider=provider,
         endpoint=endpoint,
-        model=own.model or (settings.llm_model if same else ""),
+        model=own.model or (settings.llm_default_model if same else ""),
         key=key,
-        daily_budget=settings.llm_daily_budget if own.budget is None else own.budget,
+        daily_budget=settings.llm_default_daily_budget if own.budget is None else own.budget,
         max_chars=(
-            settings.llm_analysis_max_chars if use == "analysis" else settings.llm_max_chars
+            settings.llm_regulamento_max_chars if use == "analysis" else settings.llm_max_chars
         ),
         key_origin=_origin(key, "environment"),
     )
@@ -169,7 +170,7 @@ def _origin(key: SecretStr, origin: str) -> Origin:
 
 def _own_address(settings: Settings, own: _Given, provider: str) -> str:
     """Return the address of a use. It inherits the shared one from the same provider only."""
-    inherited = settings.llm_base_url if provider == settings.llm_provider else ""
+    inherited = settings.llm_default_base_url if provider == settings.llm_default_provider else ""
     return _address(provider, own.base_url or inherited)
 
 
@@ -191,11 +192,11 @@ def _given(settings: Settings, use: ModelUse) -> _Given:
         )
     if use == "analysis":
         return _Given(
-            settings.llm_analysis_provider,
-            settings.llm_analysis_base_url,
-            settings.llm_analysis_model,
-            settings.llm_analysis_api_key,
-            settings.llm_analysis_daily_budget,
+            settings.llm_regulamento_provider,
+            settings.llm_regulamento_base_url,
+            settings.llm_regulamento_model,
+            settings.llm_regulamento_api_key,
+            settings.llm_regulamento_daily_budget,
         )
     return _Given(
         settings.llm_prefill_provider,

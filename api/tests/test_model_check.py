@@ -42,6 +42,14 @@ def test_the_test_button_says_what_happened(session: Session) -> None:
 
 def test_the_log_hides_every_key() -> None:
     """Each variable that holds one is on the list."""
-    names = ("llm_worker_api_key", "llm_analysis_api_key", "llm_prefill_api_key", "settings_key")
+    names = (
+        "llm_default_api_key",
+        "llm_worker_api_key",
+        "llm_regulamento_api_key",
+        "llm_prefill_api_key",
+        "llm_api_key",
+        "llm_analysis_api_key",
+        "settings_key",
+    )
     cleaned = redact(None, "info", dict.fromkeys(names, KEY))
     assert set(cleaned.values()) == {REDACTED}

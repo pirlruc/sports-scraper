@@ -2948,3 +2948,32 @@ milestones:
             instructions:
               files: [api/Dockerfile, CHANGELOG.md, docs/ai-agent-handoff.md]
             verification: [sh scripts/check-ci-local.sh]
+      - id: RACE-056
+        status: open
+        title: Name the model variables after what they serve
+        overview:
+          problem: >-
+            LLM_API_KEY looks like the key of the crawler, but it serves every use without its own key.
+            LLM_ANALYSIS_* does not say that it is for the regulamento of a race.
+          goal: A person who reads .env knows which model and key serve which use.
+        decision: >-
+          In the context of three uses that can each have a model and a key, facing names that hide which
+          is which, we decided to use LLM_DEFAULT_* and LLM_REGULAMENTO_* and to keep reading the old names
+          until 2.0.0, to achieve a file that explains itself, accepting two names for a while.
+        acceptance_criteria:
+          - An .env with only the old names keeps its models
+          - A new name comes before the old one, unless it is empty
+        guardrail_refs: [REL-VER-002, REL-CHG-001]
+        tasks:
+          - id: RACE-056-T1
+            status: done
+            title: Rename the variables, keep the old names, and publish v1.8.0
+            instructions:
+              files: [api/src/sports_api/config.py, docker-compose.yml, docker-compose.prod.yml, .env.example]
+            verification: [sh scripts/check-ci-local.sh]
+          - id: RACE-056-T2
+            status: open
+            title: Remove the old names in 2.0.0
+            instructions:
+              files: [api/src/sports_api/config.py, docker-compose.yml, docker-compose.prod.yml, CHANGELOG.md]
+            verification: [sh scripts/check-ci-local.sh]

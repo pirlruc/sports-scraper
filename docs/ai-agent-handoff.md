@@ -25,6 +25,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Operator page and filters (`RACE-051`) | Done |
 | Release v1.7.0 (`RACE-052`) | Done: review fixes, national calendars, library updates, `v1.7.0` |
 | Release v1.7.1 (`RACE-055`) | Done: the API image without SQLite, TypeScript hold (`RACE-054`), `v1.7.1` |
+| Model variable names (`RACE-056`) | Done: `LLM_DEFAULT_*` and `LLM_REGULAMENTO_*`, `v1.8.0`. The old names go away in 2.0.0 (`RACE-056-T2`) |
 | Next Python and Node lines (`RACE-053`) | Open. Python 3.13 stays until the `PY-RUN-003` review in 2027-04 |
 
 ## Commands / CI
@@ -105,7 +106,7 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - `events.locked_fields` and `race_distances.is_locked` hold what the operator corrected. `tracked()` puts locked values back after every writer, so a writer needs no check of its own. `locks.py` lists the locks. A new editable field needs a line there, in `schema_edit.py`, and in `web/src/ui/edit/fields.ts`.
 - `tracked()` locks the row of the event until the transaction ends. A correction waits 3 seconds for it and then answers 409 `event_busy`.
 - `llm_evidence.keep_quoted` drops every fact in `QUOTED_FACTS`, distance, and phase whose quote is not in the text the model read. A new event fact that a model fills needs a line in `QUOTED_FACTS`, or it passes unchecked. Quotes are compared after `fold()`: NFKC, plain quotes and dashes, case, and spaces.
-- `llm_profiles.model_profile(session, settings, use)` is the only place that decides which model answers (`worker`, `analysis`, `prefill`): the row in `llm_profiles`, then `LLM_<USE>_*`, then `LLM_*`. A key goes only to the address it was given for. Keys are sealed with `SETTINGS_KEY` (`settings_vault.py`), and 422 answers never repeat the request (`_invalid_request`).
+- `llm_profiles.model_profile(session, settings, use)` is the only place that decides which model answers (`worker`, `analysis`, `prefill`): the row in `llm_profiles`, then `LLM_WORKER_*`, `LLM_REGULAMENTO_*` (use `analysis`), or `LLM_PREFILL_*`, then `LLM_DEFAULT_*`. The names from before 1.8.0 (`LLM_*`, `LLM_ANALYSIS_*`) are read by `config._renamed` and by both Compose files until 2.0.0. A key goes only to the address it was given for. Keys are sealed with `SETTINGS_KEY` (`settings_vault.py`), and 422 answers never repeat the request (`_invalid_request`).
 - With a worker key, every new or changed race page passes through the model once (`read_document`, digest per URL and model). A race without a page of its own is read from its calendar entry under the URL `listing:<source>:<id>`. The worker reads regulations by rules only.
 - `read_document` asks the model before any row is locked, and `apply_reading` stores the answer. Keep the call outside `tracked()`: `ask_about` commits the session before it asks.
 - `display_name` of an event or a distance is a tidied spelling. Show `title`, never `name`, and match by `name`: `tidy.shown_name` drops a spelling with other letters or numbers.
@@ -148,7 +149,7 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 ## Suggested next work
 
 - Gemini quotas are per Google Cloud project, so the pre-fill key needs its own project to be limited on its own.
-- Deploy `v1.7.1` to the test VM with the guide in the README.
+- Deploy `v1.8.0` to the test VM with the guide in the README.
 - Login, `RACE-037`. Until then, do not publish a port of the test VM.
 - `skadi-api` reads the change feed with a timestamp watermark. It can store `resume_cursor` instead; that work belongs to its repository.
 
@@ -160,6 +161,7 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 
 ## Recent history
 
+- `feature-model-variable-names` (`RACE-056`): clearer names for the model variables, and `v1.8.0`.
 - `feature-release-1-7-1` (`RACE-055`): `v1.7.1`, after PR #296 took SQLite out of the API image and recorded the TypeScript hold.
 - `feature-release-1-7-0` (`RACE-052`): review fixes (values that cannot be stored, races of several days, malformed links), both national calendars, library updates in place of Dependabot PR #286, and `v1.7.0`.
 - `feature-operator-ui` (`RACE-051`, `RACE-048-T2`): tabs in `/ops`, the padlock in the header, "Editar" on every race, one filter panel, and the circuit filter.
@@ -181,4 +183,4 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-24 — wave 8 is done and shipped as v1.7.0, and v1.7.1 follows without SQLite in the image. RACE-053 (next Python and Node lines) and RACE-054 (TypeScript hold) are open.*
+*Last updated: 2026-12-24 — wave 8 is done and shipped as v1.7.0, v1.7.1 took SQLite out of the image, and v1.8.0 renames the model variables. RACE-053 (next Python and Node lines), RACE-054 (TypeScript hold), and RACE-056-T2 (old names, in 2.0.0) are open.*
