@@ -36,6 +36,13 @@ MONTHS = {
 
 _ISO_RE = re.compile(r"(?<!\d)(\d{4})[/-](\d{2})[/-](\d{2})(?!\d)")
 _DMY_RE = re.compile(r"\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b")
+_MONTH = r"\s*(?:de\s+)?([a-z]{3,10})"
+# ``29 e 30 de janeiro de 2027`` and ``30 de janeiro a 1 de fevereiro de 2027``.
+_SPAN_RE = re.compile(
+    rf"(?<!\d)(\d{{1,2}})(?:{_MONTH})??\s*(?:e|a|-|\u2013)\s*(\d{{1,2}}){_MONTH}"
+    r"\s*(?:de\s+)?(\d{4})(?!\d)"
+)
+_LONGEST_RACE = 6
 _PT_RE = re.compile(r"(?<!\d)(\d{1,2})\s*(?:de\s+)?([a-z]{3,10})\s*(?:de\s+)?(\d{4})(?!\d)")
 
 
@@ -58,6 +65,35 @@ def parse_pt_date(raw: str) -> date | None:
     if pt and pt.group(2) in MONTHS:
         return safe_date(int(pt.group(3)), MONTHS[pt.group(2)], int(pt.group(1)))
     return None
+
+
+def parse_pt_days(raw: str) -> tuple[date, date] | None:
+    """Parse the first and the last day of a race.
+
+    Args:
+        raw: Candidate date text.
+
+    Returns:
+        Both days, which are the same for a race of one day, or None.
+    """
+    span = _span(normalize_name(raw))
+    if span is not None:
+        return span
+    day = parse_pt_date(raw)
+    return None if day is None else (day, day)
+
+
+def _span(folded: str) -> tuple[date, date] | None:
+    """Read a span of a few days, written in words."""
+    found = _SPAN_RE.search(folded)
+    if found is None:
+        return None
+    first, first_month, last, last_month, year = found.groups()
+    end = safe_date(int(year), MONTHS.get(last_month, 0), int(last))
+    start = safe_date(int(year), MONTHS.get(first_month or last_month, 0), int(first))
+    if start is None or end is None or not 0 <= (end - start).days <= _LONGEST_RACE:
+        return None
+    return start, end
 
 
 def safe_date(year: int, month: int, day: int) -> date | None:

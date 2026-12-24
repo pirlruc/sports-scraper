@@ -24,6 +24,10 @@ dependencies = [
   "cryptography>=46",
 ]
 
+[project.optional-dependencies]
+# Only `scripts/make_place_images.py` needs it. The worker and the API run without it.
+images = ["pillow>=13.0.0"]
+
 [dependency-groups]
 dev = [
   "bandit[toml]>=1.8",
@@ -41,6 +45,7 @@ dev = [
   "vulture>=2.16",
   "deptry>=0.25.1",
   "httpx2>=2.18.1",
+  "pillow>=13.0.0",
 ]
 
 [build-system]

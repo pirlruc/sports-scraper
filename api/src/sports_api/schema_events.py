@@ -3,16 +3,16 @@
 from pydantic import BaseModel, ConfigDict, Field
 
 from sports_api.schema_bits import DistanceOut, LogisticsOut, WindowOut
+from sports_api.schema_place import RacePlaceOut
 from sports_api.vocab import (
     CertificationCode,
     CompetitionCode,
     EnrollmentCode,
     EventTypeCode,
-    RegionCode,
 )
 
 
-class EventSummaryOut(BaseModel):
+class EventSummaryOut(RacePlaceOut):
     """One row in the event list."""
 
     model_config = ConfigDict(extra="ignore")
@@ -22,16 +22,14 @@ class EventSummaryOut(BaseModel):
     name: str
     event_type: EventTypeCode
     sub_discipline: str
-    region: RegionCode
-    district: str
-    municipality: str
-    latitude: float | None = None
-    longitude: float | None = None
     start_date: str
+    end_date: str | None = None
     status: str
     enrollment_status: EnrollmentCode
+    enrollment_closes_at: str | None = None
     certifications: list[CertificationCode] = Field(default_factory=list)
     competitions: list[CompetitionCode] = Field(default_factory=list)
+    circuits: list[str] = Field(default_factory=list)
     edition_number: int | None = None
     organizer_slug: str | None = None
     timing_provider: str | None = None
@@ -46,7 +44,6 @@ class EventSummaryOut(BaseModel):
     guia_do_atleta_url: str | None = None
     news_url: str | None = None
     results_published_at: str | None = None
-    coords_precision: str = "none"
     series_key: str = ""
     distance_from_km: float | None = None
     distances: list[DistanceOut] | None = None

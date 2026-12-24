@@ -5,13 +5,15 @@ A zero-PII catalog of road running, trail running, walking, cross-country, track
 Two packages live in this repository and deploy separately:
 
 - `api/` is the ingestion worker, PostgreSQL schema, and HTTP API (`/api/v1`, OpenAPI 1.6.0).
-- `web/` is the Tailwind React web application (explorer, calendar, map, detail, `/prazos`, `/agenda`, `/submit`, `/ops`, and the correction page `/events/<id>/editar`). It talks to `api/` only over HTTP.
+- `web/` is the Tailwind React web application (explorer, calendar, map, detail, `/prazos`, `/agenda`, `/submit`, `/ops`, `/creditos`, and the correction page `/events/<id>/editar`). It talks to `api/` only over HTTP.
 
 ## Data
 
 Municipality centroids for all 308 Portuguese municipalities (Mainland Portugal, Madeira, and the Azores) are bundled in `api/src/sports_api/data/concelhos.csv` from the Carta Administrativa Oficial de Portugal (CAOP 2025, Direção-Geral do Território, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Polygon outlines are not included.
 
 Source eligibility, `robots.txt` / ToS reviews, opt-in Tier 1B gating (`SCRAPER_PRIVATE_NONCOMMERCIAL=true`), and permanently denied hosts are documented in [docs/sources.md](docs/sources.md).
+
+The photo of each municipality comes from Wikimedia Commons under CC0, the public domain, CC BY, or CC BY-SA. The app serves its own copies from `web/public/places/`, so a visitor makes no request to Wikimedia, and `/creditos` names every author, licence, and source. `api/scripts/place_photos.csv` holds the chosen file of each municipality. To change one, edit its line, delete its picture, and run `uv run python -m scripts.make_place_images` in `api/`.
 
 ## Corrections by the operator
 

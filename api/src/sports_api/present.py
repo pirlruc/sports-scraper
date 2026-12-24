@@ -28,7 +28,11 @@ from sports_api.schemas import (
     LogisticsOut,
     WindowOut,
 )
-from sports_api.textutil import cents_to_eur, derive_enrollment_status, slugify
+from sports_api.signup import signup_state
+from sports_api.textutil import (
+    cents_to_eur,
+    slugify,
+)
 from sports_api.urls import safe_http_url
 
 
@@ -187,10 +191,7 @@ def _by_slug_or_id(session: Session, event_id: str) -> Event | None:
 def _event_summary(session: Session, event: Event) -> EventSummaryOut:
     """Event summary."""
     _ = session
-    distances = [row for row in event.distances if row.is_active]
-    windows = event.windows
-    spots = [row.spots_remaining for row in distances]
-    pairs = [(row.opens_at, row.closes_at) for row in windows]
+    enrollment, deadline = signup_state(event, datetime.now(UTC))
     return EventSummaryOut(
         id=str(event.id),
         slug=event.slug,
@@ -200,13 +201,17 @@ def _event_summary(session: Session, event: Event) -> EventSummaryOut:
         region=event.region,
         district=event.district,
         municipality=event.municipality,
+        locality=event.locality,
         latitude=event.latitude,
         longitude=event.longitude,
         start_date=event.start_date.isoformat(),
+        end_date=(event.end_date or event.start_date).isoformat(),
         status=event.status,
-        enrollment_status=derive_enrollment_status(event.status, pairs, spots, datetime.now(UTC)),
+        enrollment_status=enrollment,
+        enrollment_closes_at=deadline,
         certifications=list(event.circuits_and_certifications),
         competitions=list(event.competitions),
+        circuits=list(event.circuits),
         edition_number=event.edition_number,
         organizer_slug=_text(slugify(event.organizer_name)),
         timing_provider=_text(event.timing_provider),
@@ -225,7 +230,7 @@ def _event_summary(session: Session, event: Event) -> EventSummaryOut:
         ),
         coords_precision=event.coords_precision,
         series_key=event.series_key,
-        distances=[_distance_out(row) for row in distances],
+        distances=[_distance_out(row) for row in event.distances if row.is_active],
     )
 
 
@@ -262,13 +267,17 @@ def _detail_from_summary(
         region=summary.region,
         district=summary.district,
         municipality=summary.municipality,
+        locality=summary.locality,
         latitude=summary.latitude,
         longitude=summary.longitude,
         start_date=summary.start_date,
+        end_date=summary.end_date,
         status=summary.status,
         enrollment_status=summary.enrollment_status,
+        enrollment_closes_at=summary.enrollment_closes_at,
         certifications=summary.certifications,
         competitions=summary.competitions,
+        circuits=summary.circuits,
         edition_number=summary.edition_number,
         organizer_slug=summary.organizer_slug,
         timing_provider=summary.timing_provider,

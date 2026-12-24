@@ -6282,6 +6282,55 @@
       },
       "EventDetailOut": {
         "properties": {
+          "region": {
+            "type": "string",
+            "enum": [
+              "mainland",
+              "madeira",
+              "azores"
+            ],
+            "title": "Region"
+          },
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "municipality": {
+            "type": "string",
+            "title": "Municipality"
+          },
+          "locality": {
+            "type": "string",
+            "title": "Locality",
+            "default": ""
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "coords_precision": {
+            "type": "string",
+            "title": "Coords Precision",
+            "default": "none"
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -6310,48 +6359,20 @@
             "type": "string",
             "title": "Sub Discipline"
           },
-          "region": {
-            "type": "string",
-            "enum": [
-              "mainland",
-              "madeira",
-              "azores"
-            ],
-            "title": "Region"
-          },
-          "district": {
-            "type": "string",
-            "title": "District"
-          },
-          "municipality": {
-            "type": "string",
-            "title": "Municipality"
-          },
-          "latitude": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Latitude"
-          },
-          "longitude": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Longitude"
-          },
           "start_date": {
             "type": "string",
             "title": "Start Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
           },
           "status": {
             "type": "string",
@@ -6370,6 +6391,17 @@
               "completed"
             ],
             "title": "Enrollment Status"
+          },
+          "enrollment_closes_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enrollment Closes At"
           },
           "certifications": {
             "items": {
@@ -6405,6 +6437,13 @@
             },
             "type": "array",
             "title": "Competitions"
+          },
+          "circuits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Circuits"
           },
           "edition_number": {
             "anyOf": [
@@ -6560,11 +6599,6 @@
             ],
             "title": "Results Published At"
           },
-          "coords_precision": {
-            "type": "string",
-            "title": "Coords Precision",
-            "default": "none"
-          },
           "series_key": {
             "type": "string",
             "title": "Series Key",
@@ -6644,14 +6678,14 @@
         },
         "type": "object",
         "required": [
+          "region",
+          "district",
+          "municipality",
           "id",
           "slug",
           "name",
           "event_type",
           "sub_discipline",
-          "region",
-          "district",
-          "municipality",
           "start_date",
           "status",
           "enrollment_status",
@@ -7279,6 +7313,55 @@
       },
       "EventSummaryOut": {
         "properties": {
+          "region": {
+            "type": "string",
+            "enum": [
+              "mainland",
+              "madeira",
+              "azores"
+            ],
+            "title": "Region"
+          },
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "municipality": {
+            "type": "string",
+            "title": "Municipality"
+          },
+          "locality": {
+            "type": "string",
+            "title": "Locality",
+            "default": ""
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "coords_precision": {
+            "type": "string",
+            "title": "Coords Precision",
+            "default": "none"
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -7307,48 +7390,20 @@
             "type": "string",
             "title": "Sub Discipline"
           },
-          "region": {
-            "type": "string",
-            "enum": [
-              "mainland",
-              "madeira",
-              "azores"
-            ],
-            "title": "Region"
-          },
-          "district": {
-            "type": "string",
-            "title": "District"
-          },
-          "municipality": {
-            "type": "string",
-            "title": "Municipality"
-          },
-          "latitude": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Latitude"
-          },
-          "longitude": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Longitude"
-          },
           "start_date": {
             "type": "string",
             "title": "Start Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
           },
           "status": {
             "type": "string",
@@ -7367,6 +7422,17 @@
               "completed"
             ],
             "title": "Enrollment Status"
+          },
+          "enrollment_closes_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enrollment Closes At"
           },
           "certifications": {
             "items": {
@@ -7402,6 +7468,13 @@
             },
             "type": "array",
             "title": "Competitions"
+          },
+          "circuits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Circuits"
           },
           "edition_number": {
             "anyOf": [
@@ -7557,11 +7630,6 @@
             ],
             "title": "Results Published At"
           },
-          "coords_precision": {
-            "type": "string",
-            "title": "Coords Precision",
-            "default": "none"
-          },
           "series_key": {
             "type": "string",
             "title": "Series Key",
@@ -7595,14 +7663,14 @@
         },
         "type": "object",
         "required": [
+          "region",
+          "district",
+          "municipality",
           "id",
           "slug",
           "name",
           "event_type",
           "sub_discipline",
-          "region",
-          "district",
-          "municipality",
           "start_date",
           "status",
           "enrollment_status"

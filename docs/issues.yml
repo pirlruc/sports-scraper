@@ -2748,7 +2748,7 @@ milestones:
             verification:
               - A dispatched run scores at or above the floor within the time limit
       - id: RACE-050
-        status: open
+        status: done
         title: Show a race at a glance, with a photo of its place
         overview:
           problem: >-
@@ -2772,19 +2772,19 @@ milestones:
         guardrail_refs: [APP-HTTP-004, WEB-DATA-001]
         tasks:
           - id: RACE-050-T1
-            status: open
+            status: done
             title: Add the summary fields and the named circuits
             instructions:
               files: [api/src/sports_api/circuits.py, api/src/sports_api/present.py, api/src/sports_api/schema_events.py]
             verification: [Tests cover each circuit name with a race that counts for it and one that only mentions it]
           - id: RACE-050-T2
-            status: open
+            status: done
             title: Collect one photo per municipality with its credit
             instructions:
               files: [api/scripts/make_place_images.py, web/public/places/]
             verification: [A test fails when a photo has no author, licence, or source, or when its licence is not on the list]
           - id: RACE-050-T3
-            status: open
+            status: done
             title: Draw the list and grid cards
             instructions:
               files: [web/src/ui/explorer/]

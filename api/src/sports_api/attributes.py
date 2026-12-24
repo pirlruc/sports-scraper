@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
+from sports_api.circuits import circuits_in, names_circuit
 from sports_api.textutil import normalize_name
 
 _HEAD = re.compile(
@@ -22,6 +23,8 @@ _DISCIPLINES = (
 _REACH = 45
 _COUNTS = re.compile(r"\b(?:pontua\w*|contam? para|a contar para|integrad[ao]s?|integra)\b")
 _SENTENCE = re.compile(r"[.;!?\n]+(?=\s|$)")
+# Pages list a circuit on a line of its own.
+_LINE = re.compile(r"[.;!?]+(?=\s|$)|\n+")
 _NOT = re.compile(r"\bnao\b")
 
 TIMING_COMPANIES = {
@@ -60,6 +63,7 @@ class TextFacts:
     has_chip_timing: bool | None = None
     has_pacers: bool | None = None
     min_age: int | None = None
+    circuits: list[str] = field(default_factory=list)
 
 
 def competitions_in_name(name: str) -> list[str]:
@@ -87,6 +91,7 @@ def facts_in_text(text: str) -> TextFacts:
     return TextFacts(
         edition_number=_only(_numbers(_TEXT_EDITION, folded)),
         competitions=_counting_competitions(text),
+        circuits=_stated_circuits(text),
         timing_provider=_timing_company(folded),
         has_chip_timing=_yes_no(folded, _CHIP, _NO_CHIP),
         has_pacers=_yes_no(folded, _PACERS, _NO_PACERS),
@@ -149,6 +154,16 @@ def _counting_competitions(text: str) -> list[str]:
         if _COUNTS.search(folded) and not _NOT.search(folded):
             codes |= _competitions(folded)
     return sorted(codes)
+
+
+def _stated_circuits(text: str) -> list[str]:
+    """Return the circuits of sentences that say what the race is part of."""
+    names: set[str] = set()
+    for sentence in _LINE.split(text):
+        folded = _spaced(sentence)
+        if (names_circuit(folded) or _COUNTS.search(folded)) and not _NOT.search(folded):
+            names.update(circuits_in(sentence))
+    return sorted(names)
 
 
 def _timing_company(folded: str) -> str:

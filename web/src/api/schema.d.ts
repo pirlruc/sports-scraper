@@ -1261,6 +1261,29 @@ export interface components {
          * @description An event with distances, windows, and logistics.
          */
         EventDetailOut: {
+            /**
+             * Region
+             * @enum {string}
+             */
+            region: "mainland" | "madeira" | "azores";
+            /** District */
+            district: string;
+            /** Municipality */
+            municipality: string;
+            /**
+             * Locality
+             * @default
+             */
+            locality: string;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /**
+             * Coords Precision
+             * @default none
+             */
+            coords_precision: string;
             /** Id */
             id: string;
             /** Slug */
@@ -1274,21 +1297,10 @@ export interface components {
             event_type: "road" | "trail" | "walk" | "cross_country" | "track" | "ocr";
             /** Sub Discipline */
             sub_discipline: string;
-            /**
-             * Region
-             * @enum {string}
-             */
-            region: "mainland" | "madeira" | "azores";
-            /** District */
-            district: string;
-            /** Municipality */
-            municipality: string;
-            /** Latitude */
-            latitude?: number | null;
-            /** Longitude */
-            longitude?: number | null;
             /** Start Date */
             start_date: string;
+            /** End Date */
+            end_date?: string | null;
             /** Status */
             status: string;
             /**
@@ -1296,10 +1308,14 @@ export interface components {
              * @enum {string}
              */
             enrollment_status: "open" | "opening_soon" | "closing_soon" | "sold_out" | "upcoming" | "unconfirmed" | "cancelled" | "completed";
+            /** Enrollment Closes At */
+            enrollment_closes_at?: string | null;
             /** Certifications */
             certifications?: ("ATRP" | "FPA_certified" | "World_Athletics" | "UTMB_Index" | "ITRA")[];
             /** Competitions */
             competitions?: ("fpa_national_trail_ultra_endurance" | "fpa_national_trail_ultra" | "fpa_national_trail" | "fpa_national_marathon" | "fpa_national_half_marathon" | "fpa_national_road" | "fpa_national_cross_country" | "atrp_national_trail_ultra_endurance" | "atrp_national_trail_ultra" | "atrp_national_trail" | "regional_championship" | "regional_circuit")[];
+            /** Circuits */
+            circuits?: string[];
             /** Edition Number */
             edition_number?: number | null;
             /** Organizer Slug */
@@ -1328,11 +1344,6 @@ export interface components {
             news_url?: string | null;
             /** Results Published At */
             results_published_at?: string | null;
-            /**
-             * Coords Precision
-             * @default none
-             */
-            coords_precision: string;
             /**
              * Series Key
              * @default
@@ -1580,6 +1591,29 @@ export interface components {
          * @description One row in the event list.
          */
         EventSummaryOut: {
+            /**
+             * Region
+             * @enum {string}
+             */
+            region: "mainland" | "madeira" | "azores";
+            /** District */
+            district: string;
+            /** Municipality */
+            municipality: string;
+            /**
+             * Locality
+             * @default
+             */
+            locality: string;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /**
+             * Coords Precision
+             * @default none
+             */
+            coords_precision: string;
             /** Id */
             id: string;
             /** Slug */
@@ -1593,21 +1627,10 @@ export interface components {
             event_type: "road" | "trail" | "walk" | "cross_country" | "track" | "ocr";
             /** Sub Discipline */
             sub_discipline: string;
-            /**
-             * Region
-             * @enum {string}
-             */
-            region: "mainland" | "madeira" | "azores";
-            /** District */
-            district: string;
-            /** Municipality */
-            municipality: string;
-            /** Latitude */
-            latitude?: number | null;
-            /** Longitude */
-            longitude?: number | null;
             /** Start Date */
             start_date: string;
+            /** End Date */
+            end_date?: string | null;
             /** Status */
             status: string;
             /**
@@ -1615,10 +1638,14 @@ export interface components {
              * @enum {string}
              */
             enrollment_status: "open" | "opening_soon" | "closing_soon" | "sold_out" | "upcoming" | "unconfirmed" | "cancelled" | "completed";
+            /** Enrollment Closes At */
+            enrollment_closes_at?: string | null;
             /** Certifications */
             certifications?: ("ATRP" | "FPA_certified" | "World_Athletics" | "UTMB_Index" | "ITRA")[];
             /** Competitions */
             competitions?: ("fpa_national_trail_ultra_endurance" | "fpa_national_trail_ultra" | "fpa_national_trail" | "fpa_national_marathon" | "fpa_national_half_marathon" | "fpa_national_road" | "fpa_national_cross_country" | "atrp_national_trail_ultra_endurance" | "atrp_national_trail_ultra" | "atrp_national_trail" | "regional_championship" | "regional_circuit")[];
+            /** Circuits */
+            circuits?: string[];
             /** Edition Number */
             edition_number?: number | null;
             /** Organizer Slug */
@@ -1647,11 +1674,6 @@ export interface components {
             news_url?: string | null;
             /** Results Published At */
             results_published_at?: string | null;
-            /**
-             * Coords Precision
-             * @default none
-             */
-            coords_precision: string;
             /**
              * Series Key
              * @default

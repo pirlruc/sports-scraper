@@ -4,8 +4,9 @@ from datetime import UTC, datetime
 
 from sports_api.adapters import EventDraft
 from sports_api.attributes import competitions_in_name, timing_of_source
+from sports_api.circuits import circuits_in
 from sports_api.editions import edition_and_key
-from sports_api.gazetteer import fill_missing
+from sports_api.gazetteer import fill_missing, lookup
 from sports_api.modalities import DEFAULT_TYPE
 from sports_api.models import Event
 from sports_api.pipeline_status import source_says_cancelled
@@ -47,7 +48,15 @@ def merge_search_text(existing: str, draft: EventDraft) -> str:
     """
     tokens = existing.split()
     incoming = normalize_name(
-        " ".join([draft.name, draft.municipality, draft.district, draft.organizer_name])
+        " ".join(
+            [
+                draft.name,
+                draft.locality,
+                draft.municipality,
+                draft.district,
+                draft.organizer_name,
+            ]
+        )
     ).split()
     for token in incoming:
         if token and token not in tokens:
@@ -112,6 +121,7 @@ def _merge_attributes(event: Event, draft: EventDraft) -> None:
     event.series_key = event.series_key or key
     event.edition_number = event.edition_number or edition
     event.competitions = sorted({*event.competitions, *competitions_in_name(draft.name)})
+    event.circuits = sorted({*event.circuits, *draft.circuits, *circuits_in(draft.name)})
     event.timing_provider = _keep(
         event.timing_provider, timing_of_source(draft.source_id, draft.results_url)
     )
@@ -123,6 +133,8 @@ def _merge_text(event: Event, draft: EventDraft) -> None:
     event.is_youth = event.is_youth or draft.is_youth
     event.district = _keep(event.district, draft.district)
     event.municipality = _keep(event.municipality, draft.municipality)
+    if draft.municipality == event.municipality:
+        event.locality = _keep(event.locality, draft.locality)
     event.search_text = merge_search_text(event.search_text, draft)
 
 
@@ -145,8 +157,11 @@ def _adopt_identity(event: Event, draft: EventDraft) -> None:
 
 
 def _adopt_place(event: Event, draft: EventDraft) -> None:
-    """Follow the only source to another town."""
-    if draft.municipality:
+    """Follow the only source to another town, but not from a known town to an unknown place."""
+    is_vague = lookup(event.municipality) is not None and lookup(draft.municipality) is None
+    if draft.municipality and not is_vague:
+        if draft.municipality != event.municipality:
+            event.locality = draft.locality
         event.municipality = draft.municipality
         event.district = draft.district or event.district
         event.region = draft.region

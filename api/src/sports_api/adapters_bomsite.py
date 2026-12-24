@@ -2,10 +2,11 @@
 
 from urllib.parse import urljoin
 
-from sports_api.adapters_dates import parse_pt_date
+from sports_api.adapters_dates import parse_pt_date, parse_pt_days
 from sports_api.adapters_html import HtmlNode, make_event_draft, node_lines, node_text
 from sports_api.adapters_lines import parse_clock_time
-from sports_api.adapters_races import races_from_lines
+from sports_api.adapters_phases import listed_prices
+from sports_api.adapters_races import races_from_lines, with_phases
 from sports_api.adapters_types import CalendarAdapter, EventDraft, HTMLParser
 from sports_api.httpclient import FetchResult
 from sports_api.textutil import normalize_name
@@ -33,11 +34,17 @@ class _BomsiteAdapter(CalendarAdapter):
         title = node_text(root.css_first(self.title_selector))
         lines = node_lines(root.css_first(".cssTexto"))
         header = [node_text(node) for node in root.css(".dataEvento div")]
-        start = parse_pt_date(" ".join(header)) or parse_pt_date(_after_heading(lines, "data"))
-        if not title or start is None:
+        days = parse_pt_days(" ".join(header)) or parse_pt_days(_after_heading(lines, "data"))
+        if not title or days is None:
             return None
+        start, end = days
         draft = make_event_draft(self.source_id, page.url, page.url, title, start, "")
-        draft.distances = races_from_lines(lines, start, draft.sub_discipline, _clock(header))
+        draft.end_date = end
+        races = races_from_lines(lines, start, draft.sub_discipline, _clock(header))
+        if not any(race.windows for race in races):
+            deadline = parse_pt_date(_after_heading(lines, "data limite"))
+            races = with_phases(races, listed_prices(lines, deadline, start))
+        draft.distances = races
         draft.municipality = _place(root, lines)
         draft.organizer_name = _after_heading(lines, "organizacao")[:200]
         draft.description = " ".join(lines)[:1500]

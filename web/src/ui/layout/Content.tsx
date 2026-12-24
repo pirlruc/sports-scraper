@@ -42,8 +42,9 @@ export function Content({ children }: { children: ReactNode }) {
     }
   }, [pathname, moved]);
 
+  // As tall as the screen, so the footer does not jump into view and out again during a load.
   return (
-    <div id={CONTENT_ID} ref={element} tabIndex={-1} className="outline-none">
+    <div id={CONTENT_ID} ref={element} tabIndex={-1} className="min-h-dvh outline-none">
       {children}
     </div>
   );

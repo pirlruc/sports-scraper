@@ -3,13 +3,14 @@
 import { regionLabel, t } from "./i18n/catalog.ts";
 
 interface Place {
+  locality?: string;
   municipality: string;
   district: string;
   region: string;
 }
 
 /** Join the known parts without repeating one, as in "Lisboa · Lisboa" or "Ilha da Madeira · Madeira". */
-export function placeText({ municipality, district, region }: Place): string {
+export function placeText({ locality, municipality, district, region }: Place): string {
   const parts: string[] = [];
   for (const part of [municipality, district, region === "mainland" ? "" : regionLabel(region)]) {
     if (
@@ -19,7 +20,13 @@ export function placeText({ municipality, district, region }: Place): string {
       parts.push(part);
     }
   }
-  return parts.join(" · ") || t("placeUnknown");
+  const town = parts.join(" · ");
+  return withVillage(town, locality === municipality ? "" : locality) || t("placeUnknown");
+}
+
+/** "Santa Cita, Tomar · Santarém" */
+function withVillage(town: string, village: string | undefined): string {
+  return [village, town].filter(Boolean).join(", ");
 }
 
 /** Sources write "0.5 km". Portuguese uses a comma. */
