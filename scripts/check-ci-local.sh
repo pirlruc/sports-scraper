@@ -207,8 +207,9 @@ web_gates() {
 image_gates() {
 	for name in api web; do
 		image="sports-scraper-$name:local"
+		docker build -q -t "$image" "$name"
 		bash "$CONTAINER/scripts/check-container-local.sh" --dockerfile "$ROOT/$name/Dockerfile" --context "$ROOT/$name" \
-			--size-class application --image "$(docker build -q -t "$image" "$name")"
+			--size-class application --image "$image"
 		size="$(docker image inspect "$image" --format '{{.Size}}')"
 		echo "$image $size bytes (limit $MAX_BYTES)"
 		test "$size" -le "$MAX_BYTES"
