@@ -2,11 +2,10 @@
 
 from datetime import UTC, datetime
 
-from llmkit import FakeService, chat, llm_settings
+from llmkit import FakeService, chat, llm_settings, read_into
 from sqlalchemy.orm import Session
 from test_pipeline import _draft
 
-from sports_api.llm import enrich_event_from_document
 from sports_api.llm_evidence import fold, is_quoted, keep_quoted
 from sports_api.llm_wire import Json
 from sports_api.pipeline import upsert_event
@@ -65,11 +64,11 @@ def test_the_worker_asks_the_model_only_when_allowed(session: Session) -> None:
     }
     service = FakeService(chat(answer))
     now = datetime(2026, 6, 1, tzinfo=UTC)
-    off = llm_settings().model_copy(update={"llm_worker": False})
-    assert enrich_event_from_document(session, event, "https://a.test/r", body, off, now=now)
+    off = llm_settings().model_copy(update={"llm_model": ""})
+    assert read_into(session, event, "https://a.test/r", body, off, now=now)
     assert (service.requests, event.start_place, event.extracted_by_model) == ([], "", "rules")
     on = llm_settings()
-    assert enrich_event_from_document(
+    assert read_into(
         session, event, "https://a.test/r", body, on, transport=service.transport, now=now
     )
     assert (len(service.requests), event.start_place) == (1, "Largo da Feira")

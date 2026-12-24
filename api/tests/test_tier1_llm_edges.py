@@ -5,6 +5,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+from pydantic import SecretStr
 from sqlalchemy.orm import Session
 from test_pipeline import _draft
 
@@ -19,6 +20,7 @@ from sports_api.config import Settings
 from sports_api.httpclient import FetchResult
 from sports_api.llm import LlmError, extract_structured_from_text
 from sports_api.llm_merge import apply_llm_extraction
+from sports_api.llm_profiles import environment_profile
 from sports_api.llm_schema import LlmExtractionOut
 from sports_api.models import RaceDistance
 from sports_api.pipeline import upsert_event
@@ -112,7 +114,12 @@ def test_llm_non_overwrite_unmatched_and_network_error(session: Session) -> None
         api_key="test-api-key-0123456789",
         llm_base_url="https://llm.example.test/v1",
         llm_model="gpt-test",
-        llm_api_key="secret",
+        llm_api_key=SecretStr("secret"),
     )
     with pytest.raises(LlmError):
-        extract_structured_from_text(session, "texto", cfg, transport=httpx.MockTransport(_boom))
+        extract_structured_from_text(
+            session,
+            "texto",
+            environment_profile(cfg, "worker"),
+            transport=httpx.MockTransport(_boom),
+        )

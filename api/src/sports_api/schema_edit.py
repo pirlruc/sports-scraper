@@ -83,6 +83,7 @@ class EventFactsEdit(BaseModel):
     region: Region = "mainland"
     district: Annotated[str, Field(max_length=80)] = ""
     municipality: Annotated[str, Field(max_length=120)] = ""
+    locality: Annotated[str, Field(max_length=120)] = ""
     start_date: date = date.min
     end_date: date | None = None
     start_time: time | None = None

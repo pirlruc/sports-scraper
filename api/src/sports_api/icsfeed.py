@@ -24,7 +24,7 @@ def events_ics(events: list[Event]) -> bytes:
         body.extend(
             _event(
                 f"{event.id}@sports-scraper",
-                event.name,
+                event.title,
                 _day(event.start_date),
                 _day(end_exclusive),
                 stamp,
@@ -74,7 +74,7 @@ def _deadline(
     body.extend(
         _event(
             f"{window.id}-{label}@sports-scraper",
-            f"{event.name}: {window.phase_name} {_VERBS[label]}",
+            f"{event.title}: {window.phase_name} {_VERBS[label]}",
             stamp,
             stamp,
             stamp,

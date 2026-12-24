@@ -279,6 +279,7 @@ export const catalog = {
   closesOn: "Fecha a",
   length: "Extensão",
   meetingPlace: "Local de encontro",
+  locality: "Localidade",
   openMap: "Abrir no Google Maps",
   placeFromRules:
     "O local exato de partida ou de encontro pode mudar com a distância. Confirma-o no regulamento.",

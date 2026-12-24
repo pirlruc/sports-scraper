@@ -3,11 +3,12 @@
 from datetime import date
 
 import httpx
+from llmkit import read_into
+from pydantic import SecretStr
 from sqlalchemy.orm import Session
 from test_pipeline import _draft
 
 from sports_api.config import Settings
-from sports_api.llm import enrich_event_from_document
 from sports_api.llm_budget import consume_llm_slot
 from sports_api.llm_schema import LlmExtractionOut, scrub_pii
 from sports_api.models import RaceDistance
@@ -20,10 +21,9 @@ def _llm_settings(*, model: str = "gpt-test", budget: int = 10) -> Settings:
         api_key="test-api-key-0123456789",
         llm_base_url="https://llm.example.test/v1",
         llm_model=model,
-        llm_api_key="secret-llm-key",
+        llm_api_key=SecretStr("secret-llm-key"),
         llm_daily_budget=budget,
         llm_max_chars=4000,
-        llm_worker=True,
     )
 
 
@@ -101,7 +101,7 @@ def test_enrich_event_hash_cache_and_non_overwrite(session: Session) -> None:
         b"Levantamento de dorsais: sabado 18h. Guia do atleta. Curto de 18 km.</p></body></html>"
     )
     cfg = _llm_settings()
-    assert enrich_event_from_document(
+    assert read_into(
         session, event, "https://example.test/p", body, cfg, transport=httpx.MockTransport(handler)
     )
     assert (event.regulamento_url, event.guia_do_atleta_url, event.extracted_by_model) == (
@@ -112,7 +112,7 @@ def test_enrich_event_hash_cache_and_non_overwrite(session: Session) -> None:
     assert "manta e apito" in event.mandatory_gear_summary and "sabado 18h" in event.bib_pickup_info
     dist = session.query(RaceDistance).filter_by(event_id=event.id).one()
     assert (dist.elevation_gain_m, dist.itra_points) == (900, 1)
-    assert not enrich_event_from_document(
+    assert not read_into(
         session, event, "https://example.test/p", body, cfg, transport=httpx.MockTransport(handler)
     )
     assert calls == 1
@@ -127,7 +127,5 @@ def test_daily_budget_and_rules_only_fallback(session: Session) -> None:
     session.commit()
     no_llm = Settings(api_key="test-api-key-0123456789")
     body = b"<html><body><p>Equipamento obrigatorio: frontal e apito.</p></body></html>"
-    assert (
-        enrich_event_from_document(session, event, "https://example.test/p", body, no_llm) is True
-    )
+    assert read_into(session, event, "https://example.test/p", body, no_llm) is True
     assert event.extracted_by_model == "rules" and "frontal" in event.mandatory_gear_summary

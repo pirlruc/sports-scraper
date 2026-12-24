@@ -2,12 +2,17 @@
 
 import json
 from collections.abc import Mapping
+from datetime import datetime
 
 import httpx
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
 from sports_api.config import Settings
+from sports_api.llm import apply_reading, read_document
+from sports_api.llm_profiles import ModelProfile, environment_profile
 from sports_api.llm_wire import Json
+from sports_api.models import Event
 
 
 class Town(BaseModel):
@@ -29,9 +34,35 @@ def llm_settings(
             "llm_model": model,
             "llm_api_key": "secret",
             "llm_daily_budget": budget,
-            "llm_worker": True,
         }
     )
+
+
+def llm_profile(
+    provider: str = "openai", *, model: str = "gpt-test", budget: int = 50
+) -> ModelProfile:
+    """Return the worker profile of a model that does not exist."""
+    return environment_profile(llm_settings(provider, model=model, budget=budget), "worker")
+
+
+def read_into(
+    session: Session,
+    event: Event,
+    url: str,
+    body: bytes,
+    settings: Settings,
+    *,
+    transport: httpx.BaseTransport | None = None,
+    now: datetime | None = None,
+) -> bool:
+    """Read a document and store it. Return whether it was read, and raise a failure."""
+    reading = read_document(session, url, body, settings, transport=transport, now=now)
+    if reading is None:
+        return False
+    apply_reading(session, event, reading)
+    if reading.failure is not None:
+        raise reading.failure
+    return True
 
 
 def chat(answer: Mapping[str, Json]) -> httpx.Response:

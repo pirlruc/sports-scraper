@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
+from pydantic import SecretStr
 from sqlalchemy.orm import Session
 from test_pipeline import _draft
 
@@ -17,9 +18,8 @@ LLM = Settings(
     api_key="test-api-key-0123456789",
     llm_base_url="https://llm.example.test/v1",
     llm_model="gpt-test",
-    llm_api_key="secret",
+    llm_api_key=SecretStr("secret"),
     llm_daily_budget=0,
-    llm_worker=True,
 )
 
 

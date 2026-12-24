@@ -4316,7 +4316,7 @@
     "/api/v1/admin/capabilities": {
       "get": {
         "summary": "Capabilities",
-        "description": "Say what this server can do. The analysis needs a language model.\n\nReturns:\n    The capabilities.",
+        "description": "Say what this server can do. The analysis needs a language model.\n\nArgs:\n    session: Database session.\n\nReturns:\n    The capabilities.",
         "operationId": "capabilities_api_v1_admin_capabilities_get",
         "parameters": [
           {
@@ -4760,6 +4760,430 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AnalysisOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/models": {
+      "get": {
+        "summary": "Model Profiles",
+        "description": "Say which model each use asks, where its key comes from, and what it spent today.\n\nArgs:\n    session: Database session.\n\nReturns:\n    The profiles. A key is never part of them.",
+        "operationId": "model_profiles_api_v1_admin_models_get",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelProfilesOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/models/{use}": {
+      "put": {
+        "summary": "Set Model",
+        "description": "Choose the provider, model, key, and daily budget of a use.\n\nArgs:\n    use: What the model is for.\n    body: The choice.\n    session: Database session.\n\nReturns:\n    The profiles after the change.",
+        "operationId": "set_model_api_v1_admin_models__use__put",
+        "parameters": [
+          {
+            "name": "use",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "worker",
+                "analysis",
+                "prefill"
+              ],
+              "type": "string",
+              "title": "Use"
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelProfileEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelProfilesOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Reset Model",
+        "description": "Delete the choice and its key, so the environment decides again.\n\nArgs:\n    use: What the model is for.\n    session: Database session.\n\nReturns:\n    The profiles after the change.",
+        "operationId": "reset_model_api_v1_admin_models__use__delete",
+        "parameters": [
+          {
+            "name": "use",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "worker",
+                "analysis",
+                "prefill"
+              ],
+              "type": "string",
+              "title": "Use"
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelProfilesOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/models/{use}/test": {
+      "post": {
+        "summary": "Check Model",
+        "description": "Ask the model one small question. It spends one call of the budget.\n\nArgs:\n    use: What the model is for.\n    session: Database session.\n\nReturns:\n    The model and how long it took.",
+        "operationId": "check_model_api_v1_admin_models__use__test_post",
+        "parameters": [
+          {
+            "name": "use",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "worker",
+                "analysis",
+                "prefill"
+              ],
+              "type": "string",
+              "title": "Use"
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelTestOut"
                 }
               }
             }
@@ -6270,6 +6694,7 @@
                 "includes_post_race_meal",
                 "includes_tshirt",
                 "is_youth",
+                "locality",
                 "mandatory_gear_summary",
                 "name",
                 "news_url",
@@ -6389,6 +6814,10 @@
           "municipality": {
             "type": "string",
             "title": "Municipality"
+          },
+          "locality": {
+            "type": "string",
+            "title": "Locality"
           },
           "district": {
             "type": "string",
@@ -6526,6 +6955,7 @@
           "end_date",
           "start_time",
           "municipality",
+          "locality",
           "district",
           "region",
           "status",
@@ -6608,6 +7038,11 @@
             "type": "string",
             "maxLength": 120,
             "title": "Municipality"
+          },
+          "locality": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Locality"
           },
           "start_date": {
             "type": "string",
@@ -7633,6 +8068,170 @@
         "title": "MergeSuggestionsOut",
         "description": "Pairs to judge, the surest first."
       },
+      "ModelProfileEdit": {
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/ProviderCode"
+          },
+          "model": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$",
+            "title": "Model"
+          },
+          "daily_budget": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Daily Budget"
+          },
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "provider",
+          "model",
+          "daily_budget"
+        ],
+        "title": "ModelProfileEdit",
+        "description": "A new choice for one use. Without a key, the stored one stays if the provider does."
+      },
+      "ModelProfileOut": {
+        "properties": {
+          "use": {
+            "$ref": "#/components/schemas/ModelUse"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/ProviderCode"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "daily_budget": {
+            "type": "integer",
+            "title": "Daily Budget"
+          },
+          "calls_today": {
+            "type": "integer",
+            "title": "Calls Today"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/Origin"
+          },
+          "key_origin": {
+            "$ref": "#/components/schemas/Origin"
+          },
+          "key_set_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Set At"
+          },
+          "key_unreadable": {
+            "type": "boolean",
+            "title": "Key Unreadable",
+            "default": false
+          },
+          "custom_endpoint": {
+            "type": "boolean",
+            "title": "Custom Endpoint",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "use",
+          "provider",
+          "model",
+          "daily_budget",
+          "calls_today",
+          "ready",
+          "origin",
+          "key_origin"
+        ],
+        "title": "ModelProfileOut",
+        "description": "The model of one use."
+      },
+      "ModelProfilesOut": {
+        "properties": {
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/ModelProfileOut"
+            },
+            "type": "array",
+            "title": "Profiles"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderOut"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "can_store_keys": {
+            "type": "boolean",
+            "title": "Can Store Keys"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profiles",
+          "providers",
+          "can_store_keys"
+        ],
+        "title": "ModelProfilesOut",
+        "description": "The model of every use."
+      },
+      "ModelTestOut": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "milliseconds": {
+            "type": "integer",
+            "title": "Milliseconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "milliseconds"
+        ],
+        "title": "ModelTestOut",
+        "description": "The model answered."
+      },
+      "ModelUse": {
+        "type": "string",
+        "enum": [
+          "worker",
+          "analysis",
+          "prefill"
+        ]
+      },
       "MunicipalityOut": {
         "properties": {
           "name": {
@@ -7661,6 +8260,14 @@
         ],
         "title": "MunicipalityOut",
         "description": "One municipality in the typeahead."
+      },
+      "Origin": {
+        "type": "string",
+        "enum": [
+          "interface",
+          "environment",
+          "none"
+        ]
       },
       "PhaseEdit": {
         "properties": {
@@ -7784,6 +8391,35 @@
         ],
         "title": "PhaseFacts",
         "description": "One priced enrollment phase, as it is stored."
+      },
+      "ProviderCode": {
+        "type": "string",
+        "enum": [
+          "gemini",
+          "anthropic",
+          "openai"
+        ]
+      },
+      "ProviderOut": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ProviderCode"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Models"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "models"
+        ],
+        "title": "ProviderOut",
+        "description": "A provider that can be chosen, with models that were checked."
       },
       "RejectionOut": {
         "properties": {

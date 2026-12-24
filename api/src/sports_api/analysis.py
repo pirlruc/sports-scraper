@@ -9,6 +9,7 @@ from sports_api.config import Settings
 from sports_api.elevation import FETCH_ERRORS, shared_client
 from sports_api.httpcache import CachingClient, fetch_cached
 from sports_api.llm import document_text, extract_structured_from_text
+from sports_api.llm_profiles import model_profile
 from sports_api.llm_schema import LlmDistanceOut, LlmExtractionOut, LlmWindowOut
 from sports_api.llm_transport import LlmBudgetError, LlmError
 from sports_api.models import EnrollmentWindow, Event, RaceDistance
@@ -54,21 +55,19 @@ def analyse_event(
     Raises:
         ApiError: No model is configured, the document cannot be read, or the model failed.
     """
-    if not settings.llm_in_use():
+    profile = model_profile(session, settings, "analysis")
+    if not profile.ready:
         raise ApiError(409, "analysis_off", "no language model is configured")
     event = _event_or_404(session, event_id)
     limits = settings.model_copy(update={"body_limit_bytes": MAX_UPLOAD})
     text = _text_of(upload) if upload else _linked_text(session, event, limits, client)
     if not text.strip():
         raise ApiError(422, "no_text", "the document has no text, it may be a scan")
-    # The model can take a minute. No transaction stays open meanwhile.
-    session.commit()
-    longest = settings.llm_analysis_max_chars
     try:
         answer = extract_structured_from_text(
             session,
             text,
-            settings.model_copy(update={"llm_max_chars": longest}),
+            profile,
             transport=transport,
         )
     except LlmBudgetError as exc:
@@ -79,8 +78,8 @@ def analyse_event(
     proposal, shown = _proposal(session, event, read)
     quotes = read.quotes()
     return AnalysisOut(
-        model=settings.llm_in_use(),
-        truncated=len(text.strip()) > longest,
+        model=profile.model,
+        truncated=len(text.strip()) > profile.max_chars,
         proposal=proposal,
         evidence={name: quotes[name] for name in proposal.facts.model_fields_set & quotes.keys()},
         distance_evidence=shown,

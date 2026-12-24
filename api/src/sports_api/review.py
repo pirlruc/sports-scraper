@@ -56,7 +56,7 @@ def _item(event: Event, has_distances: bool, has_prices: bool) -> ReviewItemOut:
     return ReviewItemOut(
         id=event.id,
         slug=event.slug,
-        name=event.name,
+        name=event.title,
         start_date=event.start_date,
         municipality=event.municipality,
         missing=[name for name, lacking in lacks.items() if lacking],

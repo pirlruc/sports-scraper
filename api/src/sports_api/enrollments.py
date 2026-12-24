@@ -116,7 +116,7 @@ def _row(event: Event, window: EnrollmentWindow, names: dict[uuid.UUID, str]) ->
     phase = _window_out(window)
     return EnrollmentRowOut(
         event_id=str(event.id),
-        name=event.name,
+        name=event.title,
         event_type=event.event_type,
         slug=event.slug,
         start_date=event.start_date.isoformat(),

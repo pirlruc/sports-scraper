@@ -5,6 +5,7 @@ from concurrent.futures import TimeoutError as DeadlineError
 from datetime import date
 
 import httpx
+from sqlalchemy import Connection, Engine
 from sqlalchemy.orm import Session
 
 from sports_api.adapters_types import EventDraft
@@ -37,7 +38,7 @@ def prefill_submission(
     """Read one coming race from a page, by rules first and then by the model.
 
     Args:
-        session: Database session, for the budget of the model.
+        session: Database session. The reading opens its own on the same database.
         url: Page of the race.
         settings: Fetch and model settings.
         today: Earliest race day accepted.
@@ -54,7 +55,11 @@ def prefill_submission(
     address = require_http_url(url, "url", ApiError)
     if not address:
         raise ApiError(400, "bad_url", "url must be a valid http/https URL")
-    reading = _READERS.submit(_read_page, session, address, settings, today, client, transport)
+    # This request waits for the reading, and holds no connection meanwhile.
+    session.commit()
+    reading = _READERS.submit(
+        _read_page, session.get_bind(), address, settings, today, client, transport
+    )
     try:
         return reading.result(timeout=DEADLINE_SECONDS)
     except DeadlineError as exc:
@@ -63,7 +68,7 @@ def prefill_submission(
 
 
 def _read_page(
-    session: Session,
+    database: Engine | Connection,
     address: str,
     settings: Settings,
     today: date,
@@ -72,7 +77,9 @@ def _read_page(
 ) -> SubmissionPrefillOut:
     """Fetch the page and read its race."""
     page = _fetched(address, settings, client)
-    verdict, found = _read(session, page, settings, today, transport)
+    # The request can end before this thread does, and its session ends with it.
+    with Session(database) as session:
+        verdict, found = _read(session, page, settings, today, transport)
     if verdict.reason == "no_municipality":
         # The person picks the town in the form, so a race without one still helps.
         verdict = verify(page, today, 0, found, by_model=found is not None, townless=True)
@@ -88,11 +95,9 @@ def _read(
 ) -> tuple[Verdict, EventDraft | None]:
     """Read by rules, and ask the model only when they miss the day or the town."""
     verdict = verify(page, today, 0)
-    if verdict.draft is not None or verdict.reason not in GAPS or not settings.llm_in_use():
+    if verdict.draft is not None or verdict.reason not in GAPS:
         return verdict, None
-    # The model can take a minute. No transaction stays open meanwhile.
-    session.commit()
-    found = read_with_model(session, document_text(page.body), settings, transport, public=True)
+    found = read_with_model(session, document_text(page.body), settings, transport, use="prefill")
     if found is None or found.start_date < today:
         return verdict, None
     return verify(page, today, 0, found, by_model=True), found

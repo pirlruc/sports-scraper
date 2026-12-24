@@ -11,6 +11,7 @@ from sports_api.adapters_dates import MONTHS
 from sports_api.adapters_types import EventDraft
 from sports_api.config import Settings
 from sports_api.llm import LlmError, ask_about
+from sports_api.llm_profiles import ModelUse, model_profile
 from sports_api.places import find_municipality
 from sports_api.textutil import normalize_name
 
@@ -42,24 +43,23 @@ def read_with_model(
     settings: Settings,
     transport: httpx.BaseTransport | None = None,
     *,
-    public: bool = False,
+    use: ModelUse = "worker",
 ) -> EventDraft | None:
     """Return the race of a page, when the page itself confirms its day and town.
 
     Args:
         session: Work session. The budget uses its engine.
         text: Visible text of the page.
-        settings: Model and daily budget.
+        settings: The environment.
         transport: Optional transport for offline tests.
-        public: The page came from a visitor, so the call spends the budget of the pre-fill.
+        use: Whose model and budget answer. A page of a visitor uses those of the pre-fill.
 
     Returns:
         A draft with a name, days, and a municipality, or None.
     """
     try:
-        answer = ask_about(
-            session, text, _PROMPT, _Answer, settings, transport=transport, public=public
-        )
+        profile = model_profile(session, settings, use)
+        answer = ask_about(session, text, _PROMPT, _Answer, profile, transport=transport)
     except LlmError:
         return None
     if answer is None or not answer.name or answer.start_date is None or not answer.municipality:

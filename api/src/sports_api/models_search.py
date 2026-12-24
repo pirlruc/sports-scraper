@@ -1,4 +1,4 @@
-"""Bookkeeping of search discovery and of the model budget."""
+"""Bookkeeping of search discovery."""
 
 import uuid
 from datetime import date, datetime
@@ -21,17 +21,6 @@ class SearchExamined(Base):
 
     url_sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
-
-
-class LlmUsage(Base):
-    """How many model calls were made on one UTC day."""
-
-    __tablename__ = "llm_usage"
-
-    day: Mapped[date] = mapped_column(Date, primary_key=True)
-    calls: Mapped[int] = mapped_column(Integer)
-    # The public pre-fill spends this one, so it cannot use up the budget of the operator.
-    prefill_calls: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
 class SearchQuery(Base):
