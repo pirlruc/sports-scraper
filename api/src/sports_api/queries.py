@@ -101,7 +101,7 @@ def _equals(stmt: Stmt, filters: EventFilters) -> Stmt:
     if filters.district:
         stmt = stmt.where(Event.district.in_(filters.district))
     if filters.q:
-        stmt = stmt.where(Event.search_text.contains(search_name(filters.q)))
+        stmt = stmt.where(Event.search_text.contains(search_name(filters.q), autoescape=True))
     if filters.certification:
         stmt = stmt.where(Event.circuits_and_certifications.contains([filters.certification]))
     if filters.circuit:

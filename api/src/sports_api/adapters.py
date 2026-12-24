@@ -1,7 +1,6 @@
 """Source adapters. JSON and JSON-LD are preferred over HTML."""
 
 import logging
-from datetime import date
 from pathlib import Path
 
 from sports_api.adapters_aaalgarve import AlgarveAdapter
@@ -9,6 +8,7 @@ from sports_api.adapters_aamadeira import MadeiraAdapter
 from sports_api.adapters_aaporto import PortoAdapter
 from sports_api.adapters_adac import CoimbraAdapter
 from sports_api.adapters_bomsite import RecordePessoalAdapter, TrilhoPerdidoAdapter
+from sports_api.adapters_dates import parse_pt_date
 from sports_api.adapters_discovery import DiscoveryAdapter
 from sports_api.adapters_html import (
     build_distances,
@@ -238,7 +238,9 @@ def _article_events(body: bytes, source_id: str, page_url: str) -> list[EventDra
         if name is None or when is None:
             continue
         raw_when = when.attributes.get("datetime") or ""
-        start = date.fromisoformat(raw_when[:10])
+        start = parse_pt_date(raw_when)
+        if start is None:
+            continue
         municipality = place.text(strip=True) if place is not None else ""
         title = name.text(strip=True)
         event_type, sub, is_youth = classify_event(title, sport_hint="trail")
