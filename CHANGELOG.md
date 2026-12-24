@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-24
+
 ### Added
 
 - `/ops` has four tabs with their own addresses: `Resumo`, `Por rever`, `Recolha`, and `Modelos`. The last one chooses the provider, model, key, and daily budget of each use, and tests them.
@@ -17,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The photos come from Wikimedia Commons under open licences and are served by this app. The event page and `/creditos` name the author, the licence, and the source.
 - The crawler, the analysis of regulations, and the pre-fill can each have their own provider, model, key, and daily budget, in `.env` or through `/api/v1/admin/models`. Stored keys are encrypted with `SETTINGS_KEY`.
 - With a key for the crawler, every new or changed race page passes through its model once. It fixes the spelling of names and adds the village and the named circuits.
+- A Minha Corrida is read whole, from the list that its calendar loads, and Portugal Running month by month. With the opt-in, both add races, villages, and named circuits.
 - `PROXY_SUBNET` moves the network between the web container and the API, so a second stack can run on the same machine. The default is still `10.213.77.0/28`.
 - The `ops` workflow restores a backup into a separate stack and compares rows and triggers, and checks on the production Compose file that a forged `X-Forwarded-For` is ignored.
 - A monthly run opens an issue 90 days before the Python or Node release in use reaches its end of life.
@@ -28,11 +31,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `LLM_WORKER` is gone. The crawler uses its model whenever it has a key. To keep it off, leave `LLM_API_KEY` empty and set only `LLM_ANALYSIS_*` and `LLM_PREFILL_*`.
 - The crawler reads regulations by rules only. The model reads them when the operator asks.
 - A 422 answer names the field and the problem, and no longer repeats what was sent.
-- React Router 8, Vite 8, ESLint 10, and jsdom 31 for the web app, and FastAPI 0.168.1 and Uvicorn 0.58.0 for the API.
+- React Router 8, Vite 8, ESLint 10, and jsdom 31 for the web app, and FastAPI 0.168.3 and Uvicorn 0.58.0 for the API.
 
 ### Fixed
 
 - A race of several days, a deadline written only in a price phase, and a village named together with its municipality are read from the sources.
+- A race of several days stays in the list, in "this weekend", and in a date filter until its last day.
+- A village written with its district, such as "Pataias, Leiria", goes to its own municipality. A venue that ends in its town, such as "Tapada Real de Mafra", goes to that town. When a calendar writes only the district, a town in the name of the race decides, as in "São Silvestre de Sousel".
+- A malformed link in a page, a date that does not exist, and a value too large for the database are skipped or refused, and no longer end a crawl or give a 500.
+- A search for `%` or `_` finds those characters, and no longer every race.
 - The pre-fill no longer shares the database session of a request that already ended.
 - An answer that the model cut short is an error, also in the OpenAI format.
 - `LLM_PREFILL_DAILY_BUDGET` reaches the containers.

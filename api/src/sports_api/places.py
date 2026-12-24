@@ -3,13 +3,13 @@
 import re
 
 from sports_api.adapters_types import EventDraft
-from sports_api.gazetteer import Place, lookup, lookup_parish
+from sports_api.gazetteer import Place, all_places, lookup, lookup_parish
 from sports_api.textutil import normalize_name
 from sports_api.tidy import village
 
 _SPLIT = re.compile(r"[,;/|·()\u2013\u2014]|\s-\s")
 _PREFIX = re.compile(
-    r"^(?:(?:concelho|municipio|cidade|vila|baia|estadio|pista|parque|centro|municipal)\s+)+"
+    r"^(?:(?:concelho|municipio|cidade|vila|baia|praia|estadio|pista|parque|centro|municipal)\s+)+"
     r"d[aeo]s?\s+"
 )
 # ``Lousa (Concelho de Loures)`` says which town it is.
@@ -64,16 +64,40 @@ def _parish_of_district(parts: list[str], capital: Place) -> Place | None:
 
     Leiria is a town and a district. A parish of another town decides that it is the district.
     """
-    if normalize_name(capital.name) != normalize_name(capital.district):
+    if not _names_district(capital):
         return None
-    found = (lookup_parish(part) for part in parts if lookup(part) is None)
+    found = (_parish(part) for part in parts if lookup(part) is None)
     return next((town for town in found if town and town.district == capital.district), None)
+
+
+def _names_district(town: Place) -> bool:
+    """Return whether a town has the name of its district."""
+    return normalize_name(town.name) == normalize_name(town.district)
+
+
+def _parish(name: str) -> Place | None:
+    """Look up a parish, with and without a prefix such as ``praia da``."""
+    return lookup_parish(name) or lookup_parish(_PREFIX.sub("", name))
+
+
+def _town_in_name(name: str, capital: Place) -> Place | None:
+    """Return the town that a race is named after, when its place is only the district.
+
+    ``São Silvestre de Sousel`` in ``Portalegre`` is a race of Sousel. A name with the
+    capital in it stays there.
+    """
+    words = f" {normalize_name(re.sub(r'[^\w-]', ' ', name))} "
+    if not _names_district(capital) or f" {normalize_name(capital.name)} " in words:
+        return None
+    towns = (place for place in all_places() if place.district == capital.district)
+    named = [town for town in towns if f" {normalize_name(town.name)} " in words]
+    return max(named, key=lambda town: len(town.name), default=None)
 
 
 def _parish_town(parts: list[str], region: str) -> Place | None:
     """Return the municipality of the first parish named, within the region when there is one."""
     for part in parts:
-        place = lookup_parish(part) or lookup_parish(_PREFIX.sub("", part))
+        place = _parish(part)
         if place is not None and region in {"", region_of(place.district)}:
             return place
     return None
@@ -122,6 +146,8 @@ def settle_place(draft: EventDraft) -> None:
     written = draft.municipality
     if _SPLIT.search(written) or lookup_parish(normalize_name(written)) or _LOUSA.match(written):
         draft.locality = village(written, place.name)
+    if normalize_name(written) == normalize_name(place.name):
+        place = _town_in_name(draft.name, place) or place
     draft.municipality = place.name
     draft.district = place.district
     draft.region = region_of(place.district)

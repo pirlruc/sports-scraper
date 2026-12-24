@@ -97,9 +97,9 @@ them, so a redirect or a linked document cannot reach them either:
 | `fpatletismo` | Portal of the Federação Portuguesa de Atletismo | The terms prohibit reproduction, distribution, and commercial use without written permission. Until 2026-12-19 this id read `fpatletismo.pt/calendario`, which has no calendar |
 | (no source) | `fpacompeticoes.pt`, the competition app of the same federation | Reached through links of open sources. Gated with the portal, because the same body runs it |
 | `all4running` | All4Running | The terms prohibit copying and redistribution |
-| `portugal_running` | Portugal Running | Disallows `/export-events/` and named crawlers in `robots.txt`; private/non-commercial use only |
-| `aminhacorrida` | A Minha Corrida | Terms allow links/short quotes with attribution; gated for private non-commercial deployments |
-| `acorrer` | Acorrer | Terms restrict reproduction; gated for private non-commercial deployments |
+| `portugal_running` | Portugal Running | Disallows `/export-events/` and named crawlers in `robots.txt`; private/non-commercial use only. Read since 2026-12-24 from the calendar and twelve month pages. The prices in its structured data ignore the phases, so they are not stored |
+| `aminhacorrida` | A Minha Corrida | Terms allow links/short quotes with attribution; gated for private non-commercial deployments. Read since 2026-12-24 from `/api/races`, the public list that its calendar loads: one request, with every race |
+| `acorrer` | Acorrer | Terms restrict reproduction; gated for private non-commercial deployments. Its calendar is built by a script, so no race is found (checked 2026-12-24) |
 
 ## Checked and Not Added
 

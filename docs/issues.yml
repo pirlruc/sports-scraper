@@ -2831,7 +2831,7 @@ milestones:
               files: [web/src/ui/explorer/]
             verification: [The unit and browser tests of the filters pass]
       - id: RACE-052
-        status: open
+        status: done
         title: Release v1.7.0
         overview:
           problem: The work of this wave reaches a machine only with a release.
@@ -2846,8 +2846,41 @@ milestones:
         guardrail_refs: [CI-034, APP-HTTP-006]
         tasks:
           - id: RACE-052-T1
-            status: open
+            status: done
             title: Review the code, then tag and publish v1.7.0
             instructions:
               files: [CHANGELOG.md, docs/ai-agent-handoff.md]
+            verification: [sh scripts/check-ci-local.sh]
+          - id: RACE-052-T2
+            status: done
+            title: Read the two national calendars whole
+            instructions:
+              files: [api/src/sports_api/adapters_eventon.py, api/src/sports_api/adapters_aminhacorrida.py]
+            verification:
+              - Tests read the markup of each site with invented races
+              - A live crawl stores races of both sources with a municipality
+      - id: RACE-053
+        status: open
+        title: Move to Python 3.15 and Node 26
+        overview:
+          problem: >-
+            Dependabot proposes new major lines for the images and the Node types one at a time. Each
+            one alone puts the images, the CI jobs, and the types on different versions.
+          goal: CI, tests, types, and images run on Python 3.15 and Node 26, moved in one change.
+        decision: >-
+          In the context of runtime versions named in images, workflows, and type packages, facing bot
+          updates that move only one of them, we decided to hold the majors in dependabot.yml and to move
+          all of them together, to achieve one tested runtime, accepting that a new line waits for this
+          epic.
+        acceptance_criteria:
+          - The images, the workflows, the test containers, and the type packages name the same lines
+          - The holds in dependabot.yml are gone or name the next line
+          - eol-watch follows the new lines
+        guardrail_refs: [CI-008]
+        tasks:
+          - id: RACE-053-T1
+            status: open
+            title: Move every runtime version in one pull request
+            instructions:
+              files: [api/Dockerfile, web/Dockerfile, .github/workflows/, .github/dependabot.yml]
             verification: [sh scripts/check-ci-local.sh]

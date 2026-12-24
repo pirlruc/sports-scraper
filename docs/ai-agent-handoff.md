@@ -23,7 +23,8 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Model profiles (`RACE-048`) | Done: a model, key, and budget per use, in `/ops/modelos` or `.env` |
 | Cards with photos (`RACE-050`) | Done |
 | Operator page and filters (`RACE-051`) | Done |
-| Release v1.7.0 (`RACE-052`) | Open |
+| Release v1.7.0 (`RACE-052`) | Done: review fixes, national calendars, library updates, `v1.7.0` |
+| Python 3.15 and Node 26 (`RACE-053`) | Open. Dependabot ignores the majors until then |
 
 ## Commands / CI
 
@@ -88,6 +89,8 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - Live multi-discipline event pages (e.g. road + walk sharing `10 km` / `21.1 km`) are disambiguated in `pipeline_children.py` and DB upserts in `pipeline.py`/`worker.py` run inside `session.begin_nested()` savepoints so one bad row cannot poison the worker session.
 - `trilhoperdido.com` and `recordepessoal.pt` can exceed Docker Desktop's 5s DNS resolver timeout (`[Errno -3] Try again`).
 
+- `portugal_running` is an EventON calendar (`adapters_eventon.py`): days are UTC seconds in `data-time`, and each kind of label has its own `data-filter`. `aminhacorrida` is one JSON list (`adapters_aminhacorrida.py`) with `has_pages = False`, so no race page is read. A source whose calendar has every fact sets the same flag.
+- `@playwright/test` and the browser image in `web-ci.yml` must have the same version. Dependabot moves only the first.
 - Search providers (`SEARCH_API_KEY`) are tested offline only. Check the first live run in `/ops`.
 - Discovery without a key found no new race on the first live run: 45 candidates, mostly past or already listed races.
 - `pipeline_changes.py` alone writes the change feed and moves `updated_at`. Wrap a new writer of events in `tracked()`.
@@ -140,18 +143,20 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 
 ## Suggested next work
 
-- `RACE-048`: one model, key, and budget per use, chosen in `/ops`. Gemini quotas are per Google Cloud project, so the pre-fill key needs its own project to be limited on its own. Then `RACE-050`, `RACE-051`, and the release `RACE-052`.
-- Deploy `v1.6.0` to the test VM with the guide in the README.
+- Gemini quotas are per Google Cloud project, so the pre-fill key needs its own project to be limited on its own.
+- Deploy `v1.7.0` to the test VM with the guide in the README.
 - Login, `RACE-037`. Until then, do not publish a port of the test VM.
 - `skadi-api` reads the change feed with a timestamp watermark. It can store `resume_cursor` instead; that work belongs to its repository.
 
 - Run Tavily, and Brave if a key exists, on the same 20 queries. Keep the one that finds more new official pages.
+- `RACE-053`: move CI, tests, and images to Python 3.15 and Node 26 in one change.
 - Find more Azores sources. Coverage there is thin.
 - Watch the weekly runs (`security.yml` Scorecard) and live Tier 1A worker syncs.
 - The separate team service (`skadi-api`) consumes `GET /api/v1/events?ids=...&updated_since=...` and `GET /api/v1/events/changes`.
 
 ## Recent history
 
+- `feature-release-1-7-0` (`RACE-052`): review fixes (values that cannot be stored, races of several days, malformed links), both national calendars, library updates in place of Dependabot PR #286, and `v1.7.0`.
 - `feature-operator-ui` (`RACE-051`, `RACE-048-T2`): tabs in `/ops`, the padlock in the header, "Editar" on every race, one filter panel, and the circuit filter.
 - `feature-event-cards` (`RACE-050`): days, village, deadline, and named circuits in the summary; new cards with a photo of the municipality.
 - PR #287 (`RACE-048`): one model, key, and budget per use, and the crawler's mandatory model step.
@@ -171,4 +176,4 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-24 — wave 8: cards and operator page done; RACE-052 (release) is next.*
+*Last updated: 2026-12-24 — wave 8 is done and shipped as v1.7.0. RACE-053 (Python and Node) is next.*
