@@ -2861,26 +2861,33 @@ milestones:
               - A live crawl stores races of both sources with a municipality
       - id: RACE-053
         status: open
-        title: Move to Python 3.15 and Node 26
+        title: Move to the next Python and Node lines when the guardrails name them
         overview:
           problem: >-
-            Dependabot proposes new major lines for the images and the Node types one at a time. Each
-            one alone puts the images, the CI jobs, and the types on different versions.
-          goal: CI, tests, types, and images run on Python 3.15 and Node 26, moved in one change.
+            Dependabot proposes a new major line for an image or for the Node types alone. That puts the
+            images, the CI jobs, and the types on different versions. PY-RUN-003 pins Python 3.13 until
+            its review in 2027-04. The review of the Node line (NODE-RUN-001) was due in 2026-10.
+          goal: CI, tests, types, and images move to the next line of each runtime in one change.
         decision: >-
           In the context of runtime versions named in images, workflows, and type packages, facing bot
-          updates that move only one of them, we decided to hold the majors in dependabot.yml and to move
-          all of them together, to achieve one tested runtime, accepting that a new line waits for this
-          epic.
+          updates that move only one of them, we decided to follow the line that the guardrails name and
+          to move every place at once, to achieve one tested runtime, accepting that a Dependabot pull
+          request with only an image or the types is not merged as it is.
         acceptance_criteria:
           - The images, the workflows, the test containers, and the type packages name the same lines
-          - The holds in dependabot.yml are gone or name the next line
+          - The Python hold in dependabot.yml is gone or names the next review date
           - eol-watch follows the new lines
-        guardrail_refs: [CI-008]
+        guardrail_refs: [PY-RUN-003, NODE-RUN-001, SC-DEP-003]
         tasks:
           - id: RACE-053-T1
             status: open
-            title: Move every runtime version in one pull request
+            title: Move Node in every place once the guardrails name the next line
             instructions:
-              files: [api/Dockerfile, web/Dockerfile, .github/workflows/, .github/dependabot.yml]
+              files: [web/Dockerfile, web/package.json, .github/workflows/, scripts/check-ci-local.sh]
+            verification: [sh scripts/check-ci-local.sh]
+          - id: RACE-053-T2
+            status: open
+            title: Move Python in every place after the review of 2027-04
+            instructions:
+              files: [api/Dockerfile, api/pyproject.toml, .github/workflows/, .github/dependabot.yml]
             verification: [sh scripts/check-ci-local.sh]

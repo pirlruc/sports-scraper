@@ -67,20 +67,13 @@ updates:
     registries: [github-private]
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
-    ignore:
-      # reason: openapi-typescript 7 accepts only TypeScript 5. Remove this when it accepts 7.
-      - dependency-name: typescript
-        versions: [">=6"]
-      # reason: the types follow the Node.js line that CI and the image run (NODE-RUN-001).
-      - dependency-name: "@types/node"
-        versions: [">=25"]
   - package-ecosystem: docker
     directory: /api
     registries: [github-private]
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
     ignore:
-      # reason: CI, the tests, and the image run one Python line. RACE-053 moves them together.
+      # reason: PY-RUN-003 pins Python 3.13 until its review in 2027-04 (RACE-053).
       - dependency-name: python
         versions: [">=3.14"]
   - package-ecosystem: docker
@@ -88,10 +81,11 @@ updates:
     registries: [github-private]
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
-    ignore:
-      # reason: CI, the tests, and the image run one Node.js line. RACE-053 moves them together.
-      - dependency-name: node
-        versions: [">=25"]
+  - package-ecosystem: docker-compose
+    directories: ["/", "/api"]
+    registries: [github-private]
+    patterns: ["*"]
+    multi-ecosystem-group: all-dependencies
   - package-ecosystem: gitsubmodule
     directory: /
     registries: [github-private]

@@ -24,7 +24,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Cards with photos (`RACE-050`) | Done |
 | Operator page and filters (`RACE-051`) | Done |
 | Release v1.7.0 (`RACE-052`) | Done: review fixes, national calendars, library updates, `v1.7.0` |
-| Python 3.15 and Node 26 (`RACE-053`) | Open. Dependabot ignores the majors until then |
+| Next Python and Node lines (`RACE-053`) | Open. Python 3.13 stays until the `PY-RUN-003` review in 2027-04 |
 
 ## Commands / CI
 
@@ -66,7 +66,7 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - Docker on the development machine: Docker Desktop for Linux stops the engine whenever its window process exits, which happened six times on 2026-12-23. Use the host engine: `DOCKER_CONTEXT=default sh scripts/check-ci-local.sh`. If its containers cannot reach the Trivy database, set `CONTAINER_LOCAL_TRIVY_DOCKER_ARGS="--network host"`.
 - The weekly `mutation-node.yml` runs Stryker with the command runner, which has no per-test coverage: every mutant runs the whole test command. `npm run test:mutation` therefore runs only the unit tests next to the mutated modules, in one process (`--experimental-test-isolation=none`; Node 22 does not know the short flag), with `concurrency: 4` as on the hosted runner. Stryker counts a timeout as killed, so a run where every mutant times out reports 100%: read the `# timeout` column, not only the score. The first dispatch (2026-12-23) timed out every mutant with the full `npm test` and was cancelled at 60 minutes; the fixed setup scores 88.8% (floor 70) in about 4 minutes locally. Stryker needs `ps`, which the slim Node image lacks: run it in `node:24-bookworm`. `fc.assert` of fast-check 5 returns a promise, so await it; the lint rule `no-floating-promises` fails otherwise.
 - The weekly `mutation-python.yml` calls the pydevops `python-mutation.yml`, which starts the database of `api/docker-compose.test.yml` and mutates `textutil`, `gazetteer`, and `prose`. The shared job has no token for the private guardrails submodule, so `api/mutation-profile.yml` holds a copy of the floor and `scripts/check-threshold-drift.sh` compares them. mutmut starts one process per CPU, so `tests/conftest.py` gives each one a database of its own. With a shared one they wait for each other, and mutmut counts the wait as a timeout, which it scores as a kill.
-- `eol-watch.yml` runs monthly and opens an issue 90 days before the Python or Node release in use reaches its end of life. TypeScript 7 waits for `openapi-typescript`, which accepts only 5.x.
+- `eol-watch.yml` runs monthly and opens an issue 90 days before the Python or Node release in use reaches its end of life. TypeScript 7 waits for `openapi-typescript`, which accepts only 5.x. A Dependabot pull request with TypeScript, the Node image, or `@types/node` fails for that reason: take its other updates by hand. An `ignore` for them needs a deviation (`SC-DEP-003`).
 - `common-migration` seeds one row in every table from `api/scripts/migration_rows.py`, which reads the schema itself. A new CHECK that compares two columns needs a line in `SECOND` there.
 - Every index of a migration is also declared in the models, because `alembic check` compares them.
 - Host Node may be 22; web checks run inside `node:24-bookworm-slim`. `rollup` is overridden to `4.70.2` and Vite pinned to `6.4.6` for `npm audit`.
@@ -149,7 +149,7 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 - `skadi-api` reads the change feed with a timestamp watermark. It can store `resume_cursor` instead; that work belongs to its repository.
 
 - Run Tavily, and Brave if a key exists, on the same 20 queries. Keep the one that finds more new official pages.
-- `RACE-053`: move CI, tests, and images to Python 3.15 and Node 26 in one change.
+- `RACE-053`: move Node, and in 2027-04 Python, in CI, tests, types, and images in one change.
 - Find more Azores sources. Coverage there is thin.
 - Watch the weekly runs (`security.yml` Scorecard) and live Tier 1A worker syncs.
 - The separate team service (`skadi-api`) consumes `GET /api/v1/events?ids=...&updated_since=...` and `GET /api/v1/events/changes`.
@@ -176,4 +176,4 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-24 — wave 8 is done and shipped as v1.7.0. RACE-053 (Python and Node) is next.*
+*Last updated: 2026-12-24 — wave 8 is done and shipped as v1.7.0. RACE-053 (next Python and Node lines) is open.*
