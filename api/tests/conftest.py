@@ -1,6 +1,7 @@
 """Database fixtures backed by the Compose Postgres service."""
 
 import os
+import time
 from collections.abc import Iterator
 
 import psycopg
@@ -65,7 +66,12 @@ def migrated(settings: Settings) -> Iterator[None]:  # pylint: disable=redefined
     """
     os.environ["DATABASE_URL"] = settings.database_url
     with psycopg.connect(settings.database_url.replace("+psycopg", ""), autocommit=True) as held:
-        held.execute("SELECT pg_advisory_lock(%s)", (_TEST_RUN_LOCK,))
+        # Asked again and again: a waiting statement keeps a snapshot open, and CREATE INDEX
+        # CONCURRENTLY of a migration waits for it, so both would wait until one fails.
+        while held.execute("SELECT pg_try_advisory_lock(%s)", (_TEST_RUN_LOCK,)).fetchone() != (
+            True,
+        ):
+            time.sleep(0.1)
         command.upgrade(Config("alembic.ini"), "head")
         yield
 

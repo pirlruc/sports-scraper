@@ -40,6 +40,26 @@ skipped() {
 	SKIPPED="${SKIPPED} $1"
 }
 
+# Parts that share no file, port, or database run together. Each writes its own log, and
+# finish_parts prints every log in order and fails when one part failed.
+PARTS=""
+start_part() {
+	"$1" >"$REPORTS/$1.log" 2>&1 &
+	PARTS="${PARTS} $1:$!"
+}
+finish_parts() {
+	broken=""
+	for part in $PARTS; do
+		wait "${part##*:}" || broken="${broken} ${part%%:*}"
+		echo "==> ${part%%:*}"
+		cat "$REPORTS/${part%%:*}.log"
+	done
+	PARTS=""
+	if [ -n "$broken" ]; then
+		echo "failed:${broken}" >&2
+		exit 1
+	fi
+}
 cleanup() {
 	sh scripts/restore-check.sh cleanup >/dev/null 2>&1 || true
 	docker compose down -v --remove-orphans >/dev/null 2>&1 || true
@@ -111,21 +131,6 @@ echo "==> suppressions"
 python3 scripts/check_suppressions.py --base origin/main
 ran suppressions
 
-echo "==> ops.yml and release.yml: the jobs of commondevops that run here"
-# The pinned run-ops-local runs docs, policy, migration, pins, scaffold-verify, threshold-drift,
-# suppressions, and backup (scripts/restore-check.sh) of ops.yml, and the version check of release.yml. It names the others.
-sh scripts/run-ops-local.sh .github/workflows/ops.yml
-ran docs policy migration pins scaffold-verify threshold-drift backup
-sh scripts/run-ops-local.sh .github/workflows/release.yml
-ran version-preflight
-skipped version "a one-line output of the tag, which only a tag push has"
-skipped supply-chain "needs the SBOM and the code scanning upload of a tag run"
-skipped release "needs contents: write on a tag"
-skipped release-digests "needs the published images and contents: write"
-skipped release-env "needs the published images and contents: write. The stores check below reads the digest variables of the file"
-skipped images "the same jobs run below as api-lint, web-lint, api-build, web-build, the scans, and compose-smoke"
-skipped required "an aggregate of GitHub job results"
-
 echo "==> openapi breaking changes"
 # openapi.yml runs the pinned script, and so does this.
 base="$(git merge-base origin/main HEAD)"
@@ -137,11 +142,24 @@ else
 fi
 ran openapi-diff
 
-echo "==> api gates"
+echo "==> the document is the one that the code writes"
 mkdir -p "$REPORTS"
 (
 	cd api
 	uv sync --frozen
+	uv run python scripts/export_openapi.py
+)
+git diff --exit-code -- api/openapi.json
+
+# The pinned run-ops-local runs docs, policy, migration, pins, scaffold-verify, threshold-drift,
+# suppressions, and backup (scripts/restore-check.sh) of ops.yml, and the version check of release.yml.
+# It names the others.
+ops_and_release() {
+	sh scripts/run-ops-local.sh .github/workflows/ops.yml
+	sh scripts/run-ops-local.sh .github/workflows/release.yml
+}
+api_gates() {
+	cd api
 	uv run ruff check .
 	uv run ruff format --check .
 	# Same tree CI typechecks. pydevops 4.1.0 High mypy_any_per_kloc_lt is 1.0, with strict mypy.
@@ -162,8 +180,6 @@ mkdir -p "$REPORTS"
 	uv run deptry .
 	# hypothesis_profile: ci (PY-TEST-004), checked as pydevops does, from tests/ alone.
 	uv run python -c "import sys; sys.path.insert(0, 'tests'); import conftest; from hypothesis import settings; assert settings.get_profile('ci').derandomize"
-	# The document is the one that the code writes.
-	uv run python scripts/export_openapi.py
 	# pip-audit, as python-quality runs it, over the locked runtime dependencies.
 	uv export --frozen --no-dev --no-emit-project --format requirements-txt >"$REPORTS/requirements.txt"
 	uvx --from pip-audit==2.10.1 pip-audit --requirement "$REPORTS/requirements.txt" --no-deps --disable-pip
@@ -171,38 +187,54 @@ mkdir -p "$REPORTS"
 	uv run alembic upgrade head
 	uv run alembic check
 	uv run pytest -q --hypothesis-profile ci
-)
-git diff --exit-code -- api/openapi.json
-ran python-quality
-echo "note: python-quality runs the tools of api/uv.lock here and the ci-python image in CI, so a tool release can differ"
+}
+# node-quality and schema-drift
+web_gates() {
+	docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$ROOT:$ROOT" -w "$ROOT/web" "$NODE_IMAGE" sh -ec '
+		npm ci --no-audit --no-fund
+		npm audit --audit-level=high
+		npx --no-install eslint .
+		npm run format:check
+		npx --no-install knip
+		npm run typecheck
+		npm run test:coverage
+		npm run generate:api'
+	# The committed client is the generated one.
+	git diff --exit-code -- web/src/api/schema.d.ts
+	(cd web && node "$NODEDEVOPS/scripts/check-strict-tsc.mjs" tsconfig.json)
+}
+# hadolint, base age, size, dive, trivy, syft, and grype as the build and scan jobs run them
+image_gates() {
+	for name in api web; do
+		image="sports-scraper-$name:local"
+		bash "$CONTAINER/scripts/check-container-local.sh" --dockerfile "$ROOT/$name/Dockerfile" --context "$ROOT/$name" \
+			--size-class application --image "$(docker build -q -t "$image" "$name")"
+		size="$(docker image inspect "$image" --format '{{.Size}}')"
+		echo "$image $size bytes (limit $MAX_BYTES)"
+		test "$size" -le "$MAX_BYTES"
+		# dockle with no exemption, as the build job runs it.
+		sh "$CONTAINER/scripts/dockle-image.sh" "$image"
+	done
+}
 
-echo "==> web gates (node-quality, schema-drift)"
-docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$ROOT:$ROOT" -w "$ROOT/web" "$NODE_IMAGE" sh -ec '
-	npm ci --no-audit --no-fund
-	npm audit --audit-level=high
-	npx --no-install eslint .
-	npm run format:check
-	npx --no-install knip
-	npm run typecheck
-	npm run test:coverage
-	npm run generate:api'
-# The committed client is the generated one.
-git diff --exit-code -- web/src/api/schema.d.ts
-(cd web && node "$NODEDEVOPS/scripts/check-strict-tsc.mjs" tsconfig.json)
-ran node-quality schema-drift
-
-echo "==> images: hadolint, base age, size, dive, trivy, syft, and grype as the build and scan jobs run them"
-for name in api web; do
-	image="sports-scraper-$name:local"
-	bash "$CONTAINER/scripts/check-container-local.sh" --dockerfile "$ROOT/$name/Dockerfile" --context "$ROOT/$name" \
-		--size-class application --image "$(docker build -q -t "$image" "$name")"
-	size="$(docker image inspect "$image" --format '{{.Size}}')"
-	echo "$image $size bytes (limit $MAX_BYTES)"
-	test "$size" -le "$MAX_BYTES"
-	# dockle with no exemption, as the build job runs it.
-	sh "$CONTAINER/scripts/dockle-image.sh" "$image"
-done
+echo "==> ops, api, web, and images, at the same time"
+start_part ops_and_release
+start_part api_gates
+start_part web_gates
+start_part image_gates
+finish_parts
+ran docs policy migration pins scaffold-verify threshold-drift backup
+ran version-preflight
+skipped version "a one-line output of the tag, which only a tag push has"
+skipped supply-chain "needs the SBOM and the code scanning upload of a tag run"
+skipped release "needs contents: write on a tag"
+skipped release-digests "needs the published images and contents: write"
+skipped release-env "needs the published images and contents: write. The stores check below reads the digest variables of the file"
+skipped images "the same jobs run below as api-lint, web-lint, api-build, web-build, the scans, and compose-smoke"
+skipped required "an aggregate of GitHub job results"
+ran python-quality node-quality schema-drift
 ran api-lint api-build api-scan web-lint web-build web-scan
+echo "note: python-quality runs the tools of api/uv.lock here and the ci-python image in CI, so a tool release can differ"
 
 echo "==> compose file for a virtual machine, with the forwarded client address (APP-HTTP-007)"
 sh scripts/check-proxy-trust.sh
