@@ -67,6 +67,11 @@ updates:
     registries: [github-private]
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    ignore:
+      # reason: openapi-typescript accepts only TypeScript 5. Deviation SC-DEP-003, review 2027-06-30
+      # (RACE-054).
+      - dependency-name: typescript
+        versions: [">=6"]
   - package-ecosystem: docker
     directory: /api
     registries: [github-private]

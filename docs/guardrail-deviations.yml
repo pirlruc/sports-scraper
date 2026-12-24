@@ -48,6 +48,22 @@ deviations:
     approved_by: Engineering Lead
     review: 2027-06-30
 
+  # Dependabot does not propose TypeScript 6 or later. Every other package keeps all its updates.
+  - id: SC-DEP-003
+    key: dependency_update_blocked_semver_levels
+    org_default: none
+    repo_value: major
+    why: >-
+      Only for typescript in web/. openapi-typescript, which writes web/src/api/schema.d.ts, accepts
+      only TypeScript 5 (peer dependency ^5.x in 7.13.0, its latest release on 2026-12-24). npm cannot
+      resolve a newer major, so the whole npm update of Dependabot fails and hides the other web
+      updates. Updates within TypeScript 5 still arrive. The hold goes when openapi-typescript
+      accepts a newer major (RACE-054-T2).
+    epic: RACE-054
+    owner: pirlruc
+    approved_by: Engineering Lead
+    review: 2027-06-30
+
 # Parameterized guardrail — the org default is a number and the repo uses a different one.
 # Lowering a gate requires `epic` and `approved_by`.
 #
