@@ -174,7 +174,7 @@ def _store_distance(
         distance = _add_distance(session, event, item)
         existing.append(distance)
         return distance
-    _apply_distance_fields(distance, item, event.name)
+    _apply_distance_fields(distance, item, event)
     return distance
 
 
@@ -191,16 +191,23 @@ def _ensure_unique_name(item: DistanceDraft, used_names: set[str]) -> DistanceDr
     return replace(item, name=f"{item.name} {suffix}")
 
 
-def _apply_distance_fields(distance: RaceDistance, item: DistanceDraft, event_name: str) -> None:
-    """Update a distance. A value the page does not state keeps the stored one."""
+def _adopt_distance(distance: RaceDistance, item: DistanceDraft) -> None:
+    """Follow the only source when it corrects the name, the length, or the kind."""
     if not _BARE_LENGTH.match(item.name):
         distance.name = item.name
     distance.distance_km = item.distance_km
     distance.distance_bucket = distance_bucket(item.sub_discipline, item.distance_km)
     distance.sub_discipline = item.sub_discipline
+
+
+def _apply_distance_fields(distance: RaceDistance, item: DistanceDraft, event: Event) -> None:
+    """Update a distance. A value the page does not state keeps the stored one."""
+    if event.source_count <= 1:
+        # Two sources that name a distance differently would rename it on every crawl.
+        _adopt_distance(distance, item)
     if item.surface_type != "mixed":
         distance.surface_type = item.surface_type
-    distance.is_youth = distance.is_youth or _is_youth(event_name, item)
+    distance.is_youth = distance.is_youth or _is_youth(event.name, item)
     distance.start_datetime = item.start_datetime or distance.start_datetime
     distance.utmb_index_category = item.utmb_index_category or distance.utmb_index_category
     _apply_metrics(distance, item)

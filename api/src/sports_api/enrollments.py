@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.sql.selectable import Select
 
 from sports_api.models import EnrollmentWindow, Event, RaceDistance
+from sports_api.phases import is_offered
 from sports_api.present import _window_out
 from sports_api.queries import EventFilters, _filtered
 from sports_api.schemas import EnrollmentRowOut
@@ -94,21 +95,21 @@ def _matching(
     stmt = (
         select(Event, EnrollmentWindow)
         .join(EnrollmentWindow, EnrollmentWindow.event_id == Event.id)
-        .where(Event.id.in_(select(matched.c.id)))
+        .where(Event.id.in_(select(matched.c.id)), is_offered())
     )
     if include_closed:
         return stmt
+    if filters.enrollment_status != "cancelled":
+        # Nobody can sign up for a cancelled race, so it has no deadline to meet.
+        stmt = stmt.where(Event.status != "cancelled")
     return stmt.where(EnrollmentWindow.closes_at >= now)
 
 
 def _distance_names(session: Session, page: list[Pair]) -> dict[uuid.UUID, str]:
     """Read the distance names of a page at once."""
     wanted = [window.race_distance_id for _event, window in page if window.race_distance_id]
-    stmt = select(RaceDistance.id, RaceDistance.name).where(RaceDistance.id.in_(wanted))
-    names: dict[uuid.UUID, str] = {}
-    for ident, name in session.execute(stmt).all():
-        names[ident] = name
-    return names
+    stmt = select(RaceDistance).where(RaceDistance.id.in_(wanted))
+    return {row.id: row.title for row in session.scalars(stmt)}
 
 
 def _row(event: Event, window: EnrollmentWindow, names: dict[uuid.UUID, str]) -> EnrollmentRowOut:

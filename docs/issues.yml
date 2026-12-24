@@ -2977,3 +2977,101 @@ milestones:
             instructions:
               files: [api/src/sports_api/config.py, docker-compose.yml, docker-compose.prod.yml, CHANGELOG.md]
             verification: [sh scripts/check-ci-local.sh]
+      - id: RACE-057
+        status: done
+        title: Correct what the catalog says about dates, prices, and sign-up
+        overview:
+          problem: >-
+            A finished race that moves to a coming day stays marked as over. Two sources that disagree
+            change the prices and the distances on every crawl, and each change reaches the feed. The
+            phases of a withdrawn distance still open the sign-up of a race.
+          goal: The list, the page, the filters, the deadlines, and the change feed agree.
+        decision: >-
+          In the context of races that several sources describe, facing values that follow the source read
+          last, we decided to take the prices from all stored phases and to let only a sole source rename
+          or resize a distance, to achieve a change feed without noise, accepting that an operator corrects
+          a distance that the first of two sources got wrong.
+        acceptance_criteria:
+          - Reading two sources again without news writes no change
+          - A phase of a withdrawn distance counts nowhere
+          - A race marked as over opens again when its new last day is today or later
+        guardrail_refs: [PY-TEST-001]
+        tasks:
+          - id: RACE-057-T1
+            status: done
+            title: Fix the status, the prices, the withdrawn distances, the deadlines, and the calendar file
+            instructions:
+              files: [api/src/sports_api/pipeline_merge.py, api/src/sports_api/phases.py, api/src/sports_api/enrollments.py, api/src/sports_api/icsfeed.py]
+            verification: [sh scripts/check-ci-local.sh]
+      - id: RACE-058
+        status: open
+        title: Bound what a slow site and an old cache can hold
+        overview:
+          problem: >-
+            A pre-fill that ran out of time keeps reading and can still spend the model budget. A download
+            can hold a row lock or a database connection. The cache of pages is never emptied. Two settings
+            with a password show it when they are printed.
+          goal: A slow site costs only its own request, and the cache has a size that settles.
+        decision: >-
+          In the context of downloads from sites we do not control, facing resources held while we wait, we
+          decided to give each request one deadline and to hold no lock or transaction during a download,
+          to achieve a service that stays responsive, accepting more commits per request.
+        acceptance_criteria:
+          - A pre-fill past its deadline asks no model
+          - No row lock is held during a download of the crawler
+          - A page that nobody read for 180 days leaves the cache
+        guardrail_refs: [PY-SEC-008]
+        tasks:
+          - id: RACE-058-T1
+            status: open
+            title: Add the deadline, release locks and connections, prune the cache, and hide the secrets
+            instructions:
+              files: [api/src/sports_api/submission_prefill.py, api/src/sports_api/crawl_detail.py, api/src/sports_api/cache_prune.py, api/src/sports_api/config.py]
+            verification: [sh scripts/check-ci-local.sh]
+      - id: RACE-059
+        status: open
+        title: Let an operator correct the circuits of a race
+        overview:
+          problem: >-
+            The cards and a filter show the circuits of a race, but the edit page cannot change them, so a
+            wrong circuit returns with every crawl.
+          goal: An operator adds or removes a circuit, and it stays.
+        decision: >-
+          In the context of facts that an operator corrects, facing circuits that only sources and models
+          write, we decided to add them to the edit form with their own lock, to achieve one place for every
+          correction, accepting that a locked race no longer gains circuits by itself.
+        acceptance_criteria:
+          - A corrected list of circuits stays after a crawl
+          - The change to the API document only adds fields
+        guardrail_refs: [APP-HTTP-004]
+        tasks:
+          - id: RACE-059-T1
+            status: open
+            title: Add the circuits to the edit API and to the form
+            instructions:
+              files: [api/src/sports_api/locks.py, api/src/sports_api/schema_edit.py, web/src/ui/edit/fields.ts]
+            verification: [sh scripts/check-ci-local.sh]
+      - id: RACE-060
+        status: open
+        title: Watch the released images and the deviations, and release v1.9.0
+        overview:
+          problem: >-
+            A finding published after a release is seen only when the next change builds the images. Nothing
+            says that the review date of a deviation is near.
+          goal: A weekly run reports both.
+        decision: >-
+          In the context of released images and recorded deviations, facing findings and dates that arrive
+          without a change to the code, we decided to call the shared rescan and reminder workflows every
+          week, to achieve an early warning, accepting two more scheduled jobs.
+        acceptance_criteria:
+          - The rescan reads the images of the production Compose file
+          - The reminder reads docs/guardrail-deviations.yml
+          - v1.9.0 is published with signed images
+        guardrail_refs: [DOCKER-SEC-001, CI-067]
+        tasks:
+          - id: RACE-060-T1
+            status: open
+            title: Add the weekly workflow, remove suppressions that are no longer needed, and publish v1.9.0
+            instructions:
+              files: [.github/workflows/, scripts/check-ci-local.sh, api/pyproject.toml, CHANGELOG.md]
+            verification: [sh scripts/check-ci-local.sh]

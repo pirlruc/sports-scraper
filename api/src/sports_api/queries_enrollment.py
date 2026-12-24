@@ -7,6 +7,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.selectable import Select
 
 from sports_api.models import EnrollmentWindow, Event, RaceDistance
+from sports_api.phases import is_offered
 from sports_api.textutil import CLOSING_SOON, OPENING_SOON, STORED_TERMINAL
 
 
@@ -84,6 +85,7 @@ def _open_window(now: datetime, closes_before: datetime | None) -> ColumnElement
         EnrollmentWindow.event_id == Event.id,
         EnrollmentWindow.opens_at <= now,
         EnrollmentWindow.closes_at > now,
+        is_offered(),
     ]
     if closes_before is not None:
         clauses.append(EnrollmentWindow.closes_at <= closes_before)
@@ -97,4 +99,5 @@ def _opens_soon(now: datetime) -> ColumnElement[bool]:
         EnrollmentWindow.event_id == Event.id,
         EnrollmentWindow.opens_at > now,
         EnrollmentWindow.opens_at <= horizon,
+        is_offered(),
     )

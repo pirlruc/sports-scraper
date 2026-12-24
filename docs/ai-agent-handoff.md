@@ -26,6 +26,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Release v1.7.0 (`RACE-052`) | Done: review fixes, national calendars, library updates, `v1.7.0` |
 | Release v1.7.1 (`RACE-055`) | Done: the API image without SQLite, TypeScript hold (`RACE-054`), `v1.7.1` |
 | Model variable names (`RACE-056`) | Done: `LLM_DEFAULT_*` and `LLM_REGULAMENTO_*`, `v1.8.0`. The old names go away in 2.0.0 (`RACE-056-T2`) |
+| Wave 9 review (`RACE-057`–`RACE-060`) | In progress |
 | Next Python and Node lines (`RACE-053`) | Open. Python 3.13 stays until the `PY-RUN-003` review in 2027-04 |
 
 ## Commands / CI
@@ -98,6 +99,8 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - Discovery without a key found no new race on the first live run: 45 candidates, mostly past or already listed races.
 - `pipeline_changes.py` alone writes the change feed and moves `updated_at`. Wrap a new writer of events in `tracked()`.
 - `settle_dates` in `pipeline.py` decides which source moves a date. Each link stores what its source said last.
+- `phases.py` decides which enrollment phases count. Use `is_offered()` in SQL and `offered(event)` in Python, never `EnrollmentWindow` alone, or a withdrawn distance opens the sign-up.
+- With two or more sources, the prices come from the stored phases (`_agree_on_prices`), and no source renames or resizes a stored distance (`_apply_distance_fields`).
 - The next edition of a finished race is a new event. `is_next_edition` in `pipeline.py` decides: the stored race is over and the date is 180 days or more later.
 - `matching.py` decides whether two events are one race. Its labelled pairs are in `test_matching.py`. Add a pair there before changing a rule. A plain score is not enough: "Mogadouro" and "Mourão" score 90.
 - A merge takes the lock of the worker and answers 409 `catalog_busy` during a crawl. A merge cannot be undone.

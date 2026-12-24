@@ -3,6 +3,7 @@
 from datetime import date, timedelta
 
 import pytest
+from rows import make_event
 
 from sports_api.httpclient_guard import UnsafeAddressError, validate_target_url
 from sports_api.icsfeed import events_ics
@@ -58,3 +59,22 @@ def test_ics_events_emit_rfc5545_value_date_and_dtstamp() -> None:
     expected_end = (date(2026, 6, 14) + timedelta(days=1)).strftime("%Y%m%d")
     assert f"DTEND;VALUE=DATE:{expected_end}" in ics
     assert "DTSTAMP:" in ics
+
+
+def test_a_name_cannot_add_a_line_to_the_calendar() -> None:
+    """A lone carriage return also ends a line for some readers."""
+    event = make_event("Serra\rBEGIN:VEVENT\r\nX\nY")
+    ics = events_ics([event]).decode()
+    assert "SUMMARY:Serra\\nBEGIN:VEVENT\\nX\\nY\r\n" in ics
+    assert "\r" not in ics.replace("\r\n", "")
+
+
+def test_long_lines_are_folded() -> None:
+    """A line has 75 octets at most, a letter is never cut, and unfolding gives the text back."""
+    for size in range(20, 60):
+        name = "é" * size + "x" * size
+        raw = events_ics([make_event(name)])
+        lines = raw.split(b"\r\n")
+        assert max(len(line) for line in lines) <= 75
+        assert all(line.decode() for line in lines[:-1])
+        assert f"SUMMARY:{name}\r\n" in raw.decode().replace("\r\n ", "")
