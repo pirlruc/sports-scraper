@@ -3,7 +3,6 @@
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from urllib.parse import urljoin
 from urllib.robotparser import RobotFileParser
 
 import httpx
@@ -15,6 +14,7 @@ from sports_api.httpclient_guard import (
     UnsafeAddressError,
     tdm_reserved_in_json,
 )
+from sports_api.urls import absolute_url
 
 _AGENT = "sports-scraper"
 _KEEP_SECONDS = 24 * 3600.0
@@ -131,7 +131,7 @@ class SitePolicy:
         for _ in range(_MAX_HOPS):
             if reply.status_code not in _REDIRECTS or not reply.location:
                 break
-            url = urljoin(url, reply.location)
+            url = absolute_url(url, reply.location)
             reply = self._send(url)
         return reply
 

@@ -5,12 +5,13 @@ from collections.abc import Callable
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
-from sports_api.invalid_request import invalid_request
+from sports_api.invalid_request import invalid_request, unstorable_value
 from sports_api.present import ApiError, _api_error
 from sports_api.routes import router
 from sports_api.routes_admin import admin_router
@@ -73,7 +74,7 @@ def create_app(
     """
     app = FastAPI(
         title="sports-scraper",
-        version="1.6.0",
+        version="1.7.0",
         openapi_url="/api/v1/openapi.json",
         docs_url="/api/v1/docs",
     )
@@ -88,6 +89,7 @@ def create_app(
     app.add_middleware(SecurityHeaders)
     app.add_exception_handler(ApiError, _api_error)
     app.add_exception_handler(RequestValidationError, invalid_request)
+    app.add_exception_handler(DataError, unstorable_value)
     app.include_router(router)
     app.include_router(admin_router)
     return app

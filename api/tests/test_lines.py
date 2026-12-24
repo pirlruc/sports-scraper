@@ -86,6 +86,8 @@ def test_small_values() -> None:
         ("Lagoa, Açores", "Lagoa (Açores)", "azores"),
         ("Lagoa", "Lagoa", "mainland"),
         ("Calheta, Madeira", "Calheta (Madeira)", "madeira"),
+        ("Ponte Rodo-Ferroviária de Valença", "Valença", "mainland"),
+        ("Parque da Cidade do Porto", "Porto", "mainland"),
     ],
 )
 def test_places(text: str, name: str, region: str) -> None:
@@ -98,5 +100,6 @@ def test_places(text: str, name: str, region: str) -> None:
 def test_unknown_place_and_names_in_capitals() -> None:
     """Initials and numerals survive title case."""
     assert find_municipality("Praia Inventada") is None
+    assert find_municipality("Rua do Porto") is None
     assert tidy_name("II TRAIL DO CLUBE SPT 2027") == "II Trail do Clube SPT 2027"
     assert tidy_name("Trail ABC") == "Trail ABC"

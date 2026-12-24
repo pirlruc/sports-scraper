@@ -1,7 +1,6 @@
 """Shared HTML card and document-link parsing helpers for source adapters."""
 
 from datetime import date
-from urllib.parse import urljoin
 
 from selectolax import lexbor
 
@@ -12,7 +11,7 @@ from sports_api.adapters_types import EventDraft, HTMLParser
 from sports_api.httpclient import FetchResult
 from sports_api.modalities import classify_event
 from sports_api.textutil import normalize_name
-from sports_api.urls import safe_http_url
+from sports_api.urls import absolute_url, safe_http_url
 
 __all__ = [
     "HtmlNode",
@@ -76,7 +75,7 @@ def node_url(node: HtmlNode | None, page_url: str) -> str:
         The address. Empty without a link.
     """
     href = node_attr(node, "href")
-    return urljoin(page_url, href) if href else ""
+    return absolute_url(page_url, href) if href else ""
 
 
 def node_lines(node: HtmlNode | None) -> list[str]:
@@ -107,7 +106,7 @@ def extract_doc_links(parser: HTMLParser | HtmlNode, base_url: str) -> dict[str,
     """
     found: dict[str, str] = {}
     for node in parser.css("a[href]"):
-        href = safe_http_url(urljoin(base_url, node.attributes.get("href") or ""))
+        href = safe_http_url(absolute_url(base_url, node.attributes.get("href") or ""))
         if not href:
             continue
         label = normalize_name(f"{node.text(strip=True)} {href}")
@@ -183,7 +182,8 @@ def make_event_draft(
     event_type, sub, is_youth = classify_event(title, text)
     return EventDraft(
         source_id=source_id,
-        external_id=external_id,
+        # A malformed link leaves no address, and two such races must not share an identity.
+        external_id=external_id or f"{title}:{start.isoformat()}",
         source_url=url,
         name=title,
         start_date=start,
@@ -217,7 +217,7 @@ def _card_to_draft(node: HtmlNode, source_id: str, page_url: str) -> EventDraft 
 def _card_url(node: HtmlNode, page_url: str) -> str:
     """Extract sanitized card URL or fall back to ``page_url``."""
     link_node = node.css_first("a[href]") or node
-    return safe_http_url(urljoin(page_url, link_node.attributes.get("href") or "")) or page_url
+    return safe_http_url(absolute_url(page_url, link_node.attributes.get("href") or "")) or page_url
 
 
 def _card_municipality(node: HtmlNode) -> str:

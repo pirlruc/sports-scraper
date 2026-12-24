@@ -35,6 +35,11 @@ from sports_api.textutil import (
 )
 from sports_api.urls import safe_http_url
 
+# No race comes near these. They keep a filter within what a column can hold.
+_MOST_KM = 10_000
+_MOST_METRES = 100_000
+_MOST_EUR = 100_000
+
 
 class ApiError(Exception):
     """A mapped HTTP error."""
@@ -78,9 +83,9 @@ def _filters(
     near_lon: Annotated[float | None, Query(ge=-180, le=180)] = None,
     radius_km: Annotated[int | None, Query()] = None,
     distance_bucket: Annotated[list[str] | str | None, Query()] = None,
-    min_distance_km: float | None = None,
-    max_distance_km: float | None = None,
-    min_elevation_m: int | None = None,
+    min_distance_km: Annotated[float | None, Query(ge=0, le=_MOST_KM)] = None,
+    max_distance_km: Annotated[float | None, Query(ge=0, le=_MOST_KM)] = None,
+    min_elevation_m: Annotated[int | None, Query(ge=0, le=_MOST_METRES)] = None,
     date_from: date | None = None,
     date_to: date | None = None,
     year: Annotated[int | None, Query(ge=1990, le=2100)] = None,
@@ -92,7 +97,7 @@ def _filters(
     has_gpx: bool | None = None,
     has_regulamento: bool | None = None,
     has_results_link: Annotated[bool | None, Query()] = None,
-    price_max_eur: Annotated[float | None, Query(ge=0)] = None,
+    price_max_eur: Annotated[float | None, Query(ge=0, le=_MOST_EUR)] = None,
     youth: Annotated[bool | None, Query()] = None,
     q: str = "",
     ids: str = "",

@@ -88,7 +88,7 @@ def upsert_event_with_flag(session: Session, draft: EventDraft) -> tuple[Event, 
 
 
 def settle_draft(draft: EventDraft) -> None:
-    """Give a draft its official place, its stored identity, and a tidy name.
+    """Give a draft its official place, its stored identity, a tidy name, and possible dates.
 
     Do this before any comparison with stored events. Doing it twice changes nothing.
 
@@ -98,6 +98,9 @@ def settle_draft(draft: EventDraft) -> None:
     settle_place(draft)
     draft.external_id = stored_id(draft.external_id)
     draft.name = tidy_name(draft.name)
+    if draft.end_date is not None and draft.end_date < draft.start_date:
+        # A calendar can hold a slip such as ``27/03 a 28/02``. Nothing says which month is right.
+        draft.end_date = None
 
 
 def stored_id(external_id: str) -> str:

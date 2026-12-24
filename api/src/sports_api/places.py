@@ -16,6 +16,9 @@ _PREFIX = re.compile(
 _STATED = re.compile(r"\b(?:concelho|municipio) d[aeo]s? ([^,;()/|]+)")
 # Lousa is a village of Loures. Without its accent, the town of Lousã has the same letters.
 _LOUSA = re.compile(r"^\s*Lousa\s*$")
+# ``Tapada Real de Mafra`` is a venue that ends in its town. A street is named after any town.
+_STREET = re.compile(r"^(?:rua|avenida|av|estrada|largo|praca|travessa)\b")
+_OF = re.compile(r"\sd[aeo]s?\s")
 _AZORES = re.compile(r"\b(?:acores|azores|sao miguel|sao jorge)\b")
 
 
@@ -43,7 +46,7 @@ def find_municipality(text: str, region: str = "") -> Place | None:
         place = _municipality(part, azores=wanted == "azores")
         if place is not None:
             return place
-    return _parish_town(parts, wanted)
+    return _parish_town(parts, wanted) or _venue_town(folded, wanted)
 
 
 def _parish_town(parts: list[str], region: str) -> Place | None:
@@ -53,6 +56,15 @@ def _parish_town(parts: list[str], region: str) -> Place | None:
         if place is not None and region in {"", region_of(place.district)}:
             return place
     return None
+
+
+def _venue_town(folded: str, region: str) -> Place | None:
+    """Return the municipality that ends the name of a venue, within the region if there is one."""
+    if _STREET.match(folded):
+        return None
+    ends = (lookup(folded[found.end() :]) for found in _OF.finditer(folded))
+    towns = (place for place in ends if place is not None)
+    return next((town for town in towns if region in {"", region_of(town.district)}), None)
 
 
 def _municipality(name: str, *, azores: bool) -> Place | None:

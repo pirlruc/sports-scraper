@@ -1,7 +1,5 @@
 """Lap2Go public calendar and event pages."""
 
-from urllib.parse import urljoin
-
 from sports_api.adapters_dates import parse_pt_date
 from sports_api.adapters_html import HtmlNode, make_event_draft, node_lines, node_text
 from sports_api.adapters_lines import NamedLength, named_length
@@ -11,6 +9,7 @@ from sports_api.adapters_types import CalendarAdapter, DistanceDraft, EventDraft
 from sports_api.httpclient import FetchResult
 from sports_api.modalities import classify_event, is_other_sport, sounds_like_running
 from sports_api.textutil import kilometres_in, normalize_name
+from sports_api.urls import absolute_url
 
 
 class Lap2GoAdapter(CalendarAdapter):
@@ -43,7 +42,7 @@ class Lap2GoAdapter(CalendarAdapter):
         start = parse_pt_date(fields.get("data-day") or "")
         if start is None or not title or not _is_running(card, title):
             return None
-        url = urljoin(page_url, fields.get("href") or "")
+        url = absolute_url(page_url, fields.get("href") or "")
         return make_event_draft(
             self.source_id, url, url, title, start, "", municipality=fields.get("data-city") or ""
         )
@@ -93,7 +92,7 @@ def _prop(root: HTMLParser, name: str) -> str:
 def _link(root: HTMLParser, page_url: str, word: str) -> str:
     """Return the event's own page whose address has the word."""
     node = root.css_first(f'a[href*="/{word}.html"]')
-    return urljoin(page_url, node.attributes.get("href") or "") if node is not None else ""
+    return absolute_url(page_url, node.attributes.get("href") or "") if node is not None else ""
 
 
 def _races(root: HTMLParser, about: str, sub: str) -> list[DistanceDraft]:

@@ -135,9 +135,9 @@ def count_events(session: Session, filters: EventFilters, now: datetime) -> int:
 
 
 def _dates(stmt: Stmt, filters: EventFilters, now: datetime) -> Stmt:
-    """Dates."""
+    """Dates. A race of several days counts until its last day."""
     if filters.date_from is not None:
-        stmt = stmt.where(Event.start_date >= filters.date_from)
+        stmt = stmt.where(_last_day() >= filters.date_from)
     if filters.date_to is not None:
         stmt = stmt.where(Event.start_date <= filters.date_to)
     if filters.year is not None:
@@ -146,8 +146,13 @@ def _dates(stmt: Stmt, filters: EventFilters, now: datetime) -> Stmt:
         stmt = stmt.where(extract("month", Event.start_date) == filters.month)
     if filters.weekend:
         saturday, sunday = next_weekend(now)
-        stmt = stmt.where(Event.start_date >= saturday, Event.start_date <= sunday)
+        stmt = stmt.where(_last_day() >= saturday, Event.start_date <= sunday)
     return stmt
+
+
+def _last_day() -> ColumnElement[date]:
+    """Last day of a race. Most races have one day only."""
+    return func.coalesce(Event.end_date, Event.start_date)
 
 
 def _distance(stmt: Stmt, filters: EventFilters) -> Stmt:

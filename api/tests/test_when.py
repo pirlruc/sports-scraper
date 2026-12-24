@@ -40,3 +40,14 @@ def test_year_month_weekend_and_total(session: Session) -> None:
     december, _next = list_events(session, EventFilters(year=2026, month=12), now)
     assert [row.name for row in december] == ["Sabado"]
     assert count_events(session, EventFilters(year=2026), now) == 2
+
+
+def test_a_race_of_several_days_counts_until_its_last_day(session: Session) -> None:
+    """On the second day the race is still on, so it stays in the list."""
+    race = _race(session, "Ultra", date(2026, 12, 18))
+    race.end_date = date(2026, 12, 20)
+    session.commit()
+    now = datetime(2026, 12, 19, 12, tzinfo=UTC)
+    assert count_events(session, EventFilters(date_from=date(2026, 12, 20)), now) == 1
+    assert count_events(session, EventFilters(date_from=date(2026, 12, 21)), now) == 0
+    assert count_events(session, EventFilters(weekend=True), now) == 1

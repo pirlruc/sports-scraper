@@ -76,3 +76,18 @@ def test_the_environment_proxy_is_not_used(monkeypatch: pytest.MonkeyPatch, tmp_
     monkeypatch.setattr("sports_api.httpclient.httpx.Client", Recorder)
     _client(tmp_path, _web({})).close()
     assert made[0]["trust_env"] is False
+
+
+def test_an_address_that_no_request_can_carry_is_refused(tmp_path: Path) -> None:
+    """A page names its addresses, so a malformed one may not crash the reader."""
+    client = _client(tmp_path, _web({}))
+    for url in ("https://a.test/\x01", "http://[a.test/x"):
+        with pytest.raises(UnsafeAddressError):
+            client.fetch(url)
+
+
+def test_a_host_name_that_is_too_long_is_refused(tmp_path: Path) -> None:
+    """The resolver raises a text error for it, not a network error."""
+    settings = Settings(api_key="test-api-key-0123456789", cache_dir=tmp_path)
+    with pytest.raises(UnsafeAddressError):
+        SafeClient(settings, transport=_web({})).fetch(f"https://{'a' * 70}.test/x")

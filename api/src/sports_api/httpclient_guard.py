@@ -128,7 +128,10 @@ def validate_target_url(url: str) -> tuple[str, str, str]:
         DeniedHostError: Host or a parent domain is on ``DENY_HOSTS``.
         RobotsDeniedError: Path matches the GDPR participant/results denylist.
     """
-    parsed = urlparse(url)
+    try:
+        parsed = urlparse(url)
+    except ValueError as exc:
+        raise UnsafeAddressError(f"unsafe address: {url}") from exc
     scheme = parsed.scheme.lower()
     if scheme not in {"http", "https"}:
         raise UnsafeAddressError(f"unsafe address: {url}")
