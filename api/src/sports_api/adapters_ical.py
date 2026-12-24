@@ -1,11 +1,15 @@
 """RFC 5545 calendars."""
 
+import re
 from datetime import date, timedelta
 
 from sports_api.adapters_dates import safe_date
 from sports_api.adapters_html import build_distances, region_from_text
 from sports_api.adapters_types import EventDraft
 from sports_api.modalities import classify_event
+
+# RFC 5545, 3.3.11: a text writes these with a backslash, and a line end as ``\n``.
+_ESCAPED = re.compile(r"\\([\\;,nN])")
 
 
 def _unfold_ical(text: str) -> str:
@@ -59,8 +63,14 @@ def _ical_fields(block: str) -> dict[str, str]:
         if ":" not in line:
             continue
         key, value = line.split(":", 1)
-        fields[key.split(";", 1)[0]] = value.strip()
+        # A reminder inside the event comes after its own fields and has the same names.
+        fields.setdefault(key.split(";", 1)[0], _unescaped(value).strip())
     return fields
+
+
+def _unescaped(value: str) -> str:
+    """Return a text as its author wrote it, on one line."""
+    return _ESCAPED.sub(lambda mark: " " if mark[1] in "nN" else mark[1], value)
 
 
 def _ical_draft(fields: dict[str, str], source_id: str, page_url: str) -> EventDraft | None:
@@ -112,10 +122,8 @@ def _ical_day(value: str) -> date | None:
 
 
 def _place_pair(value: str) -> tuple[str, str]:
-    """Place pair."""
+    """Return the town and the district. A longer address stays whole, for the place finder."""
     parts = [part.strip() for part in value.split(",") if part.strip()]
-    if len(parts) >= 2:
+    if len(parts) == 2:
         return parts[0], parts[1]
-    if parts:
-        return parts[0], ""
-    return "", ""
+    return ", ".join(parts), ""

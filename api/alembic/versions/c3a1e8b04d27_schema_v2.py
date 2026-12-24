@@ -6,17 +6,16 @@ Create Date: 2026-12-16 23:55:00.000000
 """
 
 # Alembic operations are provided dynamically. Pylint cannot see them.
-# pylint: disable=no-member
 
 from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "c3a1e8b04d27"  # pylint: disable=invalid-name
-down_revision: str | None = "a81df120bf8a"  # pylint: disable=invalid-name
-branch_labels: str | Sequence[str] | None = None  # pylint: disable=invalid-name
-depends_on: str | Sequence[str] | None = None  # pylint: disable=invalid-name
+revision: str = "c3a1e8b04d27"
+down_revision: str | None = "a81df120bf8a"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

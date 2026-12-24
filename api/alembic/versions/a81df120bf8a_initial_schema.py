@@ -6,7 +6,6 @@ Create Date: 2026-12-13 09:46:42.471101
 """
 
 # Alembic operations are provided dynamically. Pylint cannot see them.
-# pylint: disable=no-member
 
 from collections.abc import Sequence
 
@@ -14,10 +13,10 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision: str = "a81df120bf8a"  # pylint: disable=invalid-name
-down_revision: str | None = None  # pylint: disable=invalid-name
-branch_labels: str | Sequence[str] | None = None  # pylint: disable=invalid-name
-depends_on: str | Sequence[str] | None = None  # pylint: disable=invalid-name
+revision: str = "a81df120bf8a"
+down_revision: str | None = None
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

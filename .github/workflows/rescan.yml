@@ -1,0 +1,57 @@
+# commondevops v6.33.0 and containerdevops 6.27.0 (CI-034). A finding or a review date can arrive
+# without a change to the code. Every week this scans the images of the newest release, checks
+# their signatures, and opens an issue for a deviation that is close to its review date.
+# `latest` is the newest published image: a tag run or a manual publish pushes it (images.yml).
+
+name: rescan
+
+on:
+  schedule:
+    - cron: "10 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  rescan-api:
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+      security-events: write
+    uses: pirlruc/containerdevops/.github/workflows/container-published-rescan.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
+    with:
+      image: ghcr.io/pirlruc/sports-scraper-api:latest
+      results_artifact: api-rescan
+      sarif_category: trivy-api-released
+      verify_signature: true
+      # SC-SIGN-004: the publish workflow signs, so its address is the identity.
+      certificate_identity_regexp: ^https://github\.com/pirlruc/containerdevops/\.github/workflows/container-publish\.yml@
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
+      blocking: true
+
+  rescan-web:
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+      security-events: write
+    uses: pirlruc/containerdevops/.github/workflows/container-published-rescan.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
+    with:
+      image: ghcr.io/pirlruc/sports-scraper-web:latest
+      results_artifact: web-rescan
+      sarif_category: trivy-web-released
+      verify_signature: true
+      certificate_identity_regexp: ^https://github\.com/pirlruc/containerdevops/\.github/workflows/container-publish\.yml@
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
+      blocking: true
+
+  deviation-reminder:
+    permissions:
+      contents: read
+      issues: write
+    uses: pirlruc/commondevops/.github/workflows/common-deviation-reminder.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0

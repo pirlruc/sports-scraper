@@ -43,6 +43,10 @@ _SPAN_RE = re.compile(
     r"\s*(?:de\s+)?(\d{4})(?!\d)"
 )
 _LONGEST_RACE = 6
+# Whole names only: the Açor is a mountain near Arganil, and São João da Madeira is near Porto.
+# The place comes first in the text. Later on, Santana is one of many villages or a saint.
+_MADEIRA = re.compile(r"^santana\b|(?<!sao joao da )\bmadeira\b|\bfunchal\b|\bporto moniz\b")
+_AZORES = re.compile(r"\bacores\b|\bazores\b|\bacorian[oa]s?\b|\bponta delgada\b|\bangra\b")
 _PT_RE = re.compile(r"(?<!\d)(\d{1,2})\s*(?:de\s+)?([a-z]{3,10})\s*(?:de\s+)?(\d{4})(?!\d)")
 
 
@@ -122,10 +126,10 @@ def region_from_text(value: str) -> str:
     Returns:
         ``"madeira"``, ``"azores"``, or ``"mainland"``.
     """
-    folded = value.casefold()
-    if any(word in folded for word in ("madeira", "santana", "funchal", "porto moniz")):
+    folded = normalize_name(value)
+    if _MADEIRA.search(folded):
         return "madeira"
-    if any(word in folded for word in ("açor", "acor", "ponta delgada", "angra")):
+    if _AZORES.search(folded):
         return "azores"
     return "mainland"
 

@@ -26,7 +26,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Release v1.7.0 (`RACE-052`) | Done: review fixes, national calendars, library updates, `v1.7.0` |
 | Release v1.7.1 (`RACE-055`) | Done: the API image without SQLite, TypeScript hold (`RACE-054`), `v1.7.1` |
 | Model variable names (`RACE-056`) | Done: `LLM_DEFAULT_*` and `LLM_REGULAMENTO_*`, `v1.8.0`. The old names go away in 2.0.0 (`RACE-056-T2`) |
-| Wave 9 review (`RACE-057`–`RACE-060`) | In progress |
+| Wave 9: review fixes, circuits in the edit page, weekly rescan (`RACE-057`–`RACE-060`) | Done: `v1.9.0` |
 | Next Python and Node lines (`RACE-053`) | Open. Python 3.13 stays until the `PY-RUN-003` review in 2027-04 |
 
 ## Commands / CI
@@ -69,6 +69,9 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - Docker on the development machine: Docker Desktop for Linux stops the engine whenever its window process exits, which happened six times on 2026-12-23. Use the host engine: `DOCKER_CONTEXT=default sh scripts/check-ci-local.sh`. If its containers cannot reach the Trivy database, set `CONTAINER_LOCAL_TRIVY_DOCKER_ARGS="--network host"`.
 - The weekly `mutation-node.yml` runs Stryker with the command runner, which has no per-test coverage: every mutant runs the whole test command. `npm run test:mutation` therefore runs only the unit tests next to the mutated modules, in one process (`--experimental-test-isolation=none`; Node 22 does not know the short flag), with `concurrency: 4` as on the hosted runner. Stryker counts a timeout as killed, so a run where every mutant times out reports 100%: read the `# timeout` column, not only the score. The first dispatch (2026-12-23) timed out every mutant with the full `npm test` and was cancelled at 60 minutes; the fixed setup scores 88.8% (floor 70) in about 4 minutes locally. Stryker needs `ps`, which the slim Node image lacks: run it in `node:24-bookworm`. `fc.assert` of fast-check 5 returns a promise, so await it; the lint rule `no-floating-promises` fails otherwise.
 - The weekly `mutation-python.yml` calls the pydevops `python-mutation.yml`, which starts the database of `api/docker-compose.test.yml` and mutates `textutil`, `gazetteer`, and `prose`. The shared job has no token for the private guardrails submodule, so `api/mutation-profile.yml` holds a copy of the floor and `scripts/check-threshold-drift.sh` compares them. mutmut starts one process per CPU, so `tests/conftest.py` gives each one a database of its own. With a shared one they wait for each other, and mutmut counts the wait as a timeout, which it scores as a kill.
+- `rescan.yml` runs weekly on `ghcr.io/pirlruc/sports-scraper-<api|web>:latest`, which a release pushes. A red run means that the released image has a new finding with a fix: release a patch. It does not scan the PostgreSQL image, whose `gosu` binary has findings that only a new upstream image can clear.
+- `sleep` in a changed line counts as a suppression for `scripts/check_suppressions.py`, which reads commits and not the working tree. Wait for the thread or drive the clock in a test (`tests/test_deadlines.py`).
+- A browser test waits for an element before it presses a key. `goto` can return before React draws the page.
 - `eol-watch.yml` runs monthly and opens an issue 90 days before the Python or Node release in use reaches its end of life. Dependabot ignores TypeScript 6 and later, because `openapi-typescript` accepts only 5.x (deviation `SC-DEP-003`, `RACE-054`). A Dependabot pull request that moves only the Node image or `@types/node` is not merged as it is (`RACE-053`): take its other updates by hand.
 - `common-migration` seeds one row in every table from `api/scripts/migration_rows.py`, which reads the schema itself. A new CHECK that compares two columns needs a line in `SECOND` there.
 - Every index of a migration is also declared in the models, because `alembic check` compares them.
@@ -154,7 +157,7 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 ## Suggested next work
 
 - Gemini quotas are per Google Cloud project, so the pre-fill key needs its own project to be limited on its own.
-- Deploy `v1.8.0` to the test VM with the guide in the README.
+- Deploy `v1.9.0` to the test VM with the guide in the README. It needs the `LLM_DEFAULT_*` names in `.env` by 2.0.0.
 - Login, `RACE-037`. Until then, do not publish a port of the test VM.
 - `skadi-api` reads the change feed with a timestamp watermark. It can store `resume_cursor` instead; that work belongs to its repository.
 
@@ -166,6 +169,7 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 
 ## Recent history
 
+- `feature-release-1-9-0` (`RACE-060`): `rescan.yml`, PostgreSQL 18.7, pylint comments that were no longer needed, and `v1.9.0`.
 - `feature-model-variable-names` (`RACE-056`): clearer names for the model variables, and `v1.8.0`.
 - `feature-release-1-7-1` (`RACE-055`): `v1.7.1`, after PR #296 took SQLite out of the API image and recorded the TypeScript hold.
 - `feature-release-1-7-0` (`RACE-052`): review fixes (values that cannot be stored, races of several days, malformed links), both national calendars, library updates in place of Dependabot PR #286, and `v1.7.0`.
@@ -188,4 +192,4 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-24 — wave 8 is done and shipped as v1.7.0, v1.7.1 took SQLite out of the image, and v1.8.0 renames the model variables. RACE-053 (next Python and Node lines), RACE-054 (TypeScript hold), and RACE-056-T2 (old names, in 2.0.0) are open.*
+*Last updated: 2026-12-24 — wave 9 is done and shipped as v1.9.0. RACE-037 (login), RACE-053 (next Python and Node lines), RACE-054 (TypeScript hold), and RACE-056-T2 (old names, in 2.0.0) are open.*

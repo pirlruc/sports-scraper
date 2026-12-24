@@ -2,7 +2,7 @@
 # Local parity for the API, the web app, their images, and the Compose stack (CI-008). It uses the
 # same paths, excludes, and pinned scripts as CI. A job that cannot run here prints
 # `skipped: <job> (reason)`, and the run fails when a job below is neither run nor named.
-# ci-jobs: python-quality openapi-diff image-guard api-lint api-build api-scan api-publish web-lint web-build web-scan web-publish compose-smoke required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests release-env backup proxy-trust mutation node-quality browser schema-drift eol-python eol-node
+# ci-jobs: python-quality openapi-diff image-guard api-lint api-build api-scan api-publish web-lint web-build web-scan web-publish compose-smoke required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests release-env backup proxy-trust mutation node-quality browser schema-drift eol-python eol-node rescan-api rescan-web deviation-reminder
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -287,6 +287,9 @@ skipped scorecard "needs the GitHub API and runs on the default branch"
 skipped mutation "weekly: mutmut for the API and StrykerJS for the web app. Both are reusable workflows of the ops repositories"
 skipped eol-python "monthly: reads endoflife.date and writes issues"
 skipped eol-node "monthly: reads endoflife.date and writes issues"
+skipped rescan-api "weekly: scans the released image, which needs the registry and the code scanning upload"
+skipped rescan-web "weekly: scans the released image, which needs the registry and the code scanning upload"
+skipped deviation-reminder "weekly: writes issues"
 
 echo "==> every job of the workflows is run or named above"
 .cache/scaffold-venv/bin/python - "$RAN" "$SKIPPED" <<'PY'

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-24
+
 ### Added
 
 - The edit page corrects the circuits of a race, one per line. A corrected list has its own lock (`circuits`), so no source or model changes it. The analysis of a regulamento can propose more circuits, and never removes one.
@@ -22,10 +24,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A pre-fill that ran out of time stops reading and no longer spends a call of the model budget.
 - An operator can correct a race while the crawler downloads its regulamento, and a slow track or document no longer holds a database connection.
 - The submission form accepts addresses with a long number, such as those of Facebook events. It no longer takes them for a phone number.
+- Races from a calendar file get their town. A comma in the place was read with its backslash, so the town was never found.
+- A race near the Serra do Açor is no longer listed in the Azores, nor a "Corrida de Santana" or São João da Madeira in Madeira.
 - The daily clean-up also forgets pages that nobody read for 180 days. Before, the cache only grew.
 
 ### Security
 
+- PostgreSQL 18.7 replaces 18.6 in the Compose files. The new image has fixes for known High and Critical findings in its system packages.
+- The images of the newest release are scanned every week, and their signatures are checked.
 - The API key and the database address are left out when the settings are printed.
 - A redirect to an address with a user name or a password is refused.
 - The rate limiter forgets the client that was quiet longest, not the one that came first.

@@ -3052,7 +3052,7 @@ milestones:
               files: [api/src/sports_api/locks.py, api/src/sports_api/schema_edit.py, web/src/ui/edit/fields.ts]
             verification: [sh scripts/check-ci-local.sh]
       - id: RACE-060
-        status: open
+        status: done
         title: Watch the released images and the deviations, and release v1.9.0
         overview:
           problem: >-
@@ -3062,16 +3062,22 @@ milestones:
         decision: >-
           In the context of released images and recorded deviations, facing findings and dates that arrive
           without a change to the code, we decided to call the shared rescan and reminder workflows every
-          week, to achieve an early warning, accepting two more scheduled jobs.
+          week, to achieve an early warning, accepting one more scheduled workflow.
         acceptance_criteria:
-          - The rescan reads the images of the production Compose file
+          - The rescan reads both images of the newest release and checks their signatures
           - The reminder reads docs/guardrail-deviations.yml
           - v1.9.0 is published with signed images
         guardrail_refs: [DOCKER-SEC-001, CI-067]
         tasks:
           - id: RACE-060-T1
-            status: open
+            status: done
             title: Add the weekly workflow, remove suppressions that are no longer needed, and publish v1.9.0
             instructions:
               files: [.github/workflows/, scripts/check-ci-local.sh, api/pyproject.toml, CHANGELOG.md]
+            verification: [sh scripts/check-ci-local.sh]
+          - id: RACE-060-T2
+            status: done
+            title: Read the place of a calendar file, and the region, from whole names
+            instructions:
+              files: [api/src/sports_api/adapters_ical.py, api/src/sports_api/adapters_dates.py]
             verification: [sh scripts/check-ci-local.sh]

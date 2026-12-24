@@ -6,16 +6,15 @@ Create Date: 2026-12-17 00:50:00.000000
 """
 
 # Alembic operations are provided dynamically. Pylint cannot see them.
-# pylint: disable=no-member
 
 from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "d4b2f1a09c18"  # pylint: disable=invalid-name
-down_revision: str | None = "c3a1e8b04d27"  # pylint: disable=invalid-name
-branch_labels: str | Sequence[str] | None = None  # pylint: disable=invalid-name
-depends_on: str | Sequence[str] | None = None  # pylint: disable=invalid-name
+revision: str = "d4b2f1a09c18"
+down_revision: str | None = "c3a1e8b04d27"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 _STATUSES = "status IN ('upcoming', 'cancelled', 'completed', 'unconfirmed')"
 _PREVIOUS = "status IN ('upcoming', 'cancelled', 'completed')"
