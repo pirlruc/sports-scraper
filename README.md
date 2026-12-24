@@ -33,9 +33,9 @@ Three uses can each have their own provider, model, key, and daily budget:
 
 | Use | What it reads | Suggested model |
 |-----|---------------|-----------------|
-| `worker` | Every new or changed race page of a crawl, once | `gemini-3.5-flash-lite` or `claude-haiku-5-5` |
+| `worker` | Every new or changed race page of a crawl, once | `gemini-3.1-flash-lite` or `claude-haiku-5-5` |
 | `analysis` | The regulations of one race, when the operator asks | `gemini-helium` or `claude-sonnet-5-6` |
-| `prefill` | A page that a visitor pastes in `/submit` | `gemini-3.5-flash-lite` or `claude-haiku-5-5` |
+| `prefill` | A page that a visitor pastes in `/submit` | `gemini-3.1-flash-lite` or `claude-haiku-5-5` |
 
 Choose them in `/ops/modelos`, or in `.env` (see [.env.example](.env.example)). A choice stored by the operator comes first and needs no restart. Its key is encrypted with `SETTINGS_KEY`, never leaves the server again except to its provider, and is not used for another provider. Gemini counts its quota per Google Cloud project, so a key that must be limited on its own comes from its own project. Back up `SETTINGS_KEY` apart from the database: without it the stored keys cannot be read, and the server uses `.env` again.
 

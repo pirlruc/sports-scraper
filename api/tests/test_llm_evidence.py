@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 
+import pytest
 from llmkit import FakeService, chat, llm_settings, read_into
 from sqlalchemy.orm import Session
 from test_pipeline import _draft
@@ -52,6 +53,24 @@ def test_only_quoted_facts_distances_and_phases_stay() -> None:
     ]
     assert keep_quoted([1], TEXT) == [1]
     assert keep_quoted({"distances": "none"}, TEXT) == {"evidence": [], "distances": []}
+
+
+@pytest.mark.parametrize(
+    ("quote", "stays"),
+    [
+        ("Inscrição gratuita até 1 de maio", True),
+        ("Até 1 de maio: 0,00 €", True),
+        ("Até 1 de maio: 10 €", False),
+        ("1.ª fase até 1 de maio", False),
+    ],
+)
+def test_a_price_of_zero_needs_a_quote_that_says_free(quote: str, stays: bool) -> None:
+    """A model writes zero when a page has phases and no price. That race is not free."""
+    phase: Json = {"evidence": quote, "price_cents": 0}
+    answer: Json = {"distances": [{"evidence": "10 km", "windows": [phase]}]}
+    kept = keep_quoted(answer, f"Corrida de 10 km. {quote}")
+    assert isinstance(kept, dict)
+    assert kept["distances"] == [{"evidence": "10 km", "windows": [phase] if stays else []}]
 
 
 def test_the_worker_asks_the_model_only_when_allowed(session: Session) -> None:

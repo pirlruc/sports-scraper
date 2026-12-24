@@ -90,6 +90,7 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - `trilhoperdido.com` and `recordepessoal.pt` can exceed Docker Desktop's 5s DNS resolver timeout (`[Errno -3] Try again`).
 
 - `portugal_running` is an EventON calendar (`adapters_eventon.py`): days are UTC seconds in `data-time`, and each kind of label has its own `data-filter`. `aminhacorrida` is one JSON list (`adapters_aminhacorrida.py`) with `has_pages = False`, so no race page is read. A source whose calendar has every fact sets the same flag.
+- `dependency-review` refuses `pylint` 4.2.1: it reads GPL-2.0-or-later as the denied GPL-2.0-only. The lock holds 4.2.0 until the shared workflow tells them apart.
 - `@playwright/test` and the browser image in `web-ci.yml` must have the same version. Dependabot moves only the first.
 - Search providers (`SEARCH_API_KEY`) are tested offline only. Check the first live run in `/ops`.
 - Discovery without a key found no new race on the first live run: 45 candidates, mostly past or already listed races.
@@ -118,6 +119,7 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 
 - The regulation links of lap2go lead to a page that only holds a link to the document, so the analysis finds nothing there. Upload the PDF instead.
 - Gemini (`gemini-3.5-flash-lite`) answered three real regulations in 3 to 5 seconds. Prices and dates were right, but it once stated chip timing that the document does not mention.
+- On 15 race pages of 8 sources (2026-12-24), `gemini-3.1-flash-lite` found all 36 distances that at least two of three models agreed on, in 3.3 s (median). `gemini-helium` also found 36, in 22.6 s. `gemini-3.5-flash-lite` found 13, and none on six pages where the others found some. Use 3.1 for `worker` and `prefill`. It wrote a price of 0 where a page has none, so `keep_quoted` asks for a quote that says free. `gemini-2.5-flash-lite` answers 404 with this key.
 - `gemini-helium` on the same regulations took 28 to 34 seconds against 3.5 to 5.5, found 4 to 5 quoted facts against 2 to 5, and gave the same 12 Lisboa phases on every run where Flash-Lite once gave 6. It costs about five times more per token. It cannot answer the pre-fill within 25 s, so give `prefill` a faster model.
 - Island districts in the gazetteer are named after the island ("Ilha da Madeira"). `place.ts` `districtRegion` maps them to the "Madeira" and "Açores" entries of the district list.
 - Docker Desktop's DNS drops lookups for minutes at a time. Image builds then fail on `uv sync`, and e2e map pages time out waiting for tiles. Check with `docker run --rm busybox nslookup pypi.org`, wait, and build the gate images alone before the gate.
