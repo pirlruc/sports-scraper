@@ -155,6 +155,8 @@ def enrich_event(crawl: Crawl, event: Event, page: FetchResult) -> None:
     _enrich_one(crawl, event, page.url, page.body)
     reg_url = event.regulamento_url
     if reg_url and not url_is_denied(reg_url, crawl.settings):
+        # The page above left the row locked, and an operator can edit while the document loads.
+        crawl.session.commit()
         regulamento = crawl.fetch(reg_url)
         if regulamento is not None:
             _enrich_one(crawl, event, reg_url, regulamento.body, with_model=False)

@@ -15,6 +15,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The deadlines leave out cancelled races and show the tidied name of a distance.
 - A phase whose end moves forward no longer closes before it opens.
 - Calendar files fold long lines, and a line end in a name cannot start a new line.
+- A pre-fill that ran out of time stops reading and no longer spends a call of the model budget.
+- An operator can correct a race while the crawler downloads its regulamento, and a slow track or document no longer holds a database connection.
+- The submission form accepts addresses with a long number, such as those of Facebook events. It no longer takes them for a phone number.
+- The daily clean-up also forgets pages that nobody read for 180 days. Before, the cache only grew.
+
+### Security
+
+- The API key and the database address are left out when the settings are printed.
+- A redirect to an address with a user name or a password is refused.
+- The rate limiter forgets the client that was quiet longest, not the one that came first.
 
 ## [1.8.0] - 2026-12-24
 

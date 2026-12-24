@@ -67,3 +67,17 @@ def test_the_command_prunes_the_folder_of_the_settings(
     os.utime(orphan, (old.timestamp(), old.timestamp()))
     assert cache_prune.main(settings.model_copy(update={"cache_dir": tmp_path})) == 1
     assert not orphan.exists()
+
+
+def test_a_page_that_nobody_reads_leaves_the_cache(session: Session, tmp_path: Path) -> None:
+    """Its row goes after half a year, and its body with it."""
+    ages = {"https://a.test/old": 181, "https://a.test/kept": 179}
+    files = {}
+    for url, days in ages.items():
+        store_cache_row(session, url, {"etag": "x", "fetched_at": NOW - timedelta(days=days)})
+        files[url] = _file(tmp_path, _digest(url), timedelta(days=days))
+    session.commit()
+    assert cache_prune.prune_cache(session, tmp_path, NOW) == 1
+    session.rollback()
+    assert [row.url for row in session.query(HttpCache).all()] == ["https://a.test/kept"]
+    assert [path.exists() for path in files.values()] == [False, True]

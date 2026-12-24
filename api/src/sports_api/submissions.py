@@ -24,7 +24,8 @@ from sports_api.worker_lock import wait_for_the_worker
 
 _EVENT_TYPES = frozenset({"road", "trail", "walk", "cross_country", "track", "ocr"})
 _REGIONS = frozenset({"mainland", "madeira", "azores"})
-_PHONE_RE = re.compile(r"(?:\+351[\s-]?)?[29]\d{2}[\s-]?\d{3}[\s-]?\d{3}\b")
+# The last nine digits of a longer number, such as the one of an event in an address, are no phone.
+_PHONE_RE = re.compile(r"(?<!\d)(?:(?:\+|00)?351[\s-]?)?[29]\d{2}[\s-]?\d{3}[\s-]?\d{3}\b")
 
 
 # A free text has words. An address has a query with ``name=value`` pairs.

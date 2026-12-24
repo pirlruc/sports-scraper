@@ -21,6 +21,8 @@ def test_url_sanitization_and_requirement() -> None:
     assert safe_http_url("") == ""
     with pytest.raises(UnsafeAddressError):
         validate_target_url("https:///nohost")
+    with pytest.raises(UnsafeAddressError):
+        validate_target_url("https://user:pass@example.test/x")
     url = require_http_url("http://example.test/race", "url", lambda _c, _k, m: ValueError(m))
     assert url == "http://example.test/race"
     with pytest.raises(ValueError, match="http"):

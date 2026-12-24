@@ -60,7 +60,7 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - Migrations run with `lock_timeout=5000` (`alembic/env.py`). Backfills commit in batches inside `autocommit_block`; keep them restartable.
 - API keys must be at least 24 characters (`MIN_KEY_LENGTH`). The test key is `test-api-key-0123456789ab`; `docker-compose.smoke.yml` needs the same value.
 - `guard` is a FastAPI dependency (`GUARDED`): a wrong key gets 401 before field validation, and only refused keys count toward `REFUSED_PER_MINUTE`. The API sets its own security headers (`security_headers.py`); a proxy that adds the same ones can duplicate them.
-- The pre-fill reads the page without the cache, stops at 25 s with 504 `prefill_timeout`, and spends its own daily budget (`LLM_PREFILL_DAILY_BUDGET`, default 10). Keep nginx's limit for that route above 25 s. `python -m sports_api.cache_prune` (also a daily tick of the worker) deletes old cache rows.
+- The pre-fill reads the page without the cache, stops at 25 s with 504 `prefill_timeout`, and spends its own daily budget (`LLM_PREFILL_DAILY_BUDGET`, default 10). Keep nginx's limit for that route above 25 s. `python -m sports_api.cache_prune` (also a daily tick of the worker) deletes the rows that nobody fetched for 180 days, and every body without a row.
 - Per-host and per-origin memory (`httpclient`, robots rules, elevation clients, schema refusals) lives in `BoundedMap` (size cap, TTL). Do not add a plain module-level dict that grows with input.
 - Request length limits are validators (`schema_limits.at_most`), not `Field(max_length=...)`: the oasdiff gate counts a published request `maxLength` as breaking. Opening a code list in a response (removing its enum) is breaking too, so `vocab.py` lists stay closed.
 - The `merged` change's `new_value` is JSON: `{"event_id": <kept>, "distances": {<gone distance>: <kept distance>}}`.
@@ -119,6 +119,7 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - `web/src/ui/ops/queries.ts` holds every read of the operator pages. A new panel uses a hook from there, so the tabs and the panels share one request.
 - `review.py` backs `GET /api/v1/admin/review`. `missing` is a list of strings, not an enum, so a new code does not break the contract.
 - `web/src/storage.ts` wraps `localStorage`. Use `browserStorage()`, never `window.localStorage`, because blocked site data throws and leaves a blank page. `CrashPanel` catches any other page failure.
+- A download never waits with a lock or a transaction: a request passes `release=True` to `fetch_cached`, and the crawler commits before `crawl.fetch`. `download_deadline(seconds)` in `httpclient.py` bounds redirects, policy files, and waits together. `DownloadDeadlineError` is never kept as the policy of a site.
 - `analysis.py` ends its transaction before it calls the model, and it writes nothing to the event. Keep it so.
 - `guard.py` is the only place that checks who calls an operator route.
 

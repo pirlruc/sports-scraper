@@ -66,6 +66,10 @@ class DeniedHostError(Exception):
     """The host is on the deny list."""
 
 
+class DownloadDeadlineError(httpx.HTTPError):
+    """The caller stopped waiting. It says nothing about the site."""
+
+
 class HttpStatusError(Exception):
     """The server answered with something other than a usable document."""
 
@@ -123,8 +127,8 @@ def validate_target_url(url: str) -> tuple[str, str, str]:
         Tuple of ``(scheme, host, origin)``.
 
     Raises:
-        UnsafeAddressError: Scheme is not http/https, the host is missing, or the port is not
-            80 or 443.
+        UnsafeAddressError: Scheme is not http/https, the host is missing, the address carries
+            credentials, or the port is not 80 or 443.
         DeniedHostError: Host or a parent domain is on ``DENY_HOSTS``.
         RobotsDeniedError: Path matches the GDPR participant/results denylist.
     """
@@ -138,13 +142,20 @@ def validate_target_url(url: str) -> tuple[str, str, str]:
     host = (parsed.hostname or "").lower().rstrip(".")
     if not host:
         raise UnsafeAddressError(f"unsafe address: {url}")
-    if _port(parsed) not in _PORTS:
-        raise UnsafeAddressError(f"unsafe port: {url}")
+    _check_authority(parsed, host)
     if host_is_denied(host):
         raise DeniedHostError(host)
     if is_gdpr_path(parsed.path):
         raise RobotsDeniedError(f"personal data path, not read: {url}")
     return scheme, host, f"{scheme}://{parsed.netloc}"
+
+
+def _check_authority(parsed: ParseResult, host: str) -> None:
+    """Refuse credentials, which would reach the Host header, and any port but the web ones."""
+    if parsed.username is not None or parsed.password is not None:
+        raise UnsafeAddressError(f"credentials in the address of {host}")
+    if _port(parsed) not in _PORTS:
+        raise UnsafeAddressError(f"unsafe port of {host}")
 
 
 def _port(parsed: ParseResult) -> int:

@@ -2,7 +2,7 @@
 
 import uuid
 from collections.abc import Iterator
-from math import isfinite
+from math import inf, isfinite
 from pathlib import Path
 from typing import Protocol
 
@@ -58,9 +58,8 @@ def _close(client: SafeClient) -> None:
 
 
 # One client per set of settings, so a handful. The cap keeps a test run from piling them up.
-_CLIENTS: BoundedMap[tuple[Path, float, int], SafeClient] = BoundedMap(
-    8, 24 * 3600.0, on_drop=_close
-)
+# A client has no age limit: closing it would break the request that is using it.
+_CLIENTS: BoundedMap[tuple[Path, float, int], SafeClient] = BoundedMap(8, inf, on_drop=_close)
 
 
 def shared_client(settings: Settings) -> SafeClient:
@@ -175,7 +174,7 @@ def _demo_track(url: str) -> bytes:
 
 def _body(session: Session, tracks: CachingClient, url: str) -> bytes:
     """Return the GPX body, from disk when the server says it is unchanged."""
-    result = fetch_cached(session, tracks, url)
+    result = fetch_cached(session, tracks, url, release=True)
     if result.status_code != 200 or not result.body:
         raise httpx.HTTPError("gpx response was empty")
     session.commit()

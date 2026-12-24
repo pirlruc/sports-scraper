@@ -25,8 +25,11 @@ class Settings(BaseSettings):
     # Compose passes a variable that is not set as an empty text.
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", env_ignore_empty=True)
 
-    database_url: str = "postgresql+psycopg://sports:sports@127.0.0.1:54330/sports"
-    api_key: str = ""
+    # Both hold a secret, so neither is in the printed settings.
+    database_url: str = Field(
+        default="postgresql+psycopg://sports:sports@127.0.0.1:54330/sports", repr=False
+    )
+    api_key: str = Field(default="", repr=False)
     environment: str = "production"
     cors_origins: str = "http://127.0.0.1:5173"
     cache_dir: Path = Path(".cache")

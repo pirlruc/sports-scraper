@@ -41,3 +41,31 @@ def test_an_ordinary_address_and_name_pass(session: Session, settings: Settings)
     _ = session
     body = {**_BASE_SUBMISSION, "official_url": "https://example.invalid/prova?edicao=2027&p=2"}
     assert call(_client(settings), "POST", "/api/v1/submissions", body=body).status_code == 201
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "https://www.facebook.com/events/1234567890",
+        "https://www.facebook.com/events/881245917263544",
+        "https://example.invalid/e/1000200300400",
+    ],
+)
+def test_a_long_number_in_an_address_is_no_phone(
+    session: Session, settings: Settings, address: str
+) -> None:
+    """The last nine digits of an event number can look like one."""
+    _ = session
+    body = {**_BASE_SUBMISSION, "official_url": address}
+    assert call(_client(settings), "POST", "/api/v1/submissions", body=body).status_code == 201
+
+
+@pytest.mark.parametrize("phone", ["351912345678", "00351912345678", "+351-912-345-678"])
+def test_a_phone_with_the_country_is_still_refused(
+    session: Session, settings: Settings, phone: str
+) -> None:
+    """With or without a plus sign."""
+    _ = session
+    body = {**_BASE_SUBMISSION, "notes": f"Ligue {phone}"}
+    refused = call(_client(settings), "POST", "/api/v1/submissions", body=body)
+    assert code_of(refused) == "pii_rejected"

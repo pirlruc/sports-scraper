@@ -3004,7 +3004,7 @@ milestones:
               files: [api/src/sports_api/pipeline_merge.py, api/src/sports_api/phases.py, api/src/sports_api/enrollments.py, api/src/sports_api/icsfeed.py]
             verification: [sh scripts/check-ci-local.sh]
       - id: RACE-058
-        status: open
+        status: done
         title: Bound what a slow site and an old cache can hold
         overview:
           problem: >-
@@ -3023,7 +3023,7 @@ milestones:
         guardrail_refs: [PY-SEC-008]
         tasks:
           - id: RACE-058-T1
-            status: open
+            status: done
             title: Add the deadline, release locks and connections, prune the cache, and hide the secrets
             instructions:
               files: [api/src/sports_api/submission_prefill.py, api/src/sports_api/crawl_detail.py, api/src/sports_api/cache_prune.py, api/src/sports_api/config.py]

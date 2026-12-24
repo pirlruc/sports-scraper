@@ -5,8 +5,11 @@ import ipaddress
 import secrets
 import socket
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
+from math import inf
 from pathlib import Path
 from urllib.parse import urlparse, urlunparse
 
@@ -18,6 +21,7 @@ from sports_api.httpclient_guard import (
     DENY_HOSTS,
     USER_AGENT,
     DeniedHostError,
+    DownloadDeadlineError,
     HttpStatusError,
     RobotsDeniedError,
     UnsafeAddressError,
@@ -34,6 +38,7 @@ __all__ = [
     "DENY_HOSTS",
     "USER_AGENT",
     "DeniedHostError",
+    "DownloadDeadlineError",
     "FetchResult",
     "HttpStatusError",
     "Resolver",
@@ -41,6 +46,7 @@ __all__ = [
     "SafeClient",
     "UnsafeAddressError",
     "address_is_global",
+    "download_deadline",
     "header_value",
     "host_is_denied",
     "resolve_global",
@@ -57,6 +63,34 @@ _REDIRECTS = frozenset({301, 302, 303, 307, 308})
 # httpx limits the wait for each read. This limits the whole body.
 _BODY_SECONDS = 60.0
 _body_clock = time.monotonic
+# httpx waits this long for a connection and for each read.
+_WAIT_SECONDS = 20.0
+_GIVE_UP_AT: ContextVar[float] = ContextVar("give_up_at", default=inf)
+
+
+@contextmanager
+def download_deadline(seconds: float) -> Iterator[None]:
+    """Bound every download of the block together: redirects, policy files, and waits.
+
+    Args:
+        seconds: Time from now. It holds for the current thread only.
+
+    Yields:
+        Nothing. A download past the deadline raises ``DownloadDeadlineError``.
+    """
+    token = _GIVE_UP_AT.set(time.monotonic() + seconds)
+    try:
+        yield
+    finally:
+        _GIVE_UP_AT.reset(token)
+
+
+def _time_left(url: str, needed: float = 0.0) -> float:
+    """Return the seconds left, or raise when they are not more than what is needed."""
+    left = _GIVE_UP_AT.get() - time.monotonic()
+    if left <= needed:
+        raise DownloadDeadlineError(f"no time left for {url}")
+    return left
 
 
 def resolve_global(host: str) -> list[str]:
@@ -139,7 +173,7 @@ class SafeClient:
         self._custom_transport = transport is not None
         # trust_env=False: a proxy named in the environment would see every request.
         self._client = httpx.Client(
-            transport=transport, follow_redirects=False, timeout=20, trust_env=False
+            transport=transport, follow_redirects=False, timeout=_WAIT_SECONDS, trust_env=False
         )
         self._last_fetch: BoundedMap[str, float] = BoundedMap(_HOSTS_KEPT, _HOST_MEMORY_SECONDS)
         self._policy = SitePolicy(self._send_policy)
@@ -214,6 +248,7 @@ class SafeClient:
         previous = self._last_fetch.get(host) or 0.0
         remaining = wait - (time.monotonic() - previous)
         if remaining > 0:
+            _time_left(url, remaining)
             time.sleep(remaining)
         self._last_fetch.put(host, time.monotonic())
 
@@ -223,11 +258,22 @@ class SafeClient:
         headers: dict[str, str],
         pinned_ip: str | None = None,
     ) -> _RawResponse:
-        """Send."""
+        """Send, and tell a site that is slow from a caller that has no time left."""
+        timeout = min(_WAIT_SECONDS, _time_left(url))
+        try:
+            return self._exchange(url, headers, pinned_ip, timeout)
+        except httpx.TimeoutException:
+            _time_left(url)
+            raise
+
+    def _exchange(
+        self, url: str, headers: dict[str, str], pinned_ip: str | None, timeout: float
+    ) -> _RawResponse:
+        """Send one request and read its answer."""
         req_headers = {"User-Agent": USER_AGENT, **headers}
         req_url, req_headers, extensions = self._prepare_request(url, req_headers, pinned_ip)
         with self._client.stream(
-            "GET", req_url, headers=req_headers, extensions=extensions
+            "GET", req_url, headers=req_headers, extensions=extensions, timeout=timeout
         ) as resp:
             if header_value(resp.headers, "tdm-reservation").strip() == "1":
                 raise RobotsDeniedError(f"refused by a TDM reservation: {url}")
@@ -302,6 +348,7 @@ def _read_stream_capped(response: httpx.Response, limit: int) -> bytes:
             raise httpx.HTTPError("response body exceeds the cap")
         if _body_clock() > give_up_at:
             raise httpx.HTTPError("response body takes too long")
+        _time_left(str(response.url))
         chunks.append(chunk)
     return b"".join(chunks)
 
