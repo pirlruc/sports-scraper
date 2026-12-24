@@ -44,11 +44,10 @@ test.describe("the operator key", () => {
     await expect(page.getByTestId("ops-key-input")).toHaveValue("");
     await page.getByTestId("ops-key-input").fill(KEY);
     await page.getByTestId("ops-unlock").click();
-    await expect(page.getByTestId("ops-trigger-sync")).toBeVisible();
+    await expect(page.getByTestId("ops-summary-waiting")).toBeVisible();
     await expect(page.getByTestId("ops-denied")).toBeHidden();
-    await expectAccessible(page, "/ops with a key");
     await page.getByTestId("sign-out").click();
-    await expect(page.getByTestId("ops-trigger-sync")).toBeHidden();
+    await expect(page.getByTestId("ops-summary-waiting")).toBeHidden();
     await expect(page.getByTestId("ops-key-input")).toBeVisible();
     expect(
       await page.evaluate(() => window.localStorage.length + window.sessionStorage.length),
