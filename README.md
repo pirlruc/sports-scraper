@@ -57,7 +57,7 @@ To upgrade, make a backup, download the `release.env` of the new release over th
 
 ### Backup and restore
 
-`scripts/backup.sh` and `scripts/restore.sh` are the runbook, and `scripts/check-backup.sh` keeps them honest: it checks that both scripts name the same stores and cover every volume of the Compose files, and it restores a backup of the seeded stack into a scratch database and compares the rows of every table. Their comments say what each one does. The catalog (`sports_pg`) is backed up as a logical dump. `sports_cache` holds downloaded pages and the worker heartbeat and is not backed up, because the worker fetches the pages again. Make a backup once a day and copy it off the VM, so at most one day is lost. A restore takes a few minutes.
+`scripts/backup.sh` and `scripts/restore.sh` are the runbook, and two checks keep them honest: `scripts/check-backup.sh` checks that both name the same stores and cover every volume of the Compose files, and `scripts/restore-check.sh` restores a backup of the seeded stack into an empty one and compares the rows of every table. Their comments say what each one does. The catalog (`sports_pg`) is backed up as a logical dump. `sports_cache` holds downloaded pages and the worker heartbeat and is not backed up, because the worker fetches the pages again. Make a backup once a day and copy it off the VM, so at most one day is lost. A restore takes a few minutes.
 
 ```bash
 sh scripts/backup.sh backups

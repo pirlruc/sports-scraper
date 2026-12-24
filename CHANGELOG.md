@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `PROXY_SUBNET` moves the network between the web container and the API, so a second stack can run on the same machine. The default is still `10.213.77.0/28`.
+- The `ops` workflow restores a backup into a separate stack and compares rows and triggers, and checks on the production Compose file that a forged `X-Forwarded-For` is ignored.
+- A monthly run opens an issue 90 days before the Python or Node release in use reaches its end of life.
+
+### Changed
+
+- React Router 8, Vite 8, ESLint 10, and jsdom 31 for the web app, and FastAPI 0.168.1 and Uvicorn 0.58.0 for the API.
+
 ## [1.6.0] - 2026-12-23
 
 ### Added

@@ -2517,7 +2517,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-046
-        status: open
+        status: done
         title: Run the proxy trust check in hosted CI
         overview:
           problem: >-
@@ -2536,13 +2536,13 @@ milestones:
         guardrail_refs: [APP-HTTP-007, CI-008]
         tasks:
           - id: RACE-046-T1
-            status: open
+            status: done
             title: Add the hosted proxy trust job
             instructions:
               files: [.github/workflows/ops.yml, scripts/check-ci-local.sh]
             verification: [The hosted job passes, and fails when FORWARDED_ALLOW_IPS is set to "*"]
           - id: RACE-046-T2
-            status: open
+            status: done
             title: Let the gate stack use its own proxy subnet
             instructions:
               files: [docker-compose.yml, docker-compose.prod.yml, scripts/check-ci-local.sh]
@@ -2551,7 +2551,7 @@ milestones:
               - FORWARDED_ALLOW_IPS still names only the subnet of the stack's own proxy network
 
       - id: RACE-047
-        status: open
+        status: done
         title: Let Dependabot clone the private submodules
         overview:
           problem: >-
@@ -2572,7 +2572,7 @@ milestones:
         guardrail_refs: [SC-DEP-005]
         tasks:
           - id: RACE-047-T1
-            status: open
+            status: done
             title: Define the git registry and attach it to every updates entry
             instructions:
               files: [.github/dependabot.yml]
@@ -2582,7 +2582,7 @@ milestones:
 
       - id: RACE-048
         status: open
-        title: Give each model use its own model, key, and budget
+        title: Give each model use its own model, key, and budget, chosen in the interface
         overview:
           problem: >-
             One provider, model, and API key serve every model call: the worker's extraction and
@@ -2609,6 +2609,11 @@ milestones:
           - The health answer and /ops show each profile's model and remaining budget, never a key (APP-LOG-001)
           - The README and `.env.example` say that Gemini quotas are per Google Cloud project, so a key that must be limited on its own comes from its own project
           - The OpenAPI change is additive (APP-HTTP-004)
+          - An operator can choose the provider, model, key, and budget of each use in /ops, and the next call uses them without a restart
+          - A key set there is encrypted at rest with SETTINGS_KEY, and no answer, log line, or error message holds it
+          - A key is never sent to another provider. A new provider needs a new key, and only the environment can set a custom address
+          - With a worker key, every new or changed event page of a calendar passes through the model once. An unchanged page makes no call, and a failed call keeps what the rules found
+          - The worker reads a regulamento by rules only. The model reads it when an operator asks
         guardrail_refs: [APP-PIPE-004, APP-SQL-001, APP-LOG-001, APP-HTTP-004]
         tasks:
           - id: RACE-048-T1
@@ -2636,3 +2641,214 @@ milestones:
             verification:
               - The health answer lists each profile's model and remaining budget without a key
               - sh scripts/check-ci-local.sh
+          - id: RACE-048-T3
+            status: open
+            title: Store the choice of the operator, with the key encrypted
+            instructions:
+              files:
+                - api/src/sports_api/llm_profiles.py
+                - api/src/sports_api/routes_models.py
+                - docker-compose.yml
+                - docker-compose.prod.yml
+            verification:
+              - Tests search every answer, log record, and error for the key
+              - A wrong or missing SETTINGS_KEY gives a clear refusal and keeps the environment values in use
+          - id: RACE-048-T4
+            status: open
+            title: Pass the scraper output through the model of the worker
+            instructions:
+              files:
+                - api/src/sports_api/llm.py
+                - api/src/sports_api/llm_merge.py
+                - api/src/sports_api/crawl_detail.py
+                - api/src/sports_api/discovery_judge.py
+            verification:
+              - A second read of the same page makes no call
+              - A name changes only in case, accents, spacing, and punctuation, and a locked field never changes
+          - id: RACE-048-T5
+            status: open
+            title: Recognise a cut or refused answer, and give the pre-fill its own session
+            instructions:
+              files:
+                - api/src/sports_api/llm_transport.py
+                - api/src/sports_api/submission_prefill.py
+            verification:
+              - Tests cover finish_reason length and stop_reason schema_enforcement_failed
+              - After the 25-second answer, the reading thread uses no session of the request
+      - id: RACE-049
+        status: done
+        title: Let the weekly Stryker run finish and score only what it kills
+        decision: >-
+          In the context of the weekly mutation-node job, facing a command runner that runs the whole
+          test suite for every mutant, so four runners timed out on all 607 mutants and Stryker counted
+          the timeouts as kills until the job was cancelled at 60 minutes, we decided to run only the unit
+          tests next to the mutated modules, in one process, with four runners, to achieve a run of a few
+          minutes whose score counts real kills, accepting mutants that only the screen tests would kill.
+        overview:
+          problem: >-
+            The first dispatch of `mutation-node.yml` (2026-12-23) timed out every mutant and was
+            cancelled at 60 minutes.
+          goal: >-
+            The branch merges after a green local gate, and one dispatch of `mutation-node.yml` passes the
+            floor with no timeouts.
+        acceptance_criteria:
+          - "`npm run test:mutation` runs only the colocated unit tests of the mutated modules, in one process; `stryker.config.json` sets `concurrency: 4`"
+          - Locally the run scores at least the floor of 70 with no mutant timed out (77.1% on 2026-12-23)
+          - One dispatch of `mutation-node.yml` on main passes and its report shows no timeouts (NODE-TEST-005)
+          - The local gate passes before the push that opens the pull request (CI-008)
+        guardrail_refs: [NODE-TEST-005, CI-008]
+        tasks:
+          - id: RACE-049-T1
+            status: done
+            title: Run only the unit tests next to the mutated modules, and dispatch once
+            instructions:
+              files:
+                - web/package.json
+                - web/stryker.config.json
+                - docs/ai-agent-handoff.md
+            verification:
+              - sh scripts/check-ci-local.sh ends with check-ci-local passed
+              - The dispatched mutation-node run passes with no timeouts
+          - id: RACE-049-T2
+            status: done
+            title: Move to the containerdevops release that caches the Trivy database
+            instructions:
+              files:
+                - scripts/check-ci-local.sh
+                - docs/pins.yml
+            verification:
+              - Two images in one local run download the Trivy database once
+              - The local gate passes on the host Docker engine
+      - id: PYDEVOPS-002
+        status: done
+        title: Run the weekly mutation testing with the shared python-mutation workflow
+        overview:
+          problem: >-
+            mutation-python.yml copies what pydevops python-mutation does. pydevops 4.1.0 adds
+            test_compose_file and test_compose_services, and their absence was the reason for the copy.
+          goal: >-
+            mutation-python.yml calls the shared workflow, and the local score reader is gone if nothing
+            else uses it.
+        decision: >-
+          In the context of weekly mutation testing with tests that need Postgres, facing a local
+          workflow with its own service, score reader and guardrails checkout because the shared one
+          could not start a database, we decided to call python-mutation with test_compose_file, to
+          achieve one mutation gate for every repository, accepting a Compose file that names the test
+          database.
+        acceptance_criteria:
+          - mutation-python.yml calls python-mutation.yml of pydevops 4.1.0 or later with test_compose_file
+          - The floor is the one of the pinned guardrails profile. The shared workflow cannot read the private submodule, so api/mutation-profile.yml holds a copy and the threshold-drift check compares them
+          - The run ends within the time limit of the job
+        guardrail_refs: [PY-TEST-005, CI-029]
+        tasks:
+          - id: PYDEVOPS-002-T1
+            status: done
+            title: Replace the local job with the call
+            instructions:
+              files: [.github/workflows/mutation-python.yml]
+            verification:
+              - A dispatched run scores at or above the floor within the time limit
+      - id: RACE-050
+        status: open
+        title: Show a race at a glance, with a photo of its place
+        overview:
+          problem: >-
+            A card shows the first day, the municipality, and the names of the distances. It leaves out
+            the last day, the village, the climb, the sign-up deadline, and the circuits a race counts
+            for. Circuits are stored only as generic codes, so "Best Trail Series" is lost. Nothing on a
+            card says what the place looks like.
+          goal: >-
+            The list and the grid show the facts a runner compares, next to a photo of the municipality.
+        decision: >-
+          In the context of runners who compare many races, facing cards that hide the deadline and the
+          circuits, we decided on four additive fields, a table of named circuits, and one openly
+          licensed Wikimedia Commons photo per municipality served from our own origin, to achieve a
+          card that answers the common questions, accepting about 300 small images in the repository and
+          a page of credits.
+        acceptance_criteria:
+          - The event summary has end_date, locality, enrollment_closes_at, and circuits, and the OpenAPI change is additive (APP-HTTP-004)
+          - A circuit is stored by name only when the name or the text of the race states it
+          - Every photo is CC0, public domain, CC BY, or CC BY-SA, and its author, licence, and source are shown (WEB-DATA-001)
+          - The browser makes no request to Wikimedia, and a place without a photo gets a drawing of the race type
+        guardrail_refs: [APP-HTTP-004, WEB-DATA-001]
+        tasks:
+          - id: RACE-050-T1
+            status: open
+            title: Add the summary fields and the named circuits
+            instructions:
+              files: [api/src/sports_api/circuits.py, api/src/sports_api/present.py, api/src/sports_api/schema_events.py]
+            verification: [Tests cover each circuit name with a race that counts for it and one that only mentions it]
+          - id: RACE-050-T2
+            status: open
+            title: Collect one photo per municipality with its credit
+            instructions:
+              files: [api/scripts/make_place_images.py, web/public/places/]
+            verification: [A test fails when a photo has no author, licence, or source, or when its licence is not on the list]
+          - id: RACE-050-T3
+            status: open
+            title: Draw the list and grid cards
+            instructions:
+              files: [web/src/ui/explorer/]
+            verification: [The browser tests pass WCAG 2.2 AA on a phone and a desktop width]
+      - id: RACE-051
+        status: open
+        title: Order the operator page and the filters
+        overview:
+          problem: >-
+            /ops stacks nine panels in one column, with the pages that need a decision at the bottom. A
+            correction starts from the page of a race, and the lists do not offer it. The filters are
+            split between the sidebar and a panel above the results.
+          goal: >-
+            An operator sees first what waits for a decision and edits a race from where it is seen. A
+            visitor finds every filter in one place.
+        decision: >-
+          In the context of an operator page that grew by one panel per release, facing a long scroll and
+          hidden work, we decided on four tabs with their own addresses, an edit link on every card while
+          the key is held, and one filter panel, to achieve shorter paths, accepting that old links to
+          /ops open the summary tab.
+        acceptance_criteria:
+          - /ops has the tabs Resumo, Por rever, Recolha, and Modelos, each with its own address and the counts of what waits
+          - With the key, every card links to the edit page. Without it, no card shows a lock, and the header offers the key form and returns to the same page and filters
+          - The key stays in memory only
+          - Every filter except the search, the order, and the view is in one panel, a drawer on a phone
+        guardrail_refs: [WEB-SEC-002]
+        tasks:
+          - id: RACE-051-T1
+            status: open
+            title: Split /ops into tabs, with the models tab
+            instructions:
+              files: [web/src/ui/ops/]
+            verification: [The browser tests open each tab by its address and pass WCAG 2.2 AA]
+          - id: RACE-051-T2
+            status: open
+            title: Edit from every card, and unlock from the header
+            instructions:
+              files: [web/src/ui/explorer/, web/src/ui/layout/Header.tsx]
+            verification: [A browser test unlocks on a filtered list, edits a race, and finds the same filters after]
+          - id: RACE-051-T3
+            status: open
+            title: Put the filters in one panel
+            instructions:
+              files: [web/src/ui/explorer/]
+            verification: [The unit and browser tests of the filters pass]
+      - id: RACE-052
+        status: open
+        title: Release v1.7.0
+        overview:
+          problem: The work of this wave reaches a machine only with a release.
+          goal: Tag, publish, and verify v1.7.0.
+        decision: >-
+          In the context of additive API fields and new operator pages, facing readers of the 1.x
+          contract, we decided on a minor release, to achieve an upgrade without changes for them,
+          accepting that the closed code lists stay until 2.0.0.
+        acceptance_criteria:
+          - The v1.7.0 images pass attestation verification
+          - The changelog, handoff, and backlog match the release
+        guardrail_refs: [CI-034, APP-HTTP-006]
+        tasks:
+          - id: RACE-052-T1
+            status: open
+            title: Review the code, then tag and publish v1.7.0
+            instructions:
+              files: [CHANGELOG.md, docs/ai-agent-handoff.md]
+            verification: [sh scripts/check-ci-local.sh]
