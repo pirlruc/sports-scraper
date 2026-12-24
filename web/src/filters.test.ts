@@ -15,7 +15,7 @@ import {
   type Filters,
 } from "./filters.ts";
 
-test("filter serializer keeps the fields the API understands", () => {
+test("filter serializer keeps the fields the API understands", async () => {
   const arbitrary = fc.record({
     eventTypes: fc.uniqueArray(
       fc.constantFrom("road", "trail", "walk", "cross_country", "track", "ocr"),
@@ -44,7 +44,7 @@ test("filter serializer keeps the fields the API understands", () => {
     sort: fc.constantFrom("date", "-date", "distance_km", "price", "name"),
     view: fc.constantFrom("list", "card", "calendar", "map"),
   }) as fc.Arbitrary<Filters>;
-  fc.assert(
+  await fc.assert(
     fc.property(arbitrary, (filters) => {
       const parsed = fromSearchParams(toSearchParams(filters));
       assert.deepEqual(

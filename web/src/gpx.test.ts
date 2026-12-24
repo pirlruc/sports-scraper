@@ -25,3 +25,9 @@ test("gpx elevations become a preview path and stats", () => {
     },
   );
 });
+
+test("the preview puts the highest point on top and spreads the points", () => {
+  assert.equal(previewPath([10, 30, 20]), "0,40 50,0 100,20");
+  assert.equal(previewPath([7, 7]), "0,40 100,40");
+  assert.deepEqual(elevationSamples("<ele>-3.25</ele><ele>x</ele>"), [-3.25]);
+});

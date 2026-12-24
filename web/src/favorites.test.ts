@@ -22,8 +22,8 @@ function memory(): Storage {
   };
 }
 
-test("adding a favourite twice does not duplicate it", () => {
-  fc.assert(
+test("adding a favourite twice does not duplicate it", async () => {
+  await fc.assert(
     fc.property(fc.uuid(), (id) => {
       const storage = memory();
       const once = addFavorite(storage, id);
@@ -42,4 +42,32 @@ test("a broken store reads as an empty list", () => {
   assert.deepEqual(readFavorites(storage), []);
   storage.setItem("favoritas.v1", '{"no":1}');
   assert.deepEqual(readFavorites(storage), []);
+});
+
+test("every change is stored and announced", () => {
+  const storage = memory();
+  let heard = 0;
+  const listener = () => {
+    heard += 1;
+  };
+  window.addEventListener("favoritas", listener);
+  assert.deepEqual(readFavorites(storage), []);
+  assert.deepEqual(addFavorite(storage, "a"), ["a"]);
+  assert.deepEqual(addFavorite(storage, "b"), ["a", "b"]);
+  assert.equal(heard, 2);
+  addFavorite(storage, "a");
+  assert.equal(heard, 2);
+  assert.deepEqual(removeFavorite(storage, "a"), ["b"]);
+  assert.deepEqual(readFavorites(storage), ["b"]);
+  assert.equal(heard, 3);
+  clearFavorites(storage);
+  assert.equal(storage.getItem("favoritas.v1"), "[]");
+  assert.equal(heard, 4);
+  window.removeEventListener("favoritas", listener);
+});
+
+test("only text counts as an id", () => {
+  const storage = memory();
+  storage.setItem("favoritas.v1", '["a",1,null,"b"]');
+  assert.deepEqual(readFavorites(storage), ["a", "b"]);
 });
