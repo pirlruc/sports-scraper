@@ -108,11 +108,22 @@ def merge_event_draft(event: Event, draft: EventDraft) -> None:
     event.end_date = draft.end_date or draft.start_date
     event.edition_year = draft.start_date.year
     _apply_prices(event, draft)
+    _settle_status(event, draft)
+    _update_coords_precision(event, draft)
+
+
+def _settle_status(event: Event, draft: EventDraft) -> None:
+    """Cancel a race when its source says so, and open one that is listed for a coming day."""
     if source_says_cancelled(draft):
         event.status = "cancelled"
-    elif event.status == "unconfirmed":
+    elif event.status == "unconfirmed" or _runs_again(event):
         event.status = "upcoming"
-    _update_coords_precision(event, draft)
+
+
+def _runs_again(event: Event) -> bool:
+    """Return whether a race that was marked as over now ends today or later."""
+    last_day = event.end_date or event.start_date
+    return event.status == "completed" and last_day >= datetime.now(UTC).date()
 
 
 def _merge_attributes(event: Event, draft: EventDraft) -> None:

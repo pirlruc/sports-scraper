@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A finished race whose page moves it to a coming day is no longer shown as over.
+- Two sources that disagree no longer change the prices, the name, or the length of a distance on every crawl. The prices cover the phases of all sources.
+- The phases of a distance that the organizer withdrew no longer open the sign-up of a race, and no longer appear in its page, in the filters, or in the deadlines.
+- The deadlines leave out cancelled races and show the tidied name of a distance.
+- A phase whose end moves forward no longer closes before it opens.
+- Calendar files fold long lines, and a line end in a name cannot start a new line.
+
 ## [1.8.0] - 2026-12-24
 
 ### Changed

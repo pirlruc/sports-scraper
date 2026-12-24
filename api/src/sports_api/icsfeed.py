@@ -5,6 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from sports_api.models import EnrollmentWindow, Event
 
 _VERBS = {"opens": "abre", "closes": "fecha"}
+_LINE_OCTETS = 75
 
 
 def events_ics(events: list[Event]) -> bytes:
@@ -116,10 +117,25 @@ def _stamp(moment: datetime) -> str:
 
 
 def _escape(value: str) -> str:
-    """Escape."""
-    return value.replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
+    """Escape a text. Every kind of line end becomes one, so a name cannot start a line."""
+    text = value.replace("\r\n", "\n").replace("\r", "\n")
+    return text.replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
 
 
 def _bytes(lines: list[str]) -> bytes:
     """Bytes."""
-    return ("\r\n".join(lines) + "\r\n").encode()
+    return b"".join(_folded(line) + b"\r\n" for line in lines)
+
+
+def _folded(line: str) -> bytes:
+    """Split a line into pieces of 75 octets (RFC 5545, 3.1). A letter is never cut."""
+    pieces, size = [b""], 0
+    for letter in line:
+        octets = letter.encode()
+        if size + len(octets) > _LINE_OCTETS:
+            pieces.append(b"")
+            # The space that marks the continuation counts too.
+            size = 1
+        pieces[-1] += octets
+        size += len(octets)
+    return b"\r\n ".join(pieces)

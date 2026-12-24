@@ -3,11 +3,12 @@
 import uuid
 from collections.abc import Iterable
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from sports_api.event_snapshot import EventSnapshot, Row
 from sports_api.models import EnrollmentWindow, Event, RaceDistance
+from sports_api.phases import is_offered
 
 # Columns that only make sense together have one lock.
 _TOGETHER = {
@@ -126,13 +127,8 @@ def stored_span(session: Session, event_id: uuid.UUID) -> tuple[int | None, int 
         Both prices in cents. None twice when no phase is stored.
     """
     session.flush()
-    stmt = (
-        select(func.min(EnrollmentWindow.price_cents), func.max(EnrollmentWindow.price_cents))
-        .outerjoin(RaceDistance, EnrollmentWindow.race_distance_id == RaceDistance.id)
-        .where(
-            EnrollmentWindow.event_id == event_id,
-            or_(EnrollmentWindow.race_distance_id.is_(None), RaceDistance.is_active),
-        )
-    )
+    stmt = select(
+        func.min(EnrollmentWindow.price_cents), func.max(EnrollmentWindow.price_cents)
+    ).where(EnrollmentWindow.event_id == event_id, is_offered())
     low, high = session.execute(stmt).one()
     return low, high

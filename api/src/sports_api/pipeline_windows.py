@@ -95,7 +95,8 @@ def _new_window(event: Event, distance: RaceDistance, tier: WindowDraft) -> Enro
 
 def _update_window(window: EnrollmentWindow, tier: WindowDraft) -> None:
     """Update a phase. Zero is a price, None is silence."""
-    window.opens_at = tier.opens_at or window.opens_at
+    # A page can bring the end forward and not say when the phase began.
+    window.opens_at = tier.opens_at or min(window.opens_at, tier.closes_at)
     window.closes_at = tier.closes_at
     window.price_cents = tier.price_cents
     if tier.federated_price_cents is not None:

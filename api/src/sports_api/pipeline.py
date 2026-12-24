@@ -20,6 +20,7 @@ from sports_api.config import load_settings
 from sports_api.editions import edition_and_key
 from sports_api.gazetteer import fill_missing
 from sports_api.httpclient import FetchResult
+from sports_api.locks import stored_span
 from sports_api.matching import limits_from, linked_event, race_of_draft
 from sports_api.models import Event, EventSource, ScrapeRun, ScrapeRunError
 from sports_api.pipeline_changes import tracked
@@ -84,7 +85,19 @@ def upsert_event_with_flag(session: Session, draft: EventDraft) -> tuple[Event, 
         settle_dates(existing, draft, _ensure_source(session, existing, draft))
         merge_event_draft(existing, draft)
         replace_children(session, existing, draft.distances, complete=draft.distances_complete)
+        _agree_on_prices(session, existing)
     return existing, False
+
+
+def _agree_on_prices(session: Session, event: Event) -> None:
+    """Give an event with several sources the prices of all its phases.
+
+    Each source knows only its own, so the last one read would win on every crawl.
+    """
+    if event.source_count > 1:
+        low, high = stored_span(session, event.id)
+        if low is not None:
+            event.price_min_cents, event.price_max_cents = low, high
 
 
 def settle_draft(draft: EventDraft) -> None:

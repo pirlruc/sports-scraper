@@ -18,6 +18,7 @@ from sports_api.models import (
     Event,
     RaceDistance,
 )
+from sports_api.phases import offered
 from sports_api.present_links import ics_path, series_labels, source_labels
 from sports_api.queries import EventFilters
 from sports_api.runtime import current_settings
@@ -248,7 +249,7 @@ def _event_detail(session: Session, event: Event) -> EventDetailOut:
         summary,
         event,
         list(summary.distances or ()),
-        [_window_out(row) for row in event.windows],
+        [_window_out(row) for row in offered(event)],
         series_labels(session, event),
         source_labels(session, event),
         ics_path(event),

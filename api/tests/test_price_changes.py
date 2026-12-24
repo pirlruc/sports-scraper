@@ -73,3 +73,12 @@ def test_a_second_source_does_not_drop_phases(session: Session) -> None:
     session.flush()
     assert session.query(RaceDistance).count() == 1
     assert session.query(EnrollmentWindow).count() == 2
+
+
+def test_a_phase_never_closes_before_it_opens(session: Session) -> None:
+    """A page can bring the end forward without saying when the phase began."""
+    settled(session, _priced(WindowDraft("1", FUTURE - timedelta(days=5), FUTURE, 1000)))
+    earlier = FUTURE - timedelta(days=30)
+    upsert_event(session, _priced(WindowDraft("1", None, earlier, 1000)))
+    row = session.query(EnrollmentWindow).one()
+    assert (row.opens_at, row.closes_at) == (earlier, earlier)
