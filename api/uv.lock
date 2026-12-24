@@ -1859,6 +1859,11 @@ dependencies = [
     { name = "uvicorn" },
 ]
 
+[package.optional-dependencies]
+images = [
+    { name = "pillow" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "bandit" },
@@ -1886,6 +1891,7 @@ requires-dist = [
     { name = "defusedxml", specifier = ">=0.7.1" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.28" },
+    { name = "pillow", marker = "extra == 'images'", specifier = ">=13.0.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "pydantic", specifier = ">=2.10" },
     { name = "pydantic-settings", specifier = ">=2.7" },
@@ -1897,6 +1903,7 @@ requires-dist = [
     { name = "structlog", specifier = ">=25.1" },
     { name = "uvicorn", specifier = ">=0.34" },
 ]
+provides-extras = ["images"]
 
 [package.metadata.requires-dev]
 dev = [

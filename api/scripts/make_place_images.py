@@ -54,7 +54,6 @@ class _Image(BaseModel):
     """One version of a file."""
 
     thumburl: str
-    descriptionurl: str
     extmetadata: _Metadata
 
 
@@ -115,6 +114,14 @@ def _plain(markup: str) -> str:
 
 def _credit(town: str, title: str, image: _Image) -> dict[str, str]:
     """Return the credit of a photo.
+
+    Args:
+        town: Municipality that the photo shows.
+        title: Name of the file on Commons.
+        image: Its address and metadata.
+
+    Returns:
+        The credit, as the web app reads it.
 
     Raises:
         ValueError: The licence does not allow this use, or the author is not named.
