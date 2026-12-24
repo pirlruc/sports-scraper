@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- The API image no longer contains SQLite, which the app never used. This removes CVE-2026-154739 and CVE-2026-154740, which have no fixed version yet.
+
 ## [1.7.0] - 2026-12-24
 
 ### Added
