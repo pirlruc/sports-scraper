@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A race in a list carries its last day (`end_date`), its village (`locality`), the end of the sign-up (`enrollment_closes_at`), and the named circuits it counts for (`circuits`).
+- The list and the cards show a photo of the municipality, the days, the village, each distance with its climb, the sign-up deadline, the price, and the circuits. A town without a photo gets a drawing of the type of race.
+- The photos come from Wikimedia Commons under open licences and are served by this app. The event page and `/creditos` name the author, the licence, and the source.
 - The crawler, the analysis of regulations, and the pre-fill can each have their own provider, model, key, and daily budget, in `.env` or through `/api/v1/admin/models`. Stored keys are encrypted with `SETTINGS_KEY`.
 - With a key for the crawler, every new or changed race page passes through its model once. It fixes the spelling of names and adds the village and the named circuits.
 - `PROXY_SUBNET` moves the network between the web container and the API, so a second stack can run on the same machine. The default is still `10.213.77.0/28`.
@@ -24,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A race of several days, a deadline written only in a price phase, and a village named together with its municipality are read from the sources.
 - The pre-fill no longer shares the database session of a request that already ended.
 - An answer that the model cut short is an error, also in the OpenAI format.
 - `LLM_PREFILL_DAILY_BUDGET` reaches the containers.
