@@ -15,6 +15,8 @@ _NOT_VILLAGE = re.compile(
     r"|piscinas?|portugal|pousada|praca|quinta|rua|sede|varios)\b"
 )
 _VILLAGE_LENGTH = 40
+# Initials, or a name cut to its first letter. "S. Pedro" is how that name is written.
+_SHORTENED = re.compile(r"[A-Z]{2,4}$|(?!S\.)[A-Z]\.")
 
 
 def is_same_name(name: str, tidied: str) -> bool:
@@ -56,7 +58,8 @@ def village(text: str, municipality: str) -> str:
     first = " ".join(_PART.split(text, maxsplit=1)[0].split())
     folded = normalize_name(first)
     is_name = first[:1].isupper() and len(first) <= _VILLAGE_LENGTH
-    if not is_name or _NOT_VILLAGE.match(folded) or any(mark.isdigit() for mark in first):
+    other = _NOT_VILLAGE.match(folded) or _SHORTENED.match(first) or re.search(r"\d", first)
+    if not is_name or other:
         return ""
     return "" if is_same_name(first, municipality) else first
 

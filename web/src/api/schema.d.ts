@@ -1261,19 +1261,6 @@ export interface components {
          * @description An event with distances, windows, and logistics.
          */
         EventDetailOut: {
-            /** Id */
-            id: string;
-            /** Slug */
-            slug: string;
-            /** Name */
-            name: string;
-            /**
-             * Event Type
-             * @enum {string}
-             */
-            event_type: "road" | "trail" | "walk" | "cross_country" | "track" | "ocr";
-            /** Sub Discipline */
-            sub_discipline: string;
             /**
              * Region
              * @enum {string}
@@ -1292,6 +1279,24 @@ export interface components {
             latitude?: number | null;
             /** Longitude */
             longitude?: number | null;
+            /**
+             * Coords Precision
+             * @default none
+             */
+            coords_precision: string;
+            /** Id */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /**
+             * Event Type
+             * @enum {string}
+             */
+            event_type: "road" | "trail" | "walk" | "cross_country" | "track" | "ocr";
+            /** Sub Discipline */
+            sub_discipline: string;
             /** Start Date */
             start_date: string;
             /** End Date */
@@ -1339,11 +1344,6 @@ export interface components {
             news_url?: string | null;
             /** Results Published At */
             results_published_at?: string | null;
-            /**
-             * Coords Precision
-             * @default none
-             */
-            coords_precision: string;
             /**
              * Series Key
              * @default
@@ -1591,19 +1591,6 @@ export interface components {
          * @description One row in the event list.
          */
         EventSummaryOut: {
-            /** Id */
-            id: string;
-            /** Slug */
-            slug: string;
-            /** Name */
-            name: string;
-            /**
-             * Event Type
-             * @enum {string}
-             */
-            event_type: "road" | "trail" | "walk" | "cross_country" | "track" | "ocr";
-            /** Sub Discipline */
-            sub_discipline: string;
             /**
              * Region
              * @enum {string}
@@ -1622,6 +1609,24 @@ export interface components {
             latitude?: number | null;
             /** Longitude */
             longitude?: number | null;
+            /**
+             * Coords Precision
+             * @default none
+             */
+            coords_precision: string;
+            /** Id */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /**
+             * Event Type
+             * @enum {string}
+             */
+            event_type: "road" | "trail" | "walk" | "cross_country" | "track" | "ocr";
+            /** Sub Discipline */
+            sub_discipline: string;
             /** Start Date */
             start_date: string;
             /** End Date */
@@ -1669,11 +1674,6 @@ export interface components {
             news_url?: string | null;
             /** Results Published At */
             results_published_at?: string | null;
-            /**
-             * Coords Precision
-             * @default none
-             */
-            coords_precision: string;
             /**
              * Series Key
              * @default

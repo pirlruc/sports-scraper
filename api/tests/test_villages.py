@@ -29,6 +29,13 @@ def test_village_and_town(written: str, town: str, locality: str) -> None:
     assert (draft.municipality, draft.locality) == (town, locality)
 
 
+def test_initials_and_cut_names_are_no_village() -> None:
+    """A page can write the town as C. Lobos, or only the initials of a venue."""
+    assert village("PDR, Porto", "Porto") == ""
+    assert village("C. Lobos", "Câmara de Lobos") == ""
+    assert village("S. Pedro do Estoril", "Cascais") == "S. Pedro do Estoril"
+
+
 def test_a_sentence_is_no_village() -> None:
     """A model can answer with an address."""
     assert village("junto ao rio, Tomar", "Tomar") == ""

@@ -28,10 +28,9 @@ from sports_api.schemas import (
     LogisticsOut,
     WindowOut,
 )
+from sports_api.signup import signup_state
 from sports_api.textutil import (
     cents_to_eur,
-    derive_enrollment_status,
-    signup_deadline,
     slugify,
 )
 from sports_api.urls import safe_http_url
@@ -192,13 +191,7 @@ def _by_slug_or_id(session: Session, event_id: str) -> Event | None:
 def _event_summary(session: Session, event: Event) -> EventSummaryOut:
     """Event summary."""
     _ = session
-    distances = [row for row in event.distances if row.is_active]
-    windows = event.windows
-    spots = [row.spots_remaining for row in distances]
-    pairs = [(row.opens_at, row.closes_at) for row in windows]
-    now = datetime.now(UTC)
-    enrollment = derive_enrollment_status(event.status, pairs, spots, now)
-    deadline = signup_deadline([row.closes_at for row in windows], enrollment, now)
+    enrollment, deadline = signup_state(event, datetime.now(UTC))
     return EventSummaryOut(
         id=str(event.id),
         slug=event.slug,
@@ -215,7 +208,7 @@ def _event_summary(session: Session, event: Event) -> EventSummaryOut:
         end_date=(event.end_date or event.start_date).isoformat(),
         status=event.status,
         enrollment_status=enrollment,
-        enrollment_closes_at=deadline.isoformat() if deadline else None,
+        enrollment_closes_at=deadline,
         certifications=list(event.circuits_and_certifications),
         competitions=list(event.competitions),
         circuits=list(event.circuits),
@@ -237,7 +230,7 @@ def _event_summary(session: Session, event: Event) -> EventSummaryOut:
         ),
         coords_precision=event.coords_precision,
         series_key=event.series_key,
-        distances=[_distance_out(row) for row in distances],
+        distances=[_distance_out(row) for row in event.distances if row.is_active],
     )
 
 

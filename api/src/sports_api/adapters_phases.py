@@ -3,6 +3,7 @@
 import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from itertools import dropwhile, islice
 
 from sports_api.adapters_dates import MONTHS, safe_date
 from sports_api.adapters_lines import MAX_LINE, named_length
@@ -190,9 +191,10 @@ def listed_prices(lines: list[str], deadline: date | None, event_day: date) -> l
     if deadline is None or not event_day - _LONGEST_SALE < deadline <= event_day:
         return []
     folded = [normalize_name(line) for line in lines]
-    start = next((at for at, line in enumerate(folded, 1) if line.startswith("precos")), None)
+    below = dropwhile(lambda line: not line.startswith("precos"), folded)
     phase = Phase(label="Inscrição", opens=None, closes=deadline)
-    for line in folded[start:] if start is not None else []:
+    # The first line is the heading. The list ends at the first line without a price.
+    for line in islice(below, 1, None):
         if not _add_price(phase, line):
             break
     return [phase] if phase.prices else []

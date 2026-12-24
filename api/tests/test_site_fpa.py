@@ -45,4 +45,8 @@ def test_fpa_event_reads_place_tracks_and_links() -> None:
     assert draft.circuits == ["Circuito de Montanha da FPA", "Circuito de Trail da FPA"]
     assert draft.regulamento_url.endswith("regulamento.pdf")
     assert draft.official_url == "https://corrida.example.test"
-    assert adapter.detail(saved("fpa_month.html", _FPA)) is None
+
+
+def test_fpa_page_of_a_month_is_no_event() -> None:
+    """The calendar of a month has no race of its own."""
+    assert FpAtletismoAdapter(enabled=True).detail(saved("fpa_month.html", _FPA)) is None

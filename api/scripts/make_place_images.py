@@ -17,7 +17,8 @@ from urllib.parse import quote
 
 import httpx
 from PIL import Image, ImageOps
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict
+from pydantic.alias_generators import to_pascal
 
 from sports_api.gazetteer import all_places
 from sports_api.textutil import slugify
@@ -45,9 +46,11 @@ class _Text(BaseModel):
 class _Metadata(BaseModel):
     """The metadata that a credit needs."""
 
-    author: _Text = Field(default=_Text(), alias="Artist")
-    licence: _Text = Field(default=_Text(), alias="LicenseShortName")
-    licence_url: _Text = Field(default=_Text(), alias="LicenseUrl")
+    model_config = ConfigDict(alias_generator=to_pascal)
+
+    artist: _Text = _Text()
+    license_short_name: _Text = _Text()
+    license_url: _Text = _Text()
 
 
 class _Image(BaseModel):
@@ -83,7 +86,7 @@ def _get(client: httpx.Client, url: str, params: dict[str, str] | None = None) -
         time.sleep(_PAUSE_SECONDS)
         if answer.status_code != httpx.codes.TOO_MANY_REQUESTS:
             return answer.raise_for_status()
-        wait = answer.headers.get("Retry-After", "")
+        wait: str = answer.headers.get("Retry-After", "")
         time.sleep(int(wait) if wait.isdigit() else 60)
     sys.exit("Commons still limits this client. Run the script again later.")
 
@@ -126,8 +129,8 @@ def _credit(town: str, title: str, image: _Image) -> dict[str, str]:
     Raises:
         ValueError: The licence does not allow this use, or the author is not named.
     """
-    licence = image.extmetadata.licence.value
-    author = _plain(image.extmetadata.author.value)[:_LONGEST_AUTHOR]
+    licence = image.extmetadata.license_short_name.value
+    author = _plain(image.extmetadata.artist.value)[:_LONGEST_AUTHOR]
     if not _LICENCE.match(licence) or not author:
         raise ValueError(f"{town}: licence {licence!r}, author {author!r}")
     return {
@@ -135,7 +138,7 @@ def _credit(town: str, title: str, image: _Image) -> dict[str, str]:
         "title": title.rsplit(".", 1)[0],
         "author": author,
         "licence": licence,
-        "licence_url": image.extmetadata.licence_url.value.replace("http://", "https://"),
+        "licence_url": image.extmetadata.license_url.value.replace("http://", "https://"),
         "source": f"{_COMMONS}/wiki/File:{quote(title.replace(' ', '_'))}",
     }
 
@@ -148,29 +151,47 @@ def _write_photo(content: bytes, target: Path) -> None:
     photo.save(target, "WEBP", quality=62, method=6)
 
 
-def main() -> None:
-    """Write the photos, the list of their names, and their credits."""
+def _choices(towns: set[str]) -> dict[str, str]:
+    """Return the chosen file of each municipality."""
     with _CHOICES.open(encoding="utf-8", newline="") as lines:
-        chosen = {row["municipality"]: row["file"] for row in csv.DictReader(lines)}
-    towns = {place.name for place in all_places()}
+        _heading, *rows = csv.reader(lines)
+    chosen = {row[0]: row[1] for row in rows}
     if set(chosen) - towns:
         sys.exit(f"not in the gazetteer: {sorted(set(chosen) - towns)}")
-    folder = _WEB / "public" / "places"
-    folder.mkdir(parents=True, exist_ok=True)
-    slugs = {town: slugify(town) for town in chosen}
+    return chosen
+
+
+def _collect(chosen: dict[str, str], folder: Path) -> list[dict[str, str]]:
+    """Write the photos that are missing, and return the credit of every photo."""
     named: list[dict[str, str]] = []
     with httpx.Client(headers=_AGENT, timeout=60, follow_redirects=True) as client:
         files = _files(client, sorted(set(chosen.values())))
         for town, title in sorted(chosen.items()):
             named.append(_credit(town, title, files[title]))
-            target = folder / f"{slugs[town]}.webp"
+            target = folder / f"{slugify(town)}.webp"
             if not target.exists():
                 _write_photo(_get(client, files[title].thumburl).content, target)
-    for stray in set(folder.glob("*.webp")) - {folder / f"{slug}.webp" for slug in slugs.values()}:
+    return named
+
+
+def _write_list(name: str, content: list[str] | list[dict[str, str]]) -> None:
+    """Write a list that the web app imports."""
+    text = json.dumps(content, ensure_ascii=False, indent=2)
+    (_WEB / "src" / "places" / f"{name}.json").write_text(f"{text}\n", encoding="utf-8")
+
+
+def main() -> None:
+    """Write the photos, the list of their names, and their credits."""
+    towns = {place.name for place in all_places()}
+    chosen = _choices(towns)
+    folder = _WEB / "public" / "places"
+    folder.mkdir(parents=True, exist_ok=True)
+    named = _collect(chosen, folder)
+    slugs = sorted(slugify(town) for town in chosen)
+    for stray in set(folder.glob("*.webp")) - {folder / f"{slug}.webp" for slug in slugs}:
         stray.unlink()
-    for name, content in (("photos", sorted(slugs.values())), ("credits", named)):
-        text = json.dumps(content, ensure_ascii=False, indent=2)
-        (_WEB / "src" / "places" / f"{name}.json").write_text(f"{text}\n", encoding="utf-8")
+    _write_list("photos", slugs)
+    _write_list("credits", named)
     print(f"{len(named)} photos. Without one: {sorted(towns - set(chosen))}")
 
 

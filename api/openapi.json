@@ -6282,34 +6282,6 @@
       },
       "EventDetailOut": {
         "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "slug": {
-            "type": "string",
-            "title": "Slug"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "event_type": {
-            "type": "string",
-            "enum": [
-              "road",
-              "trail",
-              "walk",
-              "cross_country",
-              "track",
-              "ocr"
-            ],
-            "title": "Event Type"
-          },
-          "sub_discipline": {
-            "type": "string",
-            "title": "Sub Discipline"
-          },
           "region": {
             "type": "string",
             "enum": [
@@ -6353,6 +6325,39 @@
               }
             ],
             "title": "Longitude"
+          },
+          "coords_precision": {
+            "type": "string",
+            "title": "Coords Precision",
+            "default": "none"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "road",
+              "trail",
+              "walk",
+              "cross_country",
+              "track",
+              "ocr"
+            ],
+            "title": "Event Type"
+          },
+          "sub_discipline": {
+            "type": "string",
+            "title": "Sub Discipline"
           },
           "start_date": {
             "type": "string",
@@ -6594,11 +6599,6 @@
             ],
             "title": "Results Published At"
           },
-          "coords_precision": {
-            "type": "string",
-            "title": "Coords Precision",
-            "default": "none"
-          },
           "series_key": {
             "type": "string",
             "title": "Series Key",
@@ -6678,14 +6678,14 @@
         },
         "type": "object",
         "required": [
+          "region",
+          "district",
+          "municipality",
           "id",
           "slug",
           "name",
           "event_type",
           "sub_discipline",
-          "region",
-          "district",
-          "municipality",
           "start_date",
           "status",
           "enrollment_status",
@@ -7313,34 +7313,6 @@
       },
       "EventSummaryOut": {
         "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "slug": {
-            "type": "string",
-            "title": "Slug"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "event_type": {
-            "type": "string",
-            "enum": [
-              "road",
-              "trail",
-              "walk",
-              "cross_country",
-              "track",
-              "ocr"
-            ],
-            "title": "Event Type"
-          },
-          "sub_discipline": {
-            "type": "string",
-            "title": "Sub Discipline"
-          },
           "region": {
             "type": "string",
             "enum": [
@@ -7384,6 +7356,39 @@
               }
             ],
             "title": "Longitude"
+          },
+          "coords_precision": {
+            "type": "string",
+            "title": "Coords Precision",
+            "default": "none"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "road",
+              "trail",
+              "walk",
+              "cross_country",
+              "track",
+              "ocr"
+            ],
+            "title": "Event Type"
+          },
+          "sub_discipline": {
+            "type": "string",
+            "title": "Sub Discipline"
           },
           "start_date": {
             "type": "string",
@@ -7625,11 +7630,6 @@
             ],
             "title": "Results Published At"
           },
-          "coords_precision": {
-            "type": "string",
-            "title": "Coords Precision",
-            "default": "none"
-          },
           "series_key": {
             "type": "string",
             "title": "Series Key",
@@ -7663,14 +7663,14 @@
         },
         "type": "object",
         "required": [
+          "region",
+          "district",
+          "municipality",
           "id",
           "slug",
           "name",
           "event_type",
           "sub_discipline",
-          "region",
-          "district",
-          "municipality",
           "start_date",
           "status",
           "enrollment_status"
