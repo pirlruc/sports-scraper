@@ -69,6 +69,8 @@ test("a race opens at the top, and going back keeps the place", async ({ page })
 
 test("the first stop of the keyboard skips the filters", async ({ page }) => {
   await page.goto("/?past=true");
+  // A key pressed before the page is drawn goes nowhere.
+  await expect(page.getByTestId("skip-link")).toBeAttached();
   await page.keyboard.press("Tab");
   await expect(page.getByTestId("skip-link")).toBeFocused();
   await page.keyboard.press("Enter");
