@@ -1,13 +1,15 @@
 """One deadline covers a whole download, and work past it is not done."""
 
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 import pytest
 from sqlalchemy.orm import Session
 
-from sports_api import submission_prefill
+from sports_api import httpclient, submission_prefill
 from sports_api.config import Settings
 from sports_api.httpclient import DownloadDeadlineError, SafeClient, download_deadline
 from sports_api.httpclient_robots import PolicyReply, SitePolicy
@@ -28,24 +30,29 @@ def test_a_late_reading_asks_no_model(
 ) -> None:
     """Nobody waits for the answer any more, so it must not cost a call of the budget."""
     calls: list[int] = []
+    readers = ThreadPoolExecutor(max_workers=1)
+    monkeypatch.setattr(submission_prefill, "_READERS", readers)
     monkeypatch.setattr(submission_prefill, "DEADLINE_SECONDS", 0.05)
     with pytest.raises(ApiError):
         prefill_submission(
             session, URL, SETTINGS, TODAY, client=Slow(tmp_path, GAP), transport=_model(calls)
         )
-    time.sleep(0.8)
+    # The abandoned reading runs to its end before the count.
+    readers.shutdown(wait=True)
     assert calls == []
 
 
-def test_redirects_share_one_deadline(tmp_path: Path) -> None:
+def test_redirects_share_one_deadline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Each hop is quick, and all of them together are not."""
     asked: list[str] = []
+    clock = SimpleNamespace(now=100.0)
+    monkeypatch.setattr(httpclient, "time", SimpleNamespace(monotonic=lambda: clock.now))
 
     def answer(request: httpx.Request) -> httpx.Response:
         if request.url.path in ("/robots.txt", "/.well-known/tdmrep.json"):
             return httpx.Response(404)
         asked.append(request.url.path)
-        time.sleep(0.1)
+        clock.now += 0.1
         return httpx.Response(302, headers={"location": f"/{len(asked)}"})
 
     client = _client(tmp_path, httpx.MockTransport(answer))
