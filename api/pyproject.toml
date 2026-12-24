@@ -166,7 +166,7 @@ extend_exclude = ["alembic/versions"]
 [tool.deptry.per_rule_ignores]
 DEP002 = ["psycopg"]
 
-# Dead code (PY-QUAL-003). vulture reads the exclude of pydevops 4.0.3, where a path with `build` or
+# Dead code (PY-QUAL-003). vulture reads the exclude of pydevops 4.1.0, where a path with `build` or
 # `dist` in it is skipped, so no module is named that way.
 [tool.vulture]
 paths = ["src", "tests", "alembic", "scripts"]

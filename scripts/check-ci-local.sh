@@ -2,7 +2,7 @@
 # Local parity for the API, the web app, their images, and the Compose stack (CI-008). It uses the
 # same paths, excludes, and pinned scripts as CI. A job that cannot run here prints
 # `skipped: <job> (reason)`, and the run fails when a job below is neither run nor named.
-# ci-jobs: python-quality openapi-diff image-guard api-lint api-build api-scan api-publish web-lint web-build web-scan web-publish compose-smoke required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests release-env backup mutation node-quality browser schema-drift
+# ci-jobs: python-quality openapi-diff image-guard api-lint api-build api-scan api-publish web-lint web-build web-scan web-publish compose-smoke required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests release-env backup proxy-trust mutation node-quality browser schema-drift eol-python eol-node
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -12,21 +12,19 @@ API_IMAGE=sports-scraper-api:local
 WEB_IMAGE=sports-scraper-web:local
 REPORTS="$ROOT/.cache/reports"
 CONTAINER="$ROOT/.cache/containerdevops"
-SHELLCHECK_IMAGE=koalaman/shellcheck@sha256:c9a9cafadb136460fb5a362f6d111427486be1762adb3493d80a56a53c1cc00f
-SHFMT_IMAGE=mvdan/shfmt@sha256:204a4d2d876123342ad394bd9a28fb91e165abc03868790d4b39cfa73233f150
-CONTAINER_PIN=3c61eb4aecb95e65638d79f125a109e4bfba20b9 # containerdevops 6.26.0, as images.yml pins it
+CONTAINER_PIN=ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # containerdevops 6.27.0, as images.yml pins it
 NODEDEVOPS="$ROOT/.cache/nodedevops"
-NODE_PIN=d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9 # nodedevops 1.10.0, as web-ci.yml pins it
+NODE_PIN=1a9ec968f5df5572ad839592a792e703b1f1d4de # nodedevops 1.11.0, as web-ci.yml pins it
 IMAGE_MB="$(python3 scripts/read-threshold.py docs/guardrails/docker/profile.thresholds.yml image_max_size_mb)"
 MAX_BYTES=$((IMAGE_MB * 1024 * 1024))
 CC_MAX="$(python3 scripts/read-threshold.py docs/guardrails/python/profile.thresholds.yml max_cyclomatic_complexity)"
-NODE_IMAGE=node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+NODE_IMAGE=node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 export CC_MAX
 
 # The gate has its own Compose project, ports, and volumes. It never touches a running stack.
 export COMPOSE_PROJECT_NAME=sports-gate
 export COMPOSE_DISABLE_ENV_FILE=1
-export POSTGRES_PORT=15432 API_PORT=18000 WEB_PORT=15173
+export POSTGRES_PORT=15432 API_PORT=18000 WEB_PORT=15173 PROXY_SUBNET=10.213.77.16/28
 API_URL="http://127.0.0.1:$API_PORT"
 WEB_URL="http://127.0.0.1:$WEB_PORT"
 # The test database of api/docker-compose.test.yml.
@@ -42,16 +40,28 @@ skipped() {
 	SKIPPED="${SKIPPED} $1"
 }
 
-# The gate runs the images it built, which have no registry digest, so a second file puts their
-# local tags in place of the digests. pinned_images below checks the real file.
-GATE_DIGEST=sha256:0000000000000000000000000000000000000000000000000000000000000000
-vm_stack() {
-	SPORTS_VERSION=gate SPORTS_API_DIGEST="$GATE_DIGEST" SPORTS_WEB_DIGEST="$GATE_DIGEST" WEB_PORT=15174 SCHEDULE_ENABLED=false \
-		docker compose -p sports-gate-vm -f docker-compose.prod.yml -f .cache/prod-local-images.yml "$@"
+# Parts that share no file, port, or database run together. Each writes its own log, and
+# finish_parts prints every log in order and fails when one part failed.
+PARTS=""
+start_part() {
+	"$1" >"$REPORTS/$1.log" 2>&1 &
+	PARTS="${PARTS} $1:$!"
 }
-
+finish_parts() {
+	broken=""
+	for part in $PARTS; do
+		wait "${part##*:}" || broken="${broken} ${part%%:*}"
+		echo "==> ${part%%:*}"
+		cat "$REPORTS/${part%%:*}.log"
+	done
+	PARTS=""
+	if [ -n "$broken" ]; then
+		echo "failed:${broken}" >&2
+		exit 1
+	fi
+}
 cleanup() {
-	vm_stack down -v --remove-orphans >/dev/null 2>&1 || true
+	sh scripts/restore-check.sh cleanup >/dev/null 2>&1 || true
 	docker compose down -v --remove-orphans >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -115,33 +125,11 @@ pinned_checkout "$NODEDEVOPS" https://github.com/pirlruc/nodedevops.git "$NODE_P
 grep -q "node-quality.yml@${NODE_PIN}" .github/workflows/web-ci.yml
 
 echo "==> shell: ShellCheck in the dialect of the scripts (sh), and shfmt (SHELL-LINT-001, -002)"
-# The backup scripts are checked at every severity. The older scripts keep the error threshold
-# of the org profile.
-docker run --rm -u "$(id -u):$(id -g)" -v "$ROOT:/mnt:ro" -w /mnt "$SHELLCHECK_IMAGE" -x -P SCRIPTDIR -s sh scripts/backup.sh scripts/restore.sh scripts/backup-lib.sh scripts/check-backup.sh
-docker run --rm -u "$(id -u):$(id -g)" -v "$ROOT:/mnt:ro" -w /mnt "$SHFMT_IMAGE" -d scripts/backup.sh scripts/restore.sh scripts/backup-lib.sh scripts/check-backup.sh
-docker run --rm -u "$(id -u):$(id -g)" -v "$ROOT:/mnt:ro" -w /mnt "$SHELLCHECK_IMAGE" -S error -x -P SCRIPTDIR scripts/check-pins.sh scripts/check-threshold-drift.sh scripts/check-workflow-callers.sh scripts/check-forwarded.sh scripts/e2e-env.sh scripts/run-ops-local.sh
-
-echo "==> backup and restore name the same stores (INFRA-DR-008)"
-sh scripts/check-backup.sh stores
+sh scripts/lint-shell.sh
 
 echo "==> suppressions"
 python3 scripts/check_suppressions.py --base origin/main
 ran suppressions
-
-echo "==> ops.yml and release.yml: the jobs of commondevops that run here"
-# The pinned run-ops-local runs docs, policy, migration, pins, scaffold-verify, threshold-drift, and
-# suppressions of ops.yml, and the version check of release.yml. It names the others.
-sh scripts/run-ops-local.sh .github/workflows/ops.yml
-ran docs policy migration pins scaffold-verify threshold-drift
-sh scripts/run-ops-local.sh .github/workflows/release.yml
-ran version-preflight
-skipped version "a one-line output of the tag, which only a tag push has"
-skipped supply-chain "needs the SBOM and the code scanning upload of a tag run"
-skipped release "needs contents: write on a tag"
-skipped release-digests "needs the published images and contents: write"
-skipped release-env "needs the published images and contents: write. The stores check below reads the digest variables of the file"
-skipped images "the same jobs run below as api-lint, web-lint, api-build, web-build, the scans, and compose-smoke"
-skipped required "an aggregate of GitHub job results"
 
 echo "==> openapi breaking changes"
 # openapi.yml runs the pinned script, and so does this.
@@ -154,14 +142,27 @@ else
 fi
 ran openapi-diff
 
-echo "==> api gates"
+echo "==> the document is the one that the code writes"
 mkdir -p "$REPORTS"
 (
 	cd api
 	uv sync --frozen
+	uv run python scripts/export_openapi.py
+)
+git diff --exit-code -- api/openapi.json
+
+# The pinned run-ops-local runs docs, policy, migration, pins, scaffold-verify, threshold-drift,
+# suppressions, and backup (scripts/restore-check.sh) of ops.yml, and the version check of release.yml.
+# It names the others.
+ops_and_release() {
+	sh scripts/run-ops-local.sh .github/workflows/ops.yml
+	sh scripts/run-ops-local.sh .github/workflows/release.yml
+}
+api_gates() {
+	cd api
 	uv run ruff check .
 	uv run ruff format --check .
-	# Same tree CI typechecks. pydevops 4.0.3 High mypy_any_per_kloc_lt is 1.0, with strict mypy.
+	# Same tree CI typechecks. pydevops 4.1.0 High mypy_any_per_kloc_lt is 1.0, with strict mypy.
 	uv run mypy . --exclude '(\.devops|\.venv|docs/guardrails)' --any-exprs-report "$REPORTS/mypy"
 	uv run pylint ./src ./alembic ./scripts
 	# CI puts src/ and tests/ on PYTHONPATH and replaces the configured ignore-paths, so its issue
@@ -174,13 +175,11 @@ mkdir -p "$REPORTS"
 	uv run radon cc . -s -j -e '.venv/*,.devops/*,docs/*' >"$REPORTS/cc.json"
 	uv run radon mi . -s -j -e '.venv/*,.devops/*,docs/*' >"$REPORTS/mi.json"
 	python3 ../scripts/check-quality-density.py "$REPORTS"
-	# vulture_deptry_gate (PY-QUAL-003): the command and the exclude of pydevops 4.0.3.
+	# vulture_deptry_gate (PY-QUAL-003): the command and the exclude of pydevops 4.1.0.
 	uv run vulture . --exclude ".devops,.venv,.github,build,dist"
 	uv run deptry .
 	# hypothesis_profile: ci (PY-TEST-004), checked as pydevops does, from tests/ alone.
 	uv run python -c "import sys; sys.path.insert(0, 'tests'); import conftest; from hypothesis import settings; assert settings.get_profile('ci').derandomize"
-	# The document is the one that the code writes.
-	uv run python scripts/export_openapi.py
 	# pip-audit, as python-quality runs it, over the locked runtime dependencies.
 	uv export --frozen --no-dev --no-emit-project --format requirements-txt >"$REPORTS/requirements.txt"
 	uvx --from pip-audit==2.10.1 pip-audit --requirement "$REPORTS/requirements.txt" --no-deps --disable-pip
@@ -188,60 +187,61 @@ mkdir -p "$REPORTS"
 	uv run alembic upgrade head
 	uv run alembic check
 	uv run pytest -q --hypothesis-profile ci
-)
-git diff --exit-code -- api/openapi.json
-ran python-quality
+}
+# node-quality and schema-drift
+web_gates() {
+	docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$ROOT:$ROOT" -w "$ROOT/web" "$NODE_IMAGE" sh -ec '
+		npm ci --no-audit --no-fund
+		npm audit --audit-level=high
+		npx --no-install eslint .
+		npm run format:check
+		npx --no-install knip
+		npm run typecheck
+		npm run test:coverage
+		npm run generate:api'
+	# The committed client is the generated one.
+	git diff --exit-code -- web/src/api/schema.d.ts
+	(cd web && node "$NODEDEVOPS/scripts/check-strict-tsc.mjs" tsconfig.json)
+}
+# hadolint, base age, size, dive, trivy, syft, and grype as the build and scan jobs run them
+image_gates() {
+	for name in api web; do
+		image="sports-scraper-$name:local"
+		docker build -q -t "$image" "$name"
+		bash "$CONTAINER/scripts/check-container-local.sh" --dockerfile "$ROOT/$name/Dockerfile" --context "$ROOT/$name" \
+			--size-class application --image "$image"
+		size="$(docker image inspect "$image" --format '{{.Size}}')"
+		echo "$image $size bytes (limit $MAX_BYTES)"
+		test "$size" -le "$MAX_BYTES"
+		# dockle with no exemption, as the build job runs it.
+		sh "$CONTAINER/scripts/dockle-image.sh" "$image"
+	done
+}
+
+echo "==> ops, api, web, and images, at the same time"
+start_part ops_and_release
+start_part api_gates
+start_part web_gates
+start_part image_gates
+finish_parts
+ran docs policy migration pins scaffold-verify threshold-drift backup
+ran version-preflight
+skipped version "a one-line output of the tag, which only a tag push has"
+skipped supply-chain "needs the SBOM and the code scanning upload of a tag run"
+skipped release "needs contents: write on a tag"
+skipped release-digests "needs the published images and contents: write"
+skipped release-env "needs the published images and contents: write. The stores check below reads the digest variables of the file"
+skipped images "the same jobs run below as api-lint, web-lint, api-build, web-build, the scans, and compose-smoke"
+skipped required "an aggregate of GitHub job results"
+ran python-quality node-quality schema-drift
+ran api-lint api-build api-scan web-lint web-build web-scan
 echo "note: python-quality runs the tools of api/uv.lock here and the ci-python image in CI, so a tool release can differ"
 
-echo "==> web gates (node-quality, schema-drift)"
-docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$ROOT:$ROOT" -w "$ROOT/web" "$NODE_IMAGE" sh -ec '
-	npm ci --no-audit --no-fund
-	npm audit --audit-level=high
-	npx --no-install eslint .
-	npm run format:check
-	npx --no-install knip
-	npm run typecheck
-	npm run test:coverage
-	npm run generate:api'
-# The committed client is the generated one.
-git diff --exit-code -- web/src/api/schema.d.ts
-(cd web && node "$NODEDEVOPS/scripts/check-strict-tsc.mjs" tsconfig.json)
-ran node-quality schema-drift
+echo "==> compose file for a virtual machine, with the forwarded client address (APP-HTTP-007)"
+sh scripts/check-proxy-trust.sh
+ran proxy-trust
 
-echo "==> images: hadolint, base age, size, dive, trivy, syft, and grype as the build and scan jobs run them"
-for name in api web; do
-	image="sports-scraper-$name:local"
-	bash "$CONTAINER/scripts/check-container-local.sh" --dockerfile "$ROOT/$name/Dockerfile" --context "$ROOT/$name" \
-		--size-class application --image "$(docker build -q -t "$image" "$name")"
-	size="$(docker image inspect "$image" --format '{{.Size}}')"
-	echo "$image $size bytes (limit $MAX_BYTES)"
-	test "$size" -le "$MAX_BYTES"
-	# dockle with no exemption, as the build job runs it.
-	sh "$CONTAINER/scripts/dockle-image.sh" "$image"
-done
-ran api-lint api-build api-scan web-lint web-build web-scan
-
-echo "==> compose file for a virtual machine"
-# DOCKER-COMPOSE-001: every image of the production file carries a digest.
-pinned_images="$(SPORTS_VERSION=gate SPORTS_API_DIGEST="$GATE_DIGEST" SPORTS_WEB_DIGEST="$GATE_DIGEST" POSTGRES_USER=x POSTGRES_PASSWORD=x POSTGRES_DB=x API_KEY=x \
-	docker compose -f docker-compose.prod.yml config --images)"
-echo "$pinned_images"
-if echo "$pinned_images" | grep -v '@sha256:[0-9a-f]\{64\}$'; then
-	echo "an image of docker-compose.prod.yml has no digest" >&2
-	exit 1
-fi
-mkdir -p .cache
-cat >.cache/prod-local-images.yml <<'YML'
-services:
-  migrate:
-    image: ghcr.io/pirlruc/sports-scraper-api:gate
-  api:
-    image: ghcr.io/pirlruc/sports-scraper-api:gate
-  worker:
-    image: ghcr.io/pirlruc/sports-scraper-api:gate
-  web:
-    image: ghcr.io/pirlruc/sports-scraper-web:gate
-YML
+echo "==> compose"
 # The values of the hosted browser tests: demo races, no crawl of real sites, no model key.
 envfile="$(mktemp)"
 GITHUB_ENV="$envfile" sh scripts/e2e-env.sh
@@ -249,22 +249,6 @@ while IFS= read -r setting; do
 	export "$setting"
 done <"$envfile"
 rm -f "$envfile"
-docker tag "$API_IMAGE" ghcr.io/pirlruc/sports-scraper-api:gate
-docker tag "$WEB_IMAGE" ghcr.io/pirlruc/sports-scraper-web:gate
-vm_stack up --wait --pull never
-curl -fsS http://127.0.0.1:15174/api/v1/health
-echo "==> forwarded client address (APP-HTTP-007), production file"
-sh scripts/check-forwarded.sh "$(vm_stack ps -q api)" "$(vm_stack ps -q worker)"
-# Only the web port may be published, and only on the loopback address (DOCKER-COMPOSE-006).
-published="$(vm_stack ps --format '{{.Ports}}' | grep -oE '[0-9a-f.:]*->' || true)"
-if [ "$published" != "127.0.0.1:15174->" ]; then
-	echo "unexpected published ports: $published" >&2
-	exit 1
-fi
-vm_stack down -v
-
-echo "==> compose"
-cleanup
 docker compose up --wait --build --quiet-pull
 curl -fsS "$API_URL/api/v1/health"
 curl -fsS "$WEB_URL/api/v1/health" # through the web app
@@ -278,12 +262,6 @@ ran compose-smoke
 
 echo "==> forwarded client address (APP-HTTP-007), dev stack"
 sh scripts/check-forwarded.sh "$(docker compose ps -q api)" "$(docker compose ps -q worker)"
-
-echo "==> backup and restore round trip of the seeded stack (INFRA-DR-008)"
-# scripts/backup.sh, then scripts/restore.sh into a scratch database, then the rows of every table
-# and the triggers are compared. The stack above has the demo races of e2e-env.sh.
-COMPOSE_FILE=docker-compose.yml sh scripts/check-backup.sh roundtrip
-ran backup
 
 echo "==> browser (node-e2e): Playwright and axe, from the pinned scripts and the pinned image"
 PLAYWRIGHT_IMAGE="$(workflow_value .github/workflows/web-ci.yml browser playwright_image)"
@@ -306,7 +284,9 @@ skipped web-publish "pushes and signs the image, which needs the registry and a 
 skipped dependency-review "needs the pull request diff from the GitHub API"
 skipped codeql "needs the code scanning upload"
 skipped scorecard "needs the GitHub API and runs on the default branch"
-skipped mutation "weekly: mutmut for the API and StrykerJS for the web app. The gate script and its tests run in pytest above"
+skipped mutation "weekly: mutmut for the API and StrykerJS for the web app. Both are reusable workflows of the ops repositories"
+skipped eol-python "monthly: reads endoflife.date and writes issues"
+skipped eol-node "monthly: reads endoflife.date and writes issues"
 
 echo "==> every job of the workflows is run or named above"
 .cache/scaffold-venv/bin/python - "$RAN" "$SKIPPED" <<'PY'

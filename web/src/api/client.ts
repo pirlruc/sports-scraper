@@ -138,7 +138,8 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       if (error || !data) {
         throw new Error("elevation");
       }
-      return data.samples;
+      // The document says pairs. The client library widens a pair to a list.
+      return data.samples as [number, number][];
     },
     async facets(query: EventQuery): Promise<FacetsOut> {
       const { data, error } = await client.GET("/api/v1/events/facets", { params: { query } });

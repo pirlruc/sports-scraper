@@ -19,7 +19,8 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Guardrails 1.23.0 and ops pins (`RACE-OPS-001`, `RACE-OPS-002`, `RACE-POLICY-001`, `PYDEVOPS-001`) | Done (PR #239) |
 | Review fixes and change feed (`RACE-042`, `RACE-044`) | Done (PR #251). `APP-HTTP-006` is a deviation until 2.0.0 (`RACE-037-T6`) |
 | Release (`RACE-045`) | Done: `v1.6.0`, images published from the tag push, `release.env` attached |
-| Hosted proxy check (`RACE-046`), Dependabot git registry (`RACE-047`) | Open |
+| Hosted proxy check, Dependabot registry, Stryker, shared Python mutation (`RACE-046`, `RACE-047`, `RACE-049`, `PYDEVOPS-002`) | Done |
+| Cards with photos, operator page, v1.7.0 (`RACE-050`–`RACE-052`) | Open |
 | Model profiles (`RACE-048`) | Open: model, key, and budget per use (worker, analysis, pre-fill) |
 
 ## Commands / CI
@@ -30,13 +31,13 @@ sh scripts/check-ci-local.sh
 
 Only the last line, `check-ci-local passed`, means success. The gate uses its own Compose project (`sports-gate`), ports, and volumes.
 
-It runs, in this order: the test Postgres; `git fetch origin main`; the pin, threshold-drift, and workflow-caller checks; Gitleaks over the history; the scaffold checks from the pinned commondevops; the suppression diff; `scripts/run-ops-local.sh` for `ops.yml` (docs, policy, migration round trip, pins, scaffold-verify, threshold-drift, suppressions) and for `release.yml` (version preflight); the OpenAPI comparison with the base through the pinned script; the API gates as pydevops 4.0.3 runs them (`ruff`, `mypy`, `pylint` with `PYTHONPATH=src:tests`, `interrogate`, `pydoclint`, `bandit`, `radon`, vulture, deptry, the `ci` Hypothesis profile, `pip-audit`, `alembic check`, `pytest` with 95% branch coverage); the web gates in `node:24-bookworm-slim` (`npm audit`, ESLint, Prettier `format:check`, knip, `tsc`, the unit tests with 95% line and branch coverage, schema drift, strict tsconfig); hadolint, base age, size, dive, Trivy, and dockle (no exemption) for both images; the Compose file for a virtual machine; the root Compose stack with the header checks of `images.yml`; the backup and restore scripts (ShellCheck and shfmt in pinned images, the same stores as the Compose volumes, and a round trip of the seeded stack that compares the rows of every table); and the Playwright projects plus the axe check of `node-e2e`, from the pinned nodedevops scripts and image. It ends by checking that every job of `.github/workflows` was run or printed as `skipped: <job> (reason)`. The skipped ones are image-guard, the two publish jobs, dependency-review, CodeQL, Scorecard, and the weekly mutation jobs.
+It runs, in this order: the test Postgres; `git fetch origin main`; the pin, threshold-drift, and workflow-caller checks; Gitleaks over the history; the scaffold checks from the pinned commondevops; the suppression diff; `scripts/run-ops-local.sh` for `ops.yml` (docs, policy, migration round trip, pins, scaffold-verify, threshold-drift, suppressions) and for `release.yml` (version preflight); the OpenAPI comparison with the base through the pinned script; the API gates as pydevops 4.1.0 runs them (`ruff`, `mypy`, `pylint` with `PYTHONPATH=src:tests`, `interrogate`, `pydoclint`, `bandit`, `radon`, vulture, deptry, the `ci` Hypothesis profile, `pip-audit`, `alembic check`, `pytest` with 95% branch coverage); the web gates in `node:24-bookworm-slim` (`npm audit`, ESLint, Prettier `format:check`, knip, `tsc`, the unit tests with 95% line and branch coverage, schema drift, strict tsconfig); hadolint, base age, size, dive, Trivy, and dockle (no exemption) for both images; the Compose file for a virtual machine; the root Compose stack with the header checks of `images.yml`; the backup and restore scripts (ShellCheck and shfmt in pinned images, the same stores as the Compose volumes, and a round trip of the seeded stack that compares the rows of every table); and the Playwright projects plus the axe check of `node-e2e`, from the pinned nodedevops scripts and image. It ends by checking that every job of `.github/workflows` was run or printed as `skipped: <job> (reason)`. The skipped ones are image-guard, the two publish jobs, dependency-review, CodeQL, Scorecard, and the weekly mutation jobs.
 
 Pinned reusable workflows:
-- `commondevops`: `v6.31.0` (`080d079a8e18be2ee4fb617e5204cc9a5368a6e1`)
-- `containerdevops`: `6.26.0` (`3c61eb4aecb95e65638d79f125a109e4bfba20b9`)
-- `pydevops`: `4.0.3` (`499468c52870020bba598a0d1a389c2bc720f45e`)
-- `nodedevops`: `1.10.0` (`d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9`)
+- `commondevops`: `v6.33.0` (`f7932e71ccde0323e83423dc58a2633d8d1a6341`)
+- `containerdevops`: `6.27.0` (`ddad4e921bbc52089d9b18ca6f1886cf6a3065ef`)
+- `pydevops`: `4.1.0` (`c062711dfefb96233b34f7ed4cd115f080213a96`)
+- `nodedevops`: `1.11.0` (`1a9ec968f5df5572ad839592a792e703b1f1d4de`)
 - Guardrails `1.23.0` (`dbf920f`) and scaffold `1.23.0` (`6147210`); `docs/pins.yml` holds them.
 
 Required checks to expect on a pull request: `ci / python-quality`, `web-ci / node-quality`, `web-ci / browser`, `web-ci / schema-drift`, `openapi / openapi-diff`, `images / required`, and `ops / required`. The default-branch ruleset names them.
@@ -45,7 +46,7 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 
 - Verify release images with `gh attestation verify oci://ghcr.io/pirlruc/sports-scraper-<api|web>:<version> --owner pirlruc`. `--repo pirlruc/sports-scraper` fails with "verifying with issuer sigstore.dev", also for older releases.
 - `docker-compose.prod.yml` pins both images by `SPORTS_VERSION` plus `SPORTS_API_DIGEST` and `SPORTS_WEB_DIGEST`. The `release-env` job of `release.yml` attaches them as `release.env`, and the operator runs with `COMPOSE_ENV_FILES=.env,release.env`. The local gate runs the locally built images through `.cache/prod-local-images.yml`, which swaps in their tags.
-- `scripts/backup.sh` and `scripts/restore.sh` list `STORES` (backed up) and `EXCLUDED` (`sports_cache`, rebuildable). A new named volume in either Compose file fails `scripts/check-backup.sh stores` until it is in one list. A restore never disables triggers.
+- `scripts/backup.sh` and `scripts/restore.sh` list `STORES` (backed up) and `EXCLUDED` (`sports_cache`, rebuildable). A new named volume in either Compose file fails `scripts/check-backup.sh` until it is in one list. `scripts/restore-check.sh`, called by the shared restore workflow, restores a backup of the seeded stack into an empty one and compares rows and triggers. A restore never disables triggers.
 - `.git-blame-ignore-revs` lists the two Prettier commits. Add a later formatting-only commit there.
 - A release made with the workflow token raises no `release: published` event, so `release.yml` calls `images.yml` itself on the tag push and `common-release-digests` writes the digests into the release notes. Nobody republishes by hand.
 - A page line such as `20 km: Água + Powerade`, a glued line (`1 loopx42,195 km`), or a T-shirt line used to become a distance (finishers.com, Maratona do Porto). `adapters_lines` now skips them (`_SUPPLY`, `_GLUED`, `_NOT_A_RACE`); `tests/fixtures/finishers_event.html` is a trimmed copy of the page. A new such line shape needs a fixture and a pattern there.
@@ -59,11 +60,14 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - The `merged` change's `new_value` is JSON: `{"event_id": <kept>, "distances": {<gone distance>: <kept distance>}}`.
 - The demo race's GPX URL is `https://example.invalid/serra.gpx`; `elevation.py` serves the bundled `data/serra.gpx` for that exact URL only, so the browser tests need no allowed 502.
 - `tests/` has no `__init__.py`: pydevops puts `tests/` itself on the path, so a test imports a helper as `from rows import make_event`, and `pythonpath = ["."]` lets tests import `scripts/`. A helper must not be named like a stdlib module. vulture skips a path with `build` or `dist` in it, so no module is named that way. Keep `httpx2` in the dev group: Starlette's test client warns without it, and the warning breaks the Hypothesis check.
-- The weekly `mutation-python.yml` mutates `textutil`, `gazetteer`, and `prose` with Postgres as a service, and `api/scripts/mutation_gate.py` reads the floor. The pydevops `python-mutation.yml` cannot start a database (pydevops#402).
+- Docker on the development machine: Docker Desktop for Linux stops the engine whenever its window process exits, which happened six times on 2026-12-23. Use the host engine: `DOCKER_CONTEXT=default sh scripts/check-ci-local.sh`. If its containers cannot reach the Trivy database, set `CONTAINER_LOCAL_TRIVY_DOCKER_ARGS="--network host"`.
+- The weekly `mutation-node.yml` runs Stryker with the command runner, which has no per-test coverage: every mutant runs the whole test command. `npm run test:mutation` therefore runs only the unit tests next to the mutated modules, in one process (`--experimental-test-isolation=none`; Node 22 does not know the short flag), with `concurrency: 4` as on the hosted runner. Stryker counts a timeout as killed, so a run where every mutant times out reports 100%: read the `# timeout` column, not only the score. The first dispatch (2026-12-23) timed out every mutant with the full `npm test` and was cancelled at 60 minutes; the fixed setup scores 88.8% (floor 70) in about 4 minutes locally. Stryker needs `ps`, which the slim Node image lacks: run it in `node:24-bookworm`. `fc.assert` of fast-check 5 returns a promise, so await it; the lint rule `no-floating-promises` fails otherwise.
+- The weekly `mutation-python.yml` calls the pydevops `python-mutation.yml`, which starts the database of `api/docker-compose.test.yml` and mutates `textutil`, `gazetteer`, and `prose`. The shared job has no token for the private guardrails submodule, so `api/mutation-profile.yml` holds a copy of the floor and `scripts/check-threshold-drift.sh` compares them. mutmut starts one process per CPU, so `tests/conftest.py` gives each one a database of its own. With a shared one they wait for each other, and mutmut counts the wait as a timeout, which it scores as a kill.
+- `eol-watch.yml` runs monthly and opens an issue 90 days before the Python or Node release in use reaches its end of life. TypeScript 7 waits for `openapi-typescript`, which accepts only 5.x.
 - `common-migration` seeds one row in every table from `api/scripts/migration_rows.py`, which reads the schema itself. A new CHECK that compares two columns needs a line in `SECOND` there.
 - Every index of a migration is also declared in the models, because `alembic check` compares them.
 - Host Node may be 22; web checks run inside `node:24-bookworm-slim`. `rollup` is overridden to `4.70.2` and Vite pinned to `6.4.6` for `npm audit`.
-- `pydevops` 4.0.3 enforces **branch-only coverage >= 95%**, `radon` max CC <= 8, avg MI >= 60 / min MI >= 40, and mypy `any-exprs < 1.0` per 1k `cloc` SLOC. Never use `del param`, `json.loads()`, or `= Field(...)` without default (`Annotated[T, Field(...)]` keeps 0 `Any`s).
+- `pydevops` 4.1.0 enforces **branch-only coverage >= 95%**, `radon` max CC <= 8, avg MI >= 60 / min MI >= 40, and mypy `any-exprs < 1.0` per 1k `cloc` SLOC. Never use `del param`, `json.loads()`, or `= Field(...)` without default (`Annotated[T, Field(...)]` keeps 0 `Any`s).
 - The browser uses one origin. nginx forwards `/api/` to the address in `api-upstream.conf`, which a deployment can mount. The CSP allows only `'self'` and the one tile host, `tile.openstreetmap.org`.
 - The API document publishes closed code lists. Adding a code to a list in a response is a breaking change for the gate, and `x-extensible-enum` does not clear it. A new calendar source needs a plan for `source_id` in `/api/v1/admin/runs`, such as a new field or a major version.
 - Web tests need Node 24. On Node 22 several files fail to load.
@@ -107,10 +111,10 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - Docker Desktop's DNS drops lookups for minutes at a time. Image builds then fail on `uv sync`, and e2e map pages time out waiting for tiles. Check with `docker run --rm busybox nslookup pypi.org`, wait, and build the gate images alone before the gate.
 - `e2e/edit.spec.ts` must not type long digit runs: the personal-data guard reads nine digits starting with 2 or 9 as a phone number.
 - The machine's default `node` may be 22; the web tests need Node 24 (`engines`) and fail under 22 with `ERR_INVALID_RETURN_PROPERTY_VALUE` from the test load hook. The local gate runs the web gates in `node:24-bookworm-slim`; put a Node 24 first on `PATH` for direct `npm test` or Stryker runs.
-- Dependabot cannot clone the private `github-scaffold` submodule (403, "Repository not found"). Version updates still open, but security updates fail. Until `RACE-047` attaches the git registry to every entry, fix an advisory by hand: `@stryker-mutator/core` pins `minimatch` and, through `typed-rest-client`, `qs`, so `web/package.json` overrides both under it.
+- Dependabot needs `registries` on every entry of `dependabot.yml` to clone the private `github-scaffold` submodule. `@stryker-mutator/core` pins `minimatch` and, through `typed-rest-client`, `qs`, so `web/package.json` overrides both under it.
 - The response code lists are closed enums until 2.0.0 (deviation `APP-HTTP-006`). A new source, job kind, or rejection code is added to its enum in a minor release; the oasdiff gate treats removing a code or opening a list as breaking.
-- The API trusts `X-Forwarded-For` only from the `proxy` network (10.213.77.0/28, web and api only; APP-HTTP-007). Never set `FORWARDED_ALLOW_IPS` to `*`, and pick another subnet in both Compose files if that one clashes on a host. `scripts/check-forwarded.sh` runs only in the local gate; the hosted Compose smoke does not run it.
-- The `proxy` subnet is pinned, so only one stack per Compose file can run on a machine: the gate fails with "Pool overlaps with other one" while the local stack is up. Take the local stack down (`docker compose down`, volumes stay) before the gate until `RACE-046-T2`.
+- The API trusts `X-Forwarded-For` only from the `proxy` network (`PROXY_SUBNET`, default 10.213.77.0/28, web and api only; APP-HTTP-007). Never set `FORWARDED_ALLOW_IPS` to `*`. The `proxy-trust` job of `ops.yml` and the local gate run `scripts/check-proxy-trust.sh` on the production Compose file.
+- Each stack on a machine needs its own `PROXY_SUBNET`. The local gate uses 10.213.77.16/28, the restore check .32 and .48, and the proxy check .64, so a stack on the default can stay up.
 - A production upgrade needs `release.env` from the release next to `.env`: `docker-compose.prod.yml` requires `SPORTS_VERSION` and both image digests. Take a backup with `scripts/backup.sh` and check it before upgrading.
 - `POST /api/v1/submissions/prefill` is public and may spend the model budget. It is limited to 5 a minute per client; keep the app unpublished until `RACE-037`.
 
@@ -127,10 +131,7 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 
 ## Suggested next work
 
-- `RACE-048`: one model, key, and budget per use. Gemini quotas are per Google Cloud project, so the pre-fill key needs its own project to be limited on its own.
-- `RACE-047`: attach the git registry to every Dependabot entry, so security updates can clone the private submodules.
-- `RACE-046`: run `scripts/check-forwarded.sh` in a hosted job.
-- Start `mutation-python.yml` and `mutation-node.yml` once by `workflow_dispatch` and check the scores against the floors.
+- `RACE-048`: one model, key, and budget per use, chosen in `/ops`. Gemini quotas are per Google Cloud project, so the pre-fill key needs its own project to be limited on its own. Then `RACE-050`, `RACE-051`, and the release `RACE-052`.
 - Deploy `v1.6.0` to the test VM with the guide in the README.
 - Login, `RACE-037`. Until then, do not publish a port of the test VM.
 - `skadi-api` reads the change feed with a timestamp watermark. It can store `resume_cursor` instead; that work belongs to its repository.
@@ -142,9 +143,10 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 
 ## Recent history
 
+- `feature-wave8-closeout` (`RACE-046`, `RACE-047`, `RACE-049`, `PYDEVOPS-002`): ops pins moved, the shared restore check and mutation gate replace local copies, and dependencies are upgraded in place of Dependabot PR #252.
 - `v1.6.0` (`RACE-045`): PRs #239 (guardrails 1.23.0, ops pins), #251 (review fixes, change feed, backups), and the release PR (`build(web)` overrides for the minimatch and qs advisories, `APP-HTTP-006` deviation). The ruleset now requires `policy / policy`, `migration / roundtrip`, `browser / e2e`, and `image-guard / guard`.
 - `feature-review-fixes` (`RACE-042`, `RACE-044`): `fix(api)` for the commit-time change feed, redirect and per-host memory bounds, prefill limits and budget, approval locking, the price-sort cursor, security headers, key checks, PII screening, pinned extensions and indexes; `feat(api)` for the merged change's distance map; `test(api)` for the Claude wire format.
-- `feature-guardrails-1-23`: `chore(scaffold)` to 1.23.0, `docs(issues)` adopting the ops issues, `ci(python)` to pydevops 4.0.3, `ci` to commondevops v6.31.0 and containerdevops 6.26.0, `ci(web)` to nodedevops 1.10.0, `ci(mutation)`, and `ci(local)`.
+- `feature-guardrails-1-23`: `chore(scaffold)` to 1.23.0, `docs(issues)` adopting the ops issues, `ci(python)` to pydevops 4.1.0, `ci` to commondevops v6.33.0 and containerdevops 6.27.0, `ci(web)` to nodedevops 1.11.0, `ci(mutation)`, and `ci(local)`.
 - `feature-web-review-fixes` (`RACE-043`): `feat(web): meet the complexity limit and close the web pack gaps`, `fix(web): hide the server version and tighten the page headers`, `test(e2e): check WCAG 2.2 AA, the keyboard, the headers, and a clean console`.
 
 - PRs #222 and #226 (`RACE-040`) shipped as `v1.5.0`: nearest-first sort, submit pre-fill from a page address, required marks, dates picked year, month, then day, and one place line linked to Google Maps.
@@ -157,4 +159,4 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-23 — wave close: v1.6.0 shipped and the local stack upgraded; RACE-046 and RACE-047 in the backlog.*
+*Last updated: 2026-12-24 — wave 8 closeout done; RACE-048 is next.*

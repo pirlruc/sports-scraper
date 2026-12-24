@@ -1,4 +1,4 @@
-# Vendored from pirlruc/commondevops@v6.20.1 (b42163fe5b4b922f545fb1811d0397ac1d70af08).
+# Vendored from pirlruc/commondevops@v6.33.0 (f7932e71ccde0323e83423dc58a2633d8d1a6341).
 """Citation and review-window checks for suppression markers.
 
 Validates that every added suppression marker cites an unexpired, approved
@@ -10,7 +10,7 @@ from __future__ import annotations
 import datetime as dt
 
 from suppression_markers import marker_labels
-from suppression_patterns import _DEVIATION_CITE, _EXCEPT_ONLY, _PASS_LINE
+from suppression_patterns import _CITED_ABOVE, _DEVIATION_CITE, _EXCEPT_ONLY, _PASS_LINE
 
 # Exact repo-relative paths. A file with the same basename elsewhere is scanned.
 _DEFAULT_EXEMPT = {
@@ -43,9 +43,27 @@ def _review_problem(entry: dict[str, str], today: dt.date, max_days: int) -> str
     return None
 
 
+def _citable_text(path: str, line: str, previous: tuple[str, str]) -> str:
+    """Return the text that can hold the citation for an added line.
+
+    Args:
+        path: Repo-relative file path.
+        line: Added source line text.
+        previous: The ``(path, line)`` pair added just before.
+
+    Returns:
+        The line, with the comment above it for a format without trailing comments.
+    """
+    above = previous[1].lstrip()
+    if path.rsplit("/", 1)[-1] not in _CITED_ABOVE or previous[0] != path:
+        return line
+    return f"{above} {line}" if above.startswith("#") else line
+
+
 def _citation_problem(
     path: str,
     line: str,
+    citable: str,
     by_id: dict[str, dict[str, str]],
     today: dt.date,
     max_days: int,
@@ -55,6 +73,7 @@ def _citation_problem(
     Args:
         path: Repo-relative file path.
         line: Added source line text.
+        citable: Text that is searched for the citation.
         by_id: Deviation entries indexed by id.
         today: Reference date for review window checks.
         max_days: Maximum allowed review horizon in days.
@@ -65,7 +84,7 @@ def _citation_problem(
     labels = marker_labels(path, line)
     if not labels:
         return None
-    cited = _DEVIATION_CITE.search(line)
+    cited = _DEVIATION_CITE.search(citable)
     if cited is None:
         return f"{path}: suppression has no deviation citation ({labels[0]})"
     entry = by_id.get(cited.group(1))
@@ -99,14 +118,17 @@ def suppression_problems(
     by_id = {entry["id"]: entry for entry in deviations}
     problems: list[str] = []
     pending_except = False
+    previous = ("", "")
     for path, line in added:
+        citable = _citable_text(path, line, previous)
+        previous = (path, line)
         if path.replace("\\", "/") in skipped:
             pending_except = False
             continue
         if pending_except and _PASS_LINE.match(line):
             problems.append(f"{path}: empty except/pass")
         pending_except = bool(_EXCEPT_ONLY.match(line))
-        problem = _citation_problem(path, line, by_id, today, max_days)
+        problem = _citation_problem(path, line, citable, by_id, today, max_days)
         if problem:
             problems.append(problem)
     return problems

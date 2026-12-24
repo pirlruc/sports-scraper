@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fail when the web gates disagree with the pinned guardrails profiles.
+# Fail when the web gates or the API mutation floor disagree with the pinned guardrails profiles.
 set -eu
 
 ROOT="$(git rev-parse --show-toplevel)"
@@ -31,6 +31,10 @@ checks = {
     f"--test-coverage-lines={lines}": package,
     f"--test-coverage-branches={branches}": package,
 }
+if read_threshold(Path("api/mutation-profile.yml"), "mutation_score_min") != read_threshold(
+    python, "mutation_score_min"
+):
+    raise SystemExit("api/mutation-profile.yml differs from the pinned python profile")
 missing = [needle for needle, haystack in checks.items() if needle not in haystack]
 if missing:
     print("pinned gates drifted: " + ", ".join(missing), file=sys.stderr)

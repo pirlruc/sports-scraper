@@ -3,7 +3,7 @@
 # GITHUB_TOKEN creates never fires `release: published`, so the image is published here and
 # not from that event. sign stays false on the release: keyless signing of files is
 # common-release-sign, and the image publish path signs the container.
-# Pin is the peeled commit of annotated tag v6.31.0 (CI-034).
+# Pin is the peeled commit of annotated tag v6.33.0 (CI-034).
 
 name: release
 
@@ -22,7 +22,7 @@ jobs:
   version-preflight:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-version-preflight.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-version-preflight.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       sources: |
         api/pyproject.toml#project.version
@@ -50,10 +50,10 @@ jobs:
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       blocking: true
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
       license_engine: spdx-deny
       # SC-LIC-005: the org list plus the licenses that cannot join a GPL-3.0-only work. The
       # match is a case-insensitive substring: "GPL-2.0-only" also names "LGPL-2.0-only".
@@ -75,7 +75,7 @@ jobs:
     needs: [supply-chain, images]
     permissions:
       contents: write
-    uses: pirlruc/commondevops/.github/workflows/common-release.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-release.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       tag: ${{ github.ref_name }}
       attach_sbom: true
@@ -86,7 +86,7 @@ jobs:
     permissions:
       contents: write
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       images: ${{ format('ghcr.io/{0}/sports-scraper-api:{1} ghcr.io/{0}/sports-scraper-web:{1}', github.repository_owner, needs.version.outputs.number) }}
 

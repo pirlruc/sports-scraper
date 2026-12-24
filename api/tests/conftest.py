@@ -2,13 +2,15 @@
 
 import os
 from collections.abc import Iterator
+from contextlib import contextmanager
 
 import psycopg
 import pytest
 from alembic import command
 from alembic.config import Config
 from hypothesis import settings as hypothesis_settings
-from sqlalchemy import text
+from psycopg import sql
+from sqlalchemy import make_url, text
 from sqlalchemy.orm import Session
 
 from sports_api.config import Settings
@@ -42,16 +44,43 @@ os.environ.setdefault("API_KEY", "test-api-key-0123456789ab")
 os.environ.setdefault("DATABASE_URL", _database_url())
 
 
+@contextmanager
+def _database_of_this_process() -> Iterator[None]:
+    """Give a mutation run a database of its own.
+
+    mutmut tests one mutant per processor at the same time, and every test empties the tables. A
+    shared database would make them wait, and mutmut would count the wait as a timeout.
+    """
+    shared = os.environ["DATABASE_URL"]
+    if "MUTANT_UNDER_TEST" not in os.environ:
+        yield
+        return
+    url = make_url(shared)
+    name = sql.Identifier(f"mutant_{os.getpid()}")
+    server = url.set(drivername="postgresql", database="postgres")
+    with psycopg.connect(server.render_as_string(hide_password=False), autocommit=True) as link:
+        link.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(name))
+        link.execute(sql.SQL("CREATE DATABASE {}").format(name))
+        own = url.set(database=f"mutant_{os.getpid()}")
+        os.environ["DATABASE_URL"] = own.render_as_string(hide_password=False)
+        try:
+            yield
+        finally:
+            os.environ["DATABASE_URL"] = shared
+            link.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(name))
+
+
 @pytest.fixture(scope="session")
-def settings() -> Settings:
+def settings() -> Iterator[Settings]:
     """Settings."""
-    return Settings(
-        database_url=os.environ["DATABASE_URL"],
-        api_key=os.environ["API_KEY"],
-        http_delay_seconds=0,
-        cors_origins="http://127.0.0.1:5173",
-        seed_demo=False,
-    )
+    with _database_of_this_process():
+        yield Settings(
+            database_url=os.environ["DATABASE_URL"],
+            api_key=os.environ["API_KEY"],
+            http_delay_seconds=0,
+            cors_origins="http://127.0.0.1:5173",
+            seed_demo=False,
+        )
 
 
 @pytest.fixture(scope="session", autouse=True)

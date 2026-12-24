@@ -1,4 +1,4 @@
-# Vendored from pirlruc/commondevops@v6.20.1 (b42163fe5b4b922f545fb1811d0397ac1d70af08).
+# Vendored from pirlruc/commondevops@v6.33.0 (f7932e71ccde0323e83423dc58a2633d8d1a6341).
 """Compiled suppression marker regex patterns for diff checks."""
 
 from __future__ import annotations
@@ -131,10 +131,19 @@ _MARKERS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("", _re(r"gitleaks\s*:\s*", "allow", r"\b")),
     ("", _re(r"@", "SuppressLint", r"\b|@", "SuppressWarnings", r"\b")),
     ("", _re(r"swiftformat\s*:\s*", "disable", r"\b")),
+    ("", _re(r"\b", "NO", "SONAR", r"\b|zizmor\s*:\s*", "ignore", r"\b")),
     ("", _re(r"checkov\s*:\s*", "skip", r"\b|trivy\s*:\s*", "ignore", r"\b")),
 )
 _BASELINE_NAMES = {"detekt-baseline.xml", "lint-baseline.xml"}
-_IGNORE_FILES = {".trivyignore", ".trivyignore.yaml", ".grype.yaml", ".hadolint.yaml"}
+# These formats have no trailing comment, so the citation is on the line above.
+_CITED_ABOVE = {".semgrepignore", ".gitleaksignore"}
+_IGNORE_FILES = {
+    ".trivyignore",
+    ".trivyignore.yaml",
+    ".grype.yaml",
+    ".hadolint.yaml",
+    *_CITED_ABOVE,
+}
 _ASSERTION = re.compile(
     r"\b(?:assert|ASSERT_|EXPECT_|XCTAssert|assertEquals|assertThat|shouldBe|require)\b"
 )

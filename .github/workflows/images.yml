@@ -1,4 +1,4 @@
-# containerdevops 6.26.0. uses: and scripts_ref are that tag's commit (CI-034).
+# containerdevops 6.27.0. uses: and scripts_ref are that tag's commit (CI-034).
 # Lint, build, scan, and Compose smoke run on pull requests. Publish runs when release.yml calls
 # this workflow for a tag, so one run signs the images and writes the digests into the release,
 # or on a manual workflow_dispatch. A release that GITHUB_TOKEN creates never fires
@@ -29,7 +29,7 @@ jobs:
   image-guard:
     permissions:
       pull-requests: read
-    uses: pirlruc/commondevops/.github/workflows/common-image-guard.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-image-guard.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       image_paths: |
         api/
@@ -42,11 +42,11 @@ jobs:
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
+    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
       working_directory: api
       dockerfile: Dockerfile
-      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       blocking: true
       run_infra_lint: false
       run_secrets_scan: false
@@ -58,14 +58,14 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
+    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
       context: api
       dockerfile: api/Dockerfile
       image_name: sports-scraper-api:ci
       artifact_name: api-image
       structure_test_config: ""
-      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       blocking: true
 
   api-scan:
@@ -76,12 +76,12 @@ jobs:
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
+    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.api-build.outputs.handoff_package, needs.api-build.outputs.digest) }}
       results_artifact: api-scan
       sarif_category: trivy-api
-      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       blocking: true
 
   api-publish:
@@ -92,7 +92,7 @@ jobs:
       contents: read
       id-token: write
       packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
+    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
       context: api
       dockerfile: api/Dockerfile
@@ -101,7 +101,7 @@ jobs:
       tag_latest: true
       verify_command: /usr/local/bin/python --version
       structure_test_config: ""
-      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       blocking: true
 
   web-lint:
@@ -110,11 +110,11 @@ jobs:
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
+    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
       working_directory: web
       dockerfile: Dockerfile
-      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       blocking: true
       run_infra_lint: false
       run_secrets_scan: false
@@ -126,14 +126,14 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
+    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
       context: web
       dockerfile: web/Dockerfile
       image_name: sports-scraper-web:ci
       artifact_name: web-image
       structure_test_config: ""
-      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       blocking: true
 
   web-scan:
@@ -144,12 +144,12 @@ jobs:
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
+    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.web-build.outputs.handoff_package, needs.web-build.outputs.digest) }}
       results_artifact: web-scan
       sarif_category: trivy-web
-      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       blocking: true
 
   web-publish:
@@ -160,7 +160,7 @@ jobs:
       contents: read
       id-token: write
       packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
+    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
       context: web
       dockerfile: web/Dockerfile
@@ -169,19 +169,19 @@ jobs:
       tag_latest: true
       verify_command: /usr/sbin/nginx -v
       structure_test_config: ""
-      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       blocking: true
 
   compose-smoke:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
-    uses: pirlruc/containerdevops/.github/workflows/container-compose-smoke.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
+    uses: pirlruc/containerdevops/.github/workflows/container-compose-smoke.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
       compose_files: docker-compose.yml docker-compose.smoke.yml
       env_files: .env.example
       project_name: sports-smoke
-      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       blocking: true
       # The headers of the page, of an unknown file in /assets/ (its own nginx block), of the API
       # through the web proxy, and of the prefill path (its own block, GET gives 405). Both API
@@ -196,6 +196,6 @@ jobs:
     if: always()
     needs: [image-guard, api-lint, api-build, api-scan, api-publish, web-lint, web-build, web-scan, web-publish, compose-smoke]
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       results: ${{ toJSON(needs) }}

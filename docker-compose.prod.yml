@@ -25,7 +25,8 @@ x-hardened: &hardened
 
 x-database-url: &database_url postgresql+psycopg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
 
-x-proxy-subnet: &proxy_subnet 10.213.77.0/28
+# PROXY_SUBNET moves the network when another stack or the host already uses it. Keep it small.
+x-proxy-subnet: &proxy_subnet ${PROXY_SUBNET:-10.213.77.0/28}
 
 x-llm: &llm
   LLM_PROVIDER: ${LLM_PROVIDER:-openai}
@@ -170,7 +171,7 @@ networks:
   database:
     internal: true
   outside:
-  # Joined by web and api only. The subnet is pinned, so the API can trust it and nothing else.
+  # Joined by web and api only. The subnet is known, so the API can trust it and nothing else.
   # It is not one of the default pools of Docker (172.17.0.0/16 to 172.31.0.0/16, 192.168.0.0/16).
   proxy:
     ipam:

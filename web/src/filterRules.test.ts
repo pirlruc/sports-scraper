@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   bucketsFor,
@@ -33,8 +33,8 @@ test("the edited end stops at the other one", () => {
   assert.equal(clampDistance("150", "minDistanceKm", emptyFilters), "150");
 });
 
-test("a shared link never gives a smallest distance above the largest", () => {
-  fc.assert(
+test("a shared link never gives a smallest distance above the largest", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -50, max: 400 }),
       fc.integer({ min: -50, max: 400 }),

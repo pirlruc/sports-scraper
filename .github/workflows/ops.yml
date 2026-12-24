@@ -1,5 +1,5 @@
 # Opt-in bootstrap from .github/scaffold/templates/ci-ops.yml, moved to scaffold 1.23.0 and commondevops
-# v6.31.0. scripts_ref must equal the uses: SHA (CI-034).
+# v6.33.0. scripts_ref must equal the uses: SHA (CI-034).
 # Named ops so it does not share the ci workflow name or concurrency group.
 # Guardrails is PRIVATE; the token is required.
 # Secrets and supply-chain stay on python-quality. Do not add those callers here.
@@ -23,61 +23,61 @@ jobs:
   docs:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
 
   policy:
     permissions:
       contents: read
       actions: read
-    uses: pirlruc/commondevops/.github/workflows/common-policy.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-policy.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     secrets:
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
 
   pins:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       pin_script: scripts/check-pins.sh
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
 
   scaffold-verify:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       blocking: true
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
     secrets:
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
 
   threshold-drift:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       drift_script: scripts/check-threshold-drift.sh
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
     secrets:
       checkout_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
 
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       blocking: true
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
 
   # Upgrades a database that holds rows from the last release tag, then replays the new
   # migrations down and up (APP-SQL-001). Every step is scripts/migration-step.sh.
   migration:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-migration.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-migration.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       setup_command: CURRENT_TREE="${PWD}" bash scripts/migration-step.sh setup
       upgrade_command: bash "${CURRENT_TREE}/scripts/migration-step.sh" upgrade
@@ -86,43 +86,45 @@ jobs:
       counts_command: bash "${CURRENT_TREE}/scripts/migration-step.sh" counts
       revision_command: bash "${CURRENT_TREE}/scripts/migration-step.sh" revision
 
-  # INFRA-DR-008: the backup and the restore name the same stores, and a round trip of the seeded
-  # stack gives the same rows in every table. scripts/check-backup.sh is the same script as the
-  # local gate runs. A plain job: it needs the Compose stack and no reusable workflow fits.
+  # INFRA-DR-008: the backup and the restore name the same stores, and a seeded stack restored into an
+  # empty one has the same rows and triggers. Every step is scripts/restore-check.sh.
   backup:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
     permissions:
       contents: read
-    env:
-      COMPOSE_FILE: docker-compose.yml
-      POSTGRES_USER: sports
-      POSTGRES_PASSWORD: sports-backup-only
-      POSTGRES_DB: sports
-      API_KEY: test-api-key-0123456789ab
-      SEED_DEMO: "1"
-      SCHEDULE_ENABLED: "false"
+    uses: pirlruc/commondevops/.github/workflows/common-restore-check.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      stores: scripts/restore-stores.json
+      backup_list_command: sh scripts/restore-check.sh backup-list
+      restore_list_command: sh scripts/restore-check.sh restore-list
+      source_command: sh scripts/restore-check.sh source
+      backup_command: sh scripts/restore-check.sh backup
+      scratch_command: sh scripts/restore-check.sh scratch
+      restore_command: sh scripts/restore-check.sh restore
+      counts_command: sh scripts/restore-check.sh counts
+      cleanup_command: sh scripts/restore-check.sh cleanup
+
+  # APP-HTTP-007: the API counts a forwarded client address only from the web proxy. The production
+  # Compose file runs with the images of this commit. A plain job: the shared smoke workflow has no
+  # step for a check of the caller. It also lints the shell scripts that no other job reads.
+  proxy-trust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           submodules: false
       - name: Lint the scripts with ShellCheck and shfmt
-        run: |
-          docker run --rm -v "${PWD}:/mnt" -w /mnt koalaman/shellcheck@sha256:c9a9cafadb136460fb5a362f6d111427486be1762adb3493d80a56a53c1cc00f -x -P SCRIPTDIR -s sh scripts/backup.sh scripts/restore.sh scripts/backup-lib.sh scripts/check-backup.sh
-          docker run --rm -v "${PWD}:/mnt" -w /mnt mvdan/shfmt@sha256:204a4d2d876123342ad394bd9a28fb91e165abc03868790d4b39cfa73233f150 -d scripts/backup.sh scripts/restore.sh scripts/backup-lib.sh scripts/check-backup.sh
-      - run: sh scripts/check-backup.sh stores
-      - name: Start the seeded stack
-        run: docker compose up --wait --build --quiet-pull
-      - run: sh scripts/check-backup.sh roundtrip
-      - name: Stop the stack
-        if: always()
-        run: docker compose down -v --remove-orphans
+        run: sh scripts/lint-shell.sh
+      - name: Check the forwarded client address on the production file
+        run: sh scripts/check-proxy-trust.sh
 
   required:
     if: always()
-    needs: [docs, policy, migration, pins, scaffold-verify, threshold-drift, suppressions, backup]
+    needs: [docs, policy, migration, pins, scaffold-verify, threshold-drift, suppressions, backup, proxy-trust]
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       results: ${{ toJSON(needs) }}

@@ -1,4 +1,4 @@
-# nodedevops 1.10.0 (CI-034). The mutation score of the logic in web/src (NODE-TEST-005). StrykerJS
+# nodedevops 1.11.0 (CI-034). The mutation score of the logic in web/src (NODE-TEST-005). StrykerJS
 # comes from web/package-lock.json. It runs from a schedule and never from a pull request.
 
 name: mutation-node
@@ -18,9 +18,9 @@ jobs:
   mutation:
     permissions:
       contents: read
-    uses: pirlruc/nodedevops/.github/workflows/node-mutation.yml@d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9 # 1.10.0
+    uses: pirlruc/nodedevops/.github/workflows/node-mutation.yml@1a9ec968f5df5572ad839592a792e703b1f1d4de # 1.11.0
     with:
-      devops_ref: d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9
+      devops_ref: 1a9ec968f5df5572ad839592a792e703b1f1d4de
       working_directory: web
       node_version: "24"
     secrets:

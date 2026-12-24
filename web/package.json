@@ -14,6 +14,7 @@
     "lint": "eslint . && knip",
     "test": "node --import tsx --import ./src/test/setup.ts --test --test-force-exit --test-reporter=spec \"src/**/*.test.ts\" \"src/**/*.test.tsx\"",
     "test:coverage": "mkdir -p coverage && node --import tsx --import ./src/test/setup.ts --enable-source-maps --test --test-force-exit --experimental-test-coverage --test-coverage-include=\"src/**/*.{ts,tsx}\" --test-coverage-exclude=\"src/**/*.test.*\" --test-coverage-exclude=\"src/api/schema.d.ts\" --test-coverage-exclude=\"src/main.tsx\" --test-coverage-lines=95 --test-coverage-branches=95 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"src/**/*.test.ts\" \"src/**/*.test.tsx\"",
+    "test:mutation": "node --import tsx --import ./src/test/setup.ts --test --experimental-test-isolation=none --test-force-exit --test-reporter=dot \"src/filters.test.ts\" \"src/session.test.ts\" \"src/map/bounds.test.ts\" \"src/gpx.test.ts\" \"src/windows.test.ts\" \"src/favorites.test.ts\" \"src/share.test.ts\" \"src/format.test.ts\"",
     "mutation": "stryker run",
     "generate:api": "openapi-typescript ../api/openapi.json -o src/api/schema.d.ts",
     "test:e2e": "playwright test",
@@ -21,13 +22,13 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.90.12",
+    "@tanstack/react-query": "^5.108.9",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.94.0",
-    "openapi-fetch": "^0.15.0",
+    "openapi-fetch": "^0.17.0",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
-    "react-router": "^7.10.1"
+    "react-router": "^8.5.5"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -36,23 +37,22 @@
     "@tailwindcss/vite": "^4.1.18",
     "@types/leaflet": "^1.9.21",
     "@types/node": "^24.10.1",
-    "@types/react": "^19.2.7",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "4.7.0",
-    "eslint": "^9.39.1",
-    "fast-check": "^4.3.0",
-    "jsdom": "^27.3.0",
-    "knip": "^5.73.4",
+    "@vitejs/plugin-react": "6.3.1",
+    "eslint": "^10.17.0",
+    "fast-check": "^5.0.1",
+    "jsdom": "^31.3.0",
+    "knip": "^6.58.0",
     "openapi-typescript": "^7.10.1",
     "prettier": "3.10.3",
     "tailwindcss": "^4.1.18",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.49.0",
-    "vite": "6.4.6"
+    "typescript-eslint": "^8.77.0",
+    "vite": "8.4.4"
   },
   "overrides": {
-    "rollup": "4.70.2",
     "@stryker-mutator/core": {
       "minimatch": "11.0.22",
       "qs": "6.17.2"
