@@ -10,9 +10,16 @@ COPY alembic.ini ./
 RUN uv sync --frozen --no-dev --no-cache
 
 FROM python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e AS runtime
+SHELL ["/bin/ash", "-o", "pipefail", "-c"]
+# The app stores everything in PostgreSQL. SQLite leaves with the package list of the base image, which
+# is written again without it.
 RUN apk upgrade --no-cache \
+    && apk info -qR .python-rundeps | grep '^so:' | grep -v '^so:libsqlite3' \
+        | xargs apk add --no-cache --virtual .app-rundeps \
+    && apk del --no-cache .python-rundeps \
     && apk add --no-cache tzdata=2026f-r0 \
     && rm -rf /usr/local/lib/python3.13/ensurepip /usr/local/lib/python3.13/site-packages/pip* \
+        /usr/local/lib/python3.13/sqlite3 /usr/local/lib/python3.13/lib-dynload/_sqlite3.*.so \
     && adduser -D -u 10001 app \
     && mkdir -p /opt/sports/.cache /empty-tmp \
     && touch /empty-tmp/.keep \
