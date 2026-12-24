@@ -1,5 +1,6 @@
 import { SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 
 import type { Api, FacetsOut } from "../../api/client.ts";
 import type { Filters } from "../../filters.ts";
@@ -49,7 +50,8 @@ export function FilterDrawer({
             type="button"
             data-testid="see-races"
             onClick={() => {
-              setOpen(false);
+              // The panel must be gone before the page looks for the place of the results.
+              flushSync(() => setOpen(false));
               onDone();
             }}
             className={`${MAIN_BUTTON} w-full`}
