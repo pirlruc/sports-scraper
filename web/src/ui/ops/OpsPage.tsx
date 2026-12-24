@@ -91,7 +91,7 @@ function Tabs(props: OperatorProps) {
           to={path ? `/ops/${path}` : "/ops"}
           end
           data-testid={`ops-tab-${path || "resumo"}`}
-          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium text-soft hover:bg-strong hover:text-ink aria-[current=page]:bg-accent aria-[current=page]:text-on-accent"
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-sm max-sm:px-2.5 font-medium text-soft hover:bg-strong hover:text-ink aria-[current=page]:bg-accent aria-[current=page]:text-on-accent"
         >
           {t(label)}
           {path === "rever" && total > 0 ? (

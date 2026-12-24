@@ -58,9 +58,16 @@ test("the deadlines can be filtered by type", async ({ page }) => {
 test("on a phone the filter panel closes on the results", async ({ page }) => {
   await page.setViewportSize({ width: WIDTHS.phone, height: 800 });
   await page.goto("/?past=true");
+  const header = await page.locator("header").boundingBox();
+  expect(header?.height, "the header takes two rows").toBeLessThan(120);
   await page.getByTestId("toggle-filters").click();
   await page.getByTestId("region-madeira").click();
   await expect(page.getByTestId("see-races")).toHaveText("Ver 2 provas");
+  await expectAccessible(page, "the open filter panel");
+  const spill = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(spill, "sideways scroll with the filters open").toBeLessThanOrEqual(0);
   await page.getByTestId("see-races").click();
   await expect(page.getByTestId("see-races")).toBeHidden();
   await expect(page.getByTestId("result-count")).toBeInViewport();

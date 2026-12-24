@@ -43,7 +43,7 @@ test("the summary counts what waits and links to it", async () => {
   });
   assert.equal(attr(view, "ops-tab-resumo", "aria-current"), "page");
   assert.equal(text(view, "ops-waiting"), "5");
-  assert.match(text(view, "ops-summary-waiting"), /1Submissões4Rever/);
+  assert.match(text(view, "ops-summary-waiting"), /1Submissões4Provas a rever/);
   assert.match(text(view, "ops-summary-failures"), /Sem falhas recentes/);
   assert.ok(has(view, "ops-health"));
   await click(view, "ops-tab-rever");

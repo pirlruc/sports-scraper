@@ -10,7 +10,7 @@ import {
 } from "../../filters.ts";
 import { eventTypeLabel, t } from "../../i18n/catalog.ts";
 import { TypeIcon } from "../Badges.tsx";
-import { choiceClass, SCROLL_ROW } from "../styles.ts";
+import { choiceClass, SCROLL_ROW, WRAP_ROW } from "../styles.ts";
 import { typeClass } from "../tones.ts";
 
 const TEST_ID: Record<EventTypeCode, string> = {
@@ -26,15 +26,23 @@ const TEST_ID: Record<EventTypeCode, string> = {
 export function TypeFilter({
   filters,
   facets,
+  wrap = false,
   onChange,
 }: {
   filters: Filters;
   facets?: FacetsOut;
+  /** In a panel, the choices wrap. On a page of its own, a phone scrolls them. */
+  wrap?: boolean;
   onChange: (patch: Partial<Filters>) => void;
 }) {
   const none = filters.eventTypes.length === 0;
   return (
-    <div role="group" aria-label={t("modality")} data-testid="tabs" className={SCROLL_ROW}>
+    <div
+      role="group"
+      aria-label={t("modality")}
+      data-testid="tabs"
+      className={wrap ? WRAP_ROW : SCROLL_ROW}
+    >
       <button
         type="button"
         className={choiceClass(none, "tab")}

@@ -31,7 +31,7 @@ export function FilterDrawer({
 }: Props) {
   const [open, setOpen] = useState(false);
   return (
-    <aside className="grid gap-3 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
+    <aside className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
       <button
         type="button"
         data-testid="toggle-filters"

@@ -58,12 +58,12 @@ export function Header({ api }: { api: Api }) {
   const shared = ["/", "/prazos", "/calendar"].includes(location.pathname) ? location.search : "";
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-2">
         <NavLink
           to={`/${shared}`}
           end
           data-testid="nav-explorer"
-          className="inline-flex min-h-11 items-center gap-2 text-lg font-bold tracking-tight text-ink hover:text-link"
+          className="inline-flex min-h-11 items-center gap-2 text-lg font-bold tracking-tight max-sm:text-base text-ink hover:text-link"
         >
           <img src="/icon.svg" alt="" width="28" height="28" className="size-7" />
           {t("title")}

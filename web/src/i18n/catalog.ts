@@ -257,7 +257,7 @@ export const catalog = {
     "Escolhe a prova que fica. A outra passa a apontar para ela, e não é possível desfazer.",
   duplicatesNone: "Nenhum par por decidir.",
   duplicatesError: "Não foi possível carregar os pares.",
-  review: "Rever",
+  review: "Provas a rever",
   reviewHelp:
     "Próximas provas sem distâncias ou preços, ou com dados lidos por um modelo. Abre a prova para ver, ou corrige-a.",
   reviewNone: "Nada por rever.",

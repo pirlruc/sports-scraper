@@ -15,7 +15,7 @@ import {
 import { DISTRICTS } from "../../place.ts";
 import { isQuickDate, QUICK_DATES, toggleQuickDate } from "../../quickDates.ts";
 import { DatePartsField } from "../DatePartsField.tsx";
-import { choiceClass, FIELD, FIELD_LABEL } from "../styles.ts";
+import { choiceClass, FIELD, FIELD_LABEL, WRAP_ROW } from "../styles.ts";
 import { FilterGroup } from "./FilterGroup.tsx";
 import { NearMe } from "./NearMe.tsx";
 import { PriceFilter } from "./PriceFilter.tsx";
@@ -25,7 +25,6 @@ import { TypeFilter } from "./TypeFilter.tsx";
 // Last year for results, and the next years for races that open early.
 const YEARS = yearsAround(-1, 4);
 const REGIONS = ["mainland", "madeira", "azores"] as const;
-const CHIPS = "flex flex-wrap items-center gap-1.5";
 
 interface GroupProps {
   filters: Filters;
@@ -45,7 +44,7 @@ export function FilterPanel({ api, ...props }: GroupProps & { api: Api }) {
       </FilterGroup>
       <DistanceGroup {...props} />
       <FilterGroup testId="group-type" title={t("groupType")} open>
-        <TypeFilter filters={filters} facets={facets} onChange={onChange} />
+        <TypeFilter filters={filters} facets={facets} wrap onChange={onChange} />
       </FilterGroup>
       <PriceGroup {...props} />
       <MoreGroup {...props} />
@@ -80,7 +79,7 @@ function Toggle({
 function WhenGroup({ filters, onChange }: GroupProps) {
   return (
     <FilterGroup testId="group-when" title={t("groupWhen")} open>
-      <div className={CHIPS}>
+      <div className={WRAP_ROW}>
         {QUICK_DATES.map((code) => (
           <Toggle
             key={code}
@@ -111,7 +110,7 @@ function WhenGroup({ filters, onChange }: GroupProps) {
 function RegionFields({ filters, facets, onChange }: GroupProps) {
   return (
     <>
-      <div role="group" aria-label={t("region")} className={CHIPS}>
+      <div role="group" aria-label={t("region")} className={WRAP_ROW}>
         <span className="text-xs font-medium text-soft">{t("region")}</span>
         {REGIONS.map((region) => {
           const active = filters.region === region;
@@ -147,7 +146,7 @@ function RegionFields({ filters, facets, onChange }: GroupProps) {
 function DistanceGroup({ filters, facets, onChange }: GroupProps) {
   return (
     <FilterGroup testId="group-distance" title={t("groupDistance")} open>
-      <div className={CHIPS}>
+      <div className={WRAP_ROW}>
         {bucketsFor(filters.eventTypes).map((bucket) => {
           const active = filters.distanceBucket === bucket;
           return (
@@ -241,7 +240,7 @@ function MoreGroup({ filters, facets, onChange }: GroupProps) {
         options={CERTIFICATION_CODES.map((code) => [code, certificationLabel(code)])}
         onChange={(next) => onChange({ certification: next })}
       />
-      <div className={CHIPS}>
+      <div className={WRAP_ROW}>
         <Toggle
           testId="youth"
           active={youth}
