@@ -3029,7 +3029,7 @@ milestones:
               files: [api/src/sports_api/submission_prefill.py, api/src/sports_api/crawl_detail.py, api/src/sports_api/cache_prune.py, api/src/sports_api/config.py]
             verification: [sh scripts/check-ci-local.sh]
       - id: RACE-059
-        status: open
+        status: done
         title: Let an operator correct the circuits of a race
         overview:
           problem: >-
@@ -3046,7 +3046,7 @@ milestones:
         guardrail_refs: [APP-HTTP-004]
         tasks:
           - id: RACE-059-T1
-            status: open
+            status: done
             title: Add the circuits to the edit API and to the form
             instructions:
               files: [api/src/sports_api/locks.py, api/src/sports_api/schema_edit.py, web/src/ui/edit/fields.ts]

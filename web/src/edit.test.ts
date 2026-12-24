@@ -31,6 +31,15 @@ test("only the values that differ are sent", () => {
   });
 });
 
+test("the circuits are sent without blank lines, and only when they differ", () => {
+  const copy = copyOf(editable);
+  const typed = (circuits: string[]) =>
+    editBody(editable, { ...copy, facts: { ...copy.facts, circuits } })?.facts;
+  assert.equal(typed(["Circuito A", ""]), undefined);
+  assert.deepEqual(typed([" Circuito B ", " "]), { circuits: ["Circuito B"] });
+  assert.deepEqual(typed([""]), { circuits: [] });
+});
+
 test("a release alone is an edit", () => {
   const copy = copyOf(editable);
   assert.deepEqual(editBody(editable, { ...copy, unlock: ["place"] })?.unlock, ["place"]);

@@ -1,6 +1,7 @@
 """Circuits, championships, and series that carry a name, in one spelling."""
 
 import re
+from collections.abc import Iterable
 
 from sports_api.textutil import normalize_name
 
@@ -101,6 +102,21 @@ def settle_circuits(names: list[str]) -> list[str]:
             settled.update(known)
         elif _A_CIRCUIT.search(normalize_name(plain)):
             settled.add(plain)
+    return sorted(settled)
+
+
+def typed_circuits(names: Iterable[str]) -> list[str]:
+    """Give the circuits that an operator typed one spelling, and keep the unknown ones.
+
+    Args:
+        names: Names as the operator wrote them.
+
+    Returns:
+        Each name once, sorted.
+    """
+    settled: set[str] = set()
+    for name in names:
+        settled.update(circuits_in(name) or [" ".join(name.split())])
     return sorted(settled)
 
 

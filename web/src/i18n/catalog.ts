@@ -120,6 +120,7 @@ export const catalog = {
   signUpUntil: "Inscrições até",
   circuitOne: "Circuito",
   circuitMany: "Circuitos",
+  circuitsByLine: "Circuitos (um por linha)",
   photoBy: "Foto",
   photoCredits: "Créditos das fotografias",
   photoCreditsHelp:

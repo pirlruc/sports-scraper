@@ -84,11 +84,21 @@ export function newDistance(race: Facts, facts: Partial<DistanceFacts>): Distanc
   };
 }
 
+/** One name per line, as typed. A blank line is no name. */
+function withoutBlanks(facts: Facts): Facts {
+  return { ...facts, circuits: facts.circuits.map((name) => name.trim()).filter(Boolean) };
+}
+
+/** Lists are equal when their values are. */
+function differs(before: unknown, after: unknown): boolean {
+  return Array.isArray(after) ? JSON.stringify(before) !== JSON.stringify(after) : before !== after;
+}
+
 /** The values that differ. */
 function changed<Row extends object>(stored: Row, copy: Row): Partial<Row> {
   const keys = Object.keys(copy) as (keyof Row)[];
   return Object.fromEntries(
-    keys.filter((key) => copy[key] !== stored[key]).map((key) => [key, copy[key]]),
+    keys.filter((key) => differs(stored[key], copy[key])).map((key) => [key, copy[key]]),
   ) as Partial<Row>;
 }
 
@@ -117,7 +127,7 @@ function distanceEdit(
 
 /** What to send, or null when nothing changed. */
 export function editBody(event: EditableEvent, copy: WorkingCopy): EventEdit | null {
-  const facts = changed(event.facts, copy.facts) as EventEdit["facts"];
+  const facts = changed(event.facts, withoutBlanks(copy.facts)) as EventEdit["facts"];
   const stored = new Map(event.distances.map((row) => [row.id, row]));
   const distances = copy.distances.flatMap(
     (row) => distanceEdit(stored.get(row.id ?? ""), row) ?? [],

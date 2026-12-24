@@ -26,6 +26,7 @@ _TOGETHER = {
 }
 SINGLE_LOCKS = (
     "bib_pickup_info",
+    "circuits",
     "edition_number",
     "guia_do_atleta_url",
     "has_bag_drop",

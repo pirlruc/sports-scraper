@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from sports_api.circuits import settle_circuits
 from sports_api.config import Settings
 from sports_api.elevation import FETCH_ERRORS, shared_client
 from sports_api.httpcache import CachingClient, fetch_cached
@@ -17,6 +18,7 @@ from sports_api.pdftext import PdfRejectedError, extract_pdf_text
 from sports_api.pipeline_children import match_stored
 from sports_api.present import ApiError, _event_or_404
 from sports_api.schema_edit import (
+    MAX_CIRCUITS,
     DistanceEdit,
     DistanceFactsEdit,
     EventFactsEdit,
@@ -126,8 +128,13 @@ def _proposal(
         if row is None or edit.phases or edit.facts.model_fields_set:
             found.append(edit)
             shown.append(" … ".join([item.evidence, *(phase.evidence for phase in item.windows)]))
-    facts = EventFactsEdit.model_validate(_news(event, answer, EventFactsEdit))
-    return EventProposal(facts=facts, distances=found), shown
+    news = _news(event, answer, EventFactsEdit)
+    news.pop("circuits", None)
+    if set(settle_circuits(answer.circuits)) - set(event.circuits):
+        # A document names some of the circuits, so it adds to the stored ones.
+        every = sorted({*event.circuits, *settle_circuits(answer.circuits)})
+        news["circuits"] = every[:MAX_CIRCUITS]
+    return EventProposal(facts=EventFactsEdit.model_validate(news), distances=found), shown
 
 
 def _distance(session: Session, row: RaceDistance | None, item: LlmDistanceOut) -> DistanceEdit:
