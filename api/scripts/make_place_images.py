@@ -151,20 +151,20 @@ def main() -> None:
     folder = _WEB / "public" / "places"
     folder.mkdir(parents=True, exist_ok=True)
     slugs = {town: slugify(town) for town in chosen}
-    credits: list[dict[str, str]] = []
+    named: list[dict[str, str]] = []
     with httpx.Client(headers=_AGENT, timeout=60, follow_redirects=True) as client:
         files = _files(client, sorted(set(chosen.values())))
         for town, title in sorted(chosen.items()):
-            credits.append(_credit(town, title, files[title]))
+            named.append(_credit(town, title, files[title]))
             target = folder / f"{slugs[town]}.webp"
             if not target.exists():
                 _write_photo(_get(client, files[title].thumburl).content, target)
     for stray in set(folder.glob("*.webp")) - {folder / f"{slug}.webp" for slug in slugs.values()}:
         stray.unlink()
-    for name, content in (("photos", sorted(slugs.values())), ("credits", credits)):
+    for name, content in (("photos", sorted(slugs.values())), ("credits", named)):
         text = json.dumps(content, ensure_ascii=False, indent=2)
         (_WEB / "src" / "places" / f"{name}.json").write_text(f"{text}\n", encoding="utf-8")
-    print(f"{len(credits)} photos. Without one: {sorted(towns - set(chosen))}")
+    print(f"{len(named)} photos. Without one: {sorted(towns - set(chosen))}")
 
 
 if __name__ == "__main__":
