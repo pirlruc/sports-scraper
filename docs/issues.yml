@@ -2925,3 +2925,26 @@ milestones:
             verification:
               - npm view openapi-typescript peerDependencies names the new major
               - sh scripts/check-ci-local.sh
+      - id: RACE-055
+        status: done
+        title: Release v1.7.1 without SQLite in the API image
+        overview:
+          problem: >-
+            Two High findings in SQLite without a fixed version were published on the day of v1.7.0. The
+            released API image contains the library, and the app never loads it.
+          goal: The version to deploy has no High finding.
+        decision: >-
+          In the context of an image that carries an unused library, facing findings without a fix, we
+          decided to remove the library and to publish a patch release, to achieve a clean image without a
+          suppression, accepting that the Dockerfile writes the package list of the base image again.
+        acceptance_criteria:
+          - The image scan reports no High finding
+          - The v1.7.1 images pass attestation verification
+        guardrail_refs: [DOCKER-SEC-001, SC-VULN-001]
+        tasks:
+          - id: RACE-055-T1
+            status: done
+            title: Remove SQLite from the API image, then tag and publish v1.7.1
+            instructions:
+              files: [api/Dockerfile, CHANGELOG.md, docs/ai-agent-handoff.md]
+            verification: [sh scripts/check-ci-local.sh]
