@@ -116,6 +116,19 @@ def _one_line(value: str) -> str:
     return " ".join(value.split())[:NAME_LENGTH].strip()
 
 
+def _title(value: str) -> str:
+    """Cut the name of a race to the length of its column."""
+    return " ".join(value.split())[:300].strip()
+
+
+def _six(value: list[str]) -> list[str]:
+    """Keep the first circuits."""
+    return value[:6]
+
+
+_Circuit = Annotated[str, AfterValidator(_one_line), Field(min_length=3, max_length=80)]
+
+
 type _Codes = dict[str, str | list[str]]
 
 
@@ -212,6 +225,11 @@ class LlmExtractionOut(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
+    display_name: Annotated[str, AfterValidator(_title)] = ""
+    locality: Annotated[str, AfterValidator(_one_line)] = ""
+    circuits: Annotated[list[OnErrorOmit[_Circuit]], AfterValidator(_six)] = Field(
+        default_factory=list[str]
+    )
     event_type: Annotated[str, AfterValidator(_known_type), WithJsonSchema(_codes(_TYPES))] = ""
     sub_discipline: Annotated[
         str, AfterValidator(_known_sub), WithJsonSchema(_codes(SUB_DISCIPLINES))

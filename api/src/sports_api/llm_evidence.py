@@ -23,6 +23,8 @@ QUOTED_FACTS = frozenset(
         "regulamento_url",
         "guia_do_atleta_url",
         "start_place",
+        "locality",
+        "circuits",
         "mandatory_gear_summary",
         "bib_pickup_info",
         "refund_transfer_policy",
@@ -79,6 +81,10 @@ def keep_quoted(answer: Json, text: str) -> Json:
     folded = fold(text)
     evidence = _shown(answer.get("evidence"), folded)
     kept = _facts(answer, _fields(evidence))
+    circuits = kept.get("circuits")
+    if isinstance(circuits, list):
+        # The name of a circuit is a quote itself.
+        kept["circuits"] = [name for name in circuits if is_quoted(name, folded)]
     kept["evidence"] = list[Json](evidence)
     kept["distances"] = [_distance(row, folded) for row in _quoted(answer.get("distances"), folded)]
     return kept

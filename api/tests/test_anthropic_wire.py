@@ -1,7 +1,9 @@
 """The request and the response of the Claude Messages API, exactly as the provider documents them."""
 
+from dataclasses import replace
+
 import httpx
-from llmkit import FakeService, Town, llm_settings
+from llmkit import FakeService, Town, llm_profile
 from pydantic import TypeAdapter
 
 from sports_api.llm_transport import Question, ask
@@ -27,7 +29,7 @@ _MESSAGE = {
 def _sent() -> httpx.Request:
     """Ask once and return the request that the provider received."""
     service = FakeService(httpx.Response(200, json=_MESSAGE))
-    settings = llm_settings("anthropic", model="claude-opus-5-5")
+    settings = llm_profile("anthropic", model="claude-opus-5-5")
     assert ask(QUESTION, settings, service.transport) == '{"title": "Faro"}'
     (request,) = service.requests
     return request
@@ -53,7 +55,10 @@ def test_the_request_has_the_documented_fields_and_no_others() -> None:
         QUESTION.prompt,
     )
     assert body["messages"] == [{"role": "user", "content": QUESTION.text}]
-    assert body["output_config"] == {"format": {"type": "json_schema", "schema": QUESTION.schema}}
+    assert body["output_config"] == {
+        "format": {"type": "json_schema", "schema": QUESTION.schema},
+        "effort": "low",
+    }
 
 
 def test_only_text_blocks_make_the_answer() -> None:
@@ -67,13 +72,13 @@ def test_only_text_blocks_make_the_answer() -> None:
     ]
     message["something_new"] = {"a": 1}
     service = FakeService(httpx.Response(200, json=message))
-    assert ask(QUESTION, llm_settings("anthropic"), service.transport) == '{"title": "Faro"}'
+    assert ask(QUESTION, llm_profile("anthropic"), service.transport) == '{"title": "Faro"}'
 
 
 def test_a_custom_endpoint_keeps_the_messages_path() -> None:
     """A gateway base url with or without /v1 reaches /v1/messages once."""
     for base in ("https://gateway.example.test", "https://gateway.example.test/v1"):
         service = FakeService(httpx.Response(200, json=_MESSAGE))
-        settings = llm_settings("anthropic").model_copy(update={"llm_base_url": base})
+        settings = replace(llm_profile("anthropic"), endpoint=base)
         ask(QUESTION, settings, service.transport)
         assert str(service.requests[0].url) == "https://gateway.example.test/v1/messages"

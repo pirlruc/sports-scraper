@@ -21,6 +21,7 @@ dependencies = [
   "structlog>=25.1",
   "uvicorn>=0.34",
   "defusedxml>=0.7.1",
+  "cryptography>=46",
 ]
 
 [dependency-groups]
@@ -194,5 +195,7 @@ ignore_names = [
   "latest_event_id",
   "latest_slug",
   "latest_start_date",
+  "models",
+  "providers",
 ]
 min_confidence = 60

@@ -82,6 +82,7 @@ def merge_event_draft(event: Event, draft: EventDraft) -> None:
         # The same page now announces the next edition. What scored last year may not score now.
         event.edition_number = None
         event.competitions = []
+        event.circuits = []
     if event.source_count <= 1:
         _adopt_identity(event, draft)
     _merge_attributes(event, draft)

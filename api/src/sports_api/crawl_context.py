@@ -29,6 +29,8 @@ class Crawl:
     settings: Settings | None = None
     # Whether any calendar page parsed, or was rightly empty.
     understood: bool = False
+    # Whether the run already said that the budget of the model is spent.
+    budget_spent: bool = False
 
     def fetch(self, url: str) -> FetchResult | None:
         """Fetch a linked page. A failure is recorded on the run.

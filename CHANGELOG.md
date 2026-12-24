@@ -9,13 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The crawler, the analysis of regulations, and the pre-fill can each have their own provider, model, key, and daily budget, in `.env` or through `/api/v1/admin/models`. Stored keys are encrypted with `SETTINGS_KEY`.
+- With a key for the crawler, every new or changed race page passes through its model once. It fixes the spelling of names and adds the village and the named circuits.
 - `PROXY_SUBNET` moves the network between the web container and the API, so a second stack can run on the same machine. The default is still `10.213.77.0/28`.
 - The `ops` workflow restores a backup into a separate stack and compares rows and triggers, and checks on the production Compose file that a forged `X-Forwarded-For` is ignored.
 - A monthly run opens an issue 90 days before the Python or Node release in use reaches its end of life.
 
 ### Changed
 
+- `LLM_WORKER` is gone. The crawler uses its model whenever it has a key. To keep it off, leave `LLM_API_KEY` empty and set only `LLM_ANALYSIS_*` and `LLM_PREFILL_*`.
+- The crawler reads regulations by rules only. The model reads them when the operator asks.
+- A 422 answer names the field and the problem, and no longer repeats what was sent.
 - React Router 8, Vite 8, ESLint 10, and jsdom 31 for the web app, and FastAPI 0.168.1 and Uvicorn 0.58.0 for the API.
+
+### Fixed
+
+- The pre-fill no longer shares the database session of a request that already ended.
+- An answer that the model cut short is an error, also in the OpenAI format.
+- `LLM_PREFILL_DAILY_BUDGET` reaches the containers.
+- No row stays locked while the model reads, so an edit during a crawl does not fail.
 
 ## [1.6.0] - 2026-12-23
 

@@ -22,6 +22,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from sports_api.models_base import Base
+from sports_api.tidy import shown_name
 
 if TYPE_CHECKING:
     from sports_api.models import Event
@@ -60,6 +61,7 @@ class RaceDistance(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
     name: Mapped[str] = mapped_column(String(120))
+    display_name: Mapped[str] = mapped_column(String(120), default="", server_default="")
     normalized_name: Mapped[str] = mapped_column(String(120), default="")
     sub_discipline: Mapped[str] = mapped_column(String(40), default="")
     results_url: Mapped[str] = mapped_column(Text, default="")
@@ -87,6 +89,11 @@ class RaceDistance(Base):
     # An operator corrected this distance, so a crawl changes neither it nor its phases.
     is_locked: Mapped[bool] = mapped_column(Boolean, default=False)
     event: Mapped[Event] = relationship(back_populates="distances")
+
+    @property
+    def title(self) -> str:
+        """The name to show. A tidied one counts only while it spells the same name."""
+        return shown_name(self.name, self.display_name)
 
 
 class EnrollmentWindow(Base):

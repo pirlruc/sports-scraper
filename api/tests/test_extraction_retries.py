@@ -4,12 +4,12 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
-from llmkit import FakeService, chat, llm_settings
+from llmkit import FakeService, chat, llm_settings, read_into
 from sqlalchemy.orm import Session
 from test_pipeline import _draft
 
 from sports_api.httpcache import due_first
-from sports_api.llm import LlmBudgetError, LlmError, document_text, enrich_event_from_document
+from sports_api.llm import LlmBudgetError, LlmError, document_text
 from sports_api.models import Event
 from sports_api.models_ops import HttpCache
 from sports_api.pipeline import upsert_event
@@ -24,9 +24,7 @@ def _read(
     """Read a document, and return whether it was worth reading."""
     body = f"<html><body><p>{text}</p></body></html>".encode()
     settings = llm_settings()
-    return enrich_event_from_document(
-        session, event, URL, body, settings, transport=service.transport, now=now
-    )
+    return read_into(session, event, URL, body, settings, transport=service.transport, now=now)
 
 
 def test_a_page_that_always_fails_stops_after_four_calls(session: Session) -> None:
@@ -50,7 +48,7 @@ def test_a_spent_budget_waits_for_the_next_day(session: Session) -> None:
     event = upsert_event(session, _draft("atrp"))
     body = b"<html><body><p>Regulamento</p></body></html>"
     with pytest.raises(LlmBudgetError):
-        enrich_event_from_document(session, event, URL, body, llm_settings(budget=0), now=NOW)
+        read_into(session, event, URL, body, llm_settings(budget=0), now=NOW)
     row = session.get_one(HttpCache, URL)
     assert (row.extraction_attempts, row.extraction_retry_at) == (
         0,

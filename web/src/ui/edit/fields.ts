@@ -49,6 +49,7 @@ export const EVENT_GROUPS: { title: string; fields: Spec<Facts>[] }[] = [
     title: t("groupPlace"),
     fields: [
       { key: "municipality", label: t("municipality"), kind: "text" },
+      { key: "locality", label: t("locality"), kind: "text" },
       { key: "district", label: t("district"), kind: "text" },
       {
         key: "region",

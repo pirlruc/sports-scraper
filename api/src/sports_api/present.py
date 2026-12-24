@@ -194,7 +194,7 @@ def _event_summary(session: Session, event: Event) -> EventSummaryOut:
     return EventSummaryOut(
         id=str(event.id),
         slug=event.slug,
-        name=event.name,
+        name=event.title,
         event_type=event.event_type,
         sub_discipline=event.sub_discipline,
         region=event.region,
@@ -315,7 +315,7 @@ def _distance_out(row: RaceDistance) -> DistanceOut:
     """Distance out."""
     return DistanceOut(
         id=str(row.id),
-        name=row.name,
+        name=row.title,
         distance_km=row.distance_km,
         distance_bucket=row.distance_bucket,
         elevation_gain_m=row.elevation_gain_m,

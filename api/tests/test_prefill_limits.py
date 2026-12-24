@@ -8,6 +8,8 @@ from pathlib import Path
 import httpx
 import pytest
 from analysiskit import Site
+from pydantic import SecretStr
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from sports_api import submission_prefill
@@ -23,9 +25,13 @@ SETTINGS = Settings(
     api_key="test-api-key-0123456789",
     llm_base_url="https://llm.example.test/v1",
     llm_model="gpt-test",
-    llm_api_key="secret",
+    llm_api_key=SecretStr("secret"),
     llm_daily_budget=0,
     llm_prefill_daily_budget=2,
+)
+_IDLE = (
+    "SELECT count(*) FROM pg_stat_activity "
+    "WHERE datname = current_database() AND state = 'idle in transaction'"
 )
 ANSWER = {"name": "Corrida da Ponte", "start_date": "2027-03-14", "municipality": "Faro"}
 
@@ -91,10 +97,11 @@ def test_the_prefill_has_a_budget_of_its_own(session: Session, tmp_path: Path) -
 
 def test_no_transaction_is_open_while_the_model_answers(session: Session, tmp_path: Path) -> None:
     """The model can take a minute, so the connection goes back to the pool first."""
-    seen: list[bool] = []
+    seen: list[int] = []
 
     def answer(_request: httpx.Request) -> httpx.Response:
-        seen.append(session.in_transaction())
+        with session.get_bind().engine.connect() as link:
+            seen.append(link.scalar(text(_IDLE)) or 0)
         return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(ANSWER)}}]})
 
     session.query(HttpCache).count()
@@ -106,7 +113,7 @@ def test_no_transaction_is_open_while_the_model_answers(session: Session, tmp_pa
         client=Validated(tmp_path, GAP),
         transport=httpx.MockTransport(answer),
     )
-    assert seen == [False]
+    assert seen == [0]
 
 
 def test_a_slow_page_is_cut_off_before_the_proxy_gives_up(

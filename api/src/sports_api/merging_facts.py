@@ -22,6 +22,7 @@ _EVENT_BLANKS = (
     "has_pacers",
     "bib_pickup_info",
     "start_place",
+    "locality",
     "mandatory_gear_summary",
     "refund_transfer_policy",
 )
@@ -97,6 +98,7 @@ def fill_event(keep: Event, gone: Event) -> None:
     keep.circuits_and_certifications = sorted(
         {*keep.circuits_and_certifications, *gone.circuits_and_certifications}
     )
+    keep.circuits = sorted({*keep.circuits, *gone.circuits})
     keep.organizer_social_urls = sorted({*keep.organizer_social_urls, *gone.organizer_social_urls})
     keep.search_text = " ".join(
         dict.fromkeys([*keep.search_text.split(), *gone.search_text.split()])

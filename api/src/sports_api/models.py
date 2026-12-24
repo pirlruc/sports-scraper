@@ -22,6 +22,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from sports_api.models_base import Base
 from sports_api.models_children import EnrollmentWindow, EventSource, RaceDistance
+from sports_api.models_llm import LlmProfile, LlmUsage
 from sports_api.models_merge import EventAlias, MergeDismissal
 from sports_api.models_ops import (
     EventChange,
@@ -32,6 +33,7 @@ from sports_api.models_ops import (
     ScrapeRunError,
     SyncJob,
 )
+from sports_api.tidy import shown_name
 
 
 class Event(Base):
@@ -75,6 +77,8 @@ class Event(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(300))
+    # The same name with better case, accents, and punctuation. The source name finds the event.
+    display_name: Mapped[str] = mapped_column(String(300), default="", server_default="")
     slug: Mapped[str] = mapped_column(String(320))
     normalized_name: Mapped[str] = mapped_column(String(300))
     search_text: Mapped[str] = mapped_column(Text, default="")
@@ -83,6 +87,8 @@ class Event(Base):
     region: Mapped[str] = mapped_column(String(20))
     district: Mapped[str] = mapped_column(String(80), default="")
     municipality: Mapped[str] = mapped_column(String(120), default="")
+    # The village or parish, when the race is not in the main town.
+    locality: Mapped[str] = mapped_column(String(120), default="", server_default="")
     latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     start_date: Mapped[date] = mapped_column(Date)
@@ -118,6 +124,8 @@ class Event(Base):
     is_youth: Mapped[bool] = mapped_column(Boolean, default=False)
     source_count: Mapped[int] = mapped_column(Integer, default=0)
     circuits_and_certifications: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    # Series that the race counts for, by name.
+    circuits: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
     bib_pickup_info: Mapped[str] = mapped_column(Text, default="")
     start_place: Mapped[str] = mapped_column(Text, default="")
     mandatory_gear_summary: Mapped[str] = mapped_column(Text, default="")
@@ -133,6 +141,11 @@ class Event(Base):
     distances: Mapped[list["RaceDistance"]] = relationship(back_populates="event")
     windows: Mapped[list["EnrollmentWindow"]] = relationship(back_populates="event")
     sources: Mapped[list["EventSource"]] = relationship(back_populates="event")
+
+    @property
+    def title(self) -> str:
+        """The name to show. A tidied one counts only while it spells the same name."""
+        return shown_name(self.name, self.display_name)
 
 
 # The sort by price puts unpriced races last. The index has the same expression, and the id
@@ -152,6 +165,8 @@ __all__ = [
     "EventSubmission",
     "HttpCache",
     "JobTick",
+    "LlmProfile",
+    "LlmUsage",
     "MergeDismissal",
     "RaceDistance",
     "ScrapeRun",

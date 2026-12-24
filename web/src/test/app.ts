@@ -73,6 +73,7 @@ export const editable: EditableEvent = {
     sub_discipline: "trail",
     region: "mainland",
     district: "Lisboa",
+    locality: "",
     municipality: "Sintra",
     start_date: "2027-06-14",
     end_date: "2027-06-14",

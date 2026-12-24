@@ -7,6 +7,7 @@ from fastapi import APIRouter, Body, Query
 from sports_api.analysis import analyse_event
 from sports_api.edits import edit_event, editable
 from sports_api.guard import SessionDep
+from sports_api.llm_profiles import model_profile
 from sports_api.review import review_list
 from sports_api.runtime import current_settings, current_time
 from sports_api.schema_edit import EventEdit
@@ -18,13 +19,16 @@ edit_router = APIRouter()
 
 
 @edit_router.get("/api/v1/admin/capabilities", response_model=CapabilitiesOut)
-def capabilities() -> CapabilitiesOut:
+def capabilities(session: SessionDep) -> CapabilitiesOut:
     """Say what this server can do. The analysis needs a language model.
+
+    Args:
+        session: Database session.
 
     Returns:
         The capabilities.
     """
-    return CapabilitiesOut(analysis=bool(current_settings().llm_in_use()))
+    return CapabilitiesOut(analysis=model_profile(session, current_settings(), "analysis").ready)
 
 
 @edit_router.get("/api/v1/admin/review", response_model=ReviewPageOut)

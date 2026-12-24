@@ -147,7 +147,7 @@ def _clean(name: str, value: str) -> str:
 
 def _rename(event: Event, name: str) -> None:
     """Give an event its name, and the key that joins its editions."""
-    event.name = _clean("name", name)
+    event.name, event.display_name = _clean("name", name), ""
     if len(event.name) < 3:
         raise ApiError(400, "bad_name", "name must be 3..300 characters")
     event.normalized_name = normalize_name(event.name)
@@ -193,6 +193,8 @@ def _edit_distance(session: Session, event: Event, item: DistanceEdit, now: date
     given = item.facts.model_fields_set
     row = _new_distance(session, event, item) if item.id is None else _known(session, event, item)
     _write(row, item.facts, given)
+    if "name" in given:
+        row.display_name = ""
     row.distance_bucket = distance_bucket(row.sub_discipline, row.distance_km)
     row.is_locked = not item.unlock
     session.flush()

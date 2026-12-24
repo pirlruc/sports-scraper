@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from datetime import datetime, timedelta
+from html import escape
 
 from rapidfuzz import fuzz
 
@@ -11,10 +12,11 @@ from sports_api.config import Settings
 from sports_api.crawl_context import Crawl, url_is_denied
 from sports_api.httpcache import due_first
 from sports_api.httpclient import FetchResult
-from sports_api.llm import LlmBudgetError, LlmError, enrich_event_from_document
+from sports_api.llm import LlmBudgetError, apply_reading, read_document
+from sports_api.llm_profiles import model_profile
 from sports_api.modalities import DEFAULT_TYPE, classify_event
 from sports_api.models import Event
-from sports_api.pipeline import add_run_error, upsert_event
+from sports_api.pipeline import add_run_error, find_existing, upsert_event
 from sports_api.pipeline_changes import tracked
 from sports_api.places import find_municipality
 from sports_api.textutil import normalize_name
@@ -42,6 +44,7 @@ def read_details(crawl: Crawl, listed: list[EventDraft]) -> None:
         if page is not None:
             _store_detail(crawl, page, by_url[url])
         crawl.session.commit()
+    tidy_listed(crawl, [draft for draft in listed if draft.source_url not in by_url])
 
 
 def _detail_targets(crawl: Crawl, listed: list[EventDraft]) -> dict[str, EventDraft]:
@@ -74,6 +77,7 @@ def _store_detail(crawl: Crawl, page: FetchResult, listed: EventDraft) -> None:
     try:
         richer = crawl.adapter.detail(page)
         if richer is None:
+            tidy_listed(crawl, [listed])
             return
         with crawl.session.begin_nested():
             saved = upsert_event(crawl.session, merge_detail(listed, richer))
@@ -134,7 +138,9 @@ def _better_place(listed: str, richer: str) -> str:
 
 
 def enrich_event(crawl: Crawl, event: Event, page: FetchResult) -> None:
-    """Read the event page and its regulamento by rules and the optional LLM.
+    """Read the event page by rules and the model, and its regulamento by rules only.
+
+    The regulations are long, so the model reads them only when an operator asks.
 
     Args:
         crawl: The running scrape.
@@ -146,25 +152,71 @@ def enrich_event(crawl: Crawl, event: Event, page: FetchResult) -> None:
     if reg_url and not url_is_denied(reg_url, crawl.settings):
         regulamento = crawl.fetch(reg_url)
         if regulamento is not None:
-            _enrich_one(crawl, event, reg_url, regulamento.body)
+            _enrich_one(crawl, event, reg_url, regulamento.body, with_model=False)
 
 
-def _enrich_one(crawl: Crawl, event: Event, url: str, body: bytes) -> None:
+def tidy_listed(crawl: Crawl, listed: list[EventDraft]) -> None:
+    """Let the model read what a calendar says about the races that have no page of their own.
+
+    Args:
+        crawl: The running scrape.
+        listed: Drafts of the calendar. Past races are left out.
+    """
+    settings = crawl.settings
+    if settings is None or not model_profile(crawl.session, settings, "worker").ready:
+        return
+    for draft in listed:
+        event = (
+            find_existing(crawl.session, draft) if draft.start_date >= crawl.now.date() else None
+        )
+        if event is not None:
+            url = f"listing:{draft.source_id}:{draft.external_id}"
+            _enrich_one(crawl, event, url, _listing_page(draft))
+            crawl.session.commit()
+
+
+def _listing_page(draft: EventDraft) -> bytes:
+    """Write a calendar entry as a page."""
+    place = ", ".join(part for part in (draft.municipality, draft.district) if part)
+    rows = [f"{item.name}: {item.distance_km:g} km" for item in draft.distances]
+    lines = [draft.name, draft.start_date.isoformat(), place, draft.organizer_name, *rows]
+    body = "".join(f"<p>{escape(line)}</p>" for line in lines if line)
+    return f"<html><body>{body}</body></html>".encode()
+
+
+def _enrich_one(
+    crawl: Crawl, event: Event, url: str, body: bytes, *, with_model: bool = True
+) -> None:
     """Read one document. A model failure keeps what the rules found."""
     if crawl.settings is None:
         return
-    failure: Exception | None = None
+    # No row stays locked while the model reads. An operator can edit meanwhile.
+    crawl.session.commit()
     try:
+        reading = read_document(
+            crawl.session,
+            url,
+            body,
+            crawl.settings,
+            name=event.name,
+            with_model=with_model,
+            now=crawl.now,
+        )
+        if reading is None:
+            return
         with crawl.session.begin_nested(), tracked(crawl.session, event):
-            try:
-                enrich_event_from_document(
-                    crawl.session, event, url, body, crawl.settings, now=crawl.now
-                )
-            except LlmError as exc:
-                failure = exc
+            apply_reading(crawl.session, event, reading)
     except Exception as exc:
-        failure = exc
-    if isinstance(failure, LlmBudgetError):
+        crawl.fail(url, exc)
+        return
+    if isinstance(reading.failure, LlmBudgetError):
+        _report_budget(crawl, reading.failure)
+    elif reading.failure is not None:
+        crawl.fail(url, reading.failure)
+
+
+def _report_budget(crawl: Crawl, failure: LlmBudgetError) -> None:
+    """Report a spent budget once per run, not once per race."""
+    if not crawl.budget_spent:
+        crawl.budget_spent = True
         add_run_error(crawl.session, crawl.run, str(failure))
-    elif failure is not None:
-        crawl.fail(url, failure)

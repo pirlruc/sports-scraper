@@ -672,6 +672,9 @@ export interface paths {
          * Capabilities
          * @description Say what this server can do. The analysis needs a language model.
          *
+         *     Args:
+         *         session: Database session.
+         *
          *     Returns:
          *         The capabilities.
          */
@@ -774,6 +777,98 @@ export interface paths {
          *         What differs from the stored event, in the shape of an edit.
          */
         post: operations["analyse_regulations_api_v1_admin_events__event_id__analysis_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Model Profiles
+         * @description Say which model each use asks, where its key comes from, and what it spent today.
+         *
+         *     Args:
+         *         session: Database session.
+         *
+         *     Returns:
+         *         The profiles. A key is never part of them.
+         */
+        get: operations["model_profiles_api_v1_admin_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/models/{use}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Model
+         * @description Choose the provider, model, key, and daily budget of a use.
+         *
+         *     Args:
+         *         use: What the model is for.
+         *         body: The choice.
+         *         session: Database session.
+         *
+         *     Returns:
+         *         The profiles after the change.
+         */
+        put: operations["set_model_api_v1_admin_models__use__put"];
+        post?: never;
+        /**
+         * Reset Model
+         * @description Delete the choice and its key, so the environment decides again.
+         *
+         *     Args:
+         *         use: What the model is for.
+         *         session: Database session.
+         *
+         *     Returns:
+         *         The profiles after the change.
+         */
+        delete: operations["reset_model_api_v1_admin_models__use__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/models/{use}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Model
+         * @description Ask the model one small question. It spends one call of the budget.
+         *
+         *     Args:
+         *         use: What the model is for.
+         *         session: Database session.
+         *
+         *     Returns:
+         *         The model and how long it took.
+         */
+        post: operations["check_model_api_v1_admin_models__use__test_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1268,7 +1363,7 @@ export interface components {
             /** Distances */
             distances?: components["schemas"]["DistanceEdit"][];
             /** Unlock */
-            unlock?: ("bib_pickup_info" | "dates" | "edition_number" | "event_type" | "guia_do_atleta_url" | "has_bag_drop" | "has_chip_timing" | "has_pacers" | "has_showers" | "has_shuttle" | "includes_medal" | "includes_post_race_meal" | "includes_tshirt" | "is_youth" | "mandatory_gear_summary" | "name" | "news_url" | "official_url" | "organizer_name" | "place" | "refund_transfer_policy" | "registration_url" | "regulamento_url" | "results_url" | "start_place" | "start_time" | "status" | "timing_provider")[];
+            unlock?: ("bib_pickup_info" | "dates" | "edition_number" | "event_type" | "guia_do_atleta_url" | "has_bag_drop" | "has_chip_timing" | "has_pacers" | "has_showers" | "has_shuttle" | "includes_medal" | "includes_post_race_meal" | "includes_tshirt" | "is_youth" | "locality" | "mandatory_gear_summary" | "name" | "news_url" | "official_url" | "organizer_name" | "place" | "refund_transfer_policy" | "registration_url" | "regulamento_url" | "results_url" | "start_place" | "start_time" | "status" | "timing_provider")[];
         };
         /**
          * EventEditOut
@@ -1313,6 +1408,8 @@ export interface components {
             start_time: string | null;
             /** Municipality */
             municipality: string;
+            /** Locality */
+            locality: string;
             /** District */
             district: string;
             /**
@@ -1393,6 +1490,8 @@ export interface components {
             district?: string;
             /** Municipality */
             municipality?: string;
+            /** Locality */
+            locality?: string;
             /**
              * Start Date
              * Format: date
@@ -1773,6 +1872,73 @@ export interface components {
             items: components["schemas"]["MergeSuggestionOut"][];
         };
         /**
+         * ModelProfileEdit
+         * @description A new choice for one use. Without a key, the stored one stays if the provider does.
+         */
+        ModelProfileEdit: {
+            provider: components["schemas"]["ProviderCode"];
+            /** Model */
+            model: string;
+            /** Daily Budget */
+            daily_budget: number;
+            /** Api Key */
+            api_key?: string | null;
+        };
+        /**
+         * ModelProfileOut
+         * @description The model of one use.
+         */
+        ModelProfileOut: {
+            use: components["schemas"]["ModelUse"];
+            provider: components["schemas"]["ProviderCode"];
+            /** Model */
+            model: string;
+            /** Daily Budget */
+            daily_budget: number;
+            /** Calls Today */
+            calls_today: number;
+            /** Ready */
+            ready: boolean;
+            origin: components["schemas"]["Origin"];
+            key_origin: components["schemas"]["Origin"];
+            /** Key Set At */
+            key_set_at?: string | null;
+            /**
+             * Key Unreadable
+             * @default false
+             */
+            key_unreadable: boolean;
+            /**
+             * Custom Endpoint
+             * @default false
+             */
+            custom_endpoint: boolean;
+        };
+        /**
+         * ModelProfilesOut
+         * @description The model of every use.
+         */
+        ModelProfilesOut: {
+            /** Profiles */
+            profiles: components["schemas"]["ModelProfileOut"][];
+            /** Providers */
+            providers: components["schemas"]["ProviderOut"][];
+            /** Can Store Keys */
+            can_store_keys: boolean;
+        };
+        /**
+         * ModelTestOut
+         * @description The model answered.
+         */
+        ModelTestOut: {
+            /** Model */
+            model: string;
+            /** Milliseconds */
+            milliseconds: number;
+        };
+        /** @enum {string} */
+        ModelUse: "worker" | "analysis" | "prefill";
+        /**
          * MunicipalityOut
          * @description One municipality in the typeahead.
          */
@@ -1786,6 +1952,8 @@ export interface components {
             /** Longitude */
             longitude: number;
         };
+        /** @enum {string} */
+        Origin: "interface" | "environment" | "none";
         /**
          * PhaseEdit
          * @description One priced enrollment phase. Without an opening it is open from now on.
@@ -1830,6 +1998,17 @@ export interface components {
             federated_price_cents: number | null;
             /** Insurance Cents */
             insurance_cents: number | null;
+        };
+        /** @enum {string} */
+        ProviderCode: "gemini" | "anthropic" | "openai";
+        /**
+         * ProviderOut
+         * @description A provider that can be chosen, with models that were checked.
+         */
+        ProviderOut: {
+            code: components["schemas"]["ProviderCode"];
+            /** Models */
+            models: string[];
         };
         /**
          * RejectionOut
@@ -4392,6 +4571,329 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalysisOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    model_profiles_api_v1_admin_models_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelProfilesOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    set_model_api_v1_admin_models__use__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string;
+            };
+            path: {
+                use: "worker" | "analysis" | "prefill";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelProfileEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelProfilesOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    reset_model_api_v1_admin_models__use__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string;
+            };
+            path: {
+                use: "worker" | "analysis" | "prefill";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelProfilesOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    check_model_api_v1_admin_models__use__test_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string;
+            };
+            path: {
+                use: "worker" | "analysis" | "prefill";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelTestOut"];
                 };
             };
             /** @description Bad Request */

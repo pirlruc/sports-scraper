@@ -21,6 +21,7 @@ class EventFacts(BaseModel):
     end_date: date | None
     start_time: time | None
     municipality: str
+    locality: str
     district: str
     region: RegionCode
     status: str

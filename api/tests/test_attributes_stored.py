@@ -2,11 +2,11 @@
 
 from datetime import date
 
+from llmkit import read_into
 from sqlalchemy.orm import Session
 from test_pipeline import _draft
 
 from sports_api.config import Settings
-from sports_api.llm import enrich_event_from_document
 from sports_api.llm_merge import apply_llm_extraction
 from sports_api.llm_schema import LlmDistanceOut, LlmExtractionOut
 from sports_api.models import Event
@@ -36,9 +36,7 @@ def _timed(session: Session) -> Event:
     assert event.timing_provider == "xistarca"
     page = "<p>Cronometragem: Lap2Go, com chip. Maiores de 18. 7.ª edição. Sem pacers.</p>"
     settings = Settings(api_key="test-api-key-0123456789", llm_base_url="")
-    assert enrich_event_from_document(
-        session, event, "https://example.test/reg", page.encode(), settings
-    )
+    assert read_into(session, event, "https://example.test/reg", page.encode(), settings)
     return event
 
 

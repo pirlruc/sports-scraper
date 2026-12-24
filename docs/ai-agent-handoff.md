@@ -98,7 +98,10 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - `events.locked_fields` and `race_distances.is_locked` hold what the operator corrected. `tracked()` puts locked values back after every writer, so a writer needs no check of its own. `locks.py` lists the locks. A new editable field needs a line there, in `schema_edit.py`, and in `web/src/ui/edit/fields.ts`.
 - `tracked()` locks the row of the event until the transaction ends. A correction waits 3 seconds for it and then answers 409 `event_busy`.
 - `llm_evidence.keep_quoted` drops every fact in `QUOTED_FACTS`, distance, and phase whose quote is not in the text the model read. A new event fact that a model fills needs a line in `QUOTED_FACTS`, or it passes unchecked. Quotes are compared after `fold()`: NFKC, plain quotes and dashes, case, and spaces.
-- The worker calls the model only with `LLM_WORKER=true` (`Settings.llm_for_worker`). The analysis of the operator ignores the switch.
+- `llm_profiles.model_profile(session, settings, use)` is the only place that decides which model answers (`worker`, `analysis`, `prefill`): the row in `llm_profiles`, then `LLM_<USE>_*`, then `LLM_*`. A key goes only to the address it was given for. Keys are sealed with `SETTINGS_KEY` (`settings_vault.py`), and 422 answers never repeat the request (`_invalid_request`).
+- With a worker key, every new or changed race page passes through the model once (`read_document`, digest per URL and model). A race without a page of its own is read from its calendar entry under the URL `listing:<source>:<id>`. The worker reads regulations by rules only.
+- `read_document` asks the model before any row is locked, and `apply_reading` stores the answer. Keep the call outside `tracked()`: `ask_about` commits the session before it asks.
+- `display_name` of an event or a distance is a tidied spelling. Show `title`, never `name`, and match by `name`: `tidy.shown_name` drops a spelling with other letters or numbers.
 - `review.py` backs `GET /api/v1/admin/review`. `missing` is a list of strings, not an enum, so a new code does not break the contract.
 - `web/src/storage.ts` wraps `localStorage`. Use `browserStorage()`, never `window.localStorage`, because blocked site data throws and leaves a blank page. `CrashPanel` catches any other page failure.
 - `analysis.py` ends its transaction before it calls the model, and it writes nothing to the event. Keep it so.
@@ -106,7 +109,7 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 
 - The regulation links of lap2go lead to a page that only holds a link to the document, so the analysis finds nothing there. Upload the PDF instead.
 - Gemini (`gemini-3.5-flash-lite`) answered three real regulations in 3 to 5 seconds. Prices and dates were right, but it once stated chip timing that the document does not mention.
-- `gemini-helium` on the same regulations took 28 to 34 seconds against 3.5 to 5.5, found 4 to 5 quoted facts against 2 to 5, and gave the same 12 Lisboa phases on every run where Flash-Lite once gave 6. It costs about five times more per token. The model is the operator's choice, `LLM_MODEL`; the local stack uses `gemini-helium` since 2026-12-22.
+- `gemini-helium` on the same regulations took 28 to 34 seconds against 3.5 to 5.5, found 4 to 5 quoted facts against 2 to 5, and gave the same 12 Lisboa phases on every run where Flash-Lite once gave 6. It costs about five times more per token. It cannot answer the pre-fill within 25 s, so give `prefill` a faster model.
 - Island districts in the gazetteer are named after the island ("Ilha da Madeira"). `place.ts` `districtRegion` maps them to the "Madeira" and "Açores" entries of the district list.
 - Docker Desktop's DNS drops lookups for minutes at a time. Image builds then fail on `uv sync`, and e2e map pages time out waiting for tiles. Check with `docker run --rm busybox nslookup pypi.org`, wait, and build the gate images alone before the gate.
 - `e2e/edit.spec.ts` must not type long digit runs: the personal-data guard reads nine digits starting with 2 or 9 as a phone number.

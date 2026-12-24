@@ -3,12 +3,14 @@
 from collections.abc import Callable
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
+from sports_api.invalid_request import invalid_request
 from sports_api.present import ApiError, _api_error
 from sports_api.routes import router
 from sports_api.routes_admin import admin_router
@@ -78,13 +80,14 @@ def create_app(
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.origin_list(),
-        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["X-API-Key", "Content-Type"],
     )
     sessions = factory or make_session_factory(make_engine(settings))
     app.add_middleware(_BindRequest, settings=settings, sessions=sessions, clock=clock)
     app.add_middleware(SecurityHeaders)
     app.add_exception_handler(ApiError, _api_error)
+    app.add_exception_handler(RequestValidationError, invalid_request)
     app.include_router(router)
     app.include_router(admin_router)
     return app

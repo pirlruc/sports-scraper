@@ -7,6 +7,7 @@ from sports_api.matching import limits_from
 from sports_api.merging import merge_events
 from sports_api.models import Event
 from sports_api.routes_edit import edit_router
+from sports_api.routes_models import models_router
 from sports_api.runtime import current_settings, current_time
 from sports_api.schema_merge import (
     DismissBody,
@@ -61,7 +62,7 @@ def _side(event: Event, sources: tuple[str, ...]) -> MergeSideOut:
     return MergeSideOut(
         id=str(event.id),
         slug=event.slug,
-        name=event.name,
+        name=event.title,
         start_date=event.start_date.isoformat(),
         municipality=event.municipality,
         event_type=event.event_type,
@@ -100,3 +101,4 @@ def merge_duplicate(body: MergeBody, session: SessionDep) -> MergeOut:
 
 
 admin_router.include_router(edit_router)
+admin_router.include_router(models_router)

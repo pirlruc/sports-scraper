@@ -4,6 +4,8 @@ from datetime import UTC, datetime
 
 import httpx
 import pytest
+from llmkit import read_into
+from pydantic import SecretStr
 from sqlalchemy.orm import Session
 from test_pipeline import _draft
 
@@ -15,10 +17,10 @@ from sports_api.httpclient import FetchResult
 from sports_api.llm import (
     LlmBudgetError,
     LlmError,
-    enrich_event_from_document,
     extract_structured_from_text,
 )
 from sports_api.llm_merge import apply_llm_extraction
+from sports_api.llm_profiles import environment_profile
 from sports_api.llm_schema import LlmExtractionOut
 from sports_api.models import RaceDistance
 from sports_api.pipeline import open_run, upsert_event
@@ -30,7 +32,7 @@ def _cfg(*, budget: int = 5) -> Settings:
         api_key="test-api-key-0123456789",
         llm_base_url="https://llm.example.test/v1",
         llm_model="gpt-test",
-        llm_api_key="secret",
+        llm_api_key=SecretStr("secret"),
         llm_daily_budget=budget,
     )
 
@@ -41,14 +43,9 @@ def test_llm_error_branches_and_empty_inputs(session: Session) -> None:
     session.commit()
     cfg = _cfg(budget=5)
 
-    assert enrich_event_from_document(session, event, "https://example.test/p", b"", cfg) is False
-    assert (
-        enrich_event_from_document(
-            session, event, "https://example.test/p", b"%PDF-broken", cfg, is_pdf=True
-        )
-        is False
-    )
-    assert extract_structured_from_text(session, "   ", cfg) is None
+    assert read_into(session, event, "https://example.test/p", b"", cfg) is False
+    assert read_into(session, event, "https://example.test/p", b"%PDF-broken", cfg) is False
+    assert extract_structured_from_text(session, "   ", environment_profile(cfg, "worker")) is None
 
     def _err(_req: httpx.Request) -> httpx.Response:
         return httpx.Response(500)
@@ -70,10 +67,13 @@ def test_llm_error_branches_and_empty_inputs(session: Session) -> None:
     ):
         with pytest.raises(LlmError, match=reason):
             extract_structured_from_text(
-                session, "text", cfg, transport=httpx.MockTransport(handler)
+                session,
+                "text",
+                environment_profile(cfg, "worker"),
+                transport=httpx.MockTransport(handler),
             )
     with pytest.raises(LlmBudgetError):
-        extract_structured_from_text(session, "text", _cfg(budget=0))
+        extract_structured_from_text(session, "text", environment_profile(_cfg(budget=0), "worker"))
 
 
 def test_apply_llm_inserts_missing_distances_and_fills_gaps(session: Session) -> None:

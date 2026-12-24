@@ -11,7 +11,7 @@ from sports_api.models import EnrollmentWindow, Event, RaceDistance
 
 # Columns that only make sense together have one lock.
 _TOGETHER = {
-    "name": ("name", "normalized_name", "series_key"),
+    "name": ("name", "display_name", "normalized_name", "series_key"),
     "event_type": ("event_type", "sub_discipline"),
     "place": (
         "region",
@@ -36,6 +36,7 @@ SINGLE_LOCKS = (
     "includes_post_race_meal",
     "includes_tshirt",
     "is_youth",
+    "locality",
     "mandatory_gear_summary",
     "news_url",
     "official_url",
