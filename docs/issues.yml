@@ -2978,7 +2978,7 @@ milestones:
               files: [api/src/sports_api/config.py, docker-compose.yml, docker-compose.prod.yml, CHANGELOG.md]
             verification: [sh scripts/check-ci-local.sh]
       - id: RACE-057
-        status: open
+        status: done
         title: Correct what the catalog says about dates, prices, and sign-up
         overview:
           problem: >-
@@ -2998,7 +2998,7 @@ milestones:
         guardrail_refs: [PY-TEST-001]
         tasks:
           - id: RACE-057-T1
-            status: open
+            status: done
             title: Fix the status, the prices, the withdrawn distances, the deadlines, and the calendar file
             instructions:
               files: [api/src/sports_api/pipeline_merge.py, api/src/sports_api/phases.py, api/src/sports_api/enrollments.py, api/src/sports_api/icsfeed.py]
