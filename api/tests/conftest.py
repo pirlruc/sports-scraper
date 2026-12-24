@@ -1,7 +1,6 @@
 """Database fixtures backed by the Compose Postgres service."""
 
 import os
-import time
 from collections.abc import Iterator
 
 import psycopg
@@ -9,7 +8,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from hypothesis import settings as hypothesis_settings
-from sqlalchemy import text
+from sqlalchemy import make_url, text
 from sqlalchemy.orm import Session
 
 from sports_api.config import Settings
@@ -65,13 +64,11 @@ def migrated(settings: Settings) -> Iterator[None]:  # pylint: disable=redefined
     mutmut runs one pytest per processor against the same database, so they take turns.
     """
     os.environ["DATABASE_URL"] = settings.database_url
-    with psycopg.connect(settings.database_url.replace("+psycopg", ""), autocommit=True) as held:
-        # Asked again and again: a waiting statement keeps a snapshot open, and CREATE INDEX
-        # CONCURRENTLY of a migration waits for it, so both would wait until one fails.
-        while held.execute("SELECT pg_try_advisory_lock(%s)", (_TEST_RUN_LOCK,)).fetchone() != (
-            True,
-        ):
-            time.sleep(0.1)
+    # The lock is taken in another database of the server. A statement that waits keeps a snapshot
+    # open, and CREATE INDEX CONCURRENTLY of a migration waits for every snapshot of its database.
+    server = make_url(settings.database_url).set(drivername="postgresql", database="postgres")
+    with psycopg.connect(server.render_as_string(hide_password=False), autocommit=True) as held:
+        held.execute("SELECT pg_advisory_lock(%s)", (_TEST_RUN_LOCK,))
         command.upgrade(Config("alembic.ini"), "head")
         yield
 
