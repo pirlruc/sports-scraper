@@ -16,3 +16,5 @@ playwright-report/
 .cache/
 .uv-venv/
 mutants/
+web/reports/
+web/.stryker-tmp/

@@ -1,8 +1,9 @@
 {
   "packageManager": "npm",
   "commandRunner": {
-    "command": "npm test"
+    "command": "npm run test:mutation"
   },
+  "concurrency": 4,
   "coverageAnalysis": "off",
   "mutate": [
     "src/filters.ts",
