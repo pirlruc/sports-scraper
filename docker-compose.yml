@@ -19,6 +19,31 @@ x-hardened: &hardened
       max-size: 10m
       max-file: "3"
 
+# The API and the worker read the same variables. An empty one falls back to the shared one.
+x-llm: &llm
+  LLM_PROVIDER: ${LLM_PROVIDER:-openai}
+  LLM_BASE_URL: ${LLM_BASE_URL:-}
+  LLM_MODEL: ${LLM_MODEL:-}
+  LLM_API_KEY: ${LLM_API_KEY:-}
+  LLM_DAILY_BUDGET: "${LLM_DAILY_BUDGET:-100}"
+  LLM_WORKER_PROVIDER: ${LLM_WORKER_PROVIDER:-}
+  LLM_WORKER_BASE_URL: ${LLM_WORKER_BASE_URL:-}
+  LLM_WORKER_MODEL: ${LLM_WORKER_MODEL:-}
+  LLM_WORKER_API_KEY: ${LLM_WORKER_API_KEY:-}
+  LLM_WORKER_DAILY_BUDGET: ${LLM_WORKER_DAILY_BUDGET:-}
+  LLM_ANALYSIS_PROVIDER: ${LLM_ANALYSIS_PROVIDER:-}
+  LLM_ANALYSIS_BASE_URL: ${LLM_ANALYSIS_BASE_URL:-}
+  LLM_ANALYSIS_MODEL: ${LLM_ANALYSIS_MODEL:-}
+  LLM_ANALYSIS_API_KEY: ${LLM_ANALYSIS_API_KEY:-}
+  LLM_ANALYSIS_DAILY_BUDGET: ${LLM_ANALYSIS_DAILY_BUDGET:-}
+  LLM_PREFILL_PROVIDER: ${LLM_PREFILL_PROVIDER:-}
+  LLM_PREFILL_BASE_URL: ${LLM_PREFILL_BASE_URL:-}
+  LLM_PREFILL_MODEL: ${LLM_PREFILL_MODEL:-}
+  LLM_PREFILL_API_KEY: ${LLM_PREFILL_API_KEY:-}
+  LLM_PREFILL_DAILY_BUDGET: ${LLM_PREFILL_DAILY_BUDGET:-}
+  # Encrypts the model keys that are entered in /ops.
+  SETTINGS_KEY: ${SETTINGS_KEY:-}
+
 services:
   postgres:
     <<: *hardened
@@ -59,6 +84,7 @@ services:
     <<: *hardened
     build: ./api
     environment:
+      <<: *llm
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       API_KEY: ${API_KEY}
       BIND_HOST: 0.0.0.0
@@ -72,11 +98,6 @@ services:
       CACHE_DIR: /opt/sports/.cache
       # The analysis reads regulations from the same sites as the worker.
       SCRAPER_PRIVATE_NONCOMMERCIAL: "${SCRAPER_PRIVATE_NONCOMMERCIAL:-false}"
-      LLM_PROVIDER: ${LLM_PROVIDER:-openai}
-      LLM_BASE_URL: ${LLM_BASE_URL:-}
-      LLM_MODEL: ${LLM_MODEL:-}
-      LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_DAILY_BUDGET: "${LLM_DAILY_BUDGET:-100}"
     networks: [default, proxy]
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
@@ -100,6 +121,7 @@ services:
     <<: *hardened
     build: ./api
     environment:
+      <<: *llm
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       API_KEY: ${API_KEY}
       BIND_HOST: 127.0.0.1
@@ -116,12 +138,6 @@ services:
       SEARCH_MAX_QUERIES_PER_DAY: "${SEARCH_MAX_QUERIES_PER_DAY:-20}"
       SEARCH_MAX_URLS_PER_RUN: "${SEARCH_MAX_URLS_PER_RUN:-40}"
       SEARCH_MIN_CONFIDENCE: "${SEARCH_MIN_CONFIDENCE:-6}"
-      LLM_PROVIDER: ${LLM_PROVIDER:-openai}
-      LLM_BASE_URL: ${LLM_BASE_URL:-}
-      LLM_MODEL: ${LLM_MODEL:-}
-      LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_DAILY_BUDGET: "${LLM_DAILY_BUDGET:-100}"
-      LLM_WORKER: "${LLM_WORKER:-false}"
     depends_on:
       api:
         condition: service_healthy

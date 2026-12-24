@@ -28,12 +28,30 @@ x-database-url: &database_url postgresql+psycopg://${POSTGRES_USER:?}:${POSTGRES
 # PROXY_SUBNET moves the network when another stack or the host already uses it. Keep it small.
 x-proxy-subnet: &proxy_subnet ${PROXY_SUBNET:-10.213.77.0/28}
 
+# The API and the worker read the same variables. An empty one falls back to the shared one.
 x-llm: &llm
   LLM_PROVIDER: ${LLM_PROVIDER:-openai}
   LLM_BASE_URL: ${LLM_BASE_URL:-}
   LLM_MODEL: ${LLM_MODEL:-}
   LLM_API_KEY: ${LLM_API_KEY:-}
   LLM_DAILY_BUDGET: "${LLM_DAILY_BUDGET:-100}"
+  LLM_WORKER_PROVIDER: ${LLM_WORKER_PROVIDER:-}
+  LLM_WORKER_BASE_URL: ${LLM_WORKER_BASE_URL:-}
+  LLM_WORKER_MODEL: ${LLM_WORKER_MODEL:-}
+  LLM_WORKER_API_KEY: ${LLM_WORKER_API_KEY:-}
+  LLM_WORKER_DAILY_BUDGET: ${LLM_WORKER_DAILY_BUDGET:-}
+  LLM_ANALYSIS_PROVIDER: ${LLM_ANALYSIS_PROVIDER:-}
+  LLM_ANALYSIS_BASE_URL: ${LLM_ANALYSIS_BASE_URL:-}
+  LLM_ANALYSIS_MODEL: ${LLM_ANALYSIS_MODEL:-}
+  LLM_ANALYSIS_API_KEY: ${LLM_ANALYSIS_API_KEY:-}
+  LLM_ANALYSIS_DAILY_BUDGET: ${LLM_ANALYSIS_DAILY_BUDGET:-}
+  LLM_PREFILL_PROVIDER: ${LLM_PREFILL_PROVIDER:-}
+  LLM_PREFILL_BASE_URL: ${LLM_PREFILL_BASE_URL:-}
+  LLM_PREFILL_MODEL: ${LLM_PREFILL_MODEL:-}
+  LLM_PREFILL_API_KEY: ${LLM_PREFILL_API_KEY:-}
+  LLM_PREFILL_DAILY_BUDGET: ${LLM_PREFILL_DAILY_BUDGET:-}
+  # Encrypts the model keys that are entered in /ops.
+  SETTINGS_KEY: ${SETTINGS_KEY:-}
 
 services:
   postgres:
@@ -114,7 +132,6 @@ services:
     image: ghcr.io/pirlruc/sports-scraper-api:${SPORTS_VERSION:?}@${SPORTS_API_DIGEST:?}
     environment:
       <<: *llm
-      LLM_WORKER: "${LLM_WORKER:-false}"
       DATABASE_URL: *database_url
       API_KEY: ${API_KEY:?}
       HTTP_DELAY_SECONDS: "${HTTP_DELAY_SECONDS:-3}"
