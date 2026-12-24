@@ -38,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A race of several days, a deadline written only in a price phase, and a village named together with its municipality are read from the sources.
 - A race of several days stays in the list, in "this weekend", and in a date filter until its last day.
 - A village written with its district, such as "Pataias, Leiria", goes to its own municipality. A venue that ends in its town, such as "Tapada Real de Mafra", goes to that town. When a calendar writes only the district, a town in the name of the race decides, as in "São Silvestre de Sousel".
+- A race of 100 miles written as "100M" is no longer stored with 100 metres, and a race of 500 km is kept.
+- "Lousa, Loures" is no longer taken for the town of Lousã.
 - A malformed link in a page, a date that does not exist, and a value too large for the database are skipped or refused, and no longer end a crawl or give a 500.
 - A search for `%` or `_` finds those characters, and no longer every race.
 - The pre-fill no longer shares the database session of a request that already ended.

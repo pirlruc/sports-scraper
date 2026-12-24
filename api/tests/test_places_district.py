@@ -18,6 +18,8 @@ from sports_api.places import find_municipality, settle_place
         ("Pataias, Concelho de Leiria", "Leiria"),
         ("Jardim, Leiria", "Leiria"),
         ("Praia da Tocha, Coimbra", "Cantanhede"),
+        ("Lousa, Loures", "Loures"),
+        ("Lousa, Coimbra", "Lousã"),
         ("Régua", "Peso da Régua"),
         ("Proença a Nova", "Proença-a-Nova"),
     ],

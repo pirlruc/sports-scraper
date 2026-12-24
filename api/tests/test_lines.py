@@ -20,6 +20,9 @@ _DAY = date(2027, 5, 30)
         ("21K", "21 km", 21),
         ("Ultra 55km (2500 D+)", "Ultra", 55),
         ("Corrida Jovem: 1.500 metros", "Corrida Jovem", 1.5),
+        ("TAUTE XL 100M (100 Milhas)", "TAUTE XL", 160.934),
+        ("Trail 50 milhas", "Trail", 80.467),
+        ("Aventura 500K (Solo)", "Aventura", 500),
     ],
 )
 def test_lengths(line: str, name: str, km: float) -> None:

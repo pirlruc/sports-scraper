@@ -16,6 +16,7 @@ _PREFIX = re.compile(
 _STATED = re.compile(r"\b(?:concelho|municipio) d[aeo]s? ([^,;()/|]+)")
 # Lousa is a village of Loures. Without its accent, the town of Lousã has the same letters.
 _LOUSA = re.compile(r"^\s*Lousa\s*$")
+_LOUSA_OF = re.compile(r"^\s*Lousa\s*[,;(/|-](?!.*Coimbra)")
 # ``Tapada Real de Mafra`` is a venue that ends in its town. A street is named after any town.
 _STREET = re.compile(r"^(?:rua|avenida|av|estrada|largo|praca|travessa)\b")
 _OF = re.compile(r"\sd[aeo]s?\s")
@@ -35,7 +36,8 @@ def find_municipality(text: str, region: str = "") -> Place | None:
     Returns:
         The municipality, or None.
     """
-    folded = normalize_name(text)
+    # ``Lousa, Loures`` names the town after the village.
+    folded = normalize_name(_LOUSA_OF.sub("", text))
     # Lagoa and Calheta exist twice. The islands decide which one is meant.
     wanted = "azores" if _AZORES.search(folded) else region
     if _LOUSA.match(text):

@@ -2,6 +2,7 @@
 
 import re
 from datetime import UTC, date, datetime
+from html import unescape
 
 from sports_api.adapters_html import (
     HtmlNode,
@@ -143,4 +144,4 @@ def _add_offers(draft: EventDraft, offers: list[OfferLd]) -> None:
 
 def _names(offers: list[OfferLd]) -> list[str]:
     """Return the names of the offers."""
-    return [offer.name for offer in offers]
+    return [unescape(offer.name) for offer in offers]
