@@ -1374,7 +1374,7 @@ export interface components {
             /** Distances */
             distances?: components["schemas"]["DistanceEdit"][];
             /** Unlock */
-            unlock?: ("bib_pickup_info" | "dates" | "edition_number" | "event_type" | "guia_do_atleta_url" | "has_bag_drop" | "has_chip_timing" | "has_pacers" | "has_showers" | "has_shuttle" | "includes_medal" | "includes_post_race_meal" | "includes_tshirt" | "is_youth" | "locality" | "mandatory_gear_summary" | "name" | "news_url" | "official_url" | "organizer_name" | "place" | "refund_transfer_policy" | "registration_url" | "regulamento_url" | "results_url" | "start_place" | "start_time" | "status" | "timing_provider")[];
+            unlock?: ("bib_pickup_info" | "circuits" | "dates" | "edition_number" | "event_type" | "guia_do_atleta_url" | "has_bag_drop" | "has_chip_timing" | "has_pacers" | "has_showers" | "has_shuttle" | "includes_medal" | "includes_post_race_meal" | "includes_tshirt" | "is_youth" | "locality" | "mandatory_gear_summary" | "name" | "news_url" | "official_url" | "organizer_name" | "place" | "refund_transfer_policy" | "registration_url" | "regulamento_url" | "results_url" | "start_place" | "start_time" | "status" | "timing_provider")[];
         };
         /**
          * EventEditOut
@@ -1474,6 +1474,8 @@ export interface components {
             has_showers: boolean;
             /** Includes Tshirt */
             includes_tshirt: boolean;
+            /** Circuits */
+            circuits: string[];
         };
         /**
          * EventFactsEdit
@@ -1564,6 +1566,8 @@ export interface components {
             includes_tshirt?: boolean;
             /** Includes Medal */
             includes_medal?: boolean;
+            /** Circuits */
+            circuits?: string[];
         };
         /**
          * EventPageOut

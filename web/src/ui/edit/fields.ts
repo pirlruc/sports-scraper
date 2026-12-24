@@ -43,6 +43,7 @@ export const EVENT_GROUPS: { title: string; fields: Spec<Facts>[] }[] = [
       { key: "organizer_name", label: t("organizer"), kind: "text" },
       { key: "edition_number", label: t("edition"), kind: "number", min: 1, max: 999 },
       { key: "is_youth", label: t("youthRace"), kind: "flag" },
+      { key: "circuits", label: t("circuitsByLine"), kind: "lines" },
     ],
   },
   {
@@ -142,6 +143,9 @@ function optionText(key: string, value: unknown): string | undefined {
 export function shown(key: string, value: unknown): string {
   if (typeof value === "boolean") {
     return t(value ? "yes" : "no");
+  }
+  if (Array.isArray(value)) {
+    return value.join(", ") || "—";
   }
   return optionText(key, value) || String(value ?? "") || "—";
 }

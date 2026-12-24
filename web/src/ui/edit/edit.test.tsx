@@ -210,6 +210,19 @@ test("a closed distance opens when one of its values is refused", async () => {
   view.unmount();
 });
 
+test("circuits are typed one per line", async () => {
+  const { sent, api } = recorder();
+  const view = await render(PATH, api);
+  assert.equal(find(view, "edit-circuits")?.value, "Circuito A");
+  await type(view, "edit-circuits", "Circuito A\n");
+  assert.equal(find(view, "edit-circuits")?.value, "Circuito A\n", "a new line can be begun");
+  assert.equal(find(view, "edit-save")?.disabled, true);
+  await type(view, "edit-circuits", "Circuito A\nLiga B");
+  await submit(view);
+  assert.deepEqual(sent[0]?.facts, { circuits: ["Circuito A", "Liga B"] });
+  view.unmount();
+});
+
 test("without a model there is no analysis", async () => {
   const view = await render(PATH, fakeApi());
   assert.ok(find(view, "edit-form"));
@@ -218,7 +231,7 @@ test("without a model there is no analysis", async () => {
 });
 
 const PROPOSAL: EventEdit = {
-  facts: { event_type: "road", has_chip_timing: true, edition_number: 7 },
+  facts: { event_type: "road", has_chip_timing: true, edition_number: 7, circuits: ["A", "B"] },
   distances: [
     { id: "d", facts: { cutoff_minutes: 240 } },
     {
@@ -249,6 +262,7 @@ test("ticked proposals go to the form, and only saving stores them", async () =>
   assert.ok(find(view, "analysis-truncated"));
   assert.match(text(view, "analysis"), /Trail → Estrada/);
   assert.match(text(view, "analysis"), /Nova distância: Caminhada/);
+  assert.match(text(view, "analysis"), /Circuito A → A, B/);
   assert.equal(find(view, "quote-event_type")?.textContent, "corrida de estrada");
   assert.equal(find(view, "quote-distance-1")?.textContent, "Caminhada de 5 km");
   assert.equal(find(view, "quote-distance-0"), null);

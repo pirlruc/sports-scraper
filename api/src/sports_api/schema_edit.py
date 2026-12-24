@@ -8,7 +8,14 @@ from collections.abc import Callable, Iterable
 from datetime import date, datetime, time
 from typing import Annotated, Self
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 from pydantic.config import JsonDict
 
 from sports_api.attributes import TIMING_COMPANIES
@@ -60,6 +67,8 @@ _Cents = Annotated[int, Field(ge=0, le=500_000)]
 _Metres = Annotated[int | None, Field(ge=0, le=25_000)]
 _Prose = Annotated[str, Field(max_length=2_000)]
 _Link = Annotated[str, Field(max_length=2_000)]
+_Circuit = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+MAX_CIRCUITS = 20
 _MAX_DISTANCES = 40
 _MAX_WINDOWS = 20
 
@@ -110,6 +119,9 @@ class EventFactsEdit(BaseModel):
     includes_post_race_meal: bool = False
     includes_tshirt: bool = False
     includes_medal: bool = False
+    circuits: Annotated[list[_Circuit], Field(max_length=MAX_CIRCUITS)] = Field(
+        default_factory=list
+    )
 
 
 class DistanceFactsEdit(BaseModel):

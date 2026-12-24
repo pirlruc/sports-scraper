@@ -2,13 +2,23 @@ import type { ReactNode } from "react";
 import { t } from "../../i18n/catalog.ts";
 import { FIELD, FIELD_LABEL } from "../styles.ts";
 
-type Value = string | number | boolean | null | undefined;
+type Value = string | number | boolean | readonly string[] | null | undefined;
 
 export interface FieldSpec {
   key: string;
   label: string;
   kind:
-    "text" | "url" | "date" | "time" | "number" | "decimal" | "area" | "flag" | "maybe" | "choice";
+    | "text"
+    | "url"
+    | "date"
+    | "time"
+    | "number"
+    | "decimal"
+    | "area"
+    | "lines"
+    | "flag"
+    | "maybe"
+    | "choice";
   options?: readonly (readonly [string, string])[];
   required?: boolean;
   min?: number;
@@ -25,12 +35,25 @@ const INPUT: Partial<Record<FieldSpec["kind"], string>> = {
 };
 const MAYBE = { "": null, yes: true, no: false } as const;
 
+/** These take several lines, so they get the whole width. */
+function isWide(kind: FieldSpec["kind"]): boolean {
+  return kind === "area" || kind === "lines";
+}
+
 /** Read a typed value. An empty number, date, or time is no value. */
 function read(kind: FieldSpec["kind"], text: string): Value {
+  if (kind === "lines") {
+    return text.split("\n");
+  }
   if (kind === "number" || kind === "decimal") {
     return text === "" ? null : Number(text);
   }
   return (kind === "date" || kind === "time") && text === "" ? null : text;
+}
+
+/** A value as the control holds it. A list has one line per item. */
+function written(value: Value): string {
+  return Array.isArray(value) ? value.join("\n") : String(value ?? "");
 }
 
 function maybeCode(value: Value): string {
@@ -69,7 +92,7 @@ export function Field({
     );
   }
   return (
-    <div className={`min-w-0 ${spec.kind === "area" ? "sm:col-span-2" : ""}`}>
+    <div className={`min-w-0 ${isWide(spec.kind) ? "sm:col-span-2" : ""}`}>
       <label className={FIELD_LABEL}>
         {spec.label}
         <Control spec={spec} value={value} testId={testId} onChange={onChange} />
@@ -90,15 +113,15 @@ function Control({
   testId: string;
   onChange: (value: Value) => void;
 }) {
-  const text = String(value ?? "");
-  if (spec.kind === "area") {
+  const text = written(value);
+  if (isWide(spec.kind)) {
     return (
       <textarea
         data-testid={testId}
         rows={3}
         maxLength={2000}
         value={text}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => onChange(read(spec.kind, event.target.value))}
         className={`${FIELD} py-2`}
       />
     );

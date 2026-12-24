@@ -47,6 +47,7 @@ class EventFacts(BaseModel):
     has_bag_drop: bool
     has_showers: bool
     includes_tshirt: bool
+    circuits: list[str]
 
 
 class DistanceFacts(BaseModel):

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The edit page corrects the circuits of a race, one per line. A corrected list has its own lock (`circuits`), so no source or model changes it. The analysis of a regulamento can propose more circuits, and never removes one.
+
 ### Fixed
 
 - A finished race whose page moves it to a coming day is no longer shown as over.

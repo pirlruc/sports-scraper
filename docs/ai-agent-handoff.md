@@ -114,6 +114,7 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - `read_document` asks the model before any row is locked, and `apply_reading` stores the answer. Keep the call outside `tracked()`: `ask_about` commits the session before it asks.
 - `display_name` of an event or a distance is a tidied spelling. Show `title`, never `name`, and match by `name`: `tidy.shown_name` drops a spelling with other letters or numbers.
 - `circuits.py` is the only list of named circuits. A new series needs a line in `_SERIES`; an association needs none when its name ends in its district.
+- `circuits` is a list with a lock like any single field. The form sends one name per line (kind `lines` in `Field.tsx`), `typed_circuits` keeps names that no rule knows, and the analysis only adds.
 - `places.py` settles the municipality and the village: "concelho de X" in the text wins over the name of the race, because names such as Lousa exist in several municipalities.
 - `cardFacts.ts` decides what a card shows, and `places/photos.ts` which photo. The photos are a reviewed choice in `api/scripts/place_photos.csv`, not the first hit of a search. Commons answers 429 to fast clients, so the script waits.
 - `web/src/ui/ops/queries.ts` holds every read of the operator pages. A new panel uses a hook from there, so the tabs and the panels share one request.

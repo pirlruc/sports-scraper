@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
+from sports_api.circuits import typed_circuits
 from sports_api.editions import edition_and_key
 from sports_api.gazetteer import fill_missing
 from sports_api.locks import LOCKS, SINGLE_LOCKS, locks_of, stored_span
@@ -112,6 +113,8 @@ def _edit_facts(event: Event, body: EventEdit) -> None:
     """Write the corrected facts, and what follows from them."""
     given = body.facts.model_fields_set
     _write(event, body.facts, given.intersection(SINGLE_LOCKS))
+    if "circuits" in given:
+        event.circuits = typed_circuits(_clean("circuits", name) for name in body.facts.circuits)
     if "name" in given:
         _rename(event, body.facts.name)
     if given.intersection(LOCKS["event_type"]):

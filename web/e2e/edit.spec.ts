@@ -31,6 +31,16 @@ test("the operator corrects a race, and the field is locked", async ({ page }) =
   await expect(page.getByTestId("edit-note")).toHaveText("Alterações guardadas.");
   await expect(page.getByTestId("lock-bib_pickup_info")).toBeVisible();
 
+  const circuit = `Circuito ${Date.now().toString(36)}`;
+  await page.getByTestId("edit-circuits").fill(`${circuit}\n`);
+  await page.getByTestId("edit-save").click();
+  await expect(page.getByTestId("lock-circuits")).toBeVisible();
+  await expect(page.getByTestId("edit-circuits")).toHaveValue(circuit);
+  const after = (await (await page.request.get(`/api/v1/events/${SLUG}`)).json()) as {
+    circuits: string[];
+  };
+  expect(after.circuits).toEqual([circuit]);
+
   await expectAccessible(page, "the edit page");
   const spill = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

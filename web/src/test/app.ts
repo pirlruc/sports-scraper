@@ -91,6 +91,7 @@ export const editable: EditableEvent = {
     results_url: "",
     edition_number: null,
     timing_provider: "",
+    circuits: ["Circuito A"],
     has_chip_timing: null,
     has_pacers: null,
     is_youth: false,
