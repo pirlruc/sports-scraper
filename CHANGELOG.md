@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-24
+
 ### Added
 
 - The edit page corrects the circuits of a race, one per line. A corrected list has its own lock (`circuits`), so no source or model changes it. The analysis of a regulamento can propose more circuits, and never removes one.
@@ -26,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- PostgreSQL 18.7 replaces 18.6 in the Compose files. The new image has fixes for known High and Critical findings in its system packages.
+- The images of the newest release are scanned every week, and their signatures are checked.
 - The API key and the database address are left out when the settings are printed.
 - A redirect to an address with a user name or a password is refused.
 - The rate limiter forgets the client that was quiet longest, not the one that came first.
