@@ -45,6 +45,27 @@ def test_same_source_row_is_found_again(session: Session) -> None:
     assert again.id == first.id
 
 
+def test_a_village_does_not_replace_the_town(session: Session) -> None:
+    """A calendar can name only the village, after its page named the town too."""
+    event = upsert_event(session, _draft("atrp", "Igreja Nova, Mafra"))
+    assert (event.municipality, event.locality) == ("Mafra", "Igreja Nova")
+    upsert_event(session, _draft("atrp", "Igreja Nova"))
+    assert (event.municipality, event.locality) == ("Mafra", "Igreja Nova")
+    upsert_event(session, _draft("atrp", "Santa Cita (Tomar)"))
+    assert (event.municipality, event.locality) == ("Tomar", "Santa Cita")
+    upsert_event(session, _draft("atrp", "Évora"))
+    assert (event.municipality, event.locality) == ("Évora", "")
+
+
+def test_circuits_of_a_source_and_of_the_name(session: Session) -> None:
+    """Both count, and a second reading adds nothing twice."""
+    draft = _draft("fpatletismo")
+    draft.name, draft.circuits = "Best Trail Series Ficticia", ["Circuito de Trail da FPA"]
+    event = upsert_event(session, draft)
+    upsert_event(session, draft)
+    assert event.circuits == ["Best Trail Series", "Circuito de Trail da FPA"]
+
+
 def test_merge_precedence(session: Session) -> None:
     """Test merge precedence across sources."""
     original = upsert_event(session, _draft("other"))

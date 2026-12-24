@@ -131,10 +131,12 @@ def _better_type(listed: EventDraft, title: str) -> tuple[str, str]:
 
 
 def _better_place(listed: str, richer: str) -> str:
-    """Prefer the place that names a municipality. The calendar wins a tie."""
-    if listed and (find_municipality(listed) is not None or not richer):
-        return listed
-    return richer if richer and find_municipality(richer) is not None else listed or richer
+    """Prefer the place that names a municipality. The calendar wins a tie of two towns."""
+    town, page_town = find_municipality(listed), find_municipality(richer)
+    if page_town is not None and town in {None, page_town}:
+        # The page can also name the village.
+        return richer
+    return listed or richer
 
 
 def enrich_event(crawl: Crawl, event: Event, page: FetchResult) -> None:

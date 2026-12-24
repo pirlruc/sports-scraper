@@ -1283,12 +1283,19 @@ export interface components {
             district: string;
             /** Municipality */
             municipality: string;
+            /**
+             * Locality
+             * @default
+             */
+            locality: string;
             /** Latitude */
             latitude?: number | null;
             /** Longitude */
             longitude?: number | null;
             /** Start Date */
             start_date: string;
+            /** End Date */
+            end_date?: string | null;
             /** Status */
             status: string;
             /**
@@ -1296,10 +1303,14 @@ export interface components {
              * @enum {string}
              */
             enrollment_status: "open" | "opening_soon" | "closing_soon" | "sold_out" | "upcoming" | "unconfirmed" | "cancelled" | "completed";
+            /** Enrollment Closes At */
+            enrollment_closes_at?: string | null;
             /** Certifications */
             certifications?: ("ATRP" | "FPA_certified" | "World_Athletics" | "UTMB_Index" | "ITRA")[];
             /** Competitions */
             competitions?: ("fpa_national_trail_ultra_endurance" | "fpa_national_trail_ultra" | "fpa_national_trail" | "fpa_national_marathon" | "fpa_national_half_marathon" | "fpa_national_road" | "fpa_national_cross_country" | "atrp_national_trail_ultra_endurance" | "atrp_national_trail_ultra" | "atrp_national_trail" | "regional_championship" | "regional_circuit")[];
+            /** Circuits */
+            circuits?: string[];
             /** Edition Number */
             edition_number?: number | null;
             /** Organizer Slug */
@@ -1602,12 +1613,19 @@ export interface components {
             district: string;
             /** Municipality */
             municipality: string;
+            /**
+             * Locality
+             * @default
+             */
+            locality: string;
             /** Latitude */
             latitude?: number | null;
             /** Longitude */
             longitude?: number | null;
             /** Start Date */
             start_date: string;
+            /** End Date */
+            end_date?: string | null;
             /** Status */
             status: string;
             /**
@@ -1615,10 +1633,14 @@ export interface components {
              * @enum {string}
              */
             enrollment_status: "open" | "opening_soon" | "closing_soon" | "sold_out" | "upcoming" | "unconfirmed" | "cancelled" | "completed";
+            /** Enrollment Closes At */
+            enrollment_closes_at?: string | null;
             /** Certifications */
             certifications?: ("ATRP" | "FPA_certified" | "World_Athletics" | "UTMB_Index" | "ITRA")[];
             /** Competitions */
             competitions?: ("fpa_national_trail_ultra_endurance" | "fpa_national_trail_ultra" | "fpa_national_trail" | "fpa_national_marathon" | "fpa_national_half_marathon" | "fpa_national_road" | "fpa_national_cross_country" | "atrp_national_trail_ultra_endurance" | "atrp_national_trail_ultra" | "atrp_national_trail" | "regional_championship" | "regional_circuit")[];
+            /** Circuits */
+            circuits?: string[];
             /** Edition Number */
             edition_number?: number | null;
             /** Organizer Slug */

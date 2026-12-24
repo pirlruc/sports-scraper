@@ -3,13 +3,14 @@
 from sqlalchemy.orm import Session
 
 from sports_api.adapters_types import DistanceDraft, WindowDraft
+from sports_api.circuits import settle_circuits
 from sports_api.llm_schema import LlmDistanceOut, LlmExtractionOut
 from sports_api.modalities import DEFAULT_TYPE
 from sports_api.models import Event, RaceDistance
 from sports_api.pipeline_children import add_unlisted
 from sports_api.pipeline_windows import add_first_windows
 from sports_api.textutil import normalize_name
-from sports_api.tidy import is_same_name
+from sports_api.tidy import is_same_name, village
 
 
 def apply_llm_extraction(session: Session, event: Event, extracted: LlmExtractionOut) -> None:
@@ -33,12 +34,12 @@ def _tidy_event(event: Event, extracted: LlmExtractionOut) -> None:
     """Store a tidier spelling of the name, the village, and the circuits by name."""
     if is_same_name(event.name, extracted.display_name):
         event.display_name = extracted.display_name
-    in_town = is_same_name(event.municipality, extracted.locality)
-    if not event.locality and extracted.locality and not in_town:
-        event.locality = extracted.locality
-        words = [*event.search_text.split(), *normalize_name(extracted.locality).split()]
+    place = village(extracted.locality, event.municipality)
+    if not event.locality and place:
+        event.locality = place
+        words = [*event.search_text.split(), *normalize_name(place).split()]
         event.search_text = " ".join(dict.fromkeys(words))
-    event.circuits = sorted({*event.circuits, *extracted.circuits})
+    event.circuits = sorted({*event.circuits, *settle_circuits(extracted.circuits)})
 
 
 def _fill_event_links(event: Event, extracted: LlmExtractionOut) -> None:

@@ -26,6 +26,8 @@ _DAY_PARTS = re.compile(
 )
 # Lines between a date range and its first price.
 _MAX_GAP = 2
+# A deadline earlier than this is a page of an older edition.
+_LONGEST_SALE = timedelta(days=366)
 
 
 @dataclass
@@ -172,3 +174,25 @@ def link_phases(phases: list[Phase]) -> list[Phase]:
         if phase.opens is None and before.closes < phase.closes:
             phase.opens = before.closes + timedelta(days=1)
     return phases
+
+
+def listed_prices(lines: list[str], deadline: date | None, event_day: date) -> list[Phase]:
+    """Read one price per race below the heading ``Preços``, all until one deadline.
+
+    Args:
+        lines: Page text, one entry per visible line.
+        deadline: Last day to sign up, or None.
+        event_day: Race day.
+
+    Returns:
+        One phase, or none without a deadline or a price.
+    """
+    if deadline is None or not event_day - _LONGEST_SALE < deadline <= event_day:
+        return []
+    folded = [normalize_name(line) for line in lines]
+    start = next((at for at, line in enumerate(folded, 1) if line.startswith("precos")), None)
+    phase = Phase(label="Inscrição", opens=None, closes=deadline)
+    for line in folded[start:] if start is not None else []:
+        if not _add_price(phase, line):
+            break
+    return [phase] if phase.prices else []

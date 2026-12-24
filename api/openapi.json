@@ -6327,6 +6327,11 @@
             "type": "string",
             "title": "Municipality"
           },
+          "locality": {
+            "type": "string",
+            "title": "Locality",
+            "default": ""
+          },
           "latitude": {
             "anyOf": [
               {
@@ -6353,6 +6358,17 @@
             "type": "string",
             "title": "Start Date"
           },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -6370,6 +6386,17 @@
               "completed"
             ],
             "title": "Enrollment Status"
+          },
+          "enrollment_closes_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enrollment Closes At"
           },
           "certifications": {
             "items": {
@@ -6405,6 +6432,13 @@
             },
             "type": "array",
             "title": "Competitions"
+          },
+          "circuits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Circuits"
           },
           "edition_number": {
             "anyOf": [
@@ -7324,6 +7358,11 @@
             "type": "string",
             "title": "Municipality"
           },
+          "locality": {
+            "type": "string",
+            "title": "Locality",
+            "default": ""
+          },
           "latitude": {
             "anyOf": [
               {
@@ -7350,6 +7389,17 @@
             "type": "string",
             "title": "Start Date"
           },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -7367,6 +7417,17 @@
               "completed"
             ],
             "title": "Enrollment Status"
+          },
+          "enrollment_closes_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enrollment Closes At"
           },
           "certifications": {
             "items": {
@@ -7402,6 +7463,13 @@
             },
             "type": "array",
             "title": "Competitions"
+          },
+          "circuits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Circuits"
           },
           "edition_number": {
             "anyOf": [

@@ -21,11 +21,12 @@ def test_portals_are_off_without_the_opt_in() -> None:
 
 
 def test_fpa_month_lists_each_event_once() -> None:
-    """An event of two days keeps the first. The button names the next month."""
+    """An event of two days is one event. The button names the next month."""
     adapter = FpAtletismoAdapter(enabled=True)
     page = saved("fpa_month.html", _FPA)
     (draft,) = adapter.discover(page)
     assert (draft.name, draft.start_date) == ("Corrida Fictícia", date(2026, 12, 19))
+    assert draft.end_date == date(2026, 12, 20)
     assert adapter.next_pages(page) == [f"{_FPA}?mes=2027-01"]
     assert not adapter.next_pages(saved("fpa_event.html", _FPA))
 
@@ -41,6 +42,7 @@ def test_fpa_event_reads_place_tracks_and_links() -> None:
         ("Kids", 0.5),
     ]
     assert draft.distances[0].sub_discipline == "road"
+    assert draft.circuits == ["Circuito de Montanha da FPA", "Circuito de Trail da FPA"]
     assert draft.regulamento_url.endswith("regulamento.pdf")
     assert draft.official_url == "https://corrida.example.test"
     assert adapter.detail(saved("fpa_month.html", _FPA)) is None

@@ -100,6 +100,7 @@ class EventDraft:
     region: str
     municipality: str = ""
     district: str = ""
+    locality: str = ""
     end_date: date | None = None
     latitude: float | None = None
     longitude: float | None = None
@@ -113,6 +114,7 @@ class EventDraft:
     organizer_name: str = ""
     is_youth: bool = False
     certifications: list[str] = field(default_factory=list)
+    circuits: list[str] = field(default_factory=list)
     description: str = ""
     distances: list[DistanceDraft] = field(default_factory=list)
     distances_complete: bool = False

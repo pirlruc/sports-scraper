@@ -15,6 +15,7 @@ from sports_api.adapters import (
 )
 from sports_api.aliases import kept_id
 from sports_api.attributes import competitions_in_name, timing_of_source
+from sports_api.circuits import circuits_in
 from sports_api.config import load_settings
 from sports_api.editions import edition_and_key
 from sports_api.gazetteer import fill_missing
@@ -187,6 +188,7 @@ def _insert_event(session: Session, draft: EventDraft) -> Event:
         region=draft.region,
         district=draft.district,
         municipality=draft.municipality,
+        locality=draft.locality,
         latitude=draft.latitude,
         longitude=draft.longitude,
         start_date=draft.start_date,
@@ -206,6 +208,7 @@ def _insert_event(session: Session, draft: EventDraft) -> Event:
         series_key=key,
         edition_number=edition,
         competitions=competitions_in_name(draft.name),
+        circuits=sorted({*draft.circuits, *circuits_in(draft.name)}),
         timing_provider=timing_of_source(draft.source_id, draft.results_url),
         last_seen_at=datetime.now(UTC),
         price_min_cents=low,

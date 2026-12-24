@@ -310,6 +310,7 @@ def _apply_facts(event: Event, facts: TextFacts) -> None:
     """Store what the text states. A named company is better than the guess from the source."""
     event.edition_number = event.edition_number or facts.edition_number
     event.competitions = sorted({*event.competitions, *facts.competitions})
+    event.circuits = sorted({*event.circuits, *facts.circuits})
     event.timing_provider = facts.timing_provider or event.timing_provider
     if facts.has_chip_timing is not None:
         event.has_chip_timing = facts.has_chip_timing

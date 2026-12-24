@@ -270,6 +270,22 @@ def derive_enrollment_status(
     return _upcoming(stored, windows, now)
 
 
+def signup_deadline(closes: list[datetime], status: str, now: datetime) -> datetime | None:
+    """Return the last instant to sign up.
+
+    Args:
+        closes: Close instants of the phases.
+        status: Enrollment status shown.
+        now: Clock used for the comparison.
+
+    Returns:
+        The last close that is still to come. None when nobody can sign up, or no source says it.
+    """
+    if status in STORED_TERMINAL or status == "sold_out":
+        return None
+    return max((close for close in closes if close > now), default=None)
+
+
 def _sold_out(spots: list[int | None]) -> bool:
     """Sold out."""
     known = [spot for spot in spots if spot is not None]

@@ -17,6 +17,7 @@ from sports_api.adapters_races import to_distance
 from sports_api.adapters_season import lisbon_today, upcoming_day
 from sports_api.adapters_tier1b import GatedTier1BAdapter
 from sports_api.adapters_types import DistanceDraft, EventDraft, HTMLParser
+from sports_api.circuits import circuits_in
 from sports_api.httpclient import FetchResult
 from sports_api.modalities import is_other_sport
 from sports_api.textutil import normalize_name, without_pending
@@ -48,7 +49,7 @@ class FpAtletismoAdapter(GatedTier1BAdapter):
         return [f"{self.entry_urls[0]}?mes={month}"] if month and month != action else []
 
     def discover(self, page: FetchResult) -> list[EventDraft]:
-        """Parse the day cells. An event of several days keeps its first one.
+        """Parse the day cells. An event of several days is in each of them.
 
         Args:
             page: Calendar page.
@@ -67,7 +68,7 @@ class FpAtletismoAdapter(GatedTier1BAdapter):
                 title = without_pending(node_text(link))
                 if title and not is_other_sport(title):
                     draft = make_event_draft(self.source_id, url, url, title, start, "")
-                    found.setdefault(url, draft)
+                    found.setdefault(url, draft).end_date = start
         return list(found.values())
 
     def detail(self, page: FetchResult) -> EventDraft | None:
@@ -90,6 +91,7 @@ class FpAtletismoAdapter(GatedTier1BAdapter):
         draft = make_event_draft(self.source_id, page.url, page.url, title, start, "")
         draft.municipality = [*when.split("·"), ""][1].strip()
         draft.organizer_name = _term(root, "organizacao")[:200]
+        draft.circuits = _circuits(root)
         draft.distances = _tracks(root, draft.sub_discipline)
         links = {normalize_name(node_text(link)): node_url(link, "") for link in root.css("a")}
         draft.regulamento_url = links.get("regulamento", "")
@@ -103,6 +105,13 @@ def _term(root: HTMLParser, name: str) -> str:
         if normalize_name(node_text(node)) == name and node.parent is not None:
             return node_text(node.parent.css_first("dd"))
     return ""
+
+
+def _circuits(root: HTMLParser) -> list[str]:
+    """Read the links to the circuits of the federation for which the race counts."""
+    tags = root.css("ul[aria-label='Sobre o evento'] a[href*='/home/circuitos/']")
+    names = [circuits_in(f"Circuito de {node_text(tag)} da FPA") for tag in tags]
+    return sorted({name for found in names for name in found})
 
 
 def _tracks(root: HTMLParser, sub: str) -> list[DistanceDraft]:

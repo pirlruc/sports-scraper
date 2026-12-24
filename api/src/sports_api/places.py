@@ -5,12 +5,17 @@ import re
 from sports_api.adapters_types import EventDraft
 from sports_api.gazetteer import Place, lookup, lookup_parish
 from sports_api.textutil import normalize_name
+from sports_api.tidy import village
 
 _SPLIT = re.compile(r"[,;/|·()\u2013\u2014]|\s-\s")
 _PREFIX = re.compile(
     r"^(?:(?:concelho|municipio|cidade|vila|baia|estadio|pista|parque|centro|municipal)\s+)+"
     r"d[aeo]s?\s+"
 )
+# ``Lousa (Concelho de Loures)`` says which town it is.
+_STATED = re.compile(r"\b(?:concelho|municipio) d[aeo]s? ([^,;()/|]+)")
+# Lousa is a village of Loures. Without its accent, the town of Lousã has the same letters.
+_LOUSA = re.compile(r"^\s*Lousa\s*$")
 _AZORES = re.compile(r"\b(?:acores|azores|sao miguel|sao jorge)\b")
 
 
@@ -30,7 +35,10 @@ def find_municipality(text: str, region: str = "") -> Place | None:
     folded = normalize_name(text)
     # Lagoa and Calheta exist twice. The islands decide which one is meant.
     wanted = "azores" if _AZORES.search(folded) else region
-    parts = [part.strip() for part in (folded, *_SPLIT.split(folded))]
+    if _LOUSA.match(text):
+        return lookup("loures")
+    stated = [match.group(1).strip() for match in _STATED.finditer(folded)]
+    parts = [*stated, *(part.strip() for part in (folded, *_SPLIT.split(folded)))]
     for part in parts:
         place = _municipality(part, azores=wanted == "azores")
         if place is not None:
@@ -78,6 +86,9 @@ def settle_place(draft: EventDraft) -> None:
     place = find_municipality(draft.municipality, region)
     if place is None:
         return
+    written = draft.municipality
+    if _SPLIT.search(written) or lookup_parish(normalize_name(written)) or _LOUSA.match(written):
+        draft.locality = village(written, place.name)
     draft.municipality = place.name
     draft.district = place.district
     draft.region = region_of(place.district)

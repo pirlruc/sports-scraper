@@ -7,6 +7,14 @@ from sports_api.textutil import normalize_name
 # All that is not part of a number such as 21 or 21,1.
 _NOT_NUMBER = re.compile(r"[^\d.,:]|(?<!\d)[.,:]|[.,:](?!\d)")
 _MARK = re.compile(r"[\W_]+")
+_PART = re.compile(r"[,;/|()\u2013\u2014]|\s-\s|\bconcelho\b", re.IGNORECASE)
+# Words that start the name of a venue, or of no place at all.
+_NOT_VILLAGE = re.compile(
+    r"(?:a designar|av|avenida|camara|campo|casa|centro|cidade|complexo|diversos|edificio|escola"
+    r"|estadio|expo|hotel|jardim|junto|largo|local|marginal|mercado|municipio|parque|pavilhao"
+    r"|piscinas?|portugal|pousada|praca|quinta|rua|sede|varios)\b"
+)
+_VILLAGE_LENGTH = 40
 
 
 def is_same_name(name: str, tidied: str) -> bool:
@@ -33,6 +41,24 @@ def shown_name(name: str, tidied: str) -> str:
         The tidied one while it is the same name. A source can rename a race later.
     """
     return tidied if tidied and is_same_name(name, tidied) else name
+
+
+def village(text: str, municipality: str) -> str:
+    """Return the village at the start of a place such as ``Santa Cita (Tomar)``.
+
+    Args:
+        text: Place as a source or a model writes it.
+        municipality: Town of the race.
+
+    Returns:
+        The village, or an empty text for a venue, an address, or the town itself.
+    """
+    first = " ".join(_PART.split(text, maxsplit=1)[0].split())
+    folded = normalize_name(first)
+    is_name = first[:1].isupper() and len(first) <= _VILLAGE_LENGTH
+    if not is_name or _NOT_VILLAGE.match(folded) or any(mark.isdigit() for mark in first):
+        return ""
+    return "" if is_same_name(first, municipality) else first
 
 
 def _letters(name: str) -> str:

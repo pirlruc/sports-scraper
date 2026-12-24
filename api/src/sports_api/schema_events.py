@@ -25,13 +25,17 @@ class EventSummaryOut(BaseModel):
     region: RegionCode
     district: str
     municipality: str
+    locality: str = ""
     latitude: float | None = None
     longitude: float | None = None
     start_date: str
+    end_date: str | None = None
     status: str
     enrollment_status: EnrollmentCode
+    enrollment_closes_at: str | None = None
     certifications: list[CertificationCode] = Field(default_factory=list)
     competitions: list[CompetitionCode] = Field(default_factory=list)
+    circuits: list[str] = Field(default_factory=list)
     edition_number: int | None = None
     organizer_slug: str | None = None
     timing_provider: str | None = None
