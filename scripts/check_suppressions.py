@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Vendored from pirlruc/commondevops@v6.20.1 (b42163fe5b4b922f545fb1811d0397ac1d70af08).
+# Vendored from pirlruc/commondevops@v6.33.0 (f7932e71ccde0323e83423dc58a2633d8d1a6341).
 """Fail a diff that adds a suppression or lowers a numeric gate.
 
 A suppression marker on an added line is allowed only when that line cites
@@ -29,6 +29,8 @@ from suppression_gates import (
     deviation_gap_problems,
     threshold_problems,
     weaker_change,
+    weaker_gate,
+    without_recorded,
 )
 from suppression_markers import is_test_path, marker_labels
 from suppression_parse import (
@@ -61,17 +63,19 @@ __all__ = [
     "suppression_problems",
     "threshold_problems",
     "weaker_change",
+    "weaker_gate",
+    "without_recorded",
 ]
 
 
 def _changed_file_problems(root: Path, base: str, diff: str) -> list[str]:
     """Check changed threshold and deviation files for lowerings or gaps."""
     problems: list[str] = []
+    recorded = parse_deviations(_read(root, "docs/guardrail-deviations.yml"))
     for path in changed_paths(diff):
         if path.endswith("profile.thresholds.yml"):
-            problems.extend(
-                threshold_problems(git_show(base, path, root), _read(root, path), path)
-            )
+            found = threshold_problems(git_show(base, path, root), _read(root, path), path)
+            problems.extend(without_recorded(found, recorded))
         if path.endswith("guardrail-deviations.yml"):
             problems.extend(
                 deviation_gap_problems(git_show(base, path, root), _read(root, path))

@@ -1,8 +1,7 @@
-# Weekly mutation testing of the API (PY-TEST-005). The score is not a pull-request gate, because
-# it can change without a code change (CI-029). The floor is `mutation_score_min` of the guardrails
-# profile. pydevops python-mutation.yml cannot start Postgres, which the tests need (pydevops#402),
-# so this workflow runs mutmut from the project lock with a database service. The score comes from
-# api/scripts/mutation_gate.py, which pytest tests.
+# pydevops 4.1.0 (CI-034). Weekly mutation testing of the API (PY-TEST-005). The score is not a
+# pull-request gate, because it can change without a code change (CI-029). mutmut comes from
+# api/uv.lock and [tool.mutmut] of api/pyproject.toml selects the modules. The tests need Postgres,
+# which api/docker-compose.test.yml starts on the port that tests/conftest.py expects.
 
 name: mutation-python
 
@@ -19,59 +18,13 @@ permissions: {}
 
 jobs:
   mutation:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
     permissions:
       contents: read
-    services:
-      postgres:
-        image: postgres:18.6-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
-        env:
-          POSTGRES_USER: sports
-          POSTGRES_PASSWORD: sports
-          POSTGRES_DB: sports
-        ports:
-          - "54330:5432"
-        options: >-
-          --health-cmd "pg_isready -U sports -d sports"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 20
-    steps:
-      - name: Check out the project
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # The floor is in the private guardrails repository, at the commit that this one pins.
-      - name: Check out the guardrails
-        uses: pirlruc/commondevops/.github/actions/checkout-guardrails@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
-        with:
-          token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
-          sparse_checkout: python/profile.thresholds.yml
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
-        with:
-          version: 0.14.0
-
-      - name: Sync the project from its lock
-        working-directory: api
-        run: uv sync --locked --all-groups
-
-      # One child: the database tests share one Postgres.
-      - name: Run mutation testing
-        working-directory: api
-        env:
-          DATABASE_URL: postgresql+psycopg://sports:sports@127.0.0.1:54330/sports
-          API_KEY: test-api-key-0123456789ab
-        run: |
-          set -euo pipefail
-          uv run --no-sync mutmut run --max-children 1
-          uv run --no-sync mutmut export-cicd-stats
-
-      - name: Gate on the profile floor
-        run: >-
-          python3 api/scripts/mutation_gate.py
-          --profile docs/guardrails/python/profile.thresholds.yml
-          --stats api/mutants/mutmut-cicd-stats.json
+    uses: pirlruc/pydevops/.github/workflows/python-mutation.yml@c062711dfefb96233b34f7ed4cd115f080213a96 # 4.1.0
+    with:
+      devops_repository: pirlruc/pydevops
+      devops_ref: c062711dfefb96233b34f7ed4cd115f080213a96
+      working_directory: api
+      test_compose_file: docker-compose.test.yml
+      # Kept equal to the pinned guardrails by scripts/check-threshold-drift.sh.
+      profile: mutation-profile.yml

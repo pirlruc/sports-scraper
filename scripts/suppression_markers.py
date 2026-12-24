@@ -1,4 +1,4 @@
-# Vendored from pirlruc/commondevops@v6.20.1 (b42163fe5b4b922f545fb1811d0397ac1d70af08).
+# Vendored from pirlruc/commondevops@v6.33.0 (f7932e71ccde0323e83423dc58a2633d8d1a6341).
 """Path classification and line-level suppression marker detection.
 
 Maps changed file paths and added diff lines to suppression labels defined in

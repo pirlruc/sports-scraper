@@ -1,4 +1,4 @@
-# Vendored from pirlruc/commondevops@v6.20.1 (b42163fe5b4b922f545fb1811d0397ac1d70af08).
+# Vendored from pirlruc/commondevops@v6.33.0 (f7932e71ccde0323e83423dc58a2633d8d1a6341).
 """Git diff helpers and path extraction for suppression checks.
 
 Wraps ``git diff`` / ``git show`` and extracts added, removed, changed, and

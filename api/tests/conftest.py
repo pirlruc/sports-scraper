@@ -18,6 +18,9 @@ from sports_api.ratelimit import reset_limits
 # A fixed seed makes a failing example repeat on every run (PY-TEST-004).
 hypothesis_settings.register_profile("ci", derandomize=True)
 
+# Advisory lock of a test run. The worker uses 814001 and 814002.
+_TEST_RUN_LOCK = 814900
+
 
 def _database_url() -> str:
     """Use DATABASE_URL, or the first host that accepts the test database.
@@ -55,10 +58,16 @@ def settings() -> Settings:
 
 
 @pytest.fixture(scope="session", autouse=True)
-def migrated(settings: Settings) -> None:  # pylint: disable=redefined-outer-name
-    """Migrated."""
+def migrated(settings: Settings) -> Iterator[None]:  # pylint: disable=redefined-outer-name
+    """Migrate the database, and keep it for this test run alone.
+
+    mutmut runs one pytest per processor against the same database, so they take turns.
+    """
     os.environ["DATABASE_URL"] = settings.database_url
-    command.upgrade(Config("alembic.ini"), "head")
+    with psycopg.connect(settings.database_url.replace("+psycopg", ""), autocommit=True) as held:
+        held.execute("SELECT pg_advisory_lock(%s)", (_TEST_RUN_LOCK,))
+        command.upgrade(Config("alembic.ini"), "head")
+        yield
 
 
 @pytest.fixture

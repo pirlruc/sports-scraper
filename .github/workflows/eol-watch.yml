@@ -1,0 +1,38 @@
+# commondevops v6.33.0 (CI-034). Opens an issue 90 days before the Python or the Node release in use
+# reaches its end of life. The versions come from the files that choose them.
+
+name: eol-watch
+
+on:
+  schedule:
+    - cron: "40 6 1 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  eol-python:
+    permissions:
+      contents: read
+      issues: write
+    uses: pirlruc/commondevops/.github/workflows/common-eol-watch.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      product: python
+      versions_file: api/Dockerfile
+      versions_pattern: "FROM python:([0-9.]+)-alpine"
+      concurrency_suffix: python
+
+  eol-node:
+    permissions:
+      contents: read
+      issues: write
+    uses: pirlruc/commondevops/.github/workflows/common-eol-watch.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      product: nodejs
+      versions_file: web/Dockerfile
+      versions_pattern: "FROM node:([0-9]+)-"
+      concurrency_suffix: node
