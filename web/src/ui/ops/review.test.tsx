@@ -8,7 +8,7 @@ import { attr, find, text, unlock } from "../../test/dom.ts";
 
 async function unlocked(api: Api) {
   clearOperatorKey();
-  const view = await render("/ops", api);
+  const view = await render("/ops/rever", api);
   await unlock(view);
   return view;
 }
@@ -45,7 +45,10 @@ function reviewApi(): Api {
 
 test("the races to review are counted and say what they lack", async () => {
   const view = await unlocked(reviewApi());
-  assert.match(find(view, "ops-review")?.querySelector("h2")?.textContent ?? "", /Rever \(2\)/);
+  assert.match(
+    find(view, "ops-review")?.querySelector("h2")?.textContent ?? "",
+    /Provas a rever \(2\)/,
+  );
   assert.match(
     text(view, "review-serra"),
     /Trail da Serra.*Sintra.*Sem preços.*Sem local de encontro.*Abrir.*Corrigir/,

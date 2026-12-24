@@ -235,7 +235,7 @@ test("an accepted key shows the counters and the failures", async () => {
   clearOperatorKey();
   const { state, api } = guarded();
   state.refused = false;
-  const view = await render("/ops", api);
+  const view = await render("/ops/recolha", api);
   await unlock(view);
   assert.equal(has(view, "ops-denied"), false);
   assert.match(text(view, "ops-jobs"), /ErroUma fonteWeRun.*source is not enabled/);
@@ -256,7 +256,7 @@ test("an accepted key shows the counters and the failures", async () => {
 test("a console that does not answer is not a refused key", async () => {
   clearOperatorKey();
   const { state, call } = flaky(fakeApi().adminJobs.bind(null, "good"));
-  const view = await render("/ops", { ...fakeApi(), adminJobs: call });
+  const view = await render("/ops/recolha", { ...fakeApi(), adminJobs: call });
   await unlock(view);
   assert.equal(has(view, "ops-denied"), false);
   assert.match(text(view, "ops-error"), /Não foi possível ler a consola/);
@@ -284,7 +284,7 @@ test("signing out forgets the key and the operator answers", async () => {
   clearOperatorKey();
   const { state, api } = guarded();
   state.refused = false;
-  const view = await render("/ops", api);
+  const view = await render("/ops/recolha", api);
   await unlock(view);
   assert.ok(has(view, "ops-jobs"));
   await click(view, "sign-out");
@@ -302,7 +302,7 @@ test("the sources to sync are the ones the API names", async () => {
   clearOperatorKey();
   const { state, api } = guarded();
   state.refused = false;
-  const view = await render("/ops", api);
+  const view = await render("/ops/recolha", api);
   await unlock(view);
   const codes = Array.from(view.host.querySelectorAll("[data-testid=ops-source-input] option")).map(
     (option) => option.getAttribute("value"),
@@ -315,7 +315,7 @@ test("the sources to sync are the ones the API names", async () => {
 test("a source the client does not know shows its code", async () => {
   clearOperatorKey();
   const runs = await fakeApi().adminRuns("good");
-  const view = await render("/ops", {
+  const view = await render("/ops/recolha", {
     ...fakeApi(),
     adminRuns: async () => [
       ...runs,
@@ -403,7 +403,7 @@ test("the next step of a race without a registration link is its official page",
 test("a decision that fails is reported", async () => {
   clearOperatorKey();
   const { state, call } = flaky(() => fakeApi().approveSubmission("k", "s1"));
-  const view = await render("/ops", { ...fakeApi(), approveSubmission: call });
+  const view = await render("/ops/rever", { ...fakeApi(), approveSubmission: call });
   await unlock(view);
   await click(view, "approve-s1");
   assert.match(text(view, "ops-moderated"), /Não foi possível guardar/);
@@ -441,7 +441,7 @@ test("a pair is merged after a second click, or told apart", async () => {
   ];
   const done: string[] = [];
   let failure: Error | null = new CatalogBusyError("busy");
-  const view = await render("/ops", {
+  const view = await render("/ops/rever", {
     ...fakeApi(),
     mergeSuggestions: async () => items,
     mergeEvents: async (_k, keep, gone) => {
@@ -477,7 +477,7 @@ test("a pair is merged after a second click, or told apart", async () => {
   assert.deepEqual(done, ["b<a", "c|d"]);
   assert.match(text(view, "ops-duplicates"), /Nenhum par por decidir/);
   view.unmount();
-  const failing = await render("/ops", {
+  const failing = await render("/ops/rever", {
     ...fakeApi(),
     mergeSuggestions: () => Promise.reject(new Error("down")),
   });

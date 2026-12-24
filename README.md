@@ -17,13 +17,15 @@ The photo of each municipality comes from Wikimedia Commons under CC0, the publi
 
 ## Corrections by the operator
 
-Enter the operator key (`API_KEY`) in `/ops`, open a race, and choose "Corrigir prova". Each field that you change is locked: the sources no longer change it until you choose "Soltar". The key stays in memory, so a reload forgets it.
+Choose the padlock in the header, enter the operator key (`API_KEY`), and choose "Editar" on any race. The edit page leads back to the list you came from. Each field that you change is locked: the sources no longer change it until you choose "Soltar". The key stays in memory, so a reload forgets it.
 
 With a model for the regulations, the page can also read them, from the stored link or from a PDF. The text goes to the configured provider. The answer is a proposal: nothing is saved until you accept it and save. Scanned PDFs without text cannot be read. Each reading counts towards the daily budget of that use.
 
 The model must quote the document for every fact it proposes, and the server drops any fact whose quote it cannot find in the text. Each proposal shows its quote, so you can check it before you accept it. 
 
-`/ops` lists under "Rever" the upcoming races without distances or prices, or with facts read by a model, with links to open or correct each one.
+`/ops` has four tabs: "Resumo" (what waits, recent failures, and the state of the sources), "Por rever" (submissions, possible duplicates, and races to check), "Recolha" (start a crawl, and what the last ones did), and "Modelos" (see below).
+
+"Por rever" lists the upcoming races without distances or prices, or with facts read by a model, with links to open or correct each one.
 
 ## Language models
 
@@ -35,7 +37,7 @@ Three uses can each have their own provider, model, key, and daily budget:
 | `analysis` | The regulations of one race, when the operator asks | `gemini-helium` or `claude-sonnet-5-6` |
 | `prefill` | A page that a visitor pastes in `/submit` | `gemini-3.5-flash-lite` or `claude-haiku-5-5` |
 
-Choose them with the operator key, or in `.env` (see [.env.example](.env.example)). A choice stored by the operator comes first and needs no restart. Its key is encrypted with `SETTINGS_KEY`, never leaves the server again except to its provider, and is not used for another provider. Gemini counts its quota per Google Cloud project, so a key that must be limited on its own comes from its own project. Back up `SETTINGS_KEY` apart from the database: without it the stored keys cannot be read, and the server uses `.env` again.
+Choose them in `/ops/modelos`, or in `.env` (see [.env.example](.env.example)). A choice stored by the operator comes first and needs no restart. Its key is encrypted with `SETTINGS_KEY`, never leaves the server again except to its provider, and is not used for another provider. Gemini counts its quota per Google Cloud project, so a key that must be limited on its own comes from its own project. Back up `SETTINGS_KEY` apart from the database: without it the stored keys cannot be read, and the server uses `.env` again.
 
 As soon as the `worker` use has a key, a crawl sends race pages to that provider. The model fixes the spelling of names, adds the village and the named circuits, and fills facts that the rules missed. It cannot rename a race, every other fact needs a quote from the page, and fields that you corrected stay. When the call fails or the budget is spent, the result of the rules stays and the page is tried again later.
 

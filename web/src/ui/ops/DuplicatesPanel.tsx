@@ -1,23 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
-import { type Api, CatalogBusyError, type MergeSide } from "../../api/client.ts";
+import { CatalogBusyError, type MergeSide } from "../../api/client.ts";
 import { formatDate } from "../../format.ts";
 import { eventTypeLabel, sourceLabel, t } from "../../i18n/catalog.ts";
 import { MAIN_BUTTON, QUIET_BUTTON } from "../styles.ts";
-import { operatorKey, type OperatorSession } from "../../session.ts";
 import { eventPath } from "../../urls.ts";
+import { usePairs, type OperatorProps } from "./queries.ts";
 
 /** Pairs that may be one race. Only a person decides, and a merge asks twice. */
-export function DuplicatesPanel({ api, operator }: { api: Api; operator: OperatorSession }) {
+export function DuplicatesPanel({ api, operator }: OperatorProps) {
   const apiKey = operator.key;
   const [chosen, setChosen] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
-  const pairs = useQuery({
-    queryKey: operatorKey(operator.session, "merge-suggestions"),
-    queryFn: () => api.mergeSuggestions(apiKey),
-  });
+  const pairs = usePairs({ api, operator });
 
   async function decide(action: () => Promise<void>) {
     setBusy(true);
@@ -85,7 +81,7 @@ export function DuplicatesPanel({ api, operator }: { api: Api; operator: Operato
         </p>
       ) : null}
       {pairs.data?.length === 0 ? <p className="text-sm text-soft">{t("duplicatesNone")}</p> : null}
-      <ul className="max-h-[32rem] space-y-3 overflow-y-auto text-sm text-soft">
+      <ul className="space-y-3 text-sm text-soft">
         {(pairs.data ?? []).map((pair) => (
           <li
             key={`${pair.keep.id}-${pair.duplicate.id}`}

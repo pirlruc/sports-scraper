@@ -17,6 +17,11 @@ type SubmissionOut = components["schemas"]["SubmissionOut"];
 type MergeSuggestion = components["schemas"]["MergeSuggestionOut"];
 type ReviewPage = components["schemas"]["ReviewPageOut"];
 export type Analysis = components["schemas"]["AnalysisOut"];
+type ModelProfiles = components["schemas"]["ModelProfilesOut"];
+export type ModelProfile = components["schemas"]["ModelProfileOut"];
+export type ModelProvider = components["schemas"]["ProviderOut"];
+type ModelEdit = components["schemas"]["ModelProfileEdit"];
+type ModelTest = components["schemas"]["ModelTestOut"];
 export type MergeSide = components["schemas"]["MergeSideOut"];
 type EventQuery = NonNullable<paths["/api/v1/events"]["get"]["parameters"]["query"]>;
 
@@ -271,6 +276,51 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
     async capabilities(apiKey: string): Promise<{ analysis: boolean }> {
       const { data, error, response } = await client.GET("/api/v1/admin/capabilities", {
         headers: authHeader(apiKey),
+      });
+      if (!data) {
+        throw problem(error, response);
+      }
+      return data;
+    },
+    async models(apiKey: string): Promise<ModelProfiles> {
+      const { data, error, response } = await client.GET("/api/v1/admin/models", {
+        headers: authHeader(apiKey),
+      });
+      if (!data) {
+        throw problem(error, response);
+      }
+      return data;
+    },
+    async chooseModel(
+      apiKey: string,
+      use: ModelProfile["use"],
+      body: ModelEdit,
+    ): Promise<ModelProfiles> {
+      const { data, error, response } = await client.PUT("/api/v1/admin/models/{use}", {
+        headers: authHeader(apiKey),
+        params: { path: { use } },
+        body,
+      });
+      if (!data) {
+        throw problem(error, response);
+      }
+      return data;
+    },
+    /** Delete the choice and its key, so the environment decides again. */
+    async resetModel(apiKey: string, use: ModelProfile["use"]): Promise<ModelProfiles> {
+      const { data, error, response } = await client.DELETE("/api/v1/admin/models/{use}", {
+        headers: authHeader(apiKey),
+        params: { path: { use } },
+      });
+      if (!data) {
+        throw problem(error, response);
+      }
+      return data;
+    },
+    async testModel(apiKey: string, use: ModelProfile["use"]): Promise<ModelTest> {
+      const { data, error, response } = await client.POST("/api/v1/admin/models/{use}/test", {
+        headers: authHeader(apiKey),
+        params: { path: { use } },
       });
       if (!data) {
         throw problem(error, response);

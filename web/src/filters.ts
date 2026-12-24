@@ -28,6 +28,7 @@ export interface Filters {
   dateTo: string;
   enrollmentStatus: string;
   certification: string;
+  circuit: string;
   weekend: boolean;
   youth: boolean;
   priceMaxEur: string;
@@ -55,6 +56,7 @@ export const emptyFilters: Filters = {
   dateTo: "",
   enrollmentStatus: "",
   certification: "",
+  circuit: "",
   weekend: false,
   youth: false,
   priceMaxEur: "",
@@ -79,7 +81,8 @@ type ScalarKey =
   | "dateFrom"
   | "dateTo"
   | "enrollmentStatus"
-  | "certification";
+  | "certification"
+  | "circuit";
 
 const SCALAR: Record<string, ScalarKey> = {
   distance_bucket: "distanceBucket",
@@ -97,6 +100,7 @@ const SCALAR: Record<string, ScalarKey> = {
   date_to: "dateTo",
   enrollment_status: "enrollmentStatus",
   certification: "certification",
+  circuit: "circuit",
 };
 
 export function isEventType(value: string): value is EventTypeCode {
@@ -252,6 +256,7 @@ const TEXT_PARAMS = [
   ["dateTo", "date_to"],
   ["enrollmentStatus", "enrollment_status"],
   ["certification", "certification"],
+  ["circuit", "circuit"],
   ["q", "q"],
 ] as const satisfies readonly (readonly [keyof Filters, keyof EventQuery])[];
 

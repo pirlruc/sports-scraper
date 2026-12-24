@@ -1,5 +1,5 @@
-import { CalendarClock, Clock, MapPin, Trophy } from "lucide-react";
-import { Link } from "react-router";
+import { CalendarClock, Clock, MapPin, Pencil, Trophy } from "lucide-react";
+import { Link, useLocation } from "react-router";
 
 import type { EventSummary } from "../../api/client.ts";
 import { countsFor, raceDays, raceLengths, type Length } from "../../cardFacts.ts";
@@ -17,6 +17,7 @@ import { eventPath, safeHref } from "../../urls.ts";
 import { StatusBadge, TypeBadge } from "../Badges.tsx";
 import { PlacePhoto } from "../PlacePhoto.tsx";
 import { typeClass } from "../tones.ts";
+import { useOperator } from "../useOperator.ts";
 
 /** More would push the price and the button off a small screen. */
 const MOST_LENGTHS = 6;
@@ -187,6 +188,27 @@ function PriceAndButton({ event }: { event: EventSummary }) {
   );
 }
 
+/** Only with the operator key. The edit page leads back to this list, with its filters. */
+function EditLink({ event }: { event: EventSummary }) {
+  const operator = useOperator();
+  const { pathname, search } = useLocation();
+  if (!operator.key) {
+    return null;
+  }
+  return (
+    <Link
+      to={eventPath(event.slug, "editar")}
+      state={{ from: `${pathname}${search}` }}
+      data-testid={`edit-${event.slug}`}
+      aria-label={`${t("editShort")}: ${event.name}`}
+      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-edge px-3 text-sm font-medium text-ink hover:bg-muted"
+    >
+      <Pencil aria-hidden="true" className="size-4" />
+      {t("editShort")}
+    </Link>
+  );
+}
+
 interface CardProps {
   event: EventSummary;
   /** In the list, the photo is at the left as soon as there is room for it. */
@@ -216,15 +238,18 @@ function EventCard({ event, wide, eager }: CardProps) {
           className={`flex min-w-0 flex-1 flex-col gap-3 p-4 ${wide ? "@3xl:flex-row @3xl:gap-4" : ""}`}
         >
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <h2 className="text-lg leading-snug font-semibold break-words text-ink">
-              <Link
-                to={eventPath(event.slug)}
-                data-testid={`event-${event.slug}`}
-                className="hover:text-link hover:underline"
-              >
-                {event.name}
-              </Link>
-            </h2>
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="min-w-0 text-lg leading-snug font-semibold break-words text-ink">
+                <Link
+                  to={eventPath(event.slug)}
+                  data-testid={`event-${event.slug}`}
+                  className="hover:text-link hover:underline"
+                >
+                  {event.name}
+                </Link>
+              </h2>
+              <EditLink event={event} />
+            </div>
             <Facts event={event} />
             <div className="flex flex-wrap items-center gap-2">
               <TypeBadge code={event.event_type} />

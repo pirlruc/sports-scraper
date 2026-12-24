@@ -1,20 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import type { Api } from "../../api/client.ts";
 import { formatDate } from "../../format.ts";
 import { submissionStatusLabel, t } from "../../i18n/catalog.ts";
-import { operatorKey, type OperatorSession } from "../../session.ts";
 import { MAIN_BUTTON, QUIET_BUTTON } from "../styles.ts";
+import { useSubmissions, type OperatorProps } from "./queries.ts";
 
 /** Races that readers sent. Only an approved one reaches the catalog. */
-export function SubmissionList({ api, operator }: { api: Api; operator: OperatorSession }) {
+export function SubmissionList({ api, operator }: OperatorProps) {
   const [moderated, setModerated] = useState("");
-  const subs = useQuery({
-    queryKey: operatorKey(operator.session, "submissions"),
-    queryFn: () => api.adminSubmissions(operator.key),
-    enabled: operator.key !== "",
-  });
+  const subs = useSubmissions({ api, operator });
 
   async function onModerate(id: string, approve: boolean) {
     try {
@@ -34,6 +28,7 @@ export function SubmissionList({ api, operator }: { api: Api; operator: Operator
           {moderated}
         </p>
       ) : null}
+      {subs.data?.length === 0 ? <p className="text-sm text-soft">{t("submissionsNone")}</p> : null}
       <ul data-testid="ops-submissions" className="space-y-2 text-sm text-soft">
         {(subs.data ?? []).map((sub) => (
           <li

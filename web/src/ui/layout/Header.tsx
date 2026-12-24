@@ -2,10 +2,12 @@ import { Activity, Bookmark, CalendarClock, CirclePlus, type LucideIcon } from "
 import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router";
 
+import type { Api } from "../../api/client.ts";
 import { readFavorites } from "../../favorites.ts";
 import { t } from "../../i18n/catalog.ts";
 import { browserStorage } from "../../storage.ts";
 import { ShareButton } from "../ShareButton.tsx";
+import { OperatorMenu } from "./OperatorMenu.tsx";
 import { ThemeToggle } from "./ThemeToggle.tsx";
 
 function storedCount(): number {
@@ -42,7 +44,7 @@ function NavItem({
   );
 }
 
-export function Header() {
+export function Header({ api }: { api: Api }) {
   const [count, setCount] = useState(storedCount);
   const location = useLocation();
 
@@ -56,12 +58,12 @@ export function Header() {
   const shared = ["/", "/prazos", "/calendar"].includes(location.pathname) ? location.search : "";
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-2">
         <NavLink
           to={`/${shared}`}
           end
           data-testid="nav-explorer"
-          className="inline-flex min-h-11 items-center gap-2 text-lg font-bold tracking-tight text-ink hover:text-link"
+          className="inline-flex min-h-11 items-center gap-2 text-lg font-bold tracking-tight max-sm:text-base text-ink hover:text-link"
         >
           <img src="/icon.svg" alt="" width="28" height="28" className="size-7" />
           {t("title")}
@@ -89,6 +91,7 @@ export function Header() {
         <div className="flex items-center gap-1 max-lg:order-2">
           <ShareButton testId="share-search" compact />
           <ThemeToggle />
+          <OperatorMenu api={api} />
         </div>
       </div>
     </header>

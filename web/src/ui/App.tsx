@@ -32,7 +32,7 @@ export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
   return (
     <QueryClientProvider client={client}>
       <SkipLink />
-      <Header />
+      <Header api={api} />
       <Content>
         <CrashPanel key={pathname}>
           <Routes>
@@ -42,7 +42,7 @@ export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
             <Route path="/agenda" element={<Agenda api={api} baseUrl={baseUrl} />} />
             <Route path="/calendar" element={<DeadlinesPage api={api} baseUrl={baseUrl} />} />
             <Route path="/prazos" element={<DeadlinesPage api={api} baseUrl={baseUrl} />} />
-            <Route path="/ops" element={<OpsPage api={api} />} />
+            <Route path="/ops/:tab?" element={<OpsPage api={api} />} />
             <Route path="/creditos" element={<CreditsPage />} />
             <Route path="/submit" element={<SubmitPage api={api} />} />
             <Route path="*" element={<NotFound />} />

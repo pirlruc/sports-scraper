@@ -21,6 +21,9 @@ export const QUIET_BUTTON =
 export const MAIN_BUTTON =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-hover";
 
+/** Choices that take as many lines as they need. */
+export const WRAP_ROW = "flex flex-wrap items-center gap-1.5";
+
 /** A row of choices: one line that scrolls sideways on phones, and wraps on wider screens. */
 export const SCROLL_ROW =
   "flex gap-1.5 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 sm:flex-wrap";

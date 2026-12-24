@@ -634,7 +634,7 @@ test("ops page shows health, unlocks in memory, triggers sync, and moderates sub
       return await fakeApi().rejectSubmission(_k, id);
     },
   };
-  const view = await render("/ops", api);
+  const view = await render("/ops/recolha", api);
   assert.equal(text(view, "health-db"), "Operacional");
   assert.ok(view.host.querySelector("[data-testid=source-atrp]"));
   await act(async () => {
@@ -653,6 +653,10 @@ test("ops page shows health, unlocks in memory, triggers sync, and moderates sub
     await new Promise((resolve) => setTimeout(resolve, 30));
   });
   assert.match(text(view, "ops-notice"), /job-42/);
+  await act(async () => {
+    tap(view, "ops-tab-rever");
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
   await act(async () => {
     tap(view, "approve-s1");
     tap(view, "reject-s1");

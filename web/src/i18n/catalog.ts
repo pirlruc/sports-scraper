@@ -180,6 +180,60 @@ export const catalog = {
   federated: "Federados",
   insurance: "Seguro",
   opsTitle: "Estado das fontes",
+  consoleTitle: "Consola do operador",
+  tabSummary: "Resumo",
+  tabDecisions: "Por rever",
+  tabCrawl: "Recolha",
+  tabModels: "Modelos",
+  waiting: "À espera de uma decisão",
+  waitingNone: "Nada à espera.",
+  failures: "Falhas recentes",
+  failuresNone: "Sem falhas recentes.",
+  seeCrawl: "Ver a recolha",
+  submissionsNone: "Nenhuma submissão.",
+  operatorMode: "Modo operador",
+  operatorOn: "ligado",
+  operatorHelp:
+    "Com a chave, cada prova mostra “Editar”. A chave fica só na memória e perde-se ao recarregar a página.",
+  openConsole: "Abrir a consola",
+  editShort: "Editar",
+  backToList: "Voltar à lista",
+  modelsHelp:
+    "Cada utilização tem o seu modelo, a sua chave e o seu limite diário. Uma alteração vale a partir da chamada seguinte.",
+  modelsNoVault:
+    "O servidor não tem SETTINGS_KEY, por isso não pode guardar chaves. As do ficheiro .env continuam a servir.",
+  modelsError: "Não foi possível ler os modelos.",
+  useWorker: "Recolha",
+  useWorkerHelp: "Lê cada página de prova nova ou alterada: arruma nomes e completa o que falta.",
+  useAnalysis: "Regulamento",
+  useAnalysisHelp: "Lê o regulamento de uma prova quando o pedes na página de edição.",
+  usePrefill: "Pré-preenchimento",
+  usePrefillHelp: "Lê a página que um visitante cola em “Submeter prova”.",
+  provider: "Fornecedor",
+  model: "Modelo",
+  dailyBudget: "Chamadas por dia",
+  modelKey: "Chave de API",
+  modelKeyKept: "Guardada. Escreve só para a trocar",
+  modelKeyEnvironment: "Vem do ficheiro .env. Escreve para usar outra",
+  modelKeyNeeded: "Obrigatória para este fornecedor",
+  modelReady: "Pronto",
+  modelOff: "Sem chave",
+  callsToday: "Hoje",
+  fromInterface: "Escolhido aqui",
+  fromEnvironment: "Do ficheiro .env",
+  modelEndpoint:
+    "O ficheiro .env usa um endereço próprio. Guardar aqui passa a usar o fornecedor escolhido.",
+  modelKeyUnreadable:
+    "A chave guardada não pode ser lida com a SETTINGS_KEY atual. Está em uso a do ficheiro .env.",
+  modelTest: "Testar",
+  modelTestHelp: "O teste gasta uma chamada.",
+  modelTesting: "A perguntar ao modelo…",
+  modelAnswered: "Respondeu em",
+  modelReset: "Repor o .env",
+  modelResetConfirm: "Apagar a escolha e a chave",
+  modelSaved: "Guardado.",
+  problemKeyNeeded: "Este fornecedor precisa de uma chave.",
+  problemVault: "O servidor não tem SETTINGS_KEY, por isso não pode guardar a chave.",
   database: "Base de dados",
   eventsTotal: "Total de provas",
   sources: "Fontes",
@@ -190,20 +244,20 @@ export const catalog = {
   turnedDown: "Páginas rejeitadas",
   queries: "Pesquisas",
   operatorKey: "Chave de operador (apenas em memória)",
-  unlock: "Carregar consola",
+  unlock: "Usar chave",
   triggerSync: "Iniciar sincronização",
   syncQueued: "Sincronização em fila",
   jobs: "Tarefas recentes",
   runs: "Execuções recentes",
   discoveryRuns: "Execuções da descoberta",
   candidates: "Candidatas",
-  submissions: "Submissões pendentes",
+  submissions: "Submissões",
   duplicates: "Possíveis duplicados",
   duplicatesHelp:
     "Escolhe a prova que fica. A outra passa a apontar para ela, e não é possível desfazer.",
   duplicatesNone: "Nenhum par por decidir.",
   duplicatesError: "Não foi possível carregar os pares.",
-  review: "Rever",
+  review: "Provas a rever",
   reviewHelp:
     "Próximas provas sem distâncias ou preços, ou com dados lidos por um modelo. Abre a prova para ver, ou corrige-a.",
   reviewNone: "Nada por rever.",
@@ -264,7 +318,12 @@ export const catalog = {
   removeFilter: "Remover filtro",
   groupPlace: "Local",
   groupDistance: "Distância e desnível",
-  groupMore: "Data, inscrição e certificação",
+  groupWhen: "Quando",
+  groupType: "Modalidade",
+  groupPrice: "Preço e inscrição",
+  groupMore: "Mais filtros",
+  circuit: "Circuito",
+  anyCircuit: "Qualquer circuito",
   placeExample: "Ex.: Sintra",
   searchExample: "Nome, organizador ou local",
   modality: "Modalidade",
@@ -313,7 +372,7 @@ export const catalog = {
   syncFailed: "Não foi possível pedir a sincronização.",
   keyRefused: "A chave não foi aceite.",
   signOut: "Sair",
-  signedIn: "Chave carregada nesta página.",
+  signedIn: "Modo operador ligado.",
   errorOps: "Não foi possível ler a consola.",
   showMap: "Mostrar mapa",
   mapNotice: "O mapa pede imagens a openstreetmap.org, que fica a saber o teu endereço IP.",
@@ -612,6 +671,28 @@ export function eventTypeLabel(code: string): string {
 
 export function sortLabel(code: string): string {
   return text(sorts, code);
+}
+
+const modelUses = {
+  worker: ["useWorker", "useWorkerHelp"],
+  analysis: ["useAnalysis", "useAnalysisHelp"],
+  prefill: ["usePrefill", "usePrefillHelp"],
+} as const satisfies Record<Schemas["ModelProfileOut"]["use"], readonly [MessageKey, MessageKey]>;
+
+const providers: Record<Schemas["ProviderOut"]["code"], string> = {
+  gemini: "Google Gemini",
+  anthropic: "Anthropic Claude",
+  openai: "OpenAI",
+};
+
+/** The name of a use, and what the model does in it. */
+export function modelUseLabels(use: keyof typeof modelUses): { name: string; help: string } {
+  const [name, help] = modelUses[use];
+  return { name: t(name), help: t(help) };
+}
+
+export function providerLabel(code: string): string {
+  return plain(providers, code);
 }
 
 export function certificationLabel(code: string): string {

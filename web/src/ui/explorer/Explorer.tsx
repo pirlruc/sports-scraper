@@ -52,7 +52,7 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
           className="min-w-0 scroll-mt-32 space-y-4 outline-none"
         >
           <div className={`${PANEL} p-4`}>
-            <QueryControls filters={filters} facets={facets} onChange={change} />
+            <QueryControls filters={filters} onChange={change} />
           </div>
 
           <ActiveFilters items={active} filters={filters} onChange={change} />

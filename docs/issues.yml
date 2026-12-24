@@ -2581,7 +2581,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-048
-        status: open
+        status: done
         title: Give each model use its own model, key, and budget, chosen in the interface
         overview:
           problem: >-
@@ -2630,7 +2630,7 @@ milestones:
               - Tests cover the fallback, a profile key used on its own path, and separate budgets
               - The migration replay passes in the local gate
           - id: RACE-048-T2
-            status: open
+            status: done
             title: Show the profiles in /ops, and document them
             instructions:
               files:
@@ -2790,7 +2790,7 @@ milestones:
               files: [web/src/ui/explorer/]
             verification: [The browser tests pass WCAG 2.2 AA on a phone and a desktop width]
       - id: RACE-051
-        status: open
+        status: done
         title: Order the operator page and the filters
         overview:
           problem: >-
@@ -2813,19 +2813,19 @@ milestones:
         guardrail_refs: [WEB-SEC-002]
         tasks:
           - id: RACE-051-T1
-            status: open
+            status: done
             title: Split /ops into tabs, with the models tab
             instructions:
               files: [web/src/ui/ops/]
             verification: [The browser tests open each tab by its address and pass WCAG 2.2 AA]
           - id: RACE-051-T2
-            status: open
+            status: done
             title: Edit from every card, and unlock from the header
             instructions:
               files: [web/src/ui/explorer/, web/src/ui/layout/Header.tsx]
             verification: [A browser test unlocks on a filtered list, edits a race, and finds the same filters after]
           - id: RACE-051-T3
-            status: open
+            status: done
             title: Put the filters in one panel
             instructions:
               files: [web/src/ui/explorer/]

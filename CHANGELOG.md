@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `/ops` has four tabs with their own addresses: `Resumo`, `Por rever`, `Recolha`, and `Modelos`. The last one chooses the provider, model, key, and daily budget of each use, and tests them.
+- A padlock in the header takes the operator key on any page. With it, every race shows "Editar", and the edit page leads back to the same list and filters.
+- `GET /api/v1/events` filters by `circuit`, and the facets count the races of each circuit.
 - A race in a list carries its last day (`end_date`), its village (`locality`), the end of the sign-up (`enrollment_closes_at`), and the named circuits it counts for (`circuits`).
 - The list and the cards show a photo of the municipality, the days, the village, each distance with its climb, the sign-up deadline, the price, and the circuits. A town without a photo gets a drawing of the type of race.
 - The photos come from Wikimedia Commons under open licences and are served by this app. The event page and `/creditos` name the author, the licence, and the source.
@@ -20,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Every filter except the search, the order, and the view is in one panel: when, where, distance, type, price and sign-up, and more. On a phone it is a drawer.
+- Without the operator key, `/ops` shows only the key form and the public state of the sources.
 - `LLM_WORKER` is gone. The crawler uses its model whenever it has a key. To keep it off, leave `LLM_API_KEY` empty and set only `LLM_ANALYSIS_*` and `LLM_PREFILL_*`.
 - The crawler reads regulations by rules only. The model reads them when the operator asks.
 - A 422 answer names the field and the problem, and no longer repeats what was sent.

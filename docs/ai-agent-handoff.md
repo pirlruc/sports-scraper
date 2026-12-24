@@ -20,9 +20,10 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Review fixes and change feed (`RACE-042`, `RACE-044`) | Done (PR #251). `APP-HTTP-006` is a deviation until 2.0.0 (`RACE-037-T6`) |
 | Release (`RACE-045`) | Done: `v1.6.0`, images published from the tag push, `release.env` attached |
 | Hosted proxy check, Dependabot registry, Stryker, shared Python mutation (`RACE-046`, `RACE-047`, `RACE-049`, `PYDEVOPS-002`) | Done |
-| Model profiles (`RACE-048`) | API done (PR #287). The tab in `/ops` (`RACE-048-T2`) comes with `RACE-051` |
+| Model profiles (`RACE-048`) | Done: a model, key, and budget per use, in `/ops/modelos` or `.env` |
 | Cards with photos (`RACE-050`) | Done |
-| Operator page and filters, v1.7.0 (`RACE-051`–`RACE-052`) | Open |
+| Operator page and filters (`RACE-051`) | Done |
+| Release v1.7.0 (`RACE-052`) | Open |
 
 ## Commands / CI
 
@@ -106,6 +107,7 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - `circuits.py` is the only list of named circuits. A new series needs a line in `_SERIES`; an association needs none when its name ends in its district.
 - `places.py` settles the municipality and the village: "concelho de X" in the text wins over the name of the race, because names such as Lousa exist in several municipalities.
 - `cardFacts.ts` decides what a card shows, and `places/photos.ts` which photo. The photos are a reviewed choice in `api/scripts/place_photos.csv`, not the first hit of a search. Commons answers 429 to fast clients, so the script waits.
+- `web/src/ui/ops/queries.ts` holds every read of the operator pages. A new panel uses a hook from there, so the tabs and the panels share one request.
 - `review.py` backs `GET /api/v1/admin/review`. `missing` is a list of strings, not an enum, so a new code does not break the contract.
 - `web/src/storage.ts` wraps `localStorage`. Use `browserStorage()`, never `window.localStorage`, because blocked site data throws and leaves a blank page. `CrashPanel` catches any other page failure.
 - `analysis.py` ends its transaction before it calls the model, and it writes nothing to the event. Keep it so.
@@ -150,6 +152,7 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 
 ## Recent history
 
+- `feature-operator-ui` (`RACE-051`, `RACE-048-T2`): tabs in `/ops`, the padlock in the header, "Editar" on every race, one filter panel, and the circuit filter.
 - `feature-event-cards` (`RACE-050`): days, village, deadline, and named circuits in the summary; new cards with a photo of the municipality.
 - PR #287 (`RACE-048`): one model, key, and budget per use, and the crawler's mandatory model step.
 - `feature-wave8-closeout` (`RACE-046`, `RACE-047`, `RACE-049`, `PYDEVOPS-002`): ops pins moved, the shared restore check and mutation gate replace local copies, and dependencies are upgraded in place of Dependabot PR #252.
@@ -168,4 +171,4 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-24 — wave 8: cards done; RACE-051 is next.*
+*Last updated: 2026-12-24 — wave 8: cards and operator page done; RACE-052 (release) is next.*

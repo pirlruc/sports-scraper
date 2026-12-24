@@ -557,6 +557,16 @@
             }
           },
           {
+            "name": "circuit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Circuit"
+            }
+          },
+          {
             "name": "has_gpx",
             "in": "query",
             "required": false,
@@ -1070,6 +1080,16 @@
               "type": "string",
               "default": "",
               "title": "Certification"
+            }
+          },
+          {
+            "name": "circuit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Circuit"
             }
           },
           {
@@ -1957,6 +1977,16 @@
             }
           },
           {
+            "name": "circuit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Circuit"
+            }
+          },
+          {
             "name": "has_gpx",
             "in": "query",
             "required": false,
@@ -2483,6 +2513,16 @@
             }
           },
           {
+            "name": "circuit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Circuit"
+            }
+          },
+          {
             "name": "has_gpx",
             "in": "query",
             "required": false,
@@ -3004,6 +3044,16 @@
               "type": "string",
               "default": "",
               "title": "Certification"
+            }
+          },
+          {
+            "name": "circuit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Circuit"
             }
           },
           {
@@ -7743,6 +7793,13 @@
             },
             "type": "array",
             "title": "Region"
+          },
+          "circuit": {
+            "items": {
+              "$ref": "#/components/schemas/FacetCountOut"
+            },
+            "type": "array",
+            "title": "Circuit"
           }
         },
         "type": "object",

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import { isRefused, type Api } from "../../api/client.ts";
 import {
   copyOf,
@@ -26,10 +26,17 @@ import { problemText } from "./problems.ts";
 import { useOperator } from "../useOperator.ts";
 import { eventPath } from "../../urls.ts";
 
+/** The list that the edit was opened from. Only an address of this app counts. */
+function listOf(state: unknown): string {
+  const from = typeof state === "object" && state !== null && "from" in state ? state.from : "";
+  return typeof from === "string" && /^\/(?!\/)/.test(from) ? from : "";
+}
+
 /** Where an operator corrects a race. */
 export function EditPage({ api }: { api: Api }) {
   const { id = "" } = useParams();
   const operator = useOperator();
+  const list = listOf(useLocation().state);
   const [saved, setSaved] = useState(false);
   const queries = useQueryClient();
   const enabled = operator.key !== "";
@@ -81,6 +88,7 @@ export function EditPage({ api }: { api: Api }) {
           event={event.data}
           analysis={can.data?.analysis === true}
           saved={saved}
+          list={list}
           onSaved={onSaved}
         />
       ) : null}
@@ -94,10 +102,11 @@ interface FormProps {
   event: EditableEvent;
   analysis: boolean;
   saved: boolean;
+  list: string;
   onSaved: (event: EditableEvent) => void;
 }
 
-function EditForm({ api, apiKey, event, analysis, saved, onSaved }: FormProps) {
+function EditForm({ api, apiKey, event, analysis, saved, list, onSaved }: FormProps) {
   const [copy, setCopy] = useState<WorkingCopy>(() => copyOf(event));
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState("");
@@ -231,6 +240,11 @@ function EditForm({ api, apiKey, event, analysis, saved, onSaved }: FormProps) {
           <Link to={eventPath(event.slug)} data-testid="edit-back" className={QUIET_BUTTON}>
             {t("backToRace")}
           </Link>
+          {list ? (
+            <Link to={list} data-testid="edit-list" className={QUIET_BUTTON}>
+              {t("backToList")}
+            </Link>
+          ) : null}
           <p role="status" data-testid="edit-note" className="text-sm text-soft">
             {body ? t("unsaved") : saved ? t("savedChanges") : ""}
           </p>

@@ -6,7 +6,7 @@ import type { Api, FacetsOut } from "../../api/client.ts";
 import type { Filters } from "../../filters.ts";
 import { raceCount, t } from "../../i18n/catalog.ts";
 import { MAIN_BUTTON, PANEL, QUIET_BUTTON } from "../styles.ts";
-import { FilterChips } from "./FilterChips.tsx";
+import { FilterPanel } from "./FilterPanel.tsx";
 
 interface Props {
   api: Api;
@@ -31,7 +31,7 @@ export function FilterDrawer({
 }: Props) {
   const [open, setOpen] = useState(false);
   return (
-    <aside className="grid gap-3 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
+    <aside className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
       <button
         type="button"
         data-testid="toggle-filters"
@@ -44,7 +44,7 @@ export function FilterDrawer({
         {activeCount > 0 ? `${t("filters")} (${activeCount})` : t("filters")}
       </button>
       <div id="filters" className={`${open ? "block" : "hidden"} ${PANEL} p-4 lg:block`}>
-        <FilterChips api={api} filters={filters} facets={facets} onChange={onChange} />
+        <FilterPanel api={api} filters={filters} facets={facets} onChange={onChange} />
         <div className="sticky bottom-0 -mx-4 -mb-4 rounded-b-xl border-t border-line bg-surface p-3 lg:hidden">
           <button
             type="button"

@@ -39,6 +39,7 @@ const TEXT: readonly [TextKey, (value: string) => string][] = [
   ["priceMaxEur", (value) => `${t("until")} ${formatEur(value)}`],
   ["enrollmentStatus", enrollmentLabel],
   ["certification", certificationLabel],
+  ["circuit", (value) => value],
 ];
 
 const FLAGS = [

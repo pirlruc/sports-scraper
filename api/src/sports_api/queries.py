@@ -45,6 +45,7 @@ class EventFilters:
     weekend: bool = False
     enrollment_status: str = ""
     certification: str = ""
+    circuit: str = ""
     has_gpx: bool | None = None
     has_regulamento: bool | None = None
     has_results_link: bool | None = None
@@ -103,6 +104,8 @@ def _equals(stmt: Stmt, filters: EventFilters) -> Stmt:
         stmt = stmt.where(Event.search_text.contains(search_name(filters.q)))
     if filters.certification:
         stmt = stmt.where(Event.circuits_and_certifications.contains([filters.certification]))
+    if filters.circuit:
+        stmt = stmt.where(Event.circuits.contains([filters.circuit]))
     return stmt
 
 

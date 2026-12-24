@@ -36,6 +36,7 @@ test("filter serializer keeps the fields the API understands", async () => {
     dateTo: fc.constantFrom("", "2026-12-31"),
     enrollmentStatus: fc.constantFrom("", "open"),
     certification: fc.constantFrom("", "ATRP"),
+    circuit: fc.constantFrom("", "Best Trail Series"),
     weekend: fc.boolean(),
     youth: fc.boolean(),
     priceMaxEur: fc.constantFrom("", "15", "0"),
@@ -98,6 +99,7 @@ test("event query repeats modalities and omits defaults", () => {
     dateTo: "2026-01-31",
     enrollmentStatus: "open",
     certification: "ATRP",
+    circuit: "Best Trail Series",
     distanceBucket: "10k",
   });
   assert.equal(query.weekend, true);
@@ -114,6 +116,7 @@ test("event query repeats modalities and omits defaults", () => {
   assert.equal(query.date_to, "2026-01-31");
   assert.equal(query.enrollment_status, "open");
   assert.equal(query.certification, "ATRP");
+  assert.equal(query.circuit, "Best Trail Series");
   assert.equal(query.distance_bucket, "10k");
   const near = toEventQuery({
     ...emptyFilters,
