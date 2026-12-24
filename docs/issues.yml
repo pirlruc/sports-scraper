@@ -2606,7 +2606,7 @@ milestones:
           - "`LLM_WORKER_*`, `LLM_ANALYSIS_*`, and `LLM_PREFILL_*` accept `MODEL`, `API_KEY`, `DAILY_BUDGET`, `PROVIDER`, and `BASE_URL`; each falls back to the shared `LLM_*` value, and `LLM_PREFILL_DAILY_BUDGET` keeps its meaning"
           - The worker (extraction and discovery), the analyses, and the pre-fill each call with their own profile, and each spends its own stored daily counter (APP-PIPE-004)
           - The budget migration keeps today's counts, and passes the upgrade, downgrade, and upgrade-again replay with rows (APP-SQL-001)
-          - The health answer and /ops show each profile's model and remaining budget, never a key (APP-LOG-001)
+          - The operator route /api/v1/admin/models and /ops show each profile's model and the calls of today, never a key (APP-LOG-001). The public health answer says nothing about models
           - The README and `.env.example` say that Gemini quotas are per Google Cloud project, so a key that must be limited on its own comes from its own project
           - The OpenAPI change is additive (APP-HTTP-004)
           - An operator can choose the provider, model, key, and budget of each use in /ops, and the next call uses them without a restart
@@ -2617,32 +2617,31 @@ milestones:
         guardrail_refs: [APP-PIPE-004, APP-SQL-001, APP-LOG-001, APP-HTTP-004]
         tasks:
           - id: RACE-048-T1
-            status: open
+            status: done
             title: Profile settings with fallback, and a stored counter per profile
             instructions:
               files:
                 - api/src/sports_api/config.py
                 - api/src/sports_api/llm.py
                 - api/src/sports_api/llm_budget.py
-                - api/src/sports_api/models_search.py
+                - api/src/sports_api/models_llm.py
                 - api/alembic/versions/
             verification:
               - Tests cover the fallback, a profile key used on its own path, and separate budgets
               - The migration replay passes in the local gate
           - id: RACE-048-T2
             status: open
-            title: Show the profiles in health and /ops, and document them
+            title: Show the profiles in /ops, and document them
             instructions:
               files:
-                - api/src/sports_api/health.py
                 - web/src/ui/ops/
                 - README.md
                 - .env.example
             verification:
-              - The health answer lists each profile's model and remaining budget without a key
+              - The operator route lists each profile's model and calls without a key
               - sh scripts/check-ci-local.sh
           - id: RACE-048-T3
-            status: open
+            status: done
             title: Store the choice of the operator, with the key encrypted
             instructions:
               files:
@@ -2654,7 +2653,7 @@ milestones:
               - Tests search every answer, log record, and error for the key
               - A wrong or missing SETTINGS_KEY gives a clear refusal and keeps the environment values in use
           - id: RACE-048-T4
-            status: open
+            status: done
             title: Pass the scraper output through the model of the worker
             instructions:
               files:
@@ -2666,7 +2665,7 @@ milestones:
               - A second read of the same page makes no call
               - A name changes only in case, accents, spacing, and punctuation, and a locked field never changes
           - id: RACE-048-T5
-            status: open
+            status: done
             title: Recognise a cut or refused answer, and give the pre-fill its own session
             instructions:
               files:
