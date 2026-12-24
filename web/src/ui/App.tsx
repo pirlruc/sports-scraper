@@ -5,10 +5,12 @@ import type { Api } from "../api/client.ts";
 import { OPERATOR_QUERY, subscribeOperator } from "../session.ts";
 import { Agenda } from "./agenda/Agenda.tsx";
 import { CrashPanel } from "./CrashPanel.tsx";
+import { CreditsPage } from "./credits/CreditsPage.tsx";
 import { Detail } from "./detail/Detail.tsx";
 import { EditPage } from "./edit/EditPage.tsx";
 import { Explorer } from "./explorer/Explorer.tsx";
 import { Content, SkipLink } from "./layout/Content.tsx";
+import { Footer } from "./layout/Footer.tsx";
 import { Header } from "./layout/Header.tsx";
 import { OpsPage } from "./ops/OpsPage.tsx";
 import { NotFound } from "./NotFound.tsx";
@@ -41,11 +43,13 @@ export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
             <Route path="/calendar" element={<DeadlinesPage api={api} baseUrl={baseUrl} />} />
             <Route path="/prazos" element={<DeadlinesPage api={api} baseUrl={baseUrl} />} />
             <Route path="/ops" element={<OpsPage api={api} />} />
+            <Route path="/creditos" element={<CreditsPage />} />
             <Route path="/submit" element={<SubmitPage api={api} />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </CrashPanel>
       </Content>
+      <Footer />
     </QueryClientProvider>
   );
 }

@@ -416,7 +416,7 @@ test("cards show time, price, distance, and registration", async () => {
   assert.equal(text(view, "time-rica"), "09:30");
   assert.match(text(view, "price-rica"), /15/);
   assert.match(text(view, "price-rica"), /32/);
-  assert.equal(text(view, "distance-d1"), "Curto");
+  assert.match(text(view, "distance-d1"), /18 km.*Curto.*700/);
   assert.equal(text(view, "register-rica"), "Inscrever");
   assert.equal(attr(view, "register-rica", "href"), "https://example.invalid/join");
   assert.equal(view.host.querySelector("[data-testid=time-plana]"), null);

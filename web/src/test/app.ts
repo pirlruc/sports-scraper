@@ -15,6 +15,7 @@ export const event: EventSummary = {
   sub_discipline: "trail",
   region: "mainland",
   district: "Lisboa",
+  locality: "",
   municipality: "Sintra",
   latitude: 38.8,
   longitude: -9.4,

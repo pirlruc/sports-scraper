@@ -12,14 +12,9 @@ import {
   formatMetres,
   formatRaceDay,
 } from "../../format.ts";
+import { countsFor } from "../../cardFacts.ts";
 import { elevationStats, previewPath } from "../../gpx.ts";
-import {
-  certificationLabel,
-  competitionLabel,
-  sourceLabel,
-  surfaceLabel,
-  t,
-} from "../../i18n/catalog.ts";
+import { certificationLabel, sourceLabel, surfaceLabel, t } from "../../i18n/catalog.ts";
 import { distanceName } from "../../place.ts";
 import { eventPath, safeHref } from "../../urls.ts";
 import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
@@ -29,6 +24,7 @@ import { StatusBadge, TypeBadge } from "../Badges.tsx";
 import { ActionBar } from "./ActionBar.tsx";
 import { DistanceTable } from "./Distances.tsx";
 import { MeetingPlace } from "./MeetingPlace.tsx";
+import { TownPhoto } from "./TownPhoto.tsx";
 import { useOperator } from "../useOperator.ts";
 
 export function Detail({ api, baseUrl }: { api: Api; baseUrl: string }) {
@@ -88,25 +84,43 @@ function Race({ api, baseUrl, event }: { api: Api; baseUrl: string; event: Event
 function RaceHeader({ baseUrl, event }: { baseUrl: string; event: EventDetail }) {
   return (
     <header
-      className={`${typeClass(event.event_type)} ${PANEL} space-y-3 border-l-4 border-l-(--type) p-5`}
+      className={`${typeClass(event.event_type)} ${PANEL} flex flex-col gap-4 border-l-4 border-l-(--type) p-5 sm:flex-row-reverse`}
     >
-      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-        <TypeBadge testId="modality" code={event.event_type} />
-        <StatusBadge testId="enrollment-badge" code={event.enrollment_status} />
-        <EditLink slug={event.slug} />
+      <TownPhoto event={event} />
+      <div className="min-w-0 flex-1 space-y-3">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <TypeBadge testId="modality" code={event.event_type} />
+          <StatusBadge testId="enrollment-badge" code={event.enrollment_status} />
+          <EditLink slug={event.slug} />
+        </div>
+        <h1 className="text-2xl font-bold break-words text-ink">{event.name}</h1>
+        <p
+          data-testid="detail-when"
+          className="flex items-center gap-1.5 text-sm font-medium text-ink tabular-nums"
+        >
+          <CalendarDays aria-hidden="true" className="size-4 text-soft" />
+          {formatRaceDay(event.start_date)}
+          {event.end_date && event.end_date > event.start_date
+            ? ` – ${formatRaceDay(event.end_date)}`
+            : null}
+          {event.start_time ? <span data-testid="detail-time"> {event.start_time}</span> : null}
+        </p>
+        <MeetingPlace event={event} />
+        <Deadline closes={event.enrollment_closes_at} />
+        <ActionBar event={event} baseUrl={baseUrl} />
       </div>
-      <h1 className="text-2xl font-bold break-words text-ink">{event.name}</h1>
-      <p
-        data-testid="detail-when"
-        className="flex items-center gap-1.5 text-sm font-medium text-ink tabular-nums"
-      >
-        <CalendarDays aria-hidden="true" className="size-4 text-soft" />
-        {formatRaceDay(event.start_date)}
-        {event.start_time ? <span data-testid="detail-time"> {event.start_time}</span> : null}
-      </p>
-      <MeetingPlace event={event} />
-      <ActionBar event={event} baseUrl={baseUrl} />
     </header>
+  );
+}
+
+function Deadline({ closes }: { closes: string | null | undefined }) {
+  if (!closes) {
+    return null;
+  }
+  return (
+    <p data-testid="detail-deadline" className="text-sm font-medium text-amber-ink tabular-nums">
+      {`${t("signUpUntil")} ${formatInstantDay(closes)}`}
+    </p>
   );
 }
 
@@ -232,7 +246,7 @@ function yesNo(value: boolean | null | undefined): string | null {
 function raceFacts(event: EventDetail): Fact[] {
   return stated([
     ["edition", t("edition"), known(event.edition_number, (number) => `${number}.ª`)],
-    ["competitions", t("countsFor"), (event.competitions ?? []).map(competitionLabel).join(", ")],
+    ["competitions", t("countsFor"), countsFor(event).join(", ")],
     [
       "certifications",
       t("certification"),

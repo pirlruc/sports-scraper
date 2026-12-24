@@ -42,7 +42,7 @@ test("a race shows its type by colour, icon, and label", async () => {
   assert.ok(card?.querySelector("svg.type-trail"));
   assert.match(
     card?.textContent ?? "",
-    /dom, 14\/06\/2026dom14jun2026Trail da Serra Ficticia.*Trail.*A fechar/,
+    /dom, 14\/06\/2026dom14jun 2026Trail da Serra Ficticia.*Trail.*A fechar/,
   );
   view.unmount();
 });
