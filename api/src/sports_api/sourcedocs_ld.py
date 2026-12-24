@@ -64,6 +64,19 @@ class SportsEventLd(_Ignore):
     location: PlaceLd | None = None
 
 
+class OfferLd(_Ignore):
+    """JSON-LD offer. Its price is not read, because sites leave out the phases."""
+
+    name: str = ""
+    url: str = ""
+
+
+class OffersLd(_Ignore):
+    """The offers of a JSON-LD event."""
+
+    offers: list[OfferLd] = []
+
+
 LD_DOCUMENT: TypeAdapter[list[object] | dict[str, object]] = TypeAdapter(
     list[object] | dict[str, object]
 )

@@ -41,12 +41,33 @@ def find_municipality(text: str, region: str = "") -> Place | None:
     if _LOUSA.match(text):
         return lookup("loures")
     stated = [match.group(1).strip() for match in _STATED.finditer(folded)]
-    parts = [*stated, *(part.strip() for part in (folded, *_SPLIT.split(folded)))]
-    for part in parts:
-        place = _municipality(part, azores=wanted == "azores")
-        if place is not None:
-            return place
-    return _parish_town(parts, wanted) or _venue_town(folded, wanted)
+    parts = [*stated, folded.strip(), *_split(folded)]
+    town = _first_town(parts, azores=wanted == "azores")
+    if town is None:
+        return _parish_town(parts, wanted) or _venue_town(folded, wanted)
+    return town if stated else _parish_of_district(parts, town) or town
+
+
+def _split(folded: str) -> list[str]:
+    """Return the parts of a place."""
+    return [part.strip() for part in _SPLIT.split(folded)]
+
+
+def _first_town(parts: list[str], *, azores: bool) -> Place | None:
+    """Return the first municipality named."""
+    named = (_municipality(part, azores=azores) for part in parts)
+    return next((place for place in named if place is not None), None)
+
+
+def _parish_of_district(parts: list[str], capital: Place) -> Place | None:
+    """Return the town of a village written with its district, as in ``Pataias, Leiria``.
+
+    Leiria is a town and a district. A parish of another town decides that it is the district.
+    """
+    if normalize_name(capital.name) != normalize_name(capital.district):
+        return None
+    found = (lookup_parish(part) for part in parts if lookup(part) is None)
+    return next((town for town in found if town and town.district == capital.district), None)
 
 
 def _parish_town(parts: list[str], region: str) -> Place | None:

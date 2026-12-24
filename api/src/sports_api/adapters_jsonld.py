@@ -3,12 +3,12 @@
 from datetime import date
 from html import unescape
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from sports_api.adapters_html import build_distances, parse_pt_date, region_from_text
 from sports_api.adapters_types import EventDraft, HTMLParser
 from sports_api.modalities import classify_event, is_other_sport
-from sports_api.sourcedocs_ld import LD_DOCUMENT, GraphLd, SportsEventLd
+from sports_api.sourcedocs_ld import LD_DOCUMENT, GraphLd, OfferLd, OffersLd, SportsEventLd
 
 _EVENT_TYPES = frozenset({"Event", "SportsEvent"})
 
@@ -34,19 +34,43 @@ def jsonld_events(body: bytes, source_id: str, page_url: str) -> list[EventDraft
     return drafts
 
 
+def jsonld_offers(body: bytes) -> list[OfferLd]:
+    """Read what the structured data of an event page offers.
+
+    Args:
+        body: Raw bytes.
+
+    Returns:
+        Offers in page order. One list that does not fit is left out alone.
+    """
+    scripts = HTMLParser(body).css('script[type="application/ld+json"]')
+    nodes = [node for script in scripts for node in _nodes(script.text(strip=True))]
+    return [offer for found in _fitting(OffersLd, nodes) for offer in found.offers]
+
+
 def _parse_ld(text: str) -> list[SportsEventLd]:
-    """Read the nodes of one script. A node that does not fit is left out alone."""
+    """Read the events of one script."""
+    return _fitting(SportsEventLd, _nodes(text))
+
+
+def _nodes(text: str) -> list[object]:
+    """Return the nodes of one script, those under ``@graph`` included."""
     try:
         parsed = LD_DOCUMENT.validate_json(text)
     except ValidationError:
         return []
-    found: list[SportsEventLd] = []
-    for item in parsed if isinstance(parsed, list) else [parsed]:
-        for node in (item, *_graph_nodes(item)):
-            try:
-                found.append(SportsEventLd.model_validate(node))
-            except ValidationError:
-                continue
+    items = parsed if isinstance(parsed, list) else [parsed]
+    return [node for item in items for node in (item, *_graph_nodes(item))]
+
+
+def _fitting[M: BaseModel](model: type[M], nodes: list[object]) -> list[M]:
+    """Read the nodes that fit a model. A node that does not is left out alone."""
+    found: list[M] = []
+    for node in nodes:
+        try:
+            found.append(model.model_validate(node))
+        except ValidationError:
+            continue
     return found
 
 

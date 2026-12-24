@@ -146,6 +146,8 @@ class CalendarAdapter:
     card_selector: str = ""
     # False keeps the worker from making any request for the source.
     enabled: bool = True
+    # False when the page of an event says nothing that its calendar does not.
+    has_pages: bool = True
 
     def calendar_urls(self) -> list[str]:
         """Return the pages the crawl starts from.
