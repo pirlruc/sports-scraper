@@ -70,3 +70,26 @@ def test_facets_follow_the_modality_filter(session: Session) -> None:
 def _pairs(counts: list[FacetCountOut]) -> list[tuple[str, int]]:
     """Pairs."""
     return [(row.key, row.count) for row in counts]
+
+
+def test_a_circuit_filters_the_races_and_is_counted(session: Session) -> None:
+    """A race that counts for two circuits is in both counts and found by each name."""
+    both = make_event("Alfa", date(2026, 1, 10))
+    both.circuits = ["Best Trail Series", "Circuito de Trail da AA Lisboa"]
+    one = make_event("Bravo", date(2026, 2, 10))
+    one.circuits = ["Best Trail Series"]
+    session.add_all([both, one, make_event("Charlie", date(2026, 3, 10))])
+    session.commit()
+    now = datetime(2026, 1, 1, tzinfo=UTC)
+    every = event_facets(session, EventFilters(), now)
+    assert every.total == 3
+    assert _pairs(every.circuit) == [
+        ("Best Trail Series", 2),
+        ("Circuito de Trail da AA Lisboa", 1),
+    ]
+    chosen = event_facets(session, EventFilters(circuit="Circuito de Trail da AA Lisboa"), now)
+    assert chosen.total == 1
+    assert _pairs(chosen.circuit) == [
+        ("Best Trail Series", 1),
+        ("Circuito de Trail da AA Lisboa", 1),
+    ]

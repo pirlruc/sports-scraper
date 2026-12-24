@@ -1719,6 +1719,8 @@ export interface components {
             month?: components["schemas"]["FacetCountOut"][];
             /** Region */
             region?: components["schemas"]["FacetCountOut"][];
+            /** Circuit */
+            circuit?: components["schemas"]["FacetCountOut"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2647,6 +2649,7 @@ export interface operations {
                 weekend?: boolean;
                 enrollment_status?: string;
                 certification?: string;
+                circuit?: string;
                 has_gpx?: boolean | null;
                 has_regulamento?: boolean | null;
                 has_results_link?: boolean | null;
@@ -2743,6 +2746,7 @@ export interface operations {
                 weekend?: boolean;
                 enrollment_status?: string;
                 certification?: string;
+                circuit?: string;
                 has_gpx?: boolean | null;
                 has_regulamento?: boolean | null;
                 has_results_link?: boolean | null;
@@ -3111,6 +3115,7 @@ export interface operations {
                 weekend?: boolean;
                 enrollment_status?: string;
                 certification?: string;
+                circuit?: string;
                 has_gpx?: boolean | null;
                 has_regulamento?: boolean | null;
                 has_results_link?: boolean | null;
@@ -3208,6 +3213,7 @@ export interface operations {
                 weekend?: boolean;
                 enrollment_status?: string;
                 certification?: string;
+                circuit?: string;
                 has_gpx?: boolean | null;
                 has_regulamento?: boolean | null;
                 has_results_link?: boolean | null;
@@ -3305,6 +3311,7 @@ export interface operations {
                 weekend?: boolean;
                 enrollment_status?: string;
                 certification?: string;
+                circuit?: string;
                 has_gpx?: boolean | null;
                 has_regulamento?: boolean | null;
                 has_results_link?: boolean | null;

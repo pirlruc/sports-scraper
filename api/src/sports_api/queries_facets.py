@@ -32,6 +32,7 @@ def event_facets(session: Session, filters: EventFilters, now: datetime) -> Face
         distance_bucket=_buckets(session, matched),
         month=_months(session, matched),
         region=_group(session, matched.c.region),
+        circuit=_circuits(session, matched),
     )
 
 
@@ -39,6 +40,12 @@ def _group(session: Session, column: ColumnElement[str]) -> list[FacetCountOut]:
     """Group."""
     rows = session.execute(select(column, func.count()).group_by(column).order_by(column)).all()
     return [FacetCountOut(key=str(key), count=int(total)) for key, total in rows if key]
+
+
+def _circuits(session: Session, matched: Subquery) -> list[FacetCountOut]:
+    """Circuits. A race that counts for two is in both counts."""
+    names = select(func.unnest(matched.c.circuits).label("name")).subquery()
+    return _group(session, names.c.name)
 
 
 def _months(session: Session, matched: Subquery) -> list[FacetCountOut]:

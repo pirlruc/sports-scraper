@@ -119,3 +119,4 @@ class FacetsOut(BaseModel):
     distance_bucket: list[FacetCountOut] = Field(default_factory=list)
     month: list[FacetCountOut] = Field(default_factory=list)
     region: list[FacetCountOut] = Field(default_factory=list)
+    circuit: list[FacetCountOut] = Field(default_factory=list)
