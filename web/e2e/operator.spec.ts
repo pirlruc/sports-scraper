@@ -52,7 +52,9 @@ test("the padlock unlocks a filtered list, and an edit leads back to it", async 
   await edit.click();
   await expect(page.getByTestId("edit-form")).toBeVisible();
   // Unique, without a run of digits that the personal-data guard reads as a phone number.
-  await page.getByTestId("edit-timing_provider").fill(`Tempos ${Date.now().toString(36)}`);
+  await page
+    .getByTestId("edit-mandatory_gear_summary")
+    .fill(`Copo e apito, versão ${Date.now().toString(36)}`);
   await page.getByTestId("edit-save").click();
   await expect(page.getByTestId("edit-note")).toHaveText("Alterações guardadas.");
   await page.getByTestId("edit-list").click();
