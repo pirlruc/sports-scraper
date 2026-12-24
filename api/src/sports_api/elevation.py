@@ -2,6 +2,7 @@
 
 import uuid
 from collections.abc import Iterator
+from math import isfinite
 from pathlib import Path
 from typing import Protocol
 
@@ -191,9 +192,11 @@ def _point(node: _Node) -> tuple[float, float, float] | None:
     if lat is None or lon is None or ele is None:
         return None
     try:
-        return float(lat), float(lon), float(ele)
+        point = float(lat), float(lon), float(ele)
     except ValueError:
         return None
+    # ``float`` also reads ``nan`` and ``inf``, which no answer can carry.
+    return point if all(isfinite(value) for value in point) else None
 
 
 def _ele(node: _Node) -> str | None:

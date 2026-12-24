@@ -2,6 +2,7 @@
 
 from datetime import date, timedelta
 
+from sports_api.adapters_dates import safe_date
 from sports_api.adapters_html import build_distances, region_from_text
 from sports_api.adapters_types import EventDraft
 from sports_api.modalities import classify_event
@@ -107,7 +108,7 @@ def _ical_day(value: str) -> date | None:
     head = value.split("T", 1)[0]
     if len(head) != 8 or not head.isdigit():
         return None
-    return date(int(head[0:4]), int(head[4:6]), int(head[6:8]))
+    return safe_date(int(head[0:4]), int(head[4:6]), int(head[6:8]))
 
 
 def _place_pair(value: str) -> tuple[str, str]:

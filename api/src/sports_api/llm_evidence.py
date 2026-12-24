@@ -30,6 +30,10 @@ QUOTED_FACTS = frozenset(
         "refund_transfer_policy",
     }
 )
+# ``Gratuito`` or ``0 €``. The quote of a price of zero has one of them.
+_FREE = re.compile(
+    r"gr[aá]tis|gratuit|\bfree\b|(?<![\d.,])0(?:[.,]0+)?\s*(?:€|eur)|€\s*0(?![\d.,]*[1-9])"
+)
 # A shorter quote would match almost any document.
 _SHORTEST = 3
 _GAP = re.compile(r"\.\.\.|…")
@@ -107,7 +111,13 @@ def _facts(answer: dict[str, Json], said: set[str]) -> dict[str, Json]:
 
 def _distance(row: dict[str, Json], folded: str) -> Json:
     """Keep the phases of a distance that the document shows."""
-    return row | {"windows": list[Json](_quoted(row.get("windows"), folded))}
+    shown = _quoted(row.get("windows"), folded)
+    return row | {"windows": list[Json](phase for phase in shown if not _is_guessed_free(phase))}
+
+
+def _is_guessed_free(phase: dict[str, Json]) -> bool:
+    """Return whether a model wrote zero for a price that the document does not state."""
+    return phase.get("price_cents") == 0 and not _FREE.search(fold(str(phase.get("evidence"))))
 
 
 def _quoted(rows: Json, folded: str) -> list[dict[str, Json]]:

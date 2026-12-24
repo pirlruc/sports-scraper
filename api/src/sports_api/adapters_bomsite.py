@@ -1,7 +1,5 @@
 """Trilho Perdido and Recorde Pessoal. Both sites come from the same vendor."""
 
-from urllib.parse import urljoin
-
 from sports_api.adapters_dates import parse_pt_date, parse_pt_days
 from sports_api.adapters_html import HtmlNode, make_event_draft, node_lines, node_text
 from sports_api.adapters_lines import parse_clock_time
@@ -10,7 +8,7 @@ from sports_api.adapters_races import races_from_lines, with_phases
 from sports_api.adapters_types import CalendarAdapter, EventDraft, HTMLParser
 from sports_api.httpclient import FetchResult
 from sports_api.textutil import normalize_name
-from sports_api.urls import safe_http_url
+from sports_api.urls import absolute_url, safe_http_url
 
 _NOT_KEPT = ("lista de inscritos", "listainscritos", "/info", "quero-inscrever-me")
 
@@ -98,7 +96,7 @@ class TrilhoPerdidoAdapter(_BomsiteAdapter):
         link = card.css_first("a[href]")
         if start is None or not title or link is None or category in {"BTT", "Ciclismo"}:
             return None
-        url = urljoin(page_url, link.attributes.get("href") or "")
+        url = absolute_url(page_url, link.attributes.get("href") or "")
         return make_event_draft(
             self.source_id, url, url, title, start, category, municipality=place
         )
@@ -139,7 +137,7 @@ class RecordePessoalAdapter(_BomsiteAdapter):
         link = card.css_first("a.saibaMais[href]")
         if start is None or not title or link is None:
             return None
-        url = urljoin(page_url, link.attributes.get("href") or "")
+        url = absolute_url(page_url, link.attributes.get("href") or "")
         place = node_text(card.css_first(".local"))
         return make_event_draft(self.source_id, url, url, title, start, hint, municipality=place)
 
@@ -175,7 +173,7 @@ def _add_links(draft: EventDraft, root: HTMLParser, page_url: str) -> None:
     links = [
         (normalize_name(f"{node_text(node)} {url}"), url)
         for node in root.css("a[href]")
-        if (url := safe_http_url(urljoin(page_url, node.attributes.get("href") or "")))
+        if (url := safe_http_url(absolute_url(page_url, node.attributes.get("href") or "")))
     ]
     kept = [(label, url) for label, url in links if not _has_any(label, _NOT_KEPT)]
     draft.registration_url = _first_link(kept, ("inscrever", "/inscricao/"))

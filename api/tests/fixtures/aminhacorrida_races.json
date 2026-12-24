@@ -1,0 +1,170 @@
+{
+ "ok": true,
+ "events": [
+  {
+   "id": "x",
+   "name": "Trilhos do Moinho",
+   "date": "2027-03-14",
+   "location": "Fanhões, Loures",
+   "district": "Lisboa",
+   "race_type": "trail",
+   "distances": [
+    "Trail 12km",
+    "8 km (caminhada)",
+    "Kids"
+   ],
+   "website": "https://trilhos.example.test/",
+   "description": null,
+   "price": null,
+   "is_international": false,
+   "municipality": null,
+   "created_at": "2026-11-03T23:21:36+00:00",
+   "start_time": "09:00"
+  },
+  {
+   "id": "x",
+   "name": "Meia  da Ria",
+   "date": "2027-04-11",
+   "location": "Aveiro",
+   "district": "Aveiro",
+   "race_type": "road",
+   "distances": [
+    "Meia Maratona"
+   ],
+   "website": "javascript:alert(1)",
+   "description": null,
+   "price": null,
+   "is_international": false,
+   "municipality": null,
+   "created_at": "2026-11-03T23:21:36+00:00",
+   "start_time": "10:30"
+  },
+  {
+   "id": "x",
+   "name": "3ª Légua do Clube",
+   "date": "2027-01-10",
+   "location": "Tires",
+   "district": "Lisboa",
+   "race_type": "colectividades",
+   "distances": [
+    "10 km"
+   ],
+   "website": "",
+   "description": "34º Troféu de Atletismo de Cascais 2026/2027 · org. Clube",
+   "price": null,
+   "is_international": false,
+   "municipality": "Cascais",
+   "created_at": "2026-11-03T23:21:36+00:00"
+  },
+  {
+   "id": "x",
+   "name": "Travessia da Ilha",
+   "date": "2027-03-14",
+   "location": "Ilha do Exemplo",
+   "district": "Açores",
+   "race_type": "trail",
+   "distances": [
+    "1400 m"
+   ],
+   "website": "",
+   "description": null,
+   "price": null,
+   "is_international": false,
+   "municipality": null,
+   "created_at": "2026-11-03T23:21:36+00:00"
+  },
+  {
+   "id": "x",
+   "name": "Volta ao Lago de Btt",
+   "date": "2027-03-14",
+   "location": null,
+   "district": null,
+   "race_type": "trail",
+   "distances": [],
+   "website": "",
+   "description": null,
+   "price": null,
+   "is_international": false,
+   "municipality": null,
+   "created_at": "2026-11-03T23:21:36+00:00"
+  },
+  {
+   "id": "x",
+   "name": "Gran Fondo da Serra",
+   "date": "2027-03-14",
+   "location": null,
+   "district": null,
+   "race_type": "cycling",
+   "distances": [],
+   "website": "",
+   "description": null,
+   "price": null,
+   "is_international": false,
+   "municipality": null,
+   "created_at": "2026-11-03T23:21:36+00:00"
+  },
+  {
+   "id": "x",
+   "name": "Hybrid Day Exemplo",
+   "date": "2027-03-14",
+   "location": null,
+   "district": null,
+   "race_type": "ocr",
+   "distances": [],
+   "website": "",
+   "description": null,
+   "price": null,
+   "is_international": false,
+   "municipality": null,
+   "created_at": "2026-11-03T23:21:36+00:00"
+  },
+  {
+   "id": "x",
+   "name": "Corrida de Obstáculos OCR",
+   "date": "2027-03-14",
+   "location": null,
+   "district": null,
+   "race_type": "ocr",
+   "distances": [],
+   "website": "",
+   "description": null,
+   "price": null,
+   "is_international": false,
+   "municipality": null,
+   "created_at": "2026-11-03T23:21:36+00:00"
+  },
+  {
+   "id": "x",
+   "name": "Corrida sem Dia",
+   "date": "a definir",
+   "location": null,
+   "district": null,
+   "race_type": "road",
+   "distances": [],
+   "website": "",
+   "description": null,
+   "price": null,
+   "is_international": false,
+   "municipality": null,
+   "created_at": "2026-11-03T23:21:36+00:00"
+  },
+  {
+   "id": "x",
+   "name": "Marathon Abroad",
+   "date": "2027-03-14",
+   "location": null,
+   "district": null,
+   "race_type": "road",
+   "distances": [],
+   "website": "",
+   "description": null,
+   "price": null,
+   "is_international": true,
+   "municipality": null,
+   "created_at": "2026-11-03T23:21:36+00:00"
+  },
+  {
+   "name": null
+  }
+ ]
+}

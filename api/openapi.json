@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "sports-scraper",
-    "version": "1.6.0"
+    "version": "1.7.0"
   },
   "paths": {
     "/api/v1/geo/municipalities": {
@@ -415,7 +415,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "number"
+                  "type": "number",
+                  "maximum": 10000,
+                  "minimum": 0
                 },
                 {
                   "type": "null"
@@ -431,7 +433,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "number"
+                  "type": "number",
+                  "maximum": 10000,
+                  "minimum": 0
                 },
                 {
                   "type": "null"
@@ -447,7 +451,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 100000,
+                  "minimum": 0
                 },
                 {
                   "type": "null"
@@ -622,6 +628,7 @@
               "anyOf": [
                 {
                   "type": "number",
+                  "maximum": 100000,
                   "minimum": 0
                 },
                 {
@@ -941,7 +948,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "number"
+                  "type": "number",
+                  "maximum": 10000,
+                  "minimum": 0
                 },
                 {
                   "type": "null"
@@ -957,7 +966,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "number"
+                  "type": "number",
+                  "maximum": 10000,
+                  "minimum": 0
                 },
                 {
                   "type": "null"
@@ -973,7 +984,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 100000,
+                  "minimum": 0
                 },
                 {
                   "type": "null"
@@ -1148,6 +1161,7 @@
               "anyOf": [
                 {
                   "type": "number",
+                  "maximum": 100000,
                   "minimum": 0
                 },
                 {
@@ -1835,7 +1849,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "number"
+                  "type": "number",
+                  "maximum": 10000,
+                  "minimum": 0
                 },
                 {
                   "type": "null"
@@ -1851,7 +1867,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "number"
+                  "type": "number",
+                  "maximum": 10000,
+                  "minimum": 0
                 },
                 {
                   "type": "null"
@@ -1867,7 +1885,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 100000,
+                  "minimum": 0
                 },
                 {
                   "type": "null"
@@ -2042,6 +2062,7 @@
               "anyOf": [
                 {
                   "type": "number",
+                  "maximum": 100000,
                   "minimum": 0
                 },
                 {
@@ -2371,7 +2392,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "number"
+                  "type": "number",
+                  "maximum": 10000,
+                  "minimum": 0
                 },
                 {
                   "type": "null"
@@ -2387,7 +2410,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "number"
+                  "type": "number",
+                  "maximum": 10000,
+                  "minimum": 0
                 },
                 {
                   "type": "null"
@@ -2403,7 +2428,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 100000,
+                  "minimum": 0
                 },
                 {
                   "type": "null"
@@ -2578,6 +2605,7 @@
               "anyOf": [
                 {
                   "type": "number",
+                  "maximum": 100000,
                   "minimum": 0
                 },
                 {
@@ -2905,7 +2933,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "number"
+                  "type": "number",
+                  "maximum": 10000,
+                  "minimum": 0
                 },
                 {
                   "type": "null"
@@ -2921,7 +2951,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "number"
+                  "type": "number",
+                  "maximum": 10000,
+                  "minimum": 0
                 },
                 {
                   "type": "null"
@@ -2937,7 +2969,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 100000,
+                  "minimum": 0
                 },
                 {
                   "type": "null"
@@ -3112,6 +3146,7 @@
               "anyOf": [
                 {
                   "type": "number",
+                  "maximum": 100000,
                   "minimum": 0
                 },
                 {

@@ -164,12 +164,15 @@ class SafeClient:
             DeniedHostError: Host is on the deny list, or needs an opt-in.
             RobotsDeniedError: Path is disallowed by robots.txt, TDM, or GDPR rules.
         """
-        pinned_ip = self._guard(url)
-        self._delay(url)
         validators = {"If-None-Match": etag, "If-Modified-Since": last_modified}
         headers = {name: value for name, value in validators.items() if value}
-        response = self._send(url, headers, pinned_ip)
-        return self._follow(url, response)
+        try:
+            pinned_ip = self._guard(url)
+            self._delay(url)
+            return self._follow(url, self._send(url, headers, pinned_ip))
+        except (httpx.InvalidURL, UnicodeError) as exc:
+            # A redirect can lead to an address that is none, and a host name can be too long.
+            raise UnsafeAddressError(f"unsafe address: {url}") from exc
 
     def _guard(self, url: str) -> str:
         """Check the host, its address, and the crawl policy. Return the pinned address."""

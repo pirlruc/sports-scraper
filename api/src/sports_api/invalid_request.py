@@ -34,3 +34,18 @@ def invalid_request(_request: Request, exc: Exception) -> JSONResponse:
         found = _PROBLEMS.validate_python(exc.errors())
     detail = [{"type": item.type, "loc": item.loc, "msg": item.msg} for item in found]
     return JSONResponse(status_code=422, content={"detail": detail})
+
+
+def unstorable_value(_request: Request, _exc: Exception) -> JSONResponse:
+    """Answer a value that no column can hold, such as a NUL character in a text.
+
+    Args:
+        _request: Unused request.
+        _exc: What the database raised. It repeats the value, so it is not shown.
+
+    Returns:
+        A 400 answer.
+    """
+    return JSONResponse(
+        status_code=400, content={"code": "bad_value", "message": "a value cannot be stored"}
+    )

@@ -8,7 +8,7 @@ from sports_api.httpclient_guard import UnsafeAddressError, validate_target_url
 from sports_api.icsfeed import events_ics
 from sports_api.models import Event
 from sports_api.textutil import normalize_name
-from sports_api.urls import require_http_url, safe_http_url
+from sports_api.urls import absolute_url, require_http_url, safe_http_url
 
 
 def test_url_sanitization_and_requirement() -> None:
@@ -24,6 +24,16 @@ def test_url_sanitization_and_requirement() -> None:
     assert url == "http://example.test/race"
     with pytest.raises(ValueError, match="http"):
         require_http_url("data:text/html,x", "url", lambda _c, _k, m: ValueError(m))
+
+
+def test_an_address_with_an_open_bracket_is_no_address() -> None:
+    """The standard library raises on it, and one such link must not cost a whole page."""
+    broken = "http://[example.test/x"
+    assert safe_http_url(broken) == ""
+    assert absolute_url("https://example.test/", broken) == ""
+    assert absolute_url("https://example.test/a", "b") == "https://example.test/b"
+    with pytest.raises(UnsafeAddressError):
+        validate_target_url(broken)
 
 
 def test_ics_events_emit_rfc5545_value_date_and_dtstamp() -> None:

@@ -49,6 +49,8 @@ def read_details(crawl: Crawl, listed: list[EventDraft]) -> None:
 
 def _detail_targets(crawl: Crawl, listed: list[EventDraft]) -> dict[str, EventDraft]:
     """Map each event page worth reading to its calendar entry."""
+    if not crawl.adapter.has_pages:
+        return {}
     calendars = set(crawl.adapter.calendar_urls())
     return {
         draft.source_url: draft
@@ -118,6 +120,7 @@ def merge_detail(listed: EventDraft, richer: EventDraft) -> EventDraft:
         distances=richer.distances or listed.distances,
         district=listed.district or richer.district,
         certifications=sorted({*listed.certifications, *richer.certifications}),
+        circuits=sorted({*listed.circuits, *richer.circuits}),
     )
 
 

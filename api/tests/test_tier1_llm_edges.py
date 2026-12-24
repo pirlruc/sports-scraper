@@ -14,7 +14,6 @@ from sports_api.adapters import (
     FpAtletismoAdapter,
     IslandsAdapter,
     Lap2GoAdapter,
-    PortugalRunningAdapter,
 )
 from sports_api.config import Settings
 from sports_api.httpclient import FetchResult
@@ -32,7 +31,7 @@ def _page(body: bytes, url: str = "https://example.test/p") -> FetchResult:
 
 
 def test_adapter_edge_branches() -> None:
-    """Cover invalid links, empty cards, bad TablePress/sitemap rows, and timed DTEND."""
+    """Cover invalid links, empty cards, bad TablePress rows, and timed DTEND."""
     html = (
         b'<div class="event-card"></div>'
         b'<div class="event-card"><h3>No Date</h3></div>'
@@ -45,14 +44,6 @@ def test_adapter_edge_branches() -> None:
         b"<table><tbody><tr><td>1</td></tr><tr><td>Foo</td><td>Bar</td></tr></tbody></table>"
     )
     assert not FpAtletismoAdapter(enabled=True).discover(_page(bad_table))
-
-    sitemap = (
-        b"<urlset>"
-        b"<url><loc>javascript:bad</loc></url>"
-        b"<url><loc>https://example.test/no-date/</loc></url>"
-        b"</urlset>"
-    )
-    assert PortugalRunningAdapter(enabled=True).discover(_page(sitemap)) == []
 
     ics = (
         b"BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:1\r\nSUMMARY:Trail 10 km\r\n"

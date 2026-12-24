@@ -23,7 +23,8 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Model profiles (`RACE-048`) | Done: a model, key, and budget per use, in `/ops/modelos` or `.env` |
 | Cards with photos (`RACE-050`) | Done |
 | Operator page and filters (`RACE-051`) | Done |
-| Release v1.7.0 (`RACE-052`) | Open |
+| Release v1.7.0 (`RACE-052`) | Done: review fixes, national calendars, library updates, `v1.7.0` |
+| Next Python and Node lines (`RACE-053`) | Open. Python 3.13 stays until the `PY-RUN-003` review in 2027-04 |
 
 ## Commands / CI
 
@@ -65,7 +66,7 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - Docker on the development machine: Docker Desktop for Linux stops the engine whenever its window process exits, which happened six times on 2026-12-23. Use the host engine: `DOCKER_CONTEXT=default sh scripts/check-ci-local.sh`. If its containers cannot reach the Trivy database, set `CONTAINER_LOCAL_TRIVY_DOCKER_ARGS="--network host"`.
 - The weekly `mutation-node.yml` runs Stryker with the command runner, which has no per-test coverage: every mutant runs the whole test command. `npm run test:mutation` therefore runs only the unit tests next to the mutated modules, in one process (`--experimental-test-isolation=none`; Node 22 does not know the short flag), with `concurrency: 4` as on the hosted runner. Stryker counts a timeout as killed, so a run where every mutant times out reports 100%: read the `# timeout` column, not only the score. The first dispatch (2026-12-23) timed out every mutant with the full `npm test` and was cancelled at 60 minutes; the fixed setup scores 88.8% (floor 70) in about 4 minutes locally. Stryker needs `ps`, which the slim Node image lacks: run it in `node:24-bookworm`. `fc.assert` of fast-check 5 returns a promise, so await it; the lint rule `no-floating-promises` fails otherwise.
 - The weekly `mutation-python.yml` calls the pydevops `python-mutation.yml`, which starts the database of `api/docker-compose.test.yml` and mutates `textutil`, `gazetteer`, and `prose`. The shared job has no token for the private guardrails submodule, so `api/mutation-profile.yml` holds a copy of the floor and `scripts/check-threshold-drift.sh` compares them. mutmut starts one process per CPU, so `tests/conftest.py` gives each one a database of its own. With a shared one they wait for each other, and mutmut counts the wait as a timeout, which it scores as a kill.
-- `eol-watch.yml` runs monthly and opens an issue 90 days before the Python or Node release in use reaches its end of life. TypeScript 7 waits for `openapi-typescript`, which accepts only 5.x.
+- `eol-watch.yml` runs monthly and opens an issue 90 days before the Python or Node release in use reaches its end of life. TypeScript 7 waits for `openapi-typescript`, which accepts only 5.x. A Dependabot pull request with TypeScript, the Node image, or `@types/node` fails for that reason: take its other updates by hand. An `ignore` for them needs a deviation (`SC-DEP-003`).
 - `common-migration` seeds one row in every table from `api/scripts/migration_rows.py`, which reads the schema itself. A new CHECK that compares two columns needs a line in `SECOND` there.
 - Every index of a migration is also declared in the models, because `alembic check` compares them.
 - Host Node may be 22; web checks run inside `node:24-bookworm-slim`. `rollup` is overridden to `4.70.2` and Vite pinned to `6.4.6` for `npm audit`.
@@ -88,6 +89,9 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - Live multi-discipline event pages (e.g. road + walk sharing `10 km` / `21.1 km`) are disambiguated in `pipeline_children.py` and DB upserts in `pipeline.py`/`worker.py` run inside `session.begin_nested()` savepoints so one bad row cannot poison the worker session.
 - `trilhoperdido.com` and `recordepessoal.pt` can exceed Docker Desktop's 5s DNS resolver timeout (`[Errno -3] Try again`).
 
+- `portugal_running` is an EventON calendar (`adapters_eventon.py`): days are UTC seconds in `data-time`, and each kind of label has its own `data-filter`. `aminhacorrida` is one JSON list (`adapters_aminhacorrida.py`) with `has_pages = False`, so no race page is read. A source whose calendar has every fact sets the same flag.
+- `dependency-review` refuses `pylint` 4.2.1: it reads GPL-2.0-or-later as the denied GPL-2.0-only. The lock holds 4.2.0 until the shared workflow tells them apart.
+- `@playwright/test` and the browser image in `web-ci.yml` must have the same version. Dependabot moves only the first.
 - Search providers (`SEARCH_API_KEY`) are tested offline only. Check the first live run in `/ops`.
 - Discovery without a key found no new race on the first live run: 45 candidates, mostly past or already listed races.
 - `pipeline_changes.py` alone writes the change feed and moves `updated_at`. Wrap a new writer of events in `tracked()`.
@@ -115,6 +119,7 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 
 - The regulation links of lap2go lead to a page that only holds a link to the document, so the analysis finds nothing there. Upload the PDF instead.
 - Gemini (`gemini-3.5-flash-lite`) answered three real regulations in 3 to 5 seconds. Prices and dates were right, but it once stated chip timing that the document does not mention.
+- On 15 race pages of 8 sources (2026-12-24), `gemini-3.1-flash-lite` found all 36 distances that at least two of three models agreed on, in 3.3 s (median). `gemini-helium` also found 36, in 22.6 s. `gemini-3.5-flash-lite` found 13, and none on six pages where the others found some. Use 3.1 for `worker` and `prefill`. It wrote a price of 0 where a page has none, so `keep_quoted` asks for a quote that says free. `gemini-2.5-flash-lite` answers 404 with this key.
 - `gemini-helium` on the same regulations took 28 to 34 seconds against 3.5 to 5.5, found 4 to 5 quoted facts against 2 to 5, and gave the same 12 Lisboa phases on every run where Flash-Lite once gave 6. It costs about five times more per token. It cannot answer the pre-fill within 25 s, so give `prefill` a faster model.
 - Island districts in the gazetteer are named after the island ("Ilha da Madeira"). `place.ts` `districtRegion` maps them to the "Madeira" and "Açores" entries of the district list.
 - Docker Desktop's DNS drops lookups for minutes at a time. Image builds then fail on `uv sync`, and e2e map pages time out waiting for tiles. Check with `docker run --rm busybox nslookup pypi.org`, wait, and build the gate images alone before the gate.
@@ -140,18 +145,20 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 
 ## Suggested next work
 
-- `RACE-048`: one model, key, and budget per use, chosen in `/ops`. Gemini quotas are per Google Cloud project, so the pre-fill key needs its own project to be limited on its own. Then `RACE-050`, `RACE-051`, and the release `RACE-052`.
-- Deploy `v1.6.0` to the test VM with the guide in the README.
+- Gemini quotas are per Google Cloud project, so the pre-fill key needs its own project to be limited on its own.
+- Deploy `v1.7.0` to the test VM with the guide in the README.
 - Login, `RACE-037`. Until then, do not publish a port of the test VM.
 - `skadi-api` reads the change feed with a timestamp watermark. It can store `resume_cursor` instead; that work belongs to its repository.
 
 - Run Tavily, and Brave if a key exists, on the same 20 queries. Keep the one that finds more new official pages.
+- `RACE-053`: move Node, and in 2027-04 Python, in CI, tests, types, and images in one change.
 - Find more Azores sources. Coverage there is thin.
 - Watch the weekly runs (`security.yml` Scorecard) and live Tier 1A worker syncs.
 - The separate team service (`skadi-api`) consumes `GET /api/v1/events?ids=...&updated_since=...` and `GET /api/v1/events/changes`.
 
 ## Recent history
 
+- `feature-release-1-7-0` (`RACE-052`): review fixes (values that cannot be stored, races of several days, malformed links), both national calendars, library updates in place of Dependabot PR #286, and `v1.7.0`.
 - `feature-operator-ui` (`RACE-051`, `RACE-048-T2`): tabs in `/ops`, the padlock in the header, "Editar" on every race, one filter panel, and the circuit filter.
 - `feature-event-cards` (`RACE-050`): days, village, deadline, and named circuits in the summary; new cards with a photo of the municipality.
 - PR #287 (`RACE-048`): one model, key, and budget per use, and the crawler's mandatory model step.
@@ -171,4 +178,4 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-24 — wave 8: cards and operator page done; RACE-052 (release) is next.*
+*Last updated: 2026-12-24 — wave 8 is done and shipped as v1.7.0. RACE-053 (next Python and Node lines) is open.*

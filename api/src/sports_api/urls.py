@@ -1,7 +1,7 @@
 """URL scheme validation for scraped and submitted links."""
 
 from collections.abc import Callable
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 
 def safe_http_url(value: str) -> str:
@@ -16,12 +16,32 @@ def safe_http_url(value: str) -> str:
     cleaned = value.strip()
     if not cleaned:
         return ""
-    parsed = urlparse(cleaned)
+    try:
+        parsed = urlparse(cleaned)
+    except ValueError:
+        # ``http://[x`` opens an address that never closes.
+        return ""
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
         return ""
     if parsed.username is not None or parsed.password is not None:
         return ""
     return cleaned
+
+
+def absolute_url(base: str, href: str) -> str:
+    """Resolve a link of a page. A malformed link costs itself, not the page.
+
+    Args:
+        base: Address of the page.
+        href: Link as the page writes it.
+
+    Returns:
+        The absolute address, or ``""`` when the link is not one.
+    """
+    try:
+        return urljoin(base, href)
+    except ValueError:
+        return ""
 
 
 def require_http_url(

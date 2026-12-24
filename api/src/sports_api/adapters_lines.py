@@ -12,7 +12,7 @@ LINE_MARK = "\u23ce"
 
 _LENGTH = re.compile(
     r"(?P<before>.*?)(?<![\d.,+])(?P<value>\d{1,5}(?:[.,]\d{1,3})?)\s*"
-    r"(?P<unit>kms?|k|quilometros|metros|mts|m)\b(?P<after>.*)",
+    r"(?P<unit>kms?|k|quilometros|metros|milhas|mts|m)\b(?P<after>.*)",
 )
 _CLIMB = re.compile(
     r"(\d{2,5})\s*(?:m\s*)?(?:de\s+)?(?:d\s?\+|desnivel positivo)|d\s?\+\s*:?\s*(\d{2,5})"
@@ -39,6 +39,10 @@ _START = re.compile(
     r"(?:partida|inicio)\s+(?:d[aoe]s?\s+)?(?P<name>.+)$"
 )
 MAX_LINE = 90
+_MILES = re.compile(r"\b\d+ milhas\b")
+_MILE_KM = 1.609344
+# The longest races in Portugal have 500 km.
+_LONGEST_KM = 600
 _MAX_NAME = 45
 
 
@@ -115,7 +119,7 @@ def named_length(line: str, *, metres: bool = False) -> NamedLength | None:
     if match is None:
         return None
     named = metres or bool(match.group("before").strip())
-    km = _kilometres(match.group("value"), match.group("unit"), named)
+    km = _kilometres(match.group("value"), _unit(match), named)
     name = _race_name(line, match) if km is not None else None
     if km is None or name is None:
         return None
@@ -137,15 +141,20 @@ def _length_match(line: str, folded: str) -> re.Match[str] | None:
     return _LENGTH.match(folded)
 
 
+def _unit(match: re.Match[str]) -> str:
+    """Return the unit of a length. ``100M (100 Milhas)`` has miles, not metres."""
+    return "milhas" if _MILES.search(match.group("after")) else match.group("unit")
+
+
 def _kilometres(value: str, unit: str, named: bool) -> float | None:
     """Convert to kilometres. Plain metres count only next to a race name."""
-    if unit.startswith("k") or unit == "quilometros":
-        km = float(value.replace(",", "."))
+    if unit.startswith("k") or unit in {"quilometros", "milhas"}:
+        km = float(value.replace(",", ".")) * (_MILE_KM if unit == "milhas" else 1)
     elif named or unit != "m":
         km = float(value.replace(".", "").replace(",", ".")) / 1000
     else:
         return None
-    return km if 0.1 <= km <= 350 else None
+    return round(km, 3) if 0.1 <= km <= _LONGEST_KM else None
 
 
 def _race_name(line: str, match: re.Match[str]) -> str | None:

@@ -2831,7 +2831,7 @@ milestones:
               files: [web/src/ui/explorer/]
             verification: [The unit and browser tests of the filters pass]
       - id: RACE-052
-        status: open
+        status: done
         title: Release v1.7.0
         overview:
           problem: The work of this wave reaches a machine only with a release.
@@ -2846,8 +2846,48 @@ milestones:
         guardrail_refs: [CI-034, APP-HTTP-006]
         tasks:
           - id: RACE-052-T1
-            status: open
+            status: done
             title: Review the code, then tag and publish v1.7.0
             instructions:
               files: [CHANGELOG.md, docs/ai-agent-handoff.md]
+            verification: [sh scripts/check-ci-local.sh]
+          - id: RACE-052-T2
+            status: done
+            title: Read the two national calendars whole
+            instructions:
+              files: [api/src/sports_api/adapters_eventon.py, api/src/sports_api/adapters_aminhacorrida.py]
+            verification:
+              - Tests read the markup of each site with invented races
+              - A live crawl stores races of both sources with a municipality
+      - id: RACE-053
+        status: open
+        title: Move to the next Python and Node lines when the guardrails name them
+        overview:
+          problem: >-
+            Dependabot proposes a new major line for an image or for the Node types alone. That puts the
+            images, the CI jobs, and the types on different versions. PY-RUN-003 pins Python 3.13 until
+            its review in 2027-04. The review of the Node line (NODE-RUN-001) was due in 2026-10.
+          goal: CI, tests, types, and images move to the next line of each runtime in one change.
+        decision: >-
+          In the context of runtime versions named in images, workflows, and type packages, facing bot
+          updates that move only one of them, we decided to follow the line that the guardrails name and
+          to move every place at once, to achieve one tested runtime, accepting that a Dependabot pull
+          request with only an image or the types is not merged as it is.
+        acceptance_criteria:
+          - The images, the workflows, the test containers, and the type packages name the same lines
+          - The Python hold in dependabot.yml is gone or names the next review date
+          - eol-watch follows the new lines
+        guardrail_refs: [PY-RUN-003, NODE-RUN-001, SC-DEP-003]
+        tasks:
+          - id: RACE-053-T1
+            status: open
+            title: Move Node in every place once the guardrails name the next line
+            instructions:
+              files: [web/Dockerfile, web/package.json, .github/workflows/, scripts/check-ci-local.sh]
+            verification: [sh scripts/check-ci-local.sh]
+          - id: RACE-053-T2
+            status: open
+            title: Move Python in every place after the review of 2027-04
+            instructions:
+              files: [api/Dockerfile, api/pyproject.toml, .github/workflows/, .github/dependabot.yml]
             verification: [sh scripts/check-ci-local.sh]

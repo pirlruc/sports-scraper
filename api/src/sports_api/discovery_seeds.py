@@ -2,7 +2,7 @@
 
 import re
 from datetime import date
-from urllib.parse import urldefrag, urljoin, urlsplit
+from urllib.parse import urldefrag, urlsplit
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -15,6 +15,7 @@ from sports_api.httpclient import FetchResult
 from sports_api.modalities import sounds_like_running
 from sports_api.models import Event, EventSource
 from sports_api.textutil import normalize_name
+from sports_api.urls import absolute_url
 
 _MAX_HOMES = 60
 _LINKS_PER_HOME = 5
@@ -76,7 +77,7 @@ def race_links(page: FetchResult, today: date) -> list[str]:
     host = bare_host(page.url)
     found: dict[str, str] = {}
     for node in HTMLParser(page.body).css("a[href]"):
-        url = urldefrag(urljoin(page.url, node.attributes.get("href") or "")).url
+        url = urldefrag(absolute_url(page.url, node.attributes.get("href") or "")).url
         words = normalize_name(f"{node.text(strip=True)} {urlsplit(url).path}")
         if bare_host(url) == host and _is_coming_race(words, today):
             found.setdefault(canonical_url(url), url)

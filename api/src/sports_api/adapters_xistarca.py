@@ -1,7 +1,6 @@
 """Xistarca calendar and event pages."""
 
 from datetime import date
-from urllib.parse import urljoin
 
 from sports_api.adapters_dates import parse_pt_date
 from sports_api.adapters_html import HtmlNode, make_event_draft, node_text
@@ -11,7 +10,7 @@ from sports_api.adapters_races import race_start, to_distance, with_phases
 from sports_api.adapters_types import CalendarAdapter, DistanceDraft, EventDraft, HTMLParser
 from sports_api.httpclient import FetchResult
 from sports_api.textutil import normalize_name
-from sports_api.urls import safe_http_url
+from sports_api.urls import absolute_url, safe_http_url
 
 
 class XistarcaAdapter(CalendarAdapter):
@@ -44,7 +43,7 @@ class XistarcaAdapter(CalendarAdapter):
         start = parse_pt_date(node_text(card.css_first("p")))
         if link is None or start is None:
             return None
-        url = urljoin(page_url, link.attributes.get("href") or "")
+        url = absolute_url(page_url, link.attributes.get("href") or "")
         place = node_text(card.css_first("h3 + p"))
         draft = make_event_draft(
             self.source_id, url, url, node_text(link), start, "", municipality=place
@@ -95,7 +94,7 @@ def _links(root: HTMLParser, page_url: str) -> tuple[str, str]:
     registration = regulamento = ""
     for node in root.css("main a[href], header a[href], section a[href]"):
         label = normalize_name(node_text(node))
-        url = safe_http_url(urljoin(page_url, node.attributes.get("href") or ""))
+        url = safe_http_url(absolute_url(page_url, node.attributes.get("href") or ""))
         if label.startswith(("inscrev", "inscricoes", "fazer inscricao")):
             registration = registration or url
         elif "regulamento" in label:

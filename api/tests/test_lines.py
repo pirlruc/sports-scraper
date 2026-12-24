@@ -20,6 +20,9 @@ _DAY = date(2027, 5, 30)
         ("21K", "21 km", 21),
         ("Ultra 55km (2500 D+)", "Ultra", 55),
         ("Corrida Jovem: 1.500 metros", "Corrida Jovem", 1.5),
+        ("TAUTE XL 100M (100 Milhas)", "TAUTE XL", 160.934),
+        ("Trail 50 milhas", "Trail", 80.467),
+        ("Aventura 500K (Solo)", "Aventura", 500),
     ],
 )
 def test_lengths(line: str, name: str, km: float) -> None:
@@ -86,6 +89,8 @@ def test_small_values() -> None:
         ("Lagoa, Açores", "Lagoa (Açores)", "azores"),
         ("Lagoa", "Lagoa", "mainland"),
         ("Calheta, Madeira", "Calheta (Madeira)", "madeira"),
+        ("Ponte Rodo-Ferroviária de Valença", "Valença", "mainland"),
+        ("Parque da Cidade do Porto", "Porto", "mainland"),
     ],
 )
 def test_places(text: str, name: str, region: str) -> None:
@@ -98,5 +103,6 @@ def test_places(text: str, name: str, region: str) -> None:
 def test_unknown_place_and_names_in_capitals() -> None:
     """Initials and numerals survive title case."""
     assert find_municipality("Praia Inventada") is None
+    assert find_municipality("Rua do Porto") is None
     assert tidy_name("II TRAIL DO CLUBE SPT 2027") == "II Trail do Clube SPT 2027"
     assert tidy_name("Trail ABC") == "Trail ABC"

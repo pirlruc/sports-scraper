@@ -67,17 +67,22 @@ updates:
     registries: [github-private]
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
-    ignore:
-      # reason: openapi-typescript 7 accepts only TypeScript 5. Remove this when it accepts 7.
-      - dependency-name: typescript
-        versions: [">=6"]
   - package-ecosystem: docker
     directory: /api
     registries: [github-private]
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    ignore:
+      # reason: PY-RUN-003 pins Python 3.13 until its review in 2027-04 (RACE-053).
+      - dependency-name: python
+        versions: [">=3.14"]
   - package-ecosystem: docker
     directory: /web
+    registries: [github-private]
+    patterns: ["*"]
+    multi-ecosystem-group: all-dependencies
+  - package-ecosystem: docker-compose
+    directories: ["/", "/api"]
     registries: [github-private]
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies

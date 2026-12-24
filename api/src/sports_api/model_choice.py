@@ -34,7 +34,7 @@ from sports_api.settings_vault import seal, vault
 
 # Suggestions. Any other model of the provider can be typed in.
 _MODELS: dict[ProviderCode, list[str]] = {
-    "gemini": ["gemini-3.5-flash-lite", "gemini-helium", "gemini-3.1-flash-lite"],
+    "gemini": ["gemini-3.1-flash-lite", "gemini-helium", "gemini-3.5-flash-lite"],
     "anthropic": ["claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"],
     "openai": [],
 }
