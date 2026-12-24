@@ -1,11 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 
-import type { Api } from "../../api/client.ts";
 import { formatDate } from "../../format.ts";
 import { type MessageKey, t } from "../../i18n/catalog.ts";
-import { operatorKey, type OperatorSession } from "../../session.ts";
 import { eventPath } from "../../urls.ts";
+import { useReview, type OperatorProps } from "./queries.ts";
 
 const LACKS: Partial<Record<string, MessageKey>> = {
   distances: "lacksDistances",
@@ -17,11 +15,8 @@ const LACKS: Partial<Record<string, MessageKey>> = {
 const CHIP = "rounded-md bg-strong px-2 py-0.5 text-xs";
 
 /** Races whose facts a person should check: missing ones, or ones a model read. */
-export function ReviewPanel({ api, operator }: { api: Api; operator: OperatorSession }) {
-  const list = useQuery({
-    queryKey: operatorKey(operator.session, "review"),
-    queryFn: () => api.reviewList(operator.key),
-  });
+export function ReviewPanel(props: OperatorProps) {
+  const list = useReview(props);
   const items = list.data?.items ?? [];
   return (
     <div data-testid="ops-review">
@@ -36,7 +31,7 @@ export function ReviewPanel({ api, operator }: { api: Api; operator: OperatorSes
         </p>
       ) : null}
       {list.data?.total === 0 ? <p className="text-sm text-soft">{t("reviewNone")}</p> : null}
-      <ul className="max-h-[32rem] space-y-2 overflow-y-auto text-sm text-soft">
+      <ul className="space-y-2 text-sm text-soft">
         {items.map((item) => (
           <li
             key={item.id}

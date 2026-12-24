@@ -7,6 +7,8 @@ import type { Api, EventDetail, EventSummary } from "../api/client.ts";
 import type { EditableEvent } from "../edit.ts";
 import { App } from "../ui/App.tsx";
 
+type ModelProfiles = Awaited<ReturnType<Api["models"]>>;
+
 export const event: EventSummary = {
   id: "1",
   slug: "serra",
@@ -141,6 +143,56 @@ export const editable: EditableEvent = {
           insurance_cents: null,
         },
       ],
+    },
+  ],
+};
+
+/** The three uses: a stored key, one of the environment, and none. */
+export const models: ModelProfiles = {
+  can_store_keys: true,
+  providers: [
+    { code: "gemini", models: ["gemini-a", "gemini-b"] },
+    { code: "anthropic", models: ["claude-a"] },
+  ],
+  profiles: [
+    {
+      use: "worker",
+      provider: "gemini",
+      model: "gemini-a",
+      daily_budget: 100,
+      calls_today: 7,
+      ready: true,
+      origin: "interface",
+      key_origin: "interface",
+      key_set_at: "2026-06-01T00:00:00Z",
+      key_unreadable: false,
+      custom_endpoint: false,
+    },
+    {
+      use: "analysis",
+      provider: "gemini",
+      model: "gemini-b",
+      daily_budget: 20,
+      calls_today: 0,
+      ready: true,
+      origin: "environment",
+      key_origin: "environment",
+      key_set_at: null,
+      key_unreadable: true,
+      custom_endpoint: true,
+    },
+    {
+      use: "prefill",
+      provider: "gemini",
+      model: "",
+      daily_budget: 10,
+      calls_today: 0,
+      ready: false,
+      origin: "none",
+      key_origin: "none",
+      key_set_at: null,
+      key_unreadable: false,
+      custom_endpoint: false,
     },
   ],
 };
@@ -283,6 +335,10 @@ export function fakeApi(events: EventSummary[] = [event]): Api {
       created_at: "2026-06-01T00:00:00Z",
     }),
     capabilities: async () => ({ analysis: false }),
+    models: async () => models,
+    chooseModel: async () => models,
+    resetModel: async () => models,
+    testModel: async () => ({ model: "gemini-a", milliseconds: 812 }),
     editableEvent: async () => editable,
     editEvent: async () => editable,
     analyseEvent: async () => ({

@@ -8,7 +8,7 @@ import { attr, find, text, unlock } from "../../test/dom.ts";
 
 async function unlocked(api: Api) {
   clearOperatorKey();
-  const view = await render("/ops", api);
+  const view = await render("/ops/rever", api);
   await unlock(view);
   return view;
 }

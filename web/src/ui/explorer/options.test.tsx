@@ -46,3 +46,56 @@ test("a race shows its type by colour, icon, and label", async () => {
   );
   view.unmount();
 });
+
+test("the filters are in one panel, and only the search and the order are outside", async () => {
+  const view = await render("/");
+  const outside = get(view.host, "query-controls").querySelectorAll("input, select, button");
+  assert.deepEqual(
+    Array.from(outside, (field) => field.getAttribute("data-testid")),
+    ["search", "sort"],
+  );
+  assert.deepEqual(
+    Array.from(get(view.host, "chips").querySelectorAll("details"), (group) =>
+      group.getAttribute("data-testid"),
+    ),
+    ["group-when", "group-place", "group-distance", "group-type", "group-price", "group-more"],
+  );
+  view.unmount();
+});
+
+test("a circuit is offered with its count, filters, and has a chip", async () => {
+  const asked: unknown[] = [];
+  const base = fakeApi();
+  const view = await render("/?circuit=Circuito%20Antigo", {
+    ...base,
+    events: async (query) => {
+      asked.push(query.circuit);
+      return page([event]);
+    },
+    facets: async (query) => ({
+      ...(await base.facets(query)),
+      circuit: [{ key: "Best Trail Series", count: 3 }],
+    }),
+  });
+  const list = get(view.host, "circuit") as HTMLSelectElement;
+  assert.deepEqual(
+    Array.from(list.options, (option) => option.textContent),
+    ["Qualquer circuito", "Best Trail Series (3)", "Circuito Antigo"],
+  );
+  assert.equal(get(view.host, "active-circuit").textContent, "Circuito Antigo");
+  await act(async () => {
+    list.value = "Best Trail Series";
+    list.dispatchEvent(new window.Event("change", { bubbles: true }));
+  });
+  assert.equal(asked.at(-1), "Best Trail Series");
+  view.unmount();
+});
+
+test("the map and the month explain their colours next to them", async () => {
+  const month = await render("/?view=calendar");
+  assert.match(get(month.host, "type-legend").textContent ?? "", /Estrada.*Trail.*Caminhada/);
+  month.unmount();
+  const list = await render("/");
+  assert.equal(list.host.querySelector("[data-testid=type-legend]"), null);
+  list.unmount();
+});

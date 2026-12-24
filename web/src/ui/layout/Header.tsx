@@ -2,10 +2,12 @@ import { Activity, Bookmark, CalendarClock, CirclePlus, type LucideIcon } from "
 import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router";
 
+import type { Api } from "../../api/client.ts";
 import { readFavorites } from "../../favorites.ts";
 import { t } from "../../i18n/catalog.ts";
 import { browserStorage } from "../../storage.ts";
 import { ShareButton } from "../ShareButton.tsx";
+import { OperatorMenu } from "./OperatorMenu.tsx";
 import { ThemeToggle } from "./ThemeToggle.tsx";
 
 function storedCount(): number {
@@ -42,7 +44,7 @@ function NavItem({
   );
 }
 
-export function Header() {
+export function Header({ api }: { api: Api }) {
   const [count, setCount] = useState(storedCount);
   const location = useLocation();
 
@@ -89,6 +91,7 @@ export function Header() {
         <div className="flex items-center gap-1 max-lg:order-2">
           <ShareButton testId="share-search" compact />
           <ThemeToggle />
+          <OperatorMenu api={api} />
         </div>
       </div>
     </header>

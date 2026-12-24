@@ -17,6 +17,9 @@ const TEXTS = {
   llm_budget: "problemBudget",
   llm_failed: "problemModel",
   analysis_off: "problemOff",
+  model_off: "problemOff",
+  key_needed: "problemKeyNeeded",
+  settings_key_missing: "problemVault",
 } as const;
 
 /** Say what went wrong in a way that tells the operator what to do. */
