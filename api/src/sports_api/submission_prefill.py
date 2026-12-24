@@ -1,5 +1,6 @@
 """Read the race of a web page to fill the submission form. Nothing is stored."""
 
+import time
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as DeadlineError
 from datetime import date
@@ -14,7 +15,7 @@ from sports_api.discovery_model import GAPS, read_with_model
 from sports_api.discovery_page import Verdict, verify
 from sports_api.elevation import FETCH_ERRORS, shared_client
 from sports_api.httpcache import CachingClient
-from sports_api.httpclient import FetchResult
+from sports_api.httpclient import FetchResult, download_deadline
 from sports_api.llm import document_text
 from sports_api.present import ApiError
 from sports_api.schema_submissions import SubmissionPrefillOut
@@ -57,14 +58,20 @@ def prefill_submission(
         raise ApiError(400, "bad_url", "url must be a valid http/https URL")
     # This request waits for the reading, and holds no connection meanwhile.
     session.commit()
+    give_up_at = time.monotonic() + DEADLINE_SECONDS
     reading = _READERS.submit(
-        _read_page, session.get_bind(), address, settings, today, client, transport
+        _read_page, session.get_bind(), address, settings, today, client, transport, give_up_at
     )
     try:
         return reading.result(timeout=DEADLINE_SECONDS)
     except DeadlineError as exc:
         reading.cancel()
-        raise ApiError(504, "prefill_timeout", "the page took too long to read") from exc
+        raise _too_late() from exc
+
+
+def _too_late() -> ApiError:
+    """Return the answer to a reading without time left."""
+    return ApiError(504, "prefill_timeout", "the page took too long to read")
 
 
 def _read_page(
@@ -74,9 +81,14 @@ def _read_page(
     today: date,
     client: CachingClient | None,
     transport: httpx.BaseTransport | None,
+    give_up_at: float,
 ) -> SubmissionPrefillOut:
     """Fetch the page and read its race."""
-    page = _fetched(address, settings, client)
+    with download_deadline(give_up_at - time.monotonic()):
+        page = _fetched(address, settings, client)
+    if time.monotonic() >= give_up_at:
+        # The visitor has the answer that it took too long. A model would be paid for nobody.
+        raise _too_late()
     # The request can end before this thread does, and its session ends with it.
     with Session(database) as session:
         verdict, found = _read(session, page, settings, today, transport)

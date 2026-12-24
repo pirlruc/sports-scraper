@@ -83,3 +83,10 @@ def test_seed_and_build(
     monkeypatch.setenv("API_KEY", settings.api_key)
     monkeypatch.setenv("DATABASE_URL", settings.database_url)
     serve()
+
+
+def test_printed_settings_show_no_secret() -> None:
+    """A traceback or a log line can carry them."""
+    shown = repr(Settings(api_key=KEY, database_url="postgresql://sports:hidden-word@db/sports"))
+    assert KEY not in shown
+    assert "hidden-word" not in shown

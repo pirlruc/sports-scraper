@@ -28,13 +28,16 @@ class CachingClient(Protocol):
         """Cache path."""
 
 
-def fetch_cached(session: Session, client: CachingClient, url: str) -> FetchResult:
+def fetch_cached(
+    session: Session, client: CachingClient, url: str, *, release: bool = False
+) -> FetchResult:
     """Fetch a URL, reusing the stored body when the server says it is unchanged.
 
     Args:
         session: Open database session. The caller commits.
         client: Client that checks the address and caps the body.
         url: Absolute URL.
+        release: Commit before the request, so no connection to the database waits for a site.
 
     Returns:
         The response. A 304 is returned as a 200 with the stored body and
@@ -42,6 +45,8 @@ def fetch_cached(session: Session, client: CachingClient, url: str) -> FetchResu
     """
     path = client.cache_path(url)
     known = _validators(session, url) if path.is_file() else ("", "")
+    if release:
+        session.commit()
     result = client.fetch(url, *known)
     if any(known) and result.status_code == 304:
         store_cache_row(session, url, {"fetched_at": datetime.now(UTC)})

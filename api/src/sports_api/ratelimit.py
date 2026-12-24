@@ -35,7 +35,8 @@ def allow_request(
     with _LOCK:
         if key not in _BUCKETS and len(_BUCKETS) >= _MAX_KEYS:
             _evict_oldest()
-        stamps = _BUCKETS.setdefault(key, deque())
+        # The key goes to the end, so the first one is the one that was quiet longest.
+        stamps = _BUCKETS[key] = _BUCKETS.pop(key, deque())
         while stamps and stamps[0] <= cutoff:
             stamps.popleft()
         if len(stamps) >= limit:
@@ -71,7 +72,7 @@ def is_limited(
 
 
 def _evict_oldest() -> None:
-    """Drop the oldest key when the bucket table reaches ``_MAX_KEYS``."""
+    """Drop the key that was quiet longest when the bucket table reaches ``_MAX_KEYS``."""
     oldest = next(iter(_BUCKETS), None)
     if oldest is not None:
         _BUCKETS.pop(oldest, None)

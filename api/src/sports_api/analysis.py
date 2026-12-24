@@ -98,10 +98,11 @@ def _linked_text(
     session: Session, event: Event, settings: Settings, client: CachingClient | None
 ) -> str:
     """Read the document behind the stored link."""
-    if not event.regulamento_url:
+    link = event.regulamento_url
+    if not link:
         raise ApiError(422, "no_document", "the event has no link to its regulations")
     try:
-        page = fetch_cached(session, client or shared_client(settings), event.regulamento_url)
+        page = fetch_cached(session, client or shared_client(settings), link, release=True)
     except FETCH_ERRORS as exc:
         raise ApiError(502, "document_unavailable", "the document could not be fetched") from exc
     if page.status_code != 200:

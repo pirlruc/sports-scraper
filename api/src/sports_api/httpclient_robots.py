@@ -10,6 +10,7 @@ import httpx
 from sports_api.boundedmap import BoundedMap
 from sports_api.httpclient_guard import (
     DeniedHostError,
+    DownloadDeadlineError,
     RobotsDeniedError,
     UnsafeAddressError,
     tdm_reserved_in_json,
@@ -114,6 +115,9 @@ class SitePolicy:
         """Load robots.txt. A missing file allows all. None means it is unreachable."""
         try:
             reply = self._follow(f"{origin}/robots.txt")
+        except DownloadDeadlineError:
+            # Kept, it would refuse the site to the next caller, who may have time.
+            raise
         except _FAILURES:
             return None
         if reply.status_code >= 500 or reply.status_code == 429:
@@ -139,6 +143,8 @@ class SitePolicy:
         """Return whether tdmrep.json reserves text and data mining rights."""
         try:
             reply = self._send(f"{origin}/.well-known/tdmrep.json")
+        except DownloadDeadlineError:
+            raise
         except _FAILURES:
             return False
         return reply.status_code == 200 and tdm_reserved_in_json(reply.body)

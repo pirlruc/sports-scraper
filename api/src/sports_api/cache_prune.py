@@ -1,4 +1,4 @@
-"""Remove cached bodies that no row of ``http_cache`` points to.
+"""Forget pages that nobody read for half a year, and bodies that no row points to.
 
 A body is written to disk before its row is committed, and a crawl that fails or a row that
 is deleted leaves the file behind. The command is `python -m sports_api.cache_prune`, and the
@@ -11,7 +11,7 @@ import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from sports_api.config import Settings, load_settings
@@ -24,6 +24,8 @@ _BODY = re.compile(r"\.?[0-9a-f]{64}(\..+)?")
 # A file this young may belong to a transaction that has not committed yet.
 MIN_AGE = timedelta(hours=1)
 EVERY = timedelta(days=1)
+# The crawler reads the page of a coming race every week, so an older one belongs to a past race.
+KEEP = timedelta(days=180)
 
 
 def prune_due(last: datetime | None, now: datetime) -> bool:
@@ -42,7 +44,9 @@ def prune_due(last: datetime | None, now: datetime) -> bool:
 def prune_cache(
     session: Session, cache_dir: Path, now: datetime, min_age: timedelta = MIN_AGE
 ) -> int:
-    """Delete the cached bodies that have no row and are older than ``min_age``.
+    """Delete the rows older than ``KEEP``, and the bodies without a row older than ``min_age``.
+
+    The deleted rows are committed first, so a body never goes before its row.
 
     Args:
         session: Open database session.
@@ -53,6 +57,8 @@ def prune_cache(
     Returns:
         How many files were deleted.
     """
+    session.execute(delete(HttpCache).where(HttpCache.fetched_at < now - KEEP))
+    session.commit()
     if not cache_dir.is_dir():
         return 0
     known = {
