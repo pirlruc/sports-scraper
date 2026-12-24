@@ -24,6 +24,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Cards with photos (`RACE-050`) | Done |
 | Operator page and filters (`RACE-051`) | Done |
 | Release v1.7.0 (`RACE-052`) | Done: review fixes, national calendars, library updates, `v1.7.0` |
+| Release v1.7.1 (`RACE-055`) | Done: the API image without SQLite, TypeScript hold (`RACE-054`), `v1.7.1` |
 | Next Python and Node lines (`RACE-053`) | Open. Python 3.13 stays until the `PY-RUN-003` review in 2027-04 |
 
 ## Commands / CI
@@ -147,7 +148,7 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 ## Suggested next work
 
 - Gemini quotas are per Google Cloud project, so the pre-fill key needs its own project to be limited on its own.
-- Deploy `v1.7.0` to the test VM with the guide in the README.
+- Deploy `v1.7.1` to the test VM with the guide in the README.
 - Login, `RACE-037`. Until then, do not publish a port of the test VM.
 - `skadi-api` reads the change feed with a timestamp watermark. It can store `resume_cursor` instead; that work belongs to its repository.
 
@@ -159,6 +160,7 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 
 ## Recent history
 
+- `feature-release-1-7-1` (`RACE-055`): `v1.7.1`, after PR #296 took SQLite out of the API image and recorded the TypeScript hold.
 - `feature-release-1-7-0` (`RACE-052`): review fixes (values that cannot be stored, races of several days, malformed links), both national calendars, library updates in place of Dependabot PR #286, and `v1.7.0`.
 - `feature-operator-ui` (`RACE-051`, `RACE-048-T2`): tabs in `/ops`, the padlock in the header, "Editar" on every race, one filter panel, and the circuit filter.
 - `feature-event-cards` (`RACE-050`): days, village, deadline, and named circuits in the summary; new cards with a photo of the municipality.
@@ -179,4 +181,4 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-24 — wave 8 is done and shipped as v1.7.0. RACE-053 (next Python and Node lines) and RACE-054 (TypeScript hold) are open.*
+*Last updated: 2026-12-24 — wave 8 is done and shipped as v1.7.0, and v1.7.1 follows without SQLite in the image. RACE-053 (next Python and Node lines) and RACE-054 (TypeScript hold) are open.*
