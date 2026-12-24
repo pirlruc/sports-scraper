@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from sports_api.settings_vault import vault
@@ -12,6 +12,11 @@ from sports_api.settings_vault import vault
 MIN_KEY_LENGTH = 24
 
 type EnvProvider = Literal["openai", "anthropic", "gemini"]
+
+
+def _renamed(name: str, old: str) -> AliasChoices:
+    """Read a variable by its name, or by the one it had before 1.8.0."""
+    return AliasChoices(name, old)
 
 
 class Settings(BaseSettings):
@@ -31,22 +36,45 @@ class Settings(BaseSettings):
     refresh_interval_hours: int = Field(default=24, ge=1)
     local_publish: bool = False
     bind_host: str = "127.0.0.1"
-    # Shared by every use of a model. Each use can have its own, and /ops can replace both.
-    llm_provider: EnvProvider = "openai"
-    llm_base_url: str = ""
-    llm_model: str = ""
-    llm_api_key: SecretStr = SecretStr("")
-    llm_daily_budget: int = Field(default=100, ge=0)
+    # LLM_DEFAULT_* serves every use without its own. /ops can replace both.
+    llm_default_provider: EnvProvider = Field(
+        default="openai", validation_alias=_renamed("llm_default_provider", "llm_provider")
+    )
+    llm_default_base_url: str = Field(
+        default="", validation_alias=_renamed("llm_default_base_url", "llm_base_url")
+    )
+    llm_default_model: str = Field(
+        default="", validation_alias=_renamed("llm_default_model", "llm_model")
+    )
+    llm_default_api_key: SecretStr = Field(
+        default=SecretStr(""), validation_alias=_renamed("llm_default_api_key", "llm_api_key")
+    )
+    llm_default_daily_budget: int = Field(
+        default=100, ge=0, validation_alias=_renamed("llm_default_daily_budget", "llm_daily_budget")
+    )
     llm_worker_provider: EnvProvider | None = None
     llm_worker_base_url: str = ""
     llm_worker_model: str = ""
     llm_worker_api_key: SecretStr = SecretStr("")
     llm_worker_daily_budget: int | None = Field(default=None, ge=0)
-    llm_analysis_provider: EnvProvider | None = None
-    llm_analysis_base_url: str = ""
-    llm_analysis_model: str = ""
-    llm_analysis_api_key: SecretStr = SecretStr("")
-    llm_analysis_daily_budget: int | None = Field(default=None, ge=0)
+    llm_regulamento_provider: EnvProvider | None = Field(
+        default=None, validation_alias=_renamed("llm_regulamento_provider", "llm_analysis_provider")
+    )
+    llm_regulamento_base_url: str = Field(
+        default="", validation_alias=_renamed("llm_regulamento_base_url", "llm_analysis_base_url")
+    )
+    llm_regulamento_model: str = Field(
+        default="", validation_alias=_renamed("llm_regulamento_model", "llm_analysis_model")
+    )
+    llm_regulamento_api_key: SecretStr = Field(
+        default=SecretStr(""),
+        validation_alias=_renamed("llm_regulamento_api_key", "llm_analysis_api_key"),
+    )
+    llm_regulamento_daily_budget: int | None = Field(
+        default=None,
+        ge=0,
+        validation_alias=_renamed("llm_regulamento_daily_budget", "llm_analysis_daily_budget"),
+    )
     llm_prefill_provider: EnvProvider | None = None
     llm_prefill_base_url: str = ""
     llm_prefill_model: str = ""
@@ -54,7 +82,10 @@ class Settings(BaseSettings):
     # A visitor spends this one, so it is small and never falls back to the shared budget.
     llm_prefill_daily_budget: int = Field(default=10, ge=0)
     llm_max_chars: int = 16_000
-    llm_analysis_max_chars: int = 60_000
+    llm_regulamento_max_chars: int = Field(
+        default=60_000,
+        validation_alias=_renamed("llm_regulamento_max_chars", "llm_analysis_max_chars"),
+    )
     # Encrypts the model keys that an operator stores in /ops.
     settings_key: SecretStr = SecretStr("")
     scraper_private_noncommercial: bool = False

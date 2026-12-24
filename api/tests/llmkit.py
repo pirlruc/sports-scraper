@@ -29,11 +29,13 @@ def llm_settings(
     return Settings.model_validate(
         {
             "api_key": "test-api-key-0123456789",
-            "llm_provider": provider,
-            "llm_base_url": "" if provider == "anthropic" else "https://llm.example.test/v1",
-            "llm_model": model,
-            "llm_api_key": "secret",
-            "llm_daily_budget": budget,
+            "llm_default_provider": provider,
+            "llm_default_base_url": ""
+            if provider == "anthropic"
+            else "https://llm.example.test/v1",
+            "llm_default_model": model,
+            "llm_default_api_key": "secret",
+            "llm_default_daily_budget": budget,
         }
     )
 

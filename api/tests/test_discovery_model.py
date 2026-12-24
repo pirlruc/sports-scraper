@@ -13,7 +13,7 @@ from sports_api.discovery_model import read_with_model
 from sports_api.models import Event
 
 PAGE = "Corrida da Ponte no dia 14 de março, partida em Faro junto ao rio."
-MODEL = LLM.model_copy(update={"llm_daily_budget": 5})
+MODEL = LLM.model_copy(update={"llm_default_daily_budget": 5})
 
 
 def _model(**answer: object) -> httpx.MockTransport:
@@ -45,7 +45,7 @@ def test_a_failed_or_odd_answer_changes_nothing(session: Session) -> None:
     """The verdict of the rules stays."""
     assert read_with_model(session, PAGE, LLM, _model()) is None
     assert read_with_model(session, PAGE, MODEL, _model(organizer="Nome")) is None
-    unset = MODEL.model_copy(update={"llm_model": ""})
+    unset = MODEL.model_copy(update={"llm_default_model": ""})
     assert read_with_model(session, PAGE, unset, _model()) is None
 
 

@@ -39,7 +39,7 @@ def test_a_model_that_fails(session: Session, tmp_path: Path) -> None:
 def test_an_uploaded_pdf_is_read(session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     """A long text is cut, and the answer says so."""
     event, service = crawled(session), FakeService(chat({}))
-    settings = llm_settings().model_copy(update={"llm_analysis_max_chars": 5})
+    settings = llm_settings().model_copy(update={"llm_regulamento_max_chars": 5})
     monkeypatch.setattr(analysis, "extract_pdf_text", lambda _body, **_caps: "Regulamento")
     out = analyse_event(session, str(event.id), b"%PDF", settings, transport=service.transport)
     assert out.truncated

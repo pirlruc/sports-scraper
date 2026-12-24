@@ -23,10 +23,10 @@ from test_prefill import GAP, TODAY, URL, WRITTEN
 
 SETTINGS = Settings(
     api_key="test-api-key-0123456789",
-    llm_base_url="https://llm.example.test/v1",
-    llm_model="gpt-test",
-    llm_api_key=SecretStr("secret"),
-    llm_daily_budget=0,
+    llm_default_base_url="https://llm.example.test/v1",
+    llm_default_model="gpt-test",
+    llm_default_api_key=SecretStr("secret"),
+    llm_default_daily_budget=0,
     llm_prefill_daily_budget=2,
 )
 _IDLE = (
@@ -89,7 +89,9 @@ def test_the_prefill_has_a_budget_of_its_own(session: Session, tmp_path: Path) -
     assert len(calls) == 2
     today = datetime.now(UTC).date()
     assert consume_llm_slot(session, 3, today=today)
-    spent = SETTINGS.model_copy(update={"llm_daily_budget": 100, "llm_prefill_daily_budget": 0})
+    spent = SETTINGS.model_copy(
+        update={"llm_default_daily_budget": 100, "llm_prefill_daily_budget": 0}
+    )
     with pytest.raises(ApiError):
         prefill_submission(session, URL, spent, TODAY, client=site, transport=_model(calls))
     assert len(calls) == 2

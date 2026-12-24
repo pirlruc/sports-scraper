@@ -30,10 +30,10 @@ def _cfg(*, budget: int = 5) -> Settings:
     """Build LLM-enabled settings."""
     return Settings(
         api_key="test-api-key-0123456789",
-        llm_base_url="https://llm.example.test/v1",
-        llm_model="gpt-test",
-        llm_api_key=SecretStr("secret"),
-        llm_daily_budget=budget,
+        llm_default_base_url="https://llm.example.test/v1",
+        llm_default_model="gpt-test",
+        llm_default_api_key=SecretStr("secret"),
+        llm_default_daily_budget=budget,
     )
 
 

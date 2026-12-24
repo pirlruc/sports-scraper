@@ -4,7 +4,7 @@ A zero-PII catalog of road running, trail running, walking, cross-country, track
 
 Two packages live in this repository and deploy separately:
 
-- `api/` is the ingestion worker, PostgreSQL schema, and HTTP API (`/api/v1`, OpenAPI 1.7.1).
+- `api/` is the ingestion worker, PostgreSQL schema, and HTTP API (`/api/v1`, OpenAPI 1.8.0).
 - `web/` is the Tailwind React web application (explorer, calendar, map, detail, `/prazos`, `/agenda`, `/submit`, `/ops`, `/creditos`, and the correction page `/events/<id>/editar`). It talks to `api/` only over HTTP.
 
 ## Data
@@ -31,11 +31,13 @@ The model must quote the document for every fact it proposes, and the server dro
 
 Three uses can each have their own provider, model, key, and daily budget:
 
-| Use | What it reads | Suggested model |
-|-----|---------------|-----------------|
-| `worker` | Every new or changed race page of a crawl, once | `gemini-3.1-flash-lite` or `claude-haiku-5-5` |
-| `analysis` | The regulations of one race, when the operator asks | `gemini-helium` or `claude-sonnet-5-6` |
-| `prefill` | A page that a visitor pastes in `/submit` | `gemini-3.1-flash-lite` or `claude-haiku-5-5` |
+| Use | Variables in `.env` | What it reads | Suggested model |
+|-----|---------------------|---------------|-----------------|
+| `worker` | `LLM_WORKER_*` | Every new or changed race page of a crawl, once | `gemini-3.1-flash-lite` or `claude-haiku-5-5` |
+| `analysis` | `LLM_REGULAMENTO_*` | The regulations of one race, when the operator asks | `gemini-helium` or `claude-sonnet-5-6` |
+| `prefill` | `LLM_PREFILL_*` | A page that a visitor pastes in `/submit` | `gemini-3.1-flash-lite` or `claude-haiku-5-5` |
+
+`LLM_DEFAULT_*` serves every use that has no variables of its own, so one key is enough for all three. A use with another provider needs its own model and key: the default key is never sent to another provider. The key of one use serves only that use. The names from before 1.8.0, `LLM_*` and `LLM_ANALYSIS_*`, still work.
 
 Choose them in `/ops/modelos`, or in `.env` (see [.env.example](.env.example)). A choice stored by the operator comes first and needs no restart. Its key is encrypted with `SETTINGS_KEY`, never leaves the server again except to its provider, and is not used for another provider. Gemini counts its quota per Google Cloud project, so a key that must be limited on its own comes from its own project. Back up `SETTINGS_KEY` apart from the database: without it the stored keys cannot be read, and the server uses `.env` again.
 

@@ -11,7 +11,7 @@ from sports_api.crawl import run_source
 from sports_api.llm_wire import Json
 from sports_api.models import Event
 
-MODEL = LLM.model_copy(update={"llm_daily_budget": 20})
+MODEL = LLM.model_copy(update={"llm_default_daily_budget": 20})
 REPLY: dict[str, Json] = {
     "display_name": "",
     "locality": "",
@@ -60,7 +60,7 @@ def test_a_race_without_a_page_is_read_from_its_entry(
     entry = listed(1)
     entry.source_url = CALENDAR
     adapter = FixedAdapter(entry)
-    _crawl(session, adapter, MODEL.model_copy(update={"llm_model": ""}))
+    _crawl(session, adapter, MODEL.model_copy(update={"llm_default_model": ""}))
     assert not service.requests
     for _ in range(2):
         _crawl(session, adapter, MODEL)

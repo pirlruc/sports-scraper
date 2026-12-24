@@ -35,7 +35,7 @@ def _timed(session: Session) -> Event:
     event = upsert_event(session, draft)
     assert event.timing_provider == "xistarca"
     page = "<p>Cronometragem: Lap2Go, com chip. Maiores de 18. 7.ª edição. Sem pacers.</p>"
-    settings = Settings(api_key="test-api-key-0123456789", llm_base_url="")
+    settings = Settings(api_key="test-api-key-0123456789", llm_default_base_url="")
     assert read_into(session, event, "https://example.test/reg", page.encode(), settings)
     return event
 

@@ -22,7 +22,7 @@ This service is strictly an event catalog with zero athlete or personal data. It
 - `SCRAPER_PRIVATE_NONCOMMERCIAL=true`: enables opt-in Tier 1B adapters restricted to private/non-commercial use (see `docs/sources.md`).
 - `SEARCH_API_KEY`, `SEARCH_PROVIDER` (`tavily` or `brave`), `SEARCH_MAX_QUERIES_PER_DAY` (default 20): optional search API for the weekly discovery. Nothing is sent without a key.
 - `SEARCH_MAX_URLS_PER_RUN` (default 40), `SEARCH_MIN_CONFIDENCE` (default 6): limits of the weekly search discovery. `0` pages turns it off (see `docs/sources.md`).
-- `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_DAILY_BUDGET`: enables server-side hash-cached structured extraction for unstructured race documents (`regulamento` HTML/PDF). Never exposed to browsers.
+- `LLM_DEFAULT_API_KEY`, `LLM_DEFAULT_BASE_URL`, `LLM_DEFAULT_MODEL`, `LLM_DEFAULT_DAILY_BUDGET`: enables server-side hash-cached structured extraction for unstructured race documents (`regulamento` HTML/PDF). Never exposed to browsers.
 
 ## Following Changes
 

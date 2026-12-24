@@ -103,9 +103,9 @@ def test_llm_non_overwrite_unmatched_and_network_error(session: Session) -> None
 
     cfg = Settings(
         api_key="test-api-key-0123456789",
-        llm_base_url="https://llm.example.test/v1",
-        llm_model="gpt-test",
-        llm_api_key=SecretStr("secret"),
+        llm_default_base_url="https://llm.example.test/v1",
+        llm_default_model="gpt-test",
+        llm_default_api_key=SecretStr("secret"),
     )
     with pytest.raises(LlmError):
         extract_structured_from_text(

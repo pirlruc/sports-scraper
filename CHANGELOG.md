@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-24
+
+### Changed
+
+- The model variables say what they serve. `LLM_DEFAULT_*` (before: `LLM_*`) serves every use without its own, and `LLM_REGULAMENTO_*` (before: `LLM_ANALYSIS_*`) serves the reading of a regulamento.
+
+### Deprecated
+
+- `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_DAILY_BUDGET`, and `LLM_ANALYSIS_*` still work, also with the Compose file of an earlier release. A new name comes first. They go away in 2.0.0.
+
 ## [1.7.1] - 2026-12-24
 
 ### Security
